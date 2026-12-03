@@ -11,7 +11,9 @@ if (!databaseUrl) throw new Error("DATABASE_URL is required");
 
 const sql = postgres(getVercelPostgresUrl(databaseUrl), {
   max: 1,
+  max_pipeline: 1,
   prepare: false, // Supabase transaction pooler does not retain prepared queries.
+  infer: true,
   connect_timeout: 10,
 });
 

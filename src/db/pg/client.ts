@@ -25,14 +25,18 @@ function createPgDb(sql: Sql) {
 // Vercel can resume a Function after its initial request frame. TanStack Start
 // also dispatches server functions through an async boundary. A process-scoped
 // pool keeps Better Auth's Drizzle adapter usable across both paths; the
-// Supabase transaction pooler requires unnamed (non-prepared) queries.
+// Older Supabase transaction poolers can lose responses to pipelined queries.
 const vercelSql =
   process.env.VERCEL === "1"
     ? postgres(getPostgresConnectionString(), {
         max: 1,
+        max_pipeline: 1,
         prepare: false,
         fetch_types: false,
+        infer: true,
         connect_timeout: 10,
+        query_timeout: 14,
+        cancel_timeout: 2,
       })
     : null;
 const vercelDb = vercelSql ? createPgDb(vercelSql) : null;
@@ -92,6 +96,7 @@ export async function withPgClient<T>(fn: () => Promise<T>): Promise<T> {
     postgres(getPostgresConnectionString(), {
       max: 1,
       fetch_types: false,
+      infer: true,
       // Bound connect stalls (seconds) so the per-query retry in
       // withQueryRetries gets its turn within the request's lifetime instead
       // of hanging on postgres.js's 30s default during a failover.
