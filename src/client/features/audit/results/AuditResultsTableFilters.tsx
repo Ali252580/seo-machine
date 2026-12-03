@@ -22,7 +22,7 @@ export function PagesFilterBar({
         <TextFilter
           label="جستجو"
           value={filters.query}
-          placeholder="URL, title, meta"
+          placeholder="نشانی، عنوان یا توضیحات متا"
           onChange={(query) => onChange({ ...filters, query })}
         />
         <SelectFilter
@@ -30,11 +30,11 @@ export function PagesFilterBar({
           value={filters.status}
           onChange={(status) => onChange({ ...filters, status })}
           options={[
-            ["all", "All"],
+            ["all", "همه"],
             ["ok", "2xx"],
             ["redirect", "3xx"],
             ["error", "4xx/5xx"],
-            ["missing", "Missing"],
+            ["missing", "ناقص"],
           ]}
         />
         <SelectFilter
@@ -42,9 +42,9 @@ export function PagesFilterBar({
           value={filters.missingAlt}
           onChange={(missingAlt) => onChange({ ...filters, missingAlt })}
           options={[
-            ["all", "All"],
-            ["yes", "Missing alt"],
-            ["no", "No missing alt"],
+            ["all", "همه"],
+            ["yes", "بدون متن جایگزین"],
+            ["no", "دارای متن جایگزین"],
           ]}
         />
       </div>
@@ -57,7 +57,7 @@ export function PagesFilterBar({
           onMaxChange={(maxWords) => onChange({ ...filters, maxWords })}
         />
         <RangeFilter
-          label="Speed ms"
+          label="سرعت (میلی‌ثانیه)"
           min={filters.minResponseMs}
           max={filters.maxResponseMs}
           onMinChange={(minResponseMs) =>
@@ -89,7 +89,7 @@ export function PerformanceFilterBar({
         <TextFilter
           label="جستجو"
           value={filters.query}
-          placeholder="URL"
+          placeholder="نشانی صفحه"
           onChange={(query) => onChange({ ...filters, query })}
         />
         <SelectFilter
@@ -97,9 +97,9 @@ export function PerformanceFilterBar({
           value={filters.device}
           onChange={(device) => onChange({ ...filters, device })}
           options={[
-            ["all", "All"],
-            ["desktop", "Desktop"],
-            ["mobile", "Mobile"],
+            ["all", "همه"],
+            ["desktop", "دسکتاپ"],
+            ["mobile", "موبایل"],
           ]}
         />
         <SelectFilter
@@ -107,9 +107,9 @@ export function PerformanceFilterBar({
           value={filters.status}
           onChange={(status) => onChange({ ...filters, status })}
           options={[
-            ["all", "All"],
-            ["ok", "OK"],
-            ["failed", "Failed"],
+            ["all", "همه"],
+            ["ok", "موفق"],
+            ["failed", "ناموفق"],
           ]}
         />
         <TextFilter
@@ -174,7 +174,7 @@ export function TableFilterToggle({
         ) : null}
       </button>
       <span className="text-sm tabular-nums text-base-content/60">
-        {resultCount.toLocaleString()} of {totalCount.toLocaleString()}
+        {resultCount.toLocaleString("fa-IR")} از {totalCount.toLocaleString("fa-IR")}
       </span>
     </div>
   );
@@ -217,7 +217,7 @@ function FilterPanel({
           disabled={activeFilterCount === 0}
         >
           <RotateCcw className="size-3" />
-          Clear all
+          پاک کردن فیلترها
         </button>
       </div>
       {children}

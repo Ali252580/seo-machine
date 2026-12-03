@@ -6,15 +6,15 @@ const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60 * 1000],
 ];
 
-/** "3 hours ago" for an ISO timestamp; "just now" under a minute. */
+const formatter = new Intl.RelativeTimeFormat("fa-IR", { numeric: "auto" });
+
 export function formatRelativeTime(iso: string): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";
   const diff = then - Date.now();
   const absolute = Math.abs(diff);
-  const formatter = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
   for (const [unit, ms] of RELATIVE_UNITS) {
     if (absolute >= ms) return formatter.format(Math.round(diff / ms), unit);
   }
-  return "just now";
+  return "همین حالا";
 }

@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import type { researchContentTarget } from "@/serverFunctions/contentResearch";
 import { Liveline } from "liveline";
 
@@ -221,7 +222,7 @@ export function ArticleResearchSummary({ evidence }: { evidence: Evidence }) {
               badge={false}
               formatValue={(value) => Math.round(value).toLocaleString("fa-IR")}
               formatTime={(time) =>
-                new Date(time * 1_000).toLocaleDateString("fa-IR")
+                formatPersianDate(time * 1_000)
               }
             />
           </div>

@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import {
   ChevronDown,
   Copy,
@@ -45,7 +46,7 @@ export function LighthouseIssuesHeader({
         </button>
         <span className="text-xs text-base-content/60">
           {scannedAt
-            ? `Scanned ${new Date(scannedAt).toLocaleString()}`
+            ? `زمان بررسی: ${formatPersianDate(scannedAt, { dateStyle: "medium", timeStyle: "short" })}`
             : "Reading latest issues..."}
         </span>
       </div>
@@ -53,7 +54,7 @@ export function LighthouseIssuesHeader({
       <div className="card bg-base-100 border border-base-300">
         <div className="card-body py-5 gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold">Lighthouse Issues</h1>
+            <h1 className="text-2xl font-semibold">ایرادهای Lighthouse</h1>
             <p className="text-sm text-base-content/70 break-all">
               {finalUrl ?? "Loading URL..."}
             </p>
@@ -207,7 +208,7 @@ function ExportMenu({
       {(close) => (
         <>
           <li className="menu-title">
-            <span>Export to Sheets</span>
+            <span>خروجی در Google Sheets</span>
           </li>
           <li>
             <button
@@ -276,7 +277,7 @@ function ExportMenu({
             </button>
           </li>
           <li className="menu-title">
-            <span>Download JSON</span>
+            <span>دریافت JSON</span>
           </li>
           <li>
             <button
@@ -312,7 +313,7 @@ function ExportMenu({
             </button>
           </li>
           <li className="menu-title">
-            <span>Download CSV</span>
+            <span>دریافت CSV</span>
           </li>
           <li>
             <button
@@ -352,7 +353,7 @@ export function LighthouseIssueList({
   emptyMessage?: string;
 }) {
   if (isLoading) {
-    return <p className="text-sm text-base-content/60">Loading issues...</p>;
+    return <p className="text-sm text-base-content/60">در حال دریافت ایرادها…</p>;
   }
   if (!issues.length) {
     return (

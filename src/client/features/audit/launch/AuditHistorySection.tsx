@@ -20,7 +20,7 @@ export function AuditHistorySection({
       <div className="flex items-center justify-center py-16">
         <div className="text-center text-base-content/40 space-y-3">
           <ScanSearch className="size-12 mx-auto opacity-30" />
-          <p className="text-lg font-medium">No audits yet</p>
+          <p className="text-lg font-medium">هنوز ممیزی‌ای ثبت نشده است.</p>
         </div>
       </div>
     );
@@ -36,8 +36,8 @@ export function AuditHistorySection({
           <table className="table table-sm">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>URL</th>
+                <th>تاریخ</th>
+                <th>نشانی</th>
                 <th>وضعیت</th>
                 <th>صفحه‌ها</th>
                 <th>Lighthouse</th>
@@ -57,7 +57,7 @@ export function AuditHistorySection({
                   <td>{audit.pagesTotal || audit.pagesCrawled}</td>
                   <td>
                     {audit.ranLighthouse ? (
-                      <span className="badge badge-ghost badge-xs">Yes</span>
+                      <span className="badge badge-ghost badge-xs">انجام شد</span>
                     ) : null}
                   </td>
                   <td>
@@ -94,7 +94,7 @@ function HistoryActions({
         search={{ auditId, tab: "pages" }}
         className="btn btn-primary btn-xs"
       >
-        View
+        مشاهده
       </Link>
       <PortalMenu ariaLabel="Audit actions">
         {(close) => (

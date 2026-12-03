@@ -108,7 +108,7 @@ export function SearchConsoleConnectionCard({
           current ? { ...current, ...saved } : current,
       );
       captureClientEvent("gsc:property_select");
-      toast.success("Search Console connected");
+      toast.success("سرچ کنسول وصل شد");
       queryClient.removeQueries({ queryKey: ["gscSites", savedProjectId] });
       void queryClient.invalidateQueries({
         queryKey: gscConnectionOptions(savedProjectId).queryKey,
@@ -138,7 +138,7 @@ export function SearchConsoleConnectionCard({
     mutationFn: (targetProjectId: string) =>
       disconnectGsc({ data: { projectId: targetProjectId } }),
     onSuccess: (_, disconnectedProjectId) => {
-      toast.success("Search Console disconnected from this project");
+      toast.success("اتصال سرچ کنسول به این پروژه قطع شد");
       queryClient.setQueryData(
         gscConnectionOptions(disconnectedProjectId).queryKey,
         (current: typeof connection) =>
@@ -195,7 +195,7 @@ export function SearchConsoleConnectionCard({
       {connectionQuery.isPending ? (
         <div
           role="status"
-          aria-label="Loading connection"
+          aria-label="در حال بررسی اتصال"
           className="space-y-3 animate-pulse"
         >
           <div className="h-4 w-2/3 rounded bg-base-200" />
@@ -204,14 +204,14 @@ export function SearchConsoleConnectionCard({
       ) : connectionQuery.isError && !connection ? (
         <div role="alert" className="space-y-3 text-sm">
           <p className="text-error">
-            Couldn't check this project's connection.
+            بررسی وضعیت اتصال این پروژه ناموفق بود.
           </p>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => void connectionQuery.refetch()}
           >
-            Try again
+            تلاش دوباره
           </button>
         </div>
       ) : selfHostedNeedsSetup ? (
@@ -252,7 +252,7 @@ export function SearchConsoleConnectionCard({
             }
             saving={setSiteMutation.isPending}
             secondaryAction={{
-              label: "Cancel",
+              label: "انصراف",
               disabled: setSiteMutation.isPending,
               onClick: () => {
                 setPicking(false);
@@ -288,8 +288,8 @@ export function SearchConsoleConnectionCard({
       ) : null}
       {connectionQuery.isSuccess && !selfHostedNeedsSetup && !canManage ? (
         <p className="mt-3 text-sm text-base-content/60">
-          Ask an organization owner or admin to change this project's
-          connection.
+          برای تغییر اتصال این پروژه از مالک یا مدیر سازمان بخواهید آن را
+          انجام دهد.
         </p>
       ) : null}
     </IntegrationConnectionCard>

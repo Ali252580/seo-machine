@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BookOpen, Search } from "lucide-react";
@@ -33,7 +34,7 @@ export function AutoTopic({
   const topic = generate.data ?? scheduled?.topic;
   const date =
     !generate.data && scheduled?.updatedAt
-      ? new Date(scheduled.updatedAt).toLocaleDateString("fa-IR")
+      ? formatPersianDate(scheduled.updatedAt)
       : null;
 
   return (

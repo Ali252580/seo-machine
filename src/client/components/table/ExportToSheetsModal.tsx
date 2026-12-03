@@ -39,21 +39,21 @@ export function ExportToSheetsModal() {
             <Check className="size-4" />
           </span>
           <h3 id="export-to-sheets-title" className="text-base font-semibold">
-            Copied {rowCount} row{rowCount === 1 ? "" : "s"} to your clipboard
+            {rowCount.toLocaleString("fa-IR")} ردیف در حافظهٔ موقت کپی شد
           </h3>
         </div>
         <button
           type="button"
           className="btn btn-ghost btn-xs btn-square"
           onClick={closeExportToSheetsModal}
-          aria-label="Close"
+          aria-label="بستن"
         >
           <X className="size-4" />
         </button>
       </div>
 
       <p className="text-sm text-base-content/75">
-        Open a new Google Sheet and paste to fill it.
+        یک برگهٔ جدید در Google Sheets باز کنید و داده‌ها را در آن جای‌گذاری کنید.
       </p>
 
       <div className="flex justify-end">
@@ -62,7 +62,7 @@ export function ExportToSheetsModal() {
           className="btn btn-primary btn-sm gap-1.5"
           onClick={handleOpenSheet}
         >
-          Open new Google Sheet
+          باز کردن برگهٔ جدید
           <ExternalLink className="size-3.5" />
         </button>
       </div>

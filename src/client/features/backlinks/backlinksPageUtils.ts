@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import type { BacklinksTab } from "@/types/schemas/backlinks";
 import type { BacklinksOverviewData } from "./backlinksPageTypes";
 
@@ -78,7 +79,7 @@ export function formatCompactDate(value: string | null | undefined) {
   if (!value) return "-";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString(undefined, {
+  return formatPersianDate(parsed, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -88,7 +89,7 @@ export function formatCompactDate(value: string | null | undefined) {
 export function formatMonthLabel(value: string) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString(undefined, {
+  return formatPersianDate(parsed, {
     month: "short",
     year: "2-digit",
   });
@@ -96,8 +97,8 @@ export function formatMonthLabel(value: string) {
 
 export function formatRelativeTimestamp(value: string) {
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "recently";
-  return parsed.toLocaleString(undefined, {
+  if (Number.isNaN(parsed.getTime())) return "به‌تازگی";
+  return formatPersianDate(parsed, {
     month: "short",
     day: "numeric",
     hour: "numeric",

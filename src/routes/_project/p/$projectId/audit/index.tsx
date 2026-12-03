@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
@@ -117,7 +118,7 @@ function AuditDetail({
         <div className="mx-auto max-w-3xl space-y-4">
           <div className="alert alert-error">
             <AlertCircle className="size-5" />
-            <span>We could not load this audit. It may have been deleted.</span>
+            <span>بارگیری این ممیزی ممکن نبود. شاید حذف شده باشد.</span>
           </div>
           <button className="btn btn-ghost btn-sm" onClick={onBack}>
             &larr; Back to audits
@@ -318,8 +319,8 @@ function ProgressCard({
             <h2 className="font-medium flex items-center gap-2">
               <Loader2 className="size-4 animate-spin text-primary" />
               {isLighthousePhase
-                ? "Running Lighthouse checks"
-                : "Crawling pages"}
+                ? "در حال اجرای بررسی‌های Lighthouse"
+                : "در حال خزش صفحات"}
             </h2>
             <span className="badge badge-ghost badge-sm">{phaseLabel}</span>
           </div>
@@ -355,7 +356,7 @@ function ProgressCard({
               Crawled Pages ({crawledUrls.length})
             </h3>
             <p className="text-xs text-base-content/50">
-              Updated {new Date(crawledUrls[0].crawledAt).toLocaleTimeString()}
+              به‌روزرسانی در {formatPersianDate(crawledUrls[0].crawledAt, { timeStyle: "short" })}
             </p>
             <div className="max-h-[400px] overflow-y-auto -mx-1">
               {crawledUrls.map((entry, i) => (

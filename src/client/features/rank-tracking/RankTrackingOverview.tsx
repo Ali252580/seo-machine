@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -19,8 +20,8 @@ import {
 
 const BUCKETS = [
   { key: "top3", label: "۳ رتبه برتر", color: "#16a34a" },
-  { key: "top4to10", label: "4–10", color: "#2563eb" },
-  { key: "top11to20", label: "11–20", color: "#f59e0b" },
+  { key: "top4to10", label: "۴ تا ۱۰", color: "#2563eb" },
+  { key: "top11to20", label: "۱۱ تا ۲۰", color: "#f59e0b" },
   { key: "notRanking", label: "خارج از ۲۰ رتبه اول", color: "#6b7280" },
 ] as const;
 
@@ -185,7 +186,7 @@ function DistributionTooltip({
   return (
     <div className="rounded-md border border-base-300 bg-base-100 px-3 py-2 shadow-sm space-y-0.5">
       <p className="text-xs text-base-content/60">
-        {new Date(label).toLocaleDateString("en-US", {
+        {formatPersianDate(label, {
           month: "short",
           day: "numeric",
           year: "numeric",

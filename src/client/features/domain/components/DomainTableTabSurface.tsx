@@ -56,7 +56,7 @@ export function DomainTableTabSurface({
           ) : null}
         </button>
         <span className="text-sm text-base-content/60">
-          {(totalCount ?? fallbackCount).toLocaleString()} {countLabel}
+          {(totalCount ?? fallbackCount).toLocaleString("fa-IR")} {countLabel}
         </span>
         <div className="flex-1" />
         <TableExportMenu actions={exportActions} />

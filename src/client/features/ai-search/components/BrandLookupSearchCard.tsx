@@ -70,7 +70,7 @@ export function BrandLookupSearchCard({
               className="btn btn-primary shrink-0 px-6"
               disabled={isLoading}
             >
-              {isLoading ? "Looking up..." : "Look up"}
+              {isLoading ? "در حال بررسی…" : "بررسی برند"}
             </button>
           </div>
 
@@ -92,8 +92,7 @@ export function BrandLookupSearchCard({
               }
             />
             <p className="text-xs text-base-content/60">
-              Add up to 5 competitor brands or domains to see your Share of
-              Voice.
+              برای دیدن سهم دیده‌شدن برند، حداکثر ۵ برند یا دامنهٔ رقیب وارد کنید.
             </p>
           </div>
         </form>

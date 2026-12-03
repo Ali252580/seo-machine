@@ -1,3 +1,9 @@
+export class GoogleChallengeError extends Error {
+  constructor() {
+    super("Google returned a verification page");
+  }
+}
+
 export function isAuthorized(secret, authorization) {
   return Boolean(secret && authorization === `Bearer ${secret}`);
 }

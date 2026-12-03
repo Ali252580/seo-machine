@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/_app/admin/billing")({
 
 const usd = (value: number) => `$${value.toFixed(2)}`;
 const date = (value: string | Date) =>
-  new Date(value).toLocaleString("fa-IR", { dateStyle: "medium" });
+  formatPersianDate(value, { dateStyle: "medium" });
 
 function AdminBillingPage() {
   const { data: session } = useSession();
@@ -368,7 +369,7 @@ function AdminBillingPage() {
                 <td dir="ltr">${(row.rawCostMicros / 1_000_000).toFixed(5)}</td>
                 <td>{row.chargedCredits.toLocaleString("fa-IR")}</td>
                 <td>{row.balanceAfter.toLocaleString("fa-IR")}</td>
-                <td>{new Date(row.createdAt).toLocaleString("fa-IR")}</td>
+                <td>{formatPersianDate(row.createdAt, { dateStyle: "medium", timeStyle: "short" })}</td>
               </tr>
             ))
           )}

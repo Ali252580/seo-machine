@@ -1,8 +1,8 @@
+import { formatPersianDate } from "@/shared/format";
 import { Monitor, Plus, Settings, Smartphone } from "lucide-react";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
-import { LOCATIONS } from "@/client/features/keywords/locations";
 import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
-import { formatLocationLabel } from "@/shared/keyword-locations";
+import { formatLocationLabel, getPersianCountryName } from "@/shared/keyword-locations";
 import type {
   ComparePeriod,
   RankTrackingConfig,
@@ -48,14 +48,14 @@ export function RankTrackingDetailHeader({
         <p className="text-xs text-base-content/60">
           {config.locationName
             ? formatLocationLabel(config.locationName, 2)
-            : (LOCATIONS[config.locationCode] ?? "موقعیت نامشخص")}{" "}
+            : (getPersianCountryName(config.locationCode) ?? "موقعیت نامشخص")}{" "}
           &middot; {devicesLabel(config.devices)} &middot;{" "}
           {scheduleLabel(config.scheduleInterval)}
           {run?.lastCheckedAt && (
             <>
               {" "}
               &middot; آخرین بررسی:{" "}
-              {new Date(run.lastCheckedAt).toLocaleString("fa-IR", {
+              {formatPersianDate(run.lastCheckedAt, {
                 timeZone: "Asia/Tehran",
               })}{" "}
               (تهران)

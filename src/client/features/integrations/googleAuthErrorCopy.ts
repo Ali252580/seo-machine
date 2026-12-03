@@ -12,33 +12,33 @@ export function googleAuthErrorCopy(
   code: string,
   providerLabel?: string,
 ): { title: string; description: string } {
-  const what = providerLabel ? `${providerLabel} connection` : "Google sign-in";
+  const action = providerLabel ? `اتصال به ${providerLabel}` : "ورود با گوگل";
 
   switch (code) {
     case "state_mismatch":
       return {
-        title: `${what} didn't finish`,
+        title: `${action} کامل نشد`,
         description:
-          "The attempt expired or was interrupted. Try again in a single browser tab and finish the Google steps within 10 minutes. If it keeps happening, make sure your browser allows cookies for this site.",
+          "مهلت این درخواست تمام شد یا فرایند قطع شد. دوباره در یک تب مرورگر تلاش کنید و مراحل گوگل را تا ۱۰ دقیقه کامل کنید. اگر خطا تکرار شد، تنظیمات کوکی این سایت را بررسی کنید.",
       };
     case "access_denied":
       return {
-        title: `${what} was canceled`,
+        title: `${action} لغو شد`,
         description:
-          "Google's permission screen was closed or declined. Try again whenever you're ready.",
+          "صفحهٔ مجوز گوگل بسته شد یا مجوز رد شد. می‌توانید دوباره تلاش کنید.",
       };
     case "account_already_linked_to_different_user":
       return {
-        title: "Google account already connected",
+        title: "این حساب گوگل قبلاً متصل شده است",
         description: providerLabel
-          ? `This ${providerLabel} attempt used an older connection flow. Return to your project and choose Add Google account again.`
-          : "That Google account is already linked to a different OpenSEO user. Sign in with that user, or contact support for help.",
+          ? `درخواست اتصال به ${providerLabel} با روش قدیمی انجام شد. به پروژه برگردید و «افزودن حساب گوگل» را انتخاب کنید.`
+          : "این حساب گوگل به کاربر دیگری در OpenSEO متصل است. با همان کاربر وارد شوید یا با پشتیبانی تماس بگیرید.",
       };
     default:
       return {
-        title: `${what} didn't finish`,
+        title: `${action} کامل نشد`,
         description:
-          "Something went wrong while talking to Google. Please try again — if it keeps failing, contact support.",
+          "ارتباط با گوگل برقرار نشد. دوباره تلاش کنید و اگر خطا تکرار شد، با پشتیبانی تماس بگیرید.",
       };
   }
 }

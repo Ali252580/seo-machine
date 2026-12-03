@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 export function CardShell({
   title,
   stamp,
@@ -98,7 +99,7 @@ export function formatDay(timestamp: string): string {
       : timestamp,
   );
   if (Number.isNaN(ms)) return timestamp;
-  return new Date(ms).toLocaleDateString(undefined, {
+  return formatPersianDate(ms, {
     month: "short",
     day: "numeric",
   });

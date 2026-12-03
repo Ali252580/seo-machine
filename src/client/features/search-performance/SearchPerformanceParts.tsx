@@ -234,7 +234,7 @@ export function DimensionTable({
       wrapperClassName="overflow-x-auto"
       empty={
         <p className="p-6 text-sm text-base-content/60">
-          No data for this period yet. Search Console data trails by a few days.
+          هنوز داده‌ای برای این بازه ثبت نشده است. داده‌های سرچ کنسول با چند روز تأخیر می‌رسند.
         </p>
       }
     />
@@ -287,7 +287,7 @@ export function StrikingDistanceTable({
         `Copied ${selectedQueries.length} ${selectedQueries.length === 1 ? "keyword" : "keywords"}`,
       );
     } catch {
-      toast.error("Couldn't copy to clipboard");
+      toast.error("کپی در حافظهٔ موقت ناموفق بود");
     }
   };
 
@@ -308,16 +308,14 @@ export function StrikingDistanceTable({
       setRowSelection({});
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Could not save keywords"));
+      toast.error(getStandardErrorMessage(error, "ذخیرهٔ کلمات کلیدی ناموفق بود"));
     },
   });
 
   if (rows.length === 0) {
     return (
       <p className="p-6 text-sm text-base-content/60">
-        No striking-distance queries in this period. These are queries ranking
-        at positions 5 to 20, where an improvement is most likely to move
-        traffic.
+        در این بازه عبارتی با رتبهٔ ۵ تا ۲۰ ثبت نشده است.
       </p>
     );
   }
@@ -326,8 +324,8 @@ export function StrikingDistanceTable({
     <>
       <div className="p-4">
         <p className="mb-3 text-sm text-base-content/60">
-          Queries ranking at positions 5 to 20, sorted by impressions. Improve
-          the listed page to move them into the top results.
+          عبارت‌های رتبهٔ ۵ تا ۲۰ بر اساس تعداد نمایش مرتب شده‌اند.
+          صفحهٔ مرتبط هر عبارت را برای بهبود رتبه بررسی کنید.
         </p>
         <AppDataTable
           table={table}
@@ -355,7 +353,7 @@ export function StrikingDistanceTable({
               icon={<Copy className="size-3.5" />}
               onClick={() => void copyKeywords()}
             >
-              Copy keywords
+              کپی کلمات کلیدی
             </TableBulkActionButton>
             <TableBulkActionButton
               icon={
@@ -368,7 +366,7 @@ export function StrikingDistanceTable({
               onClick={() => save.mutate(selectedQueries)}
               disabled={save.isPending}
             >
-              Save as keywords
+              ذخیرهٔ کلمات کلیدی
             </TableBulkActionButton>
           </div>
         }

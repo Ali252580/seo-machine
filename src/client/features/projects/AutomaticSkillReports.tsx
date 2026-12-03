@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { automaticSkills } from "@/shared/automaticSkills";
@@ -60,7 +61,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
             {run ? (
               <>
                 <p className="mb-3 text-xs">
-                  آخرین اجرا: {new Date(run.updatedAt).toLocaleString("fa-IR")}
+                  آخرین اجرا: {formatPersianDate(run.updatedAt, { dateStyle: "medium", timeStyle: "short" })}
                 </p>
                 <Markdown>{run.report}</Markdown>
                 {run.writingTopic && (

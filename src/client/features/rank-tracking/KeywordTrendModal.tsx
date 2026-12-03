@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { copyTextToClipboard } from "@/client/lib/clipboard";
 import { useMemo, useState } from "react";
 import { Copy, Download, Loader2 } from "lucide-react";
@@ -9,8 +10,7 @@ import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getRankKeywordHistory } from "@/serverFunctions/rank-tracking";
 import type { RankKeywordHistoryPoint } from "@/serverFunctions/rank-tracking";
-import { LOCATIONS } from "@/client/features/keywords/locations";
-import { formatLocationLabel } from "@/shared/keyword-locations";
+import { formatLocationLabel, getPersianCountryName } from "@/shared/keyword-locations";
 import { csvChange, DeviceRankCell } from "./RankTrackingTableParts";
 import {
   RankTrendChart,
@@ -159,7 +159,7 @@ export function KeywordTrendModal({
             {domain} &middot;{" "}
             {locationName
               ? formatLocationLabel(locationName, 2)
-              : (LOCATIONS[locationCode] ?? "موقعیت نامشخص")}{" "}
+              : (getPersianCountryName(locationCode) ?? "موقعیت نامشخص")}{" "}
             &middot; تغییرات رتبه در زمان
           </p>
         </div>
@@ -236,7 +236,7 @@ export function KeywordTrendModal({
                   return (
                     <tr key={`${r.device}-${r.checkedAt}-${idx}`}>
                       <td className="whitespace-nowrap text-xs">
-                        {new Date(r.checkedAt).toLocaleString("fa-IR", {
+                        {formatPersianDate(r.checkedAt, {
                           timeZone: "Asia/Tehran",
                         })}
                       </td>
@@ -323,7 +323,7 @@ function ChartTooltip({
   return (
     <div className="rounded-md border border-base-300 bg-base-100 px-3 py-2 shadow-sm space-y-0.5">
       <p className="text-xs text-base-content/60">
-        {new Date(label).toLocaleDateString("en-US", {
+        {formatPersianDate(label, {
           month: "short",
           day: "numeric",
           year: "numeric",

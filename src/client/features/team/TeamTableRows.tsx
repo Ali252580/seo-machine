@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { Send, Trash2 } from "lucide-react";
 import { PortalMenu } from "@/client/components/PortalMenu";
 import { hasOrgPermission } from "@/lib/org-permissions";
@@ -133,7 +134,7 @@ export function InvitationRow({
       </td>
       <td className="text-xs text-base-content/70">
         Invited &middot; expires{" "}
-        {new Date(invitation.expiresAt).toLocaleDateString()}
+        {formatPersianDate(invitation.expiresAt)}
       </td>
       <td>
         {canManageTeam ? (

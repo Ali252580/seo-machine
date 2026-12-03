@@ -64,10 +64,10 @@ function ConnectionStatusPill({
         ].join(" ")}
       />
       {connected
-        ? "Connected"
+        ? "متصل"
         : setupRequired
-          ? "Setup required"
-          : "Not connected"}
+          ? "نیازمند راه‌اندازی"
+          : "اتصال برقرار نیست"}
     </span>
   );
 }

@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { PortalMenu } from "@/client/components/PortalMenu";
 import { formatCreatedBy } from "@/client/features/reports/shared";
 import { formatRelativeTime } from "@/client/lib/relative-time";
+import { formatPersianDate } from "@/shared/format";
 import type { ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
 
@@ -73,7 +74,12 @@ export function ReportsList({
                   {report.templateName ?? report.skill ?? "—"}
                 </td>
                 <td className="whitespace-nowrap text-base-content/70">
-                  {formatRelativeTime(report.updatedAt)}
+                  <time
+                    dateTime={report.updatedAt}
+                    title={formatRelativeTime(report.updatedAt)}
+                  >
+                    {formatPersianDate(report.updatedAt)}
+                  </time>
                 </td>
                 <td className="w-10 text-end">
                   <PortalMenu ariaLabel={`عملیات گزارش ${report.title}`}>

@@ -22,8 +22,8 @@ export function GoogleProjectEmptyState({
     <div className="space-y-4">
       <p className="text-sm text-base-content/70">
         {hasGrant
-          ? `Choose a ${name} property to finish connecting this project.`
-          : `Connect ${name} to see this project’s data.`}
+          ? `برای تکمیل اتصال پروژه، یک پراپرتی در ${name} انتخاب کنید.`
+          : `برای دیدن داده‌های این پروژه، ${name} را وصل کنید.`}
       </p>
       <div className="flex flex-wrap items-center gap-1">
         {canManage || hasGrant ? (
@@ -40,12 +40,12 @@ export function GoogleProjectEmptyState({
               !hasGrant && <GoogleGlyph className="size-[18px]" />
             )}
             {disabled
-              ? "Opening Google…"
+              ? "در حال باز کردن گوگل…"
               : canManage
                 ? hasGrant
-                  ? "Choose property"
-                  : "Connect"
-                : "Manage Google accounts"}
+                  ? "انتخاب پراپرتی"
+                  : "اتصال"
+                : "مدیریت حساب‌های گوگل"}
           </button>
         ) : null}
         {children}

@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 
 export const SUPPORT_EMAIL = "seomachine@info.ir";
@@ -19,7 +20,7 @@ export function extractHostname(url: string): string {
 }
 
 export function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
+  return formatPersianDate(dateStr, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -27,7 +28,7 @@ export function formatDate(dateStr: string): string {
 }
 
 export function formatStartedAt(dateStr: string): string {
-  return new Date(dateStr).toLocaleString("en-US", {
+  return formatPersianDate(dateStr, {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -39,7 +40,7 @@ export function StatusBadge({ status }: { status: string }) {
   if (status === "running") {
     return (
       <span className="badge badge-info badge-sm gap-1">
-        <Loader2 className="size-3 animate-spin" /> Running
+        <Loader2 className="size-3 animate-spin" /> در حال اجرا
       </span>
     );
   }
@@ -47,14 +48,14 @@ export function StatusBadge({ status }: { status: string }) {
   if (status === "completed") {
     return (
       <span className="badge badge-outline badge-sm gap-1 text-success/80 border-success/30 bg-success/5">
-        <CheckCircle className="size-3" /> Done
+        <CheckCircle className="size-3" /> تکمیل شد
       </span>
     );
   }
 
   return (
     <span className="badge badge-error badge-sm gap-1">
-      <AlertCircle className="size-3" /> Failed
+      <AlertCircle className="size-3" /> ناموفق
     </span>
   );
 }

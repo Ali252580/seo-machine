@@ -56,13 +56,13 @@ function ReportTemplatesPage() {
         project_id: projectId,
         template_id: templateId,
       });
-      toast.success("Template deleted");
+      toast.success("قالب حذف شد.");
       setPendingDelete(null);
       invalidate();
     },
     onError: (error: Error) => {
       toast.error(
-        getStandardErrorMessage(error, "Failed to delete the template"),
+        getStandardErrorMessage(error, "حذف قالب انجام نشد."),
       );
     },
   });
@@ -75,8 +75,8 @@ function ReportTemplatesPage() {
           params={{ projectId }}
           className="inline-flex items-center gap-1 text-sm text-base-content/60 transition-colors hover:text-base-content"
         >
-          <ChevronLeft className="size-4" />
-          Reports
+          <ChevronLeft className="size-4 rtl:rotate-180" />
+          گزارش‌ها
         </Link>
 
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -93,7 +93,7 @@ function ReportTemplatesPage() {
             onClick={() => setForm({})}
           >
             <Plus className="size-4" />
-            New template
+            قالب جدید
           </button>
         </div>
 
@@ -106,7 +106,7 @@ function ReportTemplatesPage() {
             <span className="text-sm">
               {getStandardErrorMessage(
                 templatesQuery.error,
-                "Failed to load templates",
+                "بارگذاری قالب‌ها انجام نشد.",
               )}
             </span>
           </div>
@@ -133,9 +133,9 @@ function ReportTemplatesPage() {
 
       {pendingDelete ? (
         <ConfirmDeleteModal
-          title={`Delete \u201c${pendingDelete.name}\u201d?`}
-          detail="Reports already written from it are not affected."
-          confirmLabel="Delete template"
+          title={`قالب «${pendingDelete.name}» حذف شود؟`}
+          detail="گزارش‌هایی که پیش‌تر با این قالب نوشته شده‌اند در دسترس می‌مانند."
+          confirmLabel="حذف قالب"
           isPending={deleteMutation.isPending}
           onClose={() => setPendingDelete(null)}
           onConfirm={() => deleteMutation.mutate(pendingDelete.id)}

@@ -220,7 +220,7 @@ function BacklinksToggleControls({
                 setValue("hideLost", event.target.checked ? "true" : "")
               }
             />
-            <span className="text-xs">Hide lost</span>
+            <span className="text-xs">پنهان کردن بک‌لینک‌های از دست‌رفته</span>
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
@@ -231,7 +231,7 @@ function BacklinksToggleControls({
                 setValue("hideBroken", event.target.checked ? "true" : "")
               }
             />
-            <span className="text-xs">Hide broken</span>
+            <span className="text-xs">پنهان کردن بک‌لینک‌های خراب</span>
           </label>
         </div>
       </div>

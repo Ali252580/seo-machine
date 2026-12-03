@@ -216,7 +216,10 @@ export function RankTrackingDomainDetail({
           <AlertTriangle className="size-4" />
           <span>
             <span className="font-medium">آخرین بررسی ناموفق بود.</span>{" "}
-            {latestRun.errorMessage}
+            {latestRun.errorMessage ===
+            "Iran rank tracking requires IRAN_SERP_API_URL."
+              ? "نشانی سرویس ردیابی گوگل ایران در تنظیمات سرور ثبت نشده است."
+              : latestRun.errorMessage}
           </span>
         </div>
       )}

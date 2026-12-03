@@ -12,22 +12,20 @@ import type { ReportTemplate } from "@/types/schemas/report-templates";
 // One form for create and edit. Shape only, as at every other boundary: the
 // caps come back from the service with their copy and show in the alert.
 const formSchema = z.object({
-  name: z.string().trim().min(1, "Give the template a name."),
+  name: z.string().trim().min(1, "نام قالب را وارد کنید."),
   description: z
     .string()
     .trim()
-    .min(1, "Say in one line when to use this template."),
+    .min(1, "در یک خط بنویسید چه زمانی از این قالب استفاده شود."),
   instructions: z
     .string()
     .trim()
-    .min(1, "Say who the report is for and which sections it has."),
+    .min(1, "مخاطب و بخش‌های گزارش را مشخص کنید."),
 });
 
-const INSTRUCTIONS_PLACEHOLDER = `Audience: the client's marketing lead, not technical.
-Sections, in order: Where we are / What we did this month / What moved / What to expect next.
-Tone: plain and confident. Gloss every SEO term. No exclamation points.
-Sign off as: Acme SEO
-Accent: #1C4ED8`;
+const INSTRUCTIONS_PLACEHOLDER = `مخاطب: مدیر بازاریابی مشتری
+بخش‌ها: وضعیت کنونی، اقدامات این ماه، نتایج و گام بعدی
+لحن: ساده و حرفه‌ای. اصطلاحات سئو را کوتاه توضیح بدهید.`;
 
 export function ReportTemplateForm({
   projectId,
@@ -63,7 +61,7 @@ export function ReportTemplateForm({
   });
 
   const error = saveMutation.error
-    ? getStandardErrorMessage(saveMutation.error, "Failed to save the template")
+    ? getStandardErrorMessage(saveMutation.error, "ذخیرهٔ قالب انجام نشد.")
     : null;
 
   const form = useForm({
@@ -79,7 +77,7 @@ export function ReportTemplateForm({
   return (
     <Modal maxWidth="max-w-2xl" onClose={onClose} labelledBy="template-title">
       <h3 id="template-title" className="text-lg font-semibold">
-        {template ? "Edit template" : "New template"}
+        {template ? "ویرایش قالب" : "قالب جدید"}
       </h3>
 
       <form
@@ -92,13 +90,13 @@ export function ReportTemplateForm({
         <form.Field name="name">
           {(field) => (
             <Labelled
-              label="Name"
+              label="نام قالب"
               error={getFieldError(field.state.meta.errors)}
             >
               <input
                 type="text"
                 className="input input-bordered w-full"
-                placeholder="Monthly client check-in"
+                placeholder="گزارش ماهانهٔ مشتری"
                 value={field.state.value}
                 onChange={(event) => field.handleChange(event.target.value)}
               />
@@ -109,14 +107,14 @@ export function ReportTemplateForm({
         <form.Field name="description">
           {(field) => (
             <Labelled
-              label="Description"
-              hint="One line saying when to use it. This is what an agent reads to decide."
+              label="توضیحات"
+              hint="به عامل هوشمند بگویید این قالب برای چه گزارشی مناسب است."
               error={getFieldError(field.state.meta.errors)}
             >
               <input
                 type="text"
                 className="input input-bordered w-full"
-                placeholder="The monthly update we send retainer clients."
+                placeholder="گزارش ماهانهٔ عملکرد سئو برای مشتریان."
                 value={field.state.value}
                 onChange={(event) => field.handleChange(event.target.value)}
               />
@@ -127,7 +125,7 @@ export function ReportTemplateForm({
         <form.Field name="instructions">
           {(field) => (
             <Labelled
-              label="Instructions"
+              label="دستور نگارش"
               hint="لحن کلی پروژه را در بخش «زمینهٔ پروژه ← ترجیحات نگارش» تنظیم کنید."
               error={getFieldError(field.state.meta.errors)}
             >
@@ -153,7 +151,7 @@ export function ReportTemplateForm({
             className="btn btn-ghost btn-sm"
             onClick={onClose}
           >
-            Cancel
+            انصراف
           </button>
           <button
             type="submit"
@@ -163,7 +161,7 @@ export function ReportTemplateForm({
             {saveMutation.isPending ? (
               <Loader2 className="size-3 animate-spin" />
             ) : null}
-            {template ? "Save changes" : "Create template"}
+            {template ? "ذخیرهٔ تغییرات" : "ساخت قالب"}
           </button>
         </div>
       </form>

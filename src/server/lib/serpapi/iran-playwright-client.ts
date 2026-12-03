@@ -94,6 +94,20 @@ export async function fetchIranPlaywrightResults(
   }
 
   if (!response.ok) {
+    if (response.status === 503) {
+      const body = await response.json().catch(() => null);
+      if (
+        body &&
+        typeof body === "object" &&
+        "error_code" in body &&
+        body.error_code === "GOOGLE_CHALLENGE"
+      ) {
+        throw new AppError(
+          "UPSTREAM_UNAVAILABLE",
+          "گوگل برای نشانی IP سرویس ایران صفحهٔ تأیید نمایش داد. رتبه‌ای برای این بررسی ثبت نشد.",
+        );
+      }
+    }
     const code =
       response.status === 401 || response.status === 403
         ? "AUTH_CONFIG_MISSING"
@@ -104,7 +118,7 @@ export async function fetchIranPlaywrightResults(
             : "VALIDATION_ERROR";
     throw new AppError(
       code,
-      "Iran Playwright rank service failed with HTTP " + response.status,
+      `سرویس ردیابی گوگل ایران پاسخ معتبر نداد (HTTP ${response.status}).`,
     );
   }
 

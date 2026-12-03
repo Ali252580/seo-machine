@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { Clock, History, X } from "lucide-react";
 import { Globe } from "lucide-react";
 import type { DomainHistoryItem } from "@/client/features/domain/types";
@@ -65,7 +66,7 @@ export function DomainHistorySection({
             </button>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs text-base-content/40">
-                {new Date(item.timestamp).toLocaleDateString(undefined, {
+                {formatPersianDate(item.timestamp, {
                   month: "short",
                   day: "numeric",
                 })}

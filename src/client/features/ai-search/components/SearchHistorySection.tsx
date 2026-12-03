@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import type { ComponentType, ReactNode } from "react";
 import { Clock, History, X } from "lucide-react";
 
@@ -76,7 +77,7 @@ export function SearchHistorySection<TItem extends { timestamp: number }>({
             )}
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs text-base-content/40">
-                {new Date(item.timestamp).toLocaleDateString(undefined, {
+                {formatPersianDate(item.timestamp, {
                   month: "short",
                   day: "numeric",
                 })}

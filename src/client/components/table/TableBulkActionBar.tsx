@@ -1,9 +1,10 @@
 import { ChevronDown, Download, Loader2, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { PortalMenu } from "../PortalMenu";
 
 export function TableBulkActionBar({
   selectedCount,
-  selectedLabel = "selected",
+  selectedLabel = "انتخاب شده",
   actions,
   onClear,
   placement = "fixed",
@@ -27,17 +28,17 @@ export function TableBulkActionBar({
 
   return (
     <div className={wrapperClass}>
-      <div role="toolbar" aria-label="Bulk actions" className={toolbarClass}>
-        <div className="flex items-center gap-2 border-r border-base-content/10 px-3 py-2 text-sm">
+      <div role="toolbar" aria-label="عملیات گروهی" className={toolbarClass}>
+        <div className="flex items-center gap-2 border-e border-base-content/10 px-3 py-2 text-sm">
           <button
             type="button"
-            aria-label="Clear selection"
-            className="-ml-1 rounded p-1 text-base-content/55 hover:bg-base-content/10 hover:text-base-content"
+            aria-label="پاک کردن انتخاب‌ها"
+            className="-ms-1 rounded p-1 text-base-content/55 hover:bg-base-content/10 hover:text-base-content"
             onClick={onClear}
           >
             <X className="size-3.5" />
           </button>
-          <span className="font-medium tabular-nums">{selectedCount}</span>
+          <span className="font-medium tabular-nums">{selectedCount.toLocaleString("fa-IR")}</span>
           <span className="text-base-content/60">{selectedLabel}</span>
         </div>
         {actions}
@@ -103,7 +104,7 @@ export function TableBulkExportMenu({
         ) : (
           <Download className="size-3.5" />
         )}
-        Export
+        دریافت خروجی
         <ChevronDown className="size-3 opacity-60" />
       </button>
       <ul
@@ -131,7 +132,7 @@ export function TableBulkExportMenu({
 export function TableExportMenu({
   actions,
   buttonClassName = "btn btn-sm gap-1",
-  menuClassName = "dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-56",
+  menuClassName = "w-56",
 }: {
   actions: Array<{
     label: ReactNode;
@@ -143,26 +144,35 @@ export function TableExportMenu({
   menuClassName?: string;
 }) {
   return (
-    <div className="dropdown dropdown-end">
-      <button type="button" className={buttonClassName}>
-        <Download className="size-4" />
-        دریافت خروجی
-        <ChevronDown className="size-3 opacity-60" />
-      </button>
-      <ul tabIndex={0} className={menuClassName}>
-        {actions.map((action, index) => (
+    <PortalMenu
+      ariaLabel="دریافت خروجی"
+      triggerClassName={buttonClassName}
+      triggerContent={
+        <>
+          <Download className="size-4" />
+          دریافت خروجی
+          <ChevronDown className="size-3 opacity-60" />
+        </>
+      }
+      menuClassName={menuClassName}
+    >
+      {(close) =>
+        actions.map((action, index) => (
           <li key={index}>
             <button
               type="button"
-              onClick={action.onClick}
+              onClick={() => {
+                close();
+                action.onClick();
+              }}
               disabled={action.disabled}
             >
               {action.icon}
               {action.label}
             </button>
           </li>
-        ))}
-      </ul>
-    </div>
+        ))
+      }
+    </PortalMenu>
   );
 }

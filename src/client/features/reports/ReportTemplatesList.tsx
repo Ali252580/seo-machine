@@ -1,6 +1,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { PortalMenu } from "@/client/components/PortalMenu";
 import { formatRelativeTime } from "@/client/lib/relative-time";
+import { formatPersianDate } from "@/shared/format";
 import type { ReportTemplate } from "@/types/schemas/report-templates";
 
 export function ReportTemplatesList({
@@ -15,8 +16,8 @@ export function ReportTemplatesList({
   if (templates.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-base-300 px-4 py-6 text-sm text-base-content/60">
-        No templates yet. A template is a reusable brief for a kind of report:
-        who it is for, which sections it has, how it sounds.
+        هنوز قالبی ثبت نشده است. برای گزارش‌های تکرارشونده، مخاطب، بخش‌ها و لحن
+        را در یک قالب ذخیره کنید.
       </p>
     );
   }
@@ -26,9 +27,9 @@ export function ReportTemplatesList({
       <table className="table table-sm">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Description</th>
-            <th>Updated</th>
+            <th>نام</th>
+            <th>توضیحات</th>
+            <th>آخرین به‌روزرسانی</th>
             <th></th>
           </tr>
         </thead>
@@ -40,10 +41,15 @@ export function ReportTemplatesList({
                 {template.description}
               </td>
               <td className="whitespace-nowrap text-base-content/70">
-                {formatRelativeTime(template.updatedAt)}
+                <time
+                  dateTime={template.updatedAt}
+                  title={formatRelativeTime(template.updatedAt)}
+                >
+                  {formatPersianDate(template.updatedAt)}
+                </time>
               </td>
-              <td className="w-10 text-right">
-                <PortalMenu ariaLabel={`Actions for ${template.name}`}>
+              <td className="w-10 text-end">
+                <PortalMenu ariaLabel={`عملیات قالب ${template.name}`}>
                   {(close) => (
                     <>
                       <li>
@@ -54,7 +60,7 @@ export function ReportTemplatesList({
                           }}
                         >
                           <Pencil className="size-3.5" />
-                          Edit
+                          ویرایش
                         </button>
                       </li>
                       <li>
@@ -66,7 +72,7 @@ export function ReportTemplatesList({
                           }}
                         >
                           <Trash2 className="size-3.5" />
-                          Delete
+                          حذف
                         </button>
                       </li>
                     </>

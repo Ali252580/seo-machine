@@ -1,4 +1,4 @@
-import { validatePage } from "./search-policy.mjs";
+import { GoogleChallengeError, validatePage } from "./search-policy.mjs";
 
 const SEARCH_TIMEOUT_MS = 40_000;
 
@@ -97,13 +97,12 @@ async function scrapeWithBrowser(
       const blocked = await page
         .locator("#captcha-form, form[action*='sorry']")
         .count();
-      if (
-        blocked ||
-        new URL(page.url()).pathname.startsWith("/sorry") ||
-        !response?.ok()
-      ) {
+      if (blocked || new URL(page.url()).pathname.startsWith("/sorry")) {
+        throw new GoogleChallengeError();
+      }
+      if (!response?.ok()) {
         throw new Error(
-          "Google blocked this browser IP; configure an Iranian proxy",
+          `Google search returned HTTP ${response?.status() ?? "unknown"}`,
         );
       }
 

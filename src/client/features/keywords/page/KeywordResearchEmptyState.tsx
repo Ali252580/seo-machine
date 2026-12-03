@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { Link } from "@tanstack/react-router";
 import { Clock, Globe, History, Search, X } from "lucide-react";
 import { LOCATIONS } from "@/client/features/keywords/utils";
@@ -104,7 +105,7 @@ function SearchHistoryState({
                 </Link>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="text-xs text-base-content/40">
-                    {new Date(item.timestamp).toLocaleDateString("fa-IR", {
+                    {formatPersianDate(item.timestamp, {
                       month: "short",
                       day: "numeric",
                     })}

@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { sort } from "remeda";
@@ -142,7 +143,7 @@ function buildMatrix(cells: RankPositionMatrixCell[]): {
 }
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-US", {
+  return formatPersianDate(value, {
     month: "short",
     day: "numeric",
   });

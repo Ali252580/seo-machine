@@ -1,5 +1,9 @@
 import { createServer } from "node:http";
-import { isAuthorized, validateInput } from "./search-policy.mjs";
+import {
+  GoogleChallengeError,
+  isAuthorized,
+  validateInput,
+} from "./search-policy.mjs";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_ACTIVE_SEARCHES = 2;
@@ -59,6 +63,12 @@ export function createSearchServer(secret, search) {
     try {
       return json(response, 200, await search(input));
     } catch (error) {
+      if (error instanceof GoogleChallengeError) {
+        return json(response, 503, {
+          error_code: "GOOGLE_CHALLENGE",
+          error: error.message,
+        });
+      }
       console.error(error);
       return json(response, 503, {
         error: "Google results could not be verified; retry later",

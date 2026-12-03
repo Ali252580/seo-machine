@@ -103,17 +103,18 @@ export function GscReEngagementModal({
     >
       <div className="space-y-1">
         <h2 id="gsc-nudge-title" className="text-lg font-semibold">
-          New: Connect Google Search Console
+          اتصال سرچ کنسول گوگل
         </h2>
         <p className="text-sm text-base-content/70">
-          Bring your real clicks, impressions, and rankings into OpenSEO and
-          query them from Claude or Codex over MCP. It never uses credits.
+          کلیک‌ها، نمایش‌ها و جایگاه‌های ثبت‌شدهٔ گوگل را در OpenSEO ببینید.
+          از طریق MCP هم می‌توانید بدون مصرف اعتبار به داده‌ها دسترسی داشته
+          باشید.
         </p>
       </div>
 
       <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" className="btn btn-ghost" onClick={handleDismiss}>
-          Maybe later
+          بعداً
         </button>
         <button
           type="button"
@@ -121,7 +122,7 @@ export function GscReEngagementModal({
           className="inline-flex items-center justify-center gap-2.5 rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 text-sm font-semibold text-base-content shadow-sm transition hover:bg-base-200 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <GoogleGlyph className="size-[18px]" />
-          Connect with Google
+          اتصال با گوگل
         </button>
       </div>
     </Modal>

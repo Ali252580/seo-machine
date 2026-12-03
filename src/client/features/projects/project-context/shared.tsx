@@ -58,7 +58,7 @@ export function Provenance({ by, at }: { by: ContextAuthor; at?: string }) {
   return (
     <span className="text-xs text-base-content/40">
       {at
-        ? `Updated by ${AUTHOR_LABELS[by]} · ${formatRelativeTime(at)}`
+        ? `به‌روزرسانی به‌وسیلهٔ ${AUTHOR_LABELS[by]} · ${formatRelativeTime(at)}`
         : `Added by ${AUTHOR_LABELS[by]}`}
     </span>
   );

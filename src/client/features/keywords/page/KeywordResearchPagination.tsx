@@ -31,8 +31,8 @@ export function KeywordResearchPagination({
   return (
     <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="text-sm tabular-nums text-base-content/70">
-        {start.toLocaleString()}-{end.toLocaleString()} of{" "}
-        {totalCount.toLocaleString()}
+        {start.toLocaleString("fa-IR")} تا {end.toLocaleString("fa-IR")} از{" "}
+        {totalCount.toLocaleString("fa-IR")}
       </div>
       <div className="flex items-center gap-6">
         <label className="flex items-center gap-2 text-sm text-base-content/70">
@@ -46,14 +46,14 @@ export function KeywordResearchPagination({
           >
             {KEYWORD_RESEARCH_PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
-                {size}
+                {size.toLocaleString("fa-IR")}
               </option>
             ))}
           </select>
         </label>
         <div className="flex items-center gap-2">
           <span className="whitespace-nowrap text-sm tabular-nums text-base-content/70">
-            Page {page.toLocaleString()} of {totalPages.toLocaleString()}
+            صفحهٔ {page.toLocaleString("fa-IR")} از {totalPages.toLocaleString("fa-IR")}
           </span>
           <div className="flex items-center gap-1">
             <button
@@ -63,7 +63,7 @@ export function KeywordResearchPagination({
               onClick={() => onPageChange(page - 1)}
               aria-label="صفحه قبل"
             >
-              <ChevronLeft className="size-4" />
+              <ChevronRight className="size-4" />
             </button>
             <button
               type="button"
@@ -72,7 +72,7 @@ export function KeywordResearchPagination({
               onClick={() => onPageChange(page + 1)}
               aria-label="صفحه بعد"
             >
-              <ChevronRight className="size-4" />
+              <ChevronLeft className="size-4" />
             </button>
           </div>
         </div>

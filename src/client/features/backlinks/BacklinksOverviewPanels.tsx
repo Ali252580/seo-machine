@@ -48,7 +48,7 @@ export function BacklinksOverviewPanels({
         </span>
         <span>Target: {data.displayTarget}</span>
         <span>-</span>
-        <span>Updated {formatRelativeTimestamp(data.fetchedAt)}</span>
+        <span>به‌روزرسانی در {formatRelativeTimestamp(data.fetchedAt)}</span>
         {/* history/live can't exclude subdomains, so say so rather than imply
             the charts match the domain-scoped totals. */}
         {data.scope === "domain" ? (

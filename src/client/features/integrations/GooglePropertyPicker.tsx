@@ -112,7 +112,7 @@ export function GooglePropertyPicker({
       ) : null}
       <div>
         <p className="mb-2 text-sm font-medium">
-          {readOnly ? "Manage Google accounts" : "Choose property"}
+          {readOnly ? "مدیریت حساب‌های گوگل" : "انتخاب پراپرتی"}
         </p>
         <button
           ref={trigger}
@@ -120,7 +120,7 @@ export function GooglePropertyPicker({
           aria-expanded={open}
           aria-controls={panelId}
           disabled={saving}
-          className="flex w-full items-center justify-between gap-3 rounded-lg border border-base-300 px-3.5 py-3 text-left text-sm hover:bg-base-200/40 disabled:opacity-50"
+          className="flex w-full items-center justify-between gap-3 rounded-lg border border-base-300 px-3.5 py-3 text-start text-sm hover:bg-base-200/40 disabled:opacity-50"
           onClick={() => {
             setOpen(!open);
             setSearch("");
@@ -128,7 +128,7 @@ export function GooglePropertyPicker({
         >
           <span className="min-w-0">
             <span className="block truncate">
-              {selected?.name ?? "Select a property…"}
+              {selected?.name ?? "یک پراپرتی انتخاب کنید…"}
             </span>
             {selectedAccount ? (
               <span className="mt-0.5 block truncate text-xs text-base-content/50">
@@ -142,7 +142,7 @@ export function GooglePropertyPicker({
           <div
             id={panelId}
             role="region"
-            aria-label="Google properties"
+            aria-label="پراپرتی‌های گوگل"
             className="mt-2 overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-sm"
             onKeyDown={(event) => handlePropertyKeyDown(event, close)}
           >
@@ -151,8 +151,8 @@ export function GooglePropertyPicker({
               <input
                 autoFocus
                 type="search"
-                aria-label="Search properties or accounts"
-                placeholder="Search properties or accounts…"
+                aria-label="جست‌وجوی پراپرتی یا حساب"
+                placeholder="جست‌وجوی پراپرتی یا حساب…"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 className="min-w-0 w-full bg-transparent text-sm outline-none"
@@ -165,17 +165,17 @@ export function GooglePropertyPicker({
                   className="flex items-center gap-2 p-3 text-sm text-base-content/60"
                 >
                   <span className="loading loading-spinner loading-xs" />
-                  Loading properties…
+                  در حال دریافت پراپرتی‌ها…
                 </p>
               ) : error ? (
                 <div role="alert" className="p-3 text-sm">
-                  <p className="text-error">Couldn't load properties.</p>
+                  <p className="text-error">دریافت پراپرتی‌ها ناموفق بود.</p>
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm mt-1"
                     onClick={onRetry}
                   >
-                    Try again
+                    تلاش دوباره
                   </button>
                 </div>
               ) : (
@@ -196,44 +196,44 @@ export function GooglePropertyPicker({
                           className="btn btn-ghost btn-xs shrink-0 text-error"
                           disabled={saving}
                           onClick={() => setRemoving(account)}
-                          aria-label={`Remove ${accountLabel(account)}`}
+                          aria-label={`حذف ${accountLabel(account)}`}
                         >
-                          Remove account
+                          حذف حساب
                         </button>
                       </div>
                       {account.requiresReconnect ? (
                         <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2 text-sm">
                           <span className="text-base-content/60">
-                            Connection expired
+                            اعتبار اتصال تمام شده است
                           </span>
                           <button
                             type="button"
                             className="btn btn-ghost btn-xs"
                             onClick={onReconnect}
-                            aria-label={`Reconnect ${accountLabel(account)}`}
+                            aria-label={`اتصال دوباره به ${accountLabel(account)}`}
                             disabled={linking}
                             aria-busy={linking}
                           >
-                            {linking ? "Opening Google…" : "Reconnect"}
+                            {linking ? "در حال باز کردن گوگل…" : "اتصال دوباره"}
                           </button>
                         </div>
                       ) : account.unavailable ? (
                         <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2 text-sm">
                           <span className="text-base-content/60">
                             {account.unavailableReason ??
-                              "Couldn't load properties"}
+                              "دریافت پراپرتی‌ها ناموفق بود"}
                           </span>
                           <button
                             type="button"
                             className="btn btn-ghost btn-xs"
                             onClick={onRetry}
                           >
-                            Try again
+                            تلاش دوباره
                           </button>
                         </div>
                       ) : account.properties.length === 0 ? (
                         <p className="px-2 pb-3 text-sm text-base-content/50">
-                          No properties available
+                          پراپرتی در دسترس نیست
                         </p>
                       ) : (
                         account.properties.map((property) => {
@@ -249,7 +249,7 @@ export function GooglePropertyPicker({
                               disabled={
                                 readOnly || !property.selectable || saving
                               }
-                              className={`flex w-full items-center justify-between gap-3 rounded-md px-2 py-2.5 text-left text-sm hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 ${chosen ? "bg-base-200" : ""}`}
+                              className={`flex w-full items-center justify-between gap-3 rounded-md px-2 py-2.5 text-start text-sm hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 ${chosen ? "bg-base-200" : ""}`}
                               onClick={() => {
                                 onSelect({
                                   accountId: account.accountId,
@@ -269,7 +269,7 @@ export function GooglePropertyPicker({
                                 ) : null}
                                 {!property.selectable ? (
                                   <span className="block text-xs">
-                                    No verified access
+                                    دسترسی تأییدشده وجود ندارد
                                   </span>
                                 ) : null}
                               </span>
@@ -285,8 +285,8 @@ export function GooglePropertyPicker({
                   {filtered.length === 0 ? (
                     <p className="p-3 text-sm text-base-content/50">
                       {query
-                        ? "No matching properties or accounts"
-                        : "Add a Google account to find properties."}
+                        ? "پراپرتی یا حساب منطبق پیدا نشد"
+                        : "برای دیدن پراپرتی‌ها یک حساب گوگل اضافه کنید."}
                     </p>
                   ) : null}
                 </>
@@ -295,7 +295,7 @@ export function GooglePropertyPicker({
             <div className="border-t border-base-300 p-1.5">
               <button
                 type="button"
-                className="flex w-full items-center gap-2 rounded-md px-2 py-2.5 text-left text-sm font-medium hover:bg-base-200"
+                className="flex w-full items-center gap-2 rounded-md px-2 py-2.5 text-start text-sm font-medium hover:bg-base-200"
                 onClick={onReconnect}
                 disabled={saving || linking}
                 aria-busy={linking}
@@ -305,7 +305,7 @@ export function GooglePropertyPicker({
                 ) : (
                   <Plus className="size-4" />
                 )}
-                {linking ? "Opening Google…" : "Add Google account"}
+                {linking ? "در حال باز کردن گوگل…" : "افزودن حساب گوگل"}
               </button>
             </div>
           </div>
@@ -319,7 +319,7 @@ export function GooglePropertyPicker({
           onClick={onSave}
           disabled={!canSave || saving}
         >
-          {saving ? "Saving…" : "Save property"}
+          {saving ? "در حال ذخیره…" : "ذخیرهٔ پراپرتی"}
         </button>
         {secondaryAction ? (
           <button

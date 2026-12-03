@@ -53,6 +53,13 @@ export function getIsoCountryCode(locationCode: number): string {
   return (ISO_COUNTRY_OVERRIDES[shortLabel] ?? shortLabel).toLowerCase();
 }
 
+const persianCountryNames = new Intl.DisplayNames("fa-IR", { type: "region" });
+
+export function getPersianCountryName(locationCode: number): string | undefined {
+  if (!LOCATIONS[locationCode]) return undefined;
+  return persianCountryNames.of(getIsoCountryCode(locationCode).toUpperCase());
+}
+
 type KeywordDataProvider = "labs" | "google_ads";
 
 type LocationOption = {

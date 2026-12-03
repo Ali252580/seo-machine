@@ -1,8 +1,8 @@
+import { formatPersianDate } from "@/shared/format";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { LOCATIONS } from "@/client/features/keywords/locations";
 import {
   AlertTriangle,
   Archive,
@@ -16,7 +16,7 @@ import {
   updateRankTrackingConfig,
 } from "@/serverFunctions/rank-tracking";
 import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
-import { formatLocationLabel } from "@/shared/keyword-locations";
+import { formatLocationLabel, getPersianCountryName } from "@/shared/keyword-locations";
 import { Modal } from "@/client/components/Modal";
 import {
   applyDomainListFilters,
@@ -232,14 +232,14 @@ function DomainRow({
         <p className="text-xs text-base-content/60">
           {summary.locationName
             ? formatLocationLabel(summary.locationName, 2)
-            : (LOCATIONS[summary.locationCode] ?? "US")}{" "}
+            : (getPersianCountryName(summary.locationCode) ?? "موقعیت نامشخص")}{" "}
           &middot; {devicesLabel(summary.devices)} &middot;{" "}
           {scheduleLabel(summary.scheduleInterval)}
           {summary.lastRunCompletedAt && (
             <>
               {" "}
               &middot; آخرین بررسی:{" "}
-              {new Date(summary.lastRunCompletedAt).toLocaleDateString()}
+              {formatPersianDate(summary.lastRunCompletedAt)}
             </>
           )}
         </p>

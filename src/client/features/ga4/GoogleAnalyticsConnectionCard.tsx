@@ -113,7 +113,7 @@ export function GoogleAnalyticsConnectionCard({
           current ? { ...current, ...saved } : current,
       );
       captureClientEvent("ga4:property_select");
-      toast.success("Google Analytics connected");
+      toast.success("Google Analytics وصل شد");
       queryClient.removeQueries({
         queryKey: ["ga4Properties", savedProjectId],
       });
@@ -128,7 +128,7 @@ export function GoogleAnalyticsConnectionCard({
     mutationFn: (targetProjectId: string) =>
       disconnectGa4({ data: { projectId: targetProjectId } }),
     onSuccess: (_, disconnectedProjectId) => {
-      toast.success("Google Analytics disconnected from this project");
+      toast.success("اتصال Google Analytics به این پروژه قطع شد");
       queryClient.setQueryData(
         ga4ConnectionOptions(disconnectedProjectId).queryKey,
         (current: typeof connection) =>
@@ -176,7 +176,7 @@ export function GoogleAnalyticsConnectionCard({
         {connectionQuery.isPending ? (
           <div
             role="status"
-            aria-label="Loading connection"
+            aria-label="در حال بررسی اتصال"
             className="space-y-3 animate-pulse"
           >
             <div className="h-4 w-2/3 rounded bg-base-200" />
@@ -185,14 +185,14 @@ export function GoogleAnalyticsConnectionCard({
         ) : connectionUnavailable ? (
           <div role="alert" className="space-y-3 text-sm">
             <p className="text-error">
-              Couldn't check this project's connection.
+              بررسی وضعیت اتصال این پروژه ناموفق بود.
             </p>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => void connectionQuery.refetch()}
             >
-              Try again
+              تلاش دوباره
             </button>
           </div>
         ) : selfHostedNeedsSetup ? (
@@ -240,7 +240,7 @@ export function GoogleAnalyticsConnectionCard({
               }
               saving={setPropertyMutation.isPending}
               secondaryAction={{
-                label: "Cancel",
+                label: "انصراف",
                 disabled: setPropertyMutation.isPending,
                 onClick: () => {
                   setPicking(false);
@@ -281,8 +281,8 @@ export function GoogleAnalyticsConnectionCard({
         ) : null}
         {connectionQuery.isSuccess && !selfHostedNeedsSetup && !canManage ? (
           <p className="mt-3 text-sm text-base-content/60">
-            Ask an organization owner or admin to change this project's
-            connection.
+            برای تغییر اتصال این پروژه، از مالک یا مدیر سازمان بخواهید آن را
+            انجام دهد.
           </p>
         ) : null}
       </IntegrationConnectionCard>
@@ -305,7 +305,7 @@ function DismissButton({
       onClick={onClick}
       disabled={disabled}
     >
-      Dismiss
+      پنهان کردن
     </button>
   );
 }

@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -142,11 +143,11 @@ export function ApiKeySettings() {
                     {key.start || "oseo_"}…
                   </td>
                   <td className="text-xs text-base-content/70">
-                    {key.createdAt.toLocaleDateString()}
+                    {formatPersianDate(key.createdAt)}
                   </td>
                   <td className="text-xs text-base-content/70">
                     {key.lastRequest
-                      ? key.lastRequest.toLocaleDateString()
+                      ? formatPersianDate(key.lastRequest)
                       : "Never"}
                   </td>
                   <td>

@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import type { CsvValue } from "@/client/lib/csv";
 import { KEYWORD_RESEARCH_HEADERS } from "@/client/features/keywords/state/keywordControllerActions";
 import type { SavedKeywordRow } from "@/types/keywords";
@@ -46,5 +47,5 @@ export function formatSavedKeywordNumber(value: number | null | undefined) {
 
 export function formatSavedKeywordDate(value: string | null | undefined) {
   if (!value) return "-";
-  return new Date(value).toLocaleDateString();
+  return formatPersianDate(value);
 }

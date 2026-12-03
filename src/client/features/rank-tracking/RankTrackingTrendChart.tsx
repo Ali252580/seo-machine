@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   CartesianGrid,
@@ -153,7 +154,7 @@ export function RankTrendChart({
 }
 
 export function formatDateTick(value: number): string {
-  return new Date(value).toLocaleDateString("en-US", {
+  return formatPersianDate(value, {
     month: "short",
     day: "numeric",
   });
@@ -182,8 +183,8 @@ export function useChartWidth() {
 
 /** 30d / 90d / All range toggle shared by the modal and overview charts. */
 const TREND_RANGES = [
-  { label: "30d", sinceDays: 30 },
-  { label: "90d", sinceDays: 90 },
+  { label: "۳۰ روز", sinceDays: 30 },
+  { label: "۹۰ روز", sinceDays: 90 },
   { label: "همه", sinceDays: 730 },
 ] as const;
 

@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { Link } from "@tanstack/react-router";
 import { Clock, History, Link2, X } from "lucide-react";
 import type { BacklinksSearchHistoryItem } from "@/client/hooks/useBacklinksSearchHistory";
@@ -76,7 +77,7 @@ export function BacklinksHistorySection({
             </Link>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs text-base-content/40">
-                {new Date(item.timestamp).toLocaleDateString(undefined, {
+                {formatPersianDate(item.timestamp, {
                   month: "short",
                   day: "numeric",
                 })}

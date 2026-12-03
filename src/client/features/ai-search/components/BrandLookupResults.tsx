@@ -120,7 +120,7 @@ function BrandHeader({ result }: { result: BrandLookupResult }) {
         ) : null}
       </div>
       <p className="text-xs text-base-content/50">
-        Updated {formatRelative(result.fetchedAt)}
+        به‌روزرسانی {formatRelative(result.fetchedAt)}
       </p>
     </section>
   );

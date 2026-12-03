@@ -73,5 +73,5 @@ it("hides unrelated empty Google accounts but keeps the selected empty account v
     'role="group" aria-label="unrelated@example.com"',
   );
   expect(selected).toContain('role="group" aria-label="current@example.com"');
-  expect(selected).toContain("No properties available");
+  expect(selected).toContain("پراپرتی در دسترس نیست");
 });

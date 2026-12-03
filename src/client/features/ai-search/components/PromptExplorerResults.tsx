@@ -213,7 +213,7 @@ function ModelHeader({
       </div>
       {tokens != null ? (
         <span className="text-xs tabular-nums text-base-content/50">
-          {tokens.toLocaleString()} tokens
+          {tokens.toLocaleString("fa-IR")} توکن
         </span>
       ) : null}
     </header>

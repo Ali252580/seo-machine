@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -134,7 +135,7 @@ function ReportDetailPage() {
                 ? "This report does not exist or you do not have access to it."
                 : getStandardErrorMessage(
                     reportQuery.error,
-                    "Failed to load the report",
+                    "بارگیری گزارش ناموفق بود",
                   )}
             </span>
           </div>
@@ -202,7 +203,7 @@ function ReportDetailPage() {
             <h1 className="text-2xl font-semibold">{report.title}</h1>
             <dl className="mt-1.5 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
               <div className="flex items-baseline gap-1.5">
-                <dt className="text-base-content/50">Created by</dt>
+                <dt className="text-base-content/50">ایجادکننده</dt>
                 <dd>{formatCreatedBy(report)}</dd>
               </div>
               <div className="flex items-baseline gap-1.5">
@@ -212,9 +213,17 @@ function ReportDetailPage() {
                 <dd>{report.templateName ?? report.skill ?? "—"}</dd>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <dt className="text-base-content/50">Updated</dt>
-                <dd title={new Date(report.updatedAt).toLocaleString()}>
-                  {formatRelativeTime(report.updatedAt)}
+                <dt className="text-base-content/50">آخرین به‌روزرسانی</dt>
+                <dd>
+                  <time
+                    dateTime={report.updatedAt}
+                    title={formatRelativeTime(report.updatedAt)}
+                  >
+                    {formatPersianDate(report.updatedAt, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                  </time>
                 </dd>
               </div>
             </dl>
@@ -249,7 +258,7 @@ function ReportDetailPage() {
               </button>
             )}
             <PortalMenu
-              ariaLabel="Report actions"
+              ariaLabel="عملیات گزارش"
               triggerClassName="btn btn-ghost btn-sm btn-square"
               triggerContent={<MoreHorizontal className="size-4" />}
               menuClassName="w-52"

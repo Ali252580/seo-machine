@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Loader2, Settings2, Sheet } from "lucide-react";
 import { toast } from "sonner";
+import { formatPersianDate } from "@/shared/format";
 import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
 import { TablePagination } from "@/client/components/table/TablePagination";
 import { SearchConsoleConnectionCard } from "@/client/features/gsc/SearchConsoleConnectionCard";
@@ -225,6 +226,16 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
           </div>
         ) : (
           <>
+            <p className="text-sm text-base-content/65">
+              بازهٔ گزارش{" "}
+              <time dateTime={report.range.startDate}>
+                {formatPersianDate(report.range.startDate)}
+              </time>
+              {" تا "}
+              <time dateTime={report.range.endDate}>
+                {formatPersianDate(report.range.endDate)}
+              </time>
+            </p>
             <TotalsCards report={report} />
             <div className="rounded-box border border-base-300 bg-base-100">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-box border-b border-base-300 bg-base-200/50 px-3 py-3 sm:px-4">

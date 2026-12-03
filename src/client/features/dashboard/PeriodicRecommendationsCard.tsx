@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { ExternalLink, Sparkles } from "lucide-react";
 import type { PeriodicRecommendations } from "@/server/features/sam/periodicRecommendations";
 
@@ -177,7 +178,7 @@ export function PeriodicRecommendationsCard({
           {data.updatedAt && (
             <p className="mt-2 text-xs text-base-content/50">
               آخرین بررسی:{" "}
-              {new Date(data.updatedAt).toLocaleString("fa-IR", {
+              {formatPersianDate(data.updatedAt, {
                 timeZone: "Asia/Tehran",
               })}{" "}
               (تهران) ·{" "}

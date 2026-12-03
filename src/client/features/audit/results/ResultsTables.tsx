@@ -249,7 +249,7 @@ export function ExportDropdown({
   return (
     <TableExportMenu
       buttonClassName="btn btn-sm btn-ghost gap-1"
-      menuClassName="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-52"
+      menuClassName="w-52"
       actions={[
         { label: "خروجی به گوگل شیت", onClick: () => onExport("sheets") },
         { label: "CSV", onClick: () => onExport("csv") },

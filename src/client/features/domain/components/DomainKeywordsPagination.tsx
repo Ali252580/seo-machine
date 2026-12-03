@@ -20,11 +20,11 @@ function formatRange(
 ) {
   const start = (page - 1) * pageSize + 1;
   if (totalCount == null) {
-    return `${start.toLocaleString()}–${(start + pageSize - 1).toLocaleString()}`;
+    return `${start.toLocaleString("fa-IR")} تا ${(start + pageSize - 1).toLocaleString("fa-IR")}`;
   }
-  if (totalCount === 0) return "0";
+  if (totalCount === 0) return "۰";
   const end = Math.min(totalCount, start + pageSize - 1);
-  return `${start.toLocaleString()}–${end.toLocaleString()} of ${totalCount.toLocaleString()}`;
+  return `${start.toLocaleString("fa-IR")} تا ${end.toLocaleString("fa-IR")} از ${totalCount.toLocaleString("fa-IR")}`;
 }
 
 export function DomainKeywordsPagination({
@@ -60,7 +60,7 @@ export function DomainKeywordsPagination({
           >
             {DOMAIN_KEYWORDS_PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
-                {size}
+                {size.toLocaleString("fa-IR")}
               </option>
             ))}
           </select>
@@ -68,8 +68,8 @@ export function DomainKeywordsPagination({
 
         <div className="flex items-center gap-2">
           <span className="whitespace-nowrap text-sm tabular-nums text-base-content/70">
-            Page {page.toLocaleString()}
-            {totalPages != null ? ` of ${totalPages.toLocaleString()}` : ""}
+            صفحهٔ {page.toLocaleString("fa-IR")}
+            {totalPages != null ? ` از ${totalPages.toLocaleString("fa-IR")}` : ""}
           </span>
           <div className="flex items-center gap-1">
             <PageLink
@@ -78,7 +78,7 @@ export function DomainKeywordsPagination({
               onPageChange={onPageChange}
               label="صفحه قبل"
             >
-              <ChevronLeft className="size-4" />
+              <ChevronRight className="size-4" />
             </PageLink>
             <PageLink
               page={page + 1}
@@ -86,7 +86,7 @@ export function DomainKeywordsPagination({
               onPageChange={onPageChange}
               label="صفحه بعد"
             >
-              <ChevronRight className="size-4" />
+              <ChevronLeft className="size-4" />
             </PageLink>
           </div>
         </div>
