@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { sort } from "remeda";
 import { DashboardOnboarding } from "./DashboardOnboarding";
 import {
   AuditHealthCard,
@@ -72,7 +71,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
         className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-4 md:px-6 md:py-6"
         aria-busy
       >
-        <div className="skeleton h-8 w-52" />
+        <div className="skeleton h-24" />
         <div className="skeleton h-36" />
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="skeleton h-44" />
@@ -131,13 +130,33 @@ export function DashboardPage({ projectId }: { projectId: string }) {
         ]
       : []),
   ];
+  const dataCards = cards.filter((card) => card.hasData);
+  const setupCards = cards.filter((card) => !card.hasData);
 
   return (
     <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto flex max-w-5xl flex-col gap-5">
-        <h1 className="text-2xl font-semibold">داشبورد</h1>
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-200/50 p-5 sm:px-6">
+          <h1 className="text-2xl font-bold leading-relaxed">داشبورد</h1>
+          {activation.domain ? (
+            <p
+              className="min-w-0 max-w-full rounded-lg border border-base-300 bg-base-100 px-3 py-1.5 text-sm wrap-anywhere"
+              dir="ltr"
+            >
+              {activation.domain}
+            </p>
+          ) : null}
+        </header>
 
         <WorkspaceMergeBanner />
+
+        {dataCards.length > 0 ? (
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            {dataCards.map((card) => (
+              <div key={card.key}>{card.node}</div>
+            ))}
+          </div>
+        ) : null}
 
         <DashboardOnboarding
           key={projectId}
@@ -147,11 +166,11 @@ export function DashboardPage({ projectId }: { projectId: string }) {
 
         <section
           aria-label="مسیر کار روی سئوی پروژه"
-          className="rounded-xl border border-base-300 p-5"
+          className="rounded-box border border-base-300 p-5"
           dir="rtl"
         >
-          <h2 className="font-semibold">از بررسی تا پیش‌نویس</h2>
-          <p className="mt-1 text-sm text-base-content/60">
+          <h2 className="font-bold">از بررسی تا پیش‌نویس</h2>
+          <p className="mt-1 text-sm leading-7 text-base-content/75">
             از داده‌های همین پروژه شروع کنید؛ سپس دربارهٔ تغییر محتوا تصمیم
             بگیرید.
           </p>
@@ -162,7 +181,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
             <Link
               to="/p/$projectId/audit"
               params={{ projectId }}
-              className="rounded-lg p-3 hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+              className="rounded-lg border border-base-300 p-3 transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span className="block font-medium">۱. بررسی سلامت سایت</span>
               <span className="mt-1 block text-sm text-base-content/60">
@@ -172,7 +191,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
             <Link
               to="/p/$projectId/recommendations"
               params={{ projectId }}
-              className="rounded-lg bg-primary/10 p-3 text-primary focus-visible:outline-2 focus-visible:outline-primary"
+              className="rounded-lg border border-primary/25 bg-primary/10 p-3 text-primary transition-colors hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span className="block font-medium">۲. انتخاب فرصت بهبود</span>
               <span className="mt-1 block text-sm">
@@ -183,7 +202,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
               to="/p/$projectId/content"
               params={{ projectId }}
               search={{ mode: "article" }}
-              className="rounded-lg p-3 hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+              className="rounded-lg border border-base-300 p-3 transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span className="block font-medium">۳. نگارش و بازبینی</span>
               <span className="mt-1 block text-sm text-base-content/60">
@@ -193,15 +212,13 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           </nav>
         </section>
 
-        {/* Every card is half width on large screens (only the checklist spans).
-          Cards with data render before setup pitches and empty states. */}
-        <div className="grid items-start gap-5 lg:grid-cols-2">
-          {sort(cards, (a, b) => Number(b.hasData) - Number(a.hasData)).map(
-            (card) => (
+        {setupCards.length > 0 ? (
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            {setupCards.map((card) => (
               <div key={card.key}>{card.node}</div>
-            ),
-          )}
-        </div>
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -64,13 +64,7 @@ function dimensionExportTable(
   const isPage = dimension === "page";
   return {
     filename: `search-performance-${isPage ? "pages" : "queries"}-${stamp}.csv`,
-    headers: [
-      isPage ? "صفحه" : "عبارت",
-      "کلیک‌ها",
-      "نمایش‌ها",
-      "CTR",
-      "رتبه",
-    ],
+    headers: [isPage ? "صفحه" : "عبارت", "کلیک‌ها", "نمایش‌ها", "CTR", "رتبه"],
     rows: rows.map((row) => [
       row.key,
       row.clicks,
@@ -127,7 +121,7 @@ export function TabButton({
       type="button"
       role="tab"
       aria-selected={active}
-      className={`tab ${active ? "tab-active" : ""}`}
+      className={`tab min-h-10 px-2 text-sm sm:px-3 ${active ? "tab-active font-bold" : ""}`}
       onClick={onClick}
     >
       {label}
@@ -156,7 +150,7 @@ function positionDelta(current: number, previous: number): Delta {
 
 export function TotalsCards({ report }: { report: Report }) {
   const { totals, prevTotals, range } = report;
-  const deltaTitle = `vs ${range.prevStartDate} to ${range.prevEndDate}`;
+  const deltaTitle = `تغییر نسبت به دورهٔ قبل (${range.prevStartDate} تا ${range.prevEndDate})`;
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <TotalCard
@@ -172,7 +166,7 @@ export function TotalsCards({ report }: { report: Report }) {
         deltaTitle={deltaTitle}
       />
       <TotalCard
-        label="CTR"
+        label="نرخ کلیک"
         value={formatCtr(totals.ctr)}
         delta={percentDelta(totals.ctr, prevTotals.ctr)}
         deltaTitle={deltaTitle}
@@ -199,15 +193,16 @@ function TotalCard({
   deltaTitle: string;
 }) {
   return (
-    <div className="rounded-lg border border-base-300 bg-base-100 p-4">
-      <div className="text-xs uppercase tracking-wide text-base-content/60">
-        {label}
-      </div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-2xl font-semibold">{value}</span>
+    <div className="min-w-0 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4">
+      <div className="text-xs leading-6 text-base-content/75">{label}</div>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <bdi dir="ltr" className="text-xl font-bold tabular-nums sm:text-2xl">
+          {value}
+        </bdi>
         {delta ? (
           <span
-            className={`text-xs ${delta.improved ? "text-success" : "text-error"}`}
+            dir="ltr"
+            className={`rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums ${delta.improved ? "bg-success/10 text-base-content" : "bg-error/10 text-base-content"}`}
             title={deltaTitle}
           >
             {delta.text}

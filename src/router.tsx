@@ -40,6 +40,7 @@ export function getRouter() {
     defaultErrorComponent: DefaultCatchBoundary,
     defaultNotFoundComponent: () => <NotFound />,
     scrollRestoration: true,
+    scrollToTopSelectors: ["#app-content"],
   });
 
   return router;

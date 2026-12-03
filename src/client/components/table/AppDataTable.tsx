@@ -152,7 +152,7 @@ export function AppDataTable<TData>({
   return (
     <div className={wrapperClassName}>
       <table
-        className={className}
+        className={`app-data-table ${className}`}
         style={fixedLayout ? { tableLayout: "fixed" } : undefined}
       >
         {fixedLayout ? (

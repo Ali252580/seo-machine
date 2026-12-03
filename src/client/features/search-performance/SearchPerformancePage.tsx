@@ -35,9 +35,9 @@ import {
 } from "@/types/schemas/search-performance";
 
 const RANGE_LABELS: Record<SearchPerformanceDateRange, string> = {
-  last_7_days: "Last 7 days",
-  last_28_days: "Last 28 days",
-  last_3_months: "Last 3 months",
+  last_7_days: "۷ روز گذشته",
+  last_28_days: "۲۸ روز گذشته",
+  last_3_months: "۳ ماه گذشته",
 };
 const RANGE_OPTIONS = SEARCH_PERFORMANCE_RANGES.map((value) => ({
   value,
@@ -45,9 +45,9 @@ const RANGE_OPTIONS = SEARCH_PERFORMANCE_RANGES.map((value) => ({
 }));
 
 const DEVICE_LABELS: Record<SearchPerformanceDevice, string> = {
-  DESKTOP: "Desktop",
-  MOBILE: "Mobile",
-  TABLET: "Tablet",
+  DESKTOP: "رایانه",
+  MOBILE: "موبایل",
+  TABLET: "تبلت",
 };
 const DEVICE_OPTIONS = GSC_DEVICES.map((value) => ({
   value,
@@ -182,17 +182,19 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
       });
       exportDimensionRows(dimension, data.rows, report.range, target);
     } catch (error) {
-      toast.error(getStandardErrorMessage(error, "Export failed"));
+      toast.error(getStandardErrorMessage(error, "دریافت خروجی انجام نشد."));
     }
   };
 
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <header className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-200/50 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
           <div>
-            <h1 className="text-2xl font-semibold">عملکرد جستجو</h1>
-            <p className="text-sm text-base-content/70">
+            <h1 className="text-2xl leading-relaxed font-bold">
+              عملکرد جست‌وجو
+            </h1>
+            <p className="mt-1 text-sm leading-7 text-base-content/75">
               کلیک‌ها، نمایش‌ها، نرخ کلیک و میانگین جایگاه سایت را از سرچ کنسول
               گوگل ببینید.
             </p>
@@ -207,7 +209,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               تغییر سایت متصل
             </Link>
           ) : null}
-        </div>
+        </header>
 
         {reportQuery.isPending ? (
           <SearchPerformanceLoadingState />
@@ -224,13 +226,17 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
         ) : (
           <>
             <TotalsCards report={report} />
-            <div className="overflow-hidden rounded-xl border border-base-300 bg-base-100">
-              <div className="flex flex-col gap-3 border-b border-base-300 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-                <div role="tablist" className="tabs tabs-border w-fit">
+            <div className="rounded-box border border-base-300 bg-base-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-box border-b border-base-300 bg-base-200/50 px-3 py-3 sm:px-4">
+                <div
+                  role="tablist"
+                  aria-label="نوع گزارش"
+                  className="tabs tabs-border min-w-0 max-w-full"
+                >
                   <TabButton
                     active={tab === "striking"}
                     onClick={() => setTab("striking")}
-                    label={`Striking distance (${report.strikingDistance.length})`}
+                    label={`فرصت‌های رتبه (${report.strikingDistance.length.toLocaleString("fa-IR")})`}
                   />
                   <TabButton
                     active={tab === "queries"}
@@ -248,7 +254,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                     <Loader2 className="size-4 animate-spin text-base-content/40" />
                   ) : null}
                   <select
-                    className="select select-bordered select-sm w-36"
+                    className="select select-bordered select-sm min-h-10 w-32"
                     value={device}
                     onChange={(event) => {
                       setDevice(
@@ -265,7 +271,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                     ))}
                   </select>
                   <select
-                    className="select select-bordered select-sm w-36"
+                    className="select select-bordered select-sm min-h-10 w-32"
                     value={country}
                     onChange={(event) => setCountry(event.target.value)}
                     aria-label="فیلتر کشور"
@@ -281,7 +287,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                       ))}
                   </select>
                   <select
-                    className="select select-bordered select-sm w-36"
+                    className="select select-bordered select-sm min-h-10 w-32"
                     value={range}
                     onChange={(event) => {
                       if (isDateRange(event.target.value)) {
@@ -297,7 +303,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                     ))}
                   </select>
                   <TableExportMenu
-                    buttonClassName="btn btn-ghost btn-sm gap-1"
+                    buttonClassName="btn btn-sm min-h-10 gap-1"
                     actions={[
                       {
                         label: "خروجی به گوگل شیت",
@@ -321,7 +327,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                 />
               ) : tableQuery.isPending ? (
                 <div className="flex items-center gap-2 p-8 text-sm text-base-content/60">
-                  <Loader2 className="size-4 animate-spin" /> Loading…
+                  <Loader2 className="size-4 animate-spin" /> در حال بارگذاری…
                 </div>
               ) : tableQuery.isError ? (
                 <div className="p-4">

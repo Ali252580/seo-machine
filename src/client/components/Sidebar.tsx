@@ -36,18 +36,13 @@ interface SidebarProps {
 }
 
 const navItemBaseClass =
-  "relative flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-sm text-base-content/70 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+  "relative flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-base-content/75 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
-// Hover uses a lighter tint than the active background (bg-base-300/50) so a
-// hovered item next to the active one stays visually distinct instead of
-// merging into a single block.
 const navItemClass = `${navItemBaseClass} transition-colors hover:bg-base-300/30 hover:text-base-content`;
 
 const navItemActiveProps = {
-  // Keep the active tint on hover so the active item does not fall back to the
-  // lighter hover background of navItemClass.
   className:
-    "bg-base-300/50 hover:bg-base-300/50 font-medium text-base-content",
+    "bg-primary/10 font-semibold text-primary hover:bg-primary/10 hover:text-primary",
 };
 
 function SidebarNavLink({
@@ -72,7 +67,10 @@ function SidebarNavLink({
       {({ isActive }: { isActive: boolean }) => (
         <>
           {isActive ? (
-            <div className="absolute right-0 top-1 bottom-1 w-[3px] rounded-l-full bg-primary" />
+            <div
+              className="absolute inset-y-2.5 start-0 w-0.5 rounded-full bg-primary"
+              aria-hidden="true"
+            />
           ) : null}
           <Icon className="h-4 w-4 shrink-0" />
           <span className="min-w-0 leading-6">{label}</span>
@@ -125,13 +123,18 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
 
   return (
     <div className="flex h-full w-60 flex-col bg-base-200">
-      <div className="flex items-center justify-between px-4 pb-2 pt-3">
+      <div className="flex min-h-16 items-center justify-between px-4">
         <Link
           to="/"
           onClick={onNavigate}
-          className="text-base font-semibold text-base-content"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-base-content"
         >
-          OpenSEO
+          <img
+            src="/transparent-logo.png"
+            alt=""
+            className="size-7 rounded-lg"
+          />
+          <span dir="ltr">OpenSEO</span>
         </Link>
         {onClose ? (
           <button

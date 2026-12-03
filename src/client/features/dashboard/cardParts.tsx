@@ -1,7 +1,3 @@
-// Shared building blocks for the dashboard cards. Same visual language as
-// the GSC IntegrationCard (rounded-xl, shadow-sm, header row + divider) so
-// the embedded SearchConsoleConnectionCard doesn't read as a different
-// design system.
 export function CardShell({
   title,
   stamp,
@@ -14,15 +10,15 @@ export function CardShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm">
-      <div className="flex items-center justify-between gap-4 px-5 py-4">
-        <h2 className="text-base font-semibold leading-tight">{title}</h2>
+    <div className="overflow-hidden rounded-box border border-base-300 bg-base-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-base-200/45 px-5 py-3">
+        <h2 className="font-bold leading-relaxed">{title}</h2>
         {action}
       </div>
       <div className="border-t border-base-300 p-5">
         {children}
         {stamp ? (
-          <p className="mt-4 text-[11px] text-base-content/45">{stamp}</p>
+          <p className="mt-4 text-xs leading-6 text-base-content/70">{stamp}</p>
         ) : null}
       </div>
     </div>
@@ -38,7 +34,7 @@ export function EmptyCardBody({
 }) {
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="text-sm text-base-content/70">{message}</p>
+      <p className="text-sm leading-7 text-base-content/75">{message}</p>
       {cta}
     </div>
   );
@@ -59,9 +55,7 @@ export function Stat({
     tone === "success" ? "text-success" : tone === "error" ? "text-error" : "";
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-base-content/60">
-        {label}
-      </p>
+      <p className="text-xs leading-6 text-base-content/75">{label}</p>
       <p className={`text-2xl font-semibold tabular-nums ${toneClass}`}>
         {value}
       </p>
@@ -89,7 +83,7 @@ export function PercentDelta({
   );
 }
 
-export const moreDetailsClass = "btn btn-ghost btn-xs";
+export const moreDetailsClass = "btn btn-ghost btn-sm min-h-9";
 
 export function newLost(value: number | null): string {
   return value === null ? "—" : String(value);

@@ -43,7 +43,7 @@ export function AuthMethodChooser({
     <div className="space-y-3">
       <button
         type="button"
-        className="btn w-full border border-black/10 bg-white text-neutral-900 hover:border-black/20 hover:bg-neutral-50 disabled:bg-white disabled:text-neutral-500 disabled:opacity-70"
+        className="btn min-h-11 w-full"
         onClick={onContinueWithGoogle}
         disabled={disabled || isBusy}
       >
@@ -54,7 +54,7 @@ export function AuthMethodChooser({
       {!import.meta.env.VITE_GOOGLE_ONLY ? (
         <button
           type="button"
-          className="btn w-full"
+          className="btn btn-outline min-h-11 w-full"
           onClick={onContinueWithEmail}
           disabled={disabled || isBusy}
         >
@@ -100,24 +100,30 @@ export function AuthPageCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="w-full max-w-xs space-y-6">
-      <div className="text-center space-y-3">
+    <div className="public-page-card w-full max-w-md space-y-6 rounded-box border border-base-300 bg-base-100 p-5 sm:p-8">
+      <div className="space-y-4 text-center">
         <img
           src="/transparent-logo.png"
           alt="OpenSEO"
-          className="mx-auto size-10 rounded-lg"
+          className="mx-auto size-12 rounded-lg"
         />
         <div>
-          <h1 className="text-xl font-semibold">{title}</h1>
+          <h1 className="text-2xl leading-relaxed font-bold">{title}</h1>
           {helperText ? (
-            <p className="text-sm text-base-content/60 mt-1">{helperText}</p>
+            <p className="mt-2 text-sm leading-7 text-base-content/75">
+              {helperText}
+            </p>
           ) : null}
         </div>
       </div>
 
       {children}
 
-      {footer ? <div className="text-center">{footer}</div> : null}
+      {footer ? (
+        <div className="border-t border-base-300 pt-5 text-center text-sm">
+          {footer}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -128,7 +134,7 @@ export function AuthPageShell({ children }: { children: React.ReactNode }) {
     // auto-margin child centers when it fits but stays fully reachable (top and
     // bottom) when it's taller than the viewport. Plain `justify-center` clips
     // the overflow with no way to scroll to it.
-    <div className="h-[100dvh] flex flex-col items-center overflow-y-auto p-4 bg-base-200">
+    <div className="public-page-canvas flex h-dvh flex-col items-center overflow-y-auto px-4 py-8">
       <div className="m-auto flex w-full flex-col items-center">{children}</div>
     </div>
   );

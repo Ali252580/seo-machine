@@ -35,9 +35,13 @@ export function SortableHeader({
     </button>
   );
 
-  if (align === "right") {
-    return <span className="flex w-full justify-end">{content}</span>;
-  }
-
-  return content;
+  return align ? (
+    <span
+      className={align === "right" ? "block text-right" : "block text-left"}
+    >
+      {content}
+    </span>
+  ) : (
+    content
+  );
 }

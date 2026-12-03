@@ -86,6 +86,7 @@ const questions = [
 function Brand() {
   return (
     <a className="seo-brand" href="/" aria-label="OpenSEO، صفحهٔ اصلی">
+      <img src="/transparent-logo.png" alt="" width="32" height="32" />
       <span dir="ltr">OpenSEO</span>
     </a>
   );
@@ -155,11 +156,7 @@ export function PublicHomePage() {
           <div className="seo-eyebrow">
             <Sparkles size={16} /> فضای کاری سئو برای سایت شما
           </div>
-          <h1>
-            بدانید چه چیزی را
-            <br />
-            بهتر کنید؛ از داده تا محتوا.
-          </h1>
+          <h1>بدانید چه چیزی را بهتر کنید؛ از داده تا محتوا.</h1>
           <p>
             عملکرد سایت را ببینید، فرصت‌های سئو را اولویت‌بندی کنید و با کمک SAM
             پیش‌نویس قابل ویرایش بسازید. تحقیق، نگارش و پیگیری نتیجه، در پروژهٔ
@@ -184,10 +181,6 @@ export function PublicHomePage() {
         </div>
         <div className="seo-hero-visual" id="product">
           <ProductPreview />
-          <div className="seo-visual-caption">
-            <span className="seo-caption-line" /> پیدا کن. تحلیل کن. قدم بعدی را
-            انتخاب کن.
-          </div>
         </div>
       </section>
 

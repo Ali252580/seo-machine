@@ -69,7 +69,7 @@ export function buildDimensionColumns(
     }),
     dimensionHelper.accessor("ctr", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="CTR" align="right" />
+        <SortableHeader column={column} label="نرخ کلیک" align="right" />
       ),
       cell: ({ getValue }) => formatCtr(getValue()),
       meta: rightAligned,

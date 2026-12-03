@@ -7,8 +7,12 @@ import { mkdir } from "node:fs/promises";
 
 const server = await createServer({
   configFile: false,
+  cacheDir: "node_modules/.vite-homepage-smoke",
   server: { host: "127.0.0.1", port: 0 },
   esbuild: { jsx: "automatic" },
+  optimizeDeps: {
+    include: ["react", "react/jsx-dev-runtime", "react-dom/client", "lucide-react"],
+  },
   plugins: [
     tailwind(),
     {
@@ -33,24 +37,32 @@ const server = await createServer({
   ],
 });
 let browser;
+const screenshotDirectory = ".cache/visual-review";
 try {
   await server.listen();
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const page = await browser.newPage();
-  await mkdir(".playwright-cli", { recursive: true });
+  page.on("pageerror", (error) => console.error(error.message));
+  await mkdir(screenshotDirectory, { recursive: true });
   for (const theme of ["light", "dark"])
-    for (const width of [375, 768, 1024, 1440]) {
+    for (const width of [320, 375, 768, 1024, 1440]) {
+      await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: 950 });
       await page.goto(server.resolvedUrls.local[0]);
       await page.getByRole("heading", { level: 1 }).waitFor();
       await page.evaluate(
         (theme) => document.documentElement.setAttribute("data-theme", theme),
-        theme,
+        theme === "dark" ? "openseo-dark" : "openseo",
       );
       await page.evaluate(() => document.fonts.ready);
       assert(
         await page
           .locator(".seo-home")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+      assert(
+        await page
+          .locator(".seo-nav")
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       );
       if (width === 375) {
@@ -82,11 +94,11 @@ try {
         .waitFor();
       await page.locator(".seo-home").evaluate((el) => (el.scrollTop = 0));
       await page.screenshot({
-        path: `.playwright-cli/home-${theme}-${width}.png`,
+        path: `${screenshotDirectory}/home-${theme}-${width}.png`,
       });
     }
   console.log(
-    "PASS: mobile menu, Escape, preview switching and no horizontal overflow across 4 sizes / 2 themes",
+    "PASS: mobile menu, Escape, preview switching and no horizontal overflow across 5 sizes / 2 themes",
   );
 } finally {
   await browser?.close();

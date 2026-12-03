@@ -140,10 +140,8 @@ export function AuthenticatedAppLayout({
           onOpenDrawer={() => setDrawerOpen(true)}
         />
 
-        {/* PostHog-style cutout: the main content sits on a raised panel with a
-            thin strip of the sidebar background above it and a hairline border. */}
-        <div className="flex min-h-0 flex-1 flex-col md:pt-2">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-tr-lg md:border-r md:border-t md:border-base-300">
+        <div className="flex min-h-0 flex-1 flex-col md:pe-3 md:py-3">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-box md:border md:border-base-300">
             <SeoApiStatusBanners
               shouldShowSeoApiWarning={shouldShowSeoApiWarning}
               seoApiKeyStatusError={seoApiKeyStatusError}
@@ -153,6 +151,7 @@ export function AuthenticatedAppLayout({
 
             <div
               id="app-content"
+              data-scroll-restoration-id="app-content"
               tabIndex={-1}
               className="min-h-0 flex-1 overflow-auto focus:outline-none"
             >
@@ -194,7 +193,7 @@ function MobileTopBar({
   onOpenDrawer: () => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-base-300 bg-base-100 px-2 py-1.5 md:hidden">
+    <div className="flex shrink-0 items-center gap-2 border-b border-base-300 bg-base-200 px-3 py-2 md:hidden">
       <button
         type="button"
         className="btn btn-square btn-ghost min-h-11 min-w-11"
@@ -205,11 +204,11 @@ function MobileTopBar({
       >
         <Menu className="h-5 w-5" />
       </button>
-      <Link to="/" className="mr-1 shrink-0 font-semibold text-base-content">
+      <Link to="/" className="shrink-0 font-bold text-base-content" dir="ltr">
         OpenSEO
       </Link>
       {projectName ? (
-        <div className="mr-auto min-w-0 ps-3 text-left">
+        <div className="ms-auto min-w-0 ps-2 text-end">
           <p className="truncate text-sm font-medium" title={projectName}>
             {projectName}
           </p>
