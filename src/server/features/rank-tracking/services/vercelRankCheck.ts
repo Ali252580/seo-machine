@@ -1,9 +1,9 @@
 import { waitUntil } from "@vercel/functions";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import {
-  getIranSerpConfig,
   IranGoogleChallengeError,
   IRAN_SERP_MAX_CONCURRENT_SEARCHES,
+  resolveIranRankProvider,
 } from "@/server/lib/serpapi/iran-playwright-client";
 import { createSerpApiRankClient } from "@/server/lib/serpapi/rank-tracking";
 import { AppError } from "@/server/lib/errors";
@@ -35,7 +35,7 @@ export async function beginVercelRankCheck(input: {
     );
   }
   const isIran = getIsoCountryCode(input.config.locationCode) === "ir";
-  if (isIran) await getIranSerpConfig();
+  if (isIran) await resolveIranRankProvider();
 
   let created = false;
   let runId = "";
@@ -173,25 +173,48 @@ async function runVercelRankCheck(input: {
             }) => snapshot,
           ),
         );
-        const metricsByKeyword = new Map<string, (typeof snapshots)[number]>();
+        const metricsByKeyword = new Map<
+          string,
+          {
+            id: string;
+            searchVolume: number;
+            keywordDifficulty: number;
+            cpc: number;
+            metricsFetchedAt: string;
+          }
+        >();
+        const metricsFetchedAt = new Date().toISOString();
         for (const snapshot of snapshots) {
+          const {
+            estimatedSearchVolume: searchVolume,
+            estimatedKeywordDifficulty: keywordDifficulty,
+            estimatedCpc: cpc,
+          } = snapshot;
+          if (
+            searchVolume === undefined ||
+            keywordDifficulty === undefined ||
+            cpc === undefined
+          ) {
+            continue;
+          }
           if (
             !metricsByKeyword.has(snapshot.trackingKeywordId) ||
             snapshot.device === "desktop"
           ) {
-            metricsByKeyword.set(snapshot.trackingKeywordId, snapshot);
+            metricsByKeyword.set(snapshot.trackingKeywordId, {
+              id: snapshot.trackingKeywordId,
+              searchVolume,
+              keywordDifficulty,
+              cpc,
+              metricsFetchedAt,
+            });
           }
         }
-        const metricsFetchedAt = new Date().toISOString();
-        await RankTrackingRepository.updateKeywordMetrics(
-          [...metricsByKeyword.values()].map((snapshot) => ({
-            id: snapshot.trackingKeywordId,
-            searchVolume: snapshot.estimatedSearchVolume,
-            keywordDifficulty: snapshot.estimatedKeywordDifficulty,
-            cpc: snapshot.estimatedCpc,
-            metricsFetchedAt,
-          })),
-        );
+        if (metricsByKeyword.size > 0) {
+          await RankTrackingRepository.updateKeywordMetrics([
+            ...metricsByKeyword.values(),
+          ]);
+        }
       }
       checked += new Set(
         snapshots.map((snapshot) => snapshot.trackingKeywordId),

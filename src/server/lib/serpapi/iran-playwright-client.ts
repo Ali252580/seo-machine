@@ -27,6 +27,17 @@ export async function getIranSerpConfig() {
   return { endpoint: endpoint.trim(), secret: secret.trim() };
 }
 
+export async function resolveIranRankProvider() {
+  if ((await getOptionalEnvValue("DATAFORSEO_API_KEY"))?.trim()) {
+    return { provider: "dataforseo" } as const;
+  }
+
+  return {
+    provider: "iran-playwright",
+    ...(await getIranSerpConfig()),
+  } as const;
+}
+
 const iranPlaywrightResponseSchema = z
   .object({
     search_metadata: z

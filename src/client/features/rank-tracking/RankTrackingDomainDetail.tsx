@@ -172,6 +172,7 @@ export function RankTrackingDomainDetail({
 
   const rows = resultsData?.rows;
   const run = resultsData?.run;
+  const checkKeywordCount = costEstimate?.keywordCount ?? rows?.length ?? 0;
   const hasBothDevices = config.devices === "both";
   const { showDesktop, showMobile } = deviceVisibility(
     config.devices,
@@ -259,6 +260,9 @@ export function RankTrackingDomainDetail({
           onComparePeriodChange={setComparePeriod}
           onEdit={onEdit}
           onToggleAddKeywords={() => setShowAddKeywords((c) => !c)}
+          onCheckNow={() => requestCheck(checkKeywordCount)}
+          checkBusy={isBusy}
+          checkDisabled={isFreePlan || checkKeywordCount === 0}
         />
 
         {showAddKeywords && (
@@ -321,14 +325,8 @@ export function RankTrackingDomainDetail({
               );
             }
           }}
-          onCheckNow={() => {
-            const count = costEstimate?.keywordCount ?? rows?.length ?? 0;
-            if (count > 0) requestCheck(count);
-          }}
           onRefreshMetrics={refreshMetrics}
           metricsRefreshing={metricsRefreshing}
-          checkBusy={isBusy}
-          checkDisabled={isFreePlan}
           hasData={filtered.length > 0}
         />
 

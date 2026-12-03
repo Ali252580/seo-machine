@@ -1,8 +1,18 @@
 import { formatPersianDate } from "@/shared/format";
-import { Monitor, Plus, Settings, Smartphone } from "lucide-react";
+import {
+  Loader2,
+  Monitor,
+  Play,
+  Plus,
+  Settings,
+  Smartphone,
+} from "lucide-react";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
-import { formatLocationLabel, getPersianCountryName } from "@/shared/keyword-locations";
+import {
+  formatLocationLabel,
+  getPersianCountryName,
+} from "@/shared/keyword-locations";
 import type {
   ComparePeriod,
   RankTrackingConfig,
@@ -28,6 +38,9 @@ export function RankTrackingDetailHeader({
   onComparePeriodChange,
   onEdit,
   onToggleAddKeywords,
+  onCheckNow,
+  checkBusy,
+  checkDisabled,
 }: {
   config: RankTrackingConfig;
   run: { lastCheckedAt: string | null } | null | undefined;
@@ -38,6 +51,9 @@ export function RankTrackingDetailHeader({
   onComparePeriodChange: (v: ComparePeriod) => void;
   onEdit: () => void;
   onToggleAddKeywords: () => void;
+  onCheckNow: () => void;
+  checkBusy: boolean;
+  checkDisabled: boolean;
 }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-4 pt-4 pb-3">
@@ -48,7 +64,8 @@ export function RankTrackingDetailHeader({
         <p className="text-xs text-base-content/60">
           {config.locationName
             ? formatLocationLabel(config.locationName, 2)
-            : (getPersianCountryName(config.locationCode) ?? "موقعیت نامشخص")}{" "}
+            : (getPersianCountryName(config.locationCode) ??
+              "موقعیت نامشخص")}{" "}
           &middot; {devicesLabel(config.devices)} &middot;{" "}
           {scheduleLabel(config.scheduleInterval)}
           {run?.lastCheckedAt && (
@@ -102,12 +119,22 @@ export function RankTrackingDetailHeader({
           <Settings className="size-3.5" />
           تنظیمات
         </button>
-        <button
-          className="btn btn-primary btn-sm gap-1"
-          onClick={onToggleAddKeywords}
-        >
+        <button className="btn btn-sm gap-1" onClick={onToggleAddKeywords}>
           <Plus className="size-3.5" />
           افزودن کلمه
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm gap-1"
+          onClick={onCheckNow}
+          disabled={checkDisabled || checkBusy}
+        >
+          {checkBusy ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Play className="size-3.5" />
+          )}
+          {checkBusy ? "در حال بررسی…" : "بررسی رتبه‌ها"}
         </button>
       </div>
     </div>

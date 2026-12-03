@@ -4,7 +4,9 @@ import { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo/shared";
 import {
   assertOk,
   buildTaskBilling,
+  DataforseoChargedTaskError,
   isNoResultsTask,
+  isRecord,
   isTaskInProgress,
   parseTaskItems,
   type DataforseoApiResponse,
@@ -180,6 +182,22 @@ export async function fetchRankCheckSerp(input: {
   // "No Search Results" (40501) is valid for obscure/new keywords — treat as an
   // empty result set rather than failing the whole rank-tracking run.
   const task = assertOk(response, { treatNoResultsAsEmpty: true });
+  const search = task.result?.[0];
+  if (
+    !isNoResultsTask(task) &&
+    (!isRecord(search) ||
+      (!Array.isArray(search.items) && search.items_count !== 0) ||
+      (!input.locationName &&
+        typeof search.location_code === "number" &&
+        search.location_code !== input.locationCode))
+  ) {
+    throw new DataforseoChargedTaskError(
+      "پاسخ سرویس رتبه برای موقعیت درخواستی قابل تأیید نبود.",
+      buildTaskBilling(task),
+      false,
+      "UPSTREAM_UNAVAILABLE",
+    );
+  }
   const items = parseTaskItems(
     "google-organic-live-advanced",
     task,

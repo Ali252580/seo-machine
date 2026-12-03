@@ -44,6 +44,7 @@ const config = {
 describe("Vercel Iran rank runner", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("DATAFORSEO_API_KEY", "");
     vi.stubEnv("IRAN_SERP_API_URL", "https://iran-serp.example/search");
     vi.stubEnv("IRAN_SERP_API_SECRET", "test-secret");
     mocks.jobs.length = 0;
@@ -131,6 +132,35 @@ describe("Vercel Iran rank runner", () => {
       { id: "keyword-3", keyword: "three" },
     ],
   };
+
+  it("starts with DataForSEO alone and preserves metrics absent from live ranks", async () => {
+    vi.stubEnv("DATAFORSEO_API_KEY", "dataforseo-key");
+    vi.stubEnv("IRAN_SERP_API_URL", "");
+    vi.stubEnv("IRAN_SERP_API_SECRET", "");
+    mocks.rankCheck.mockResolvedValue({
+      position: 3,
+      url: "https://example.com/roof",
+      serpFeatures: ["organic"],
+    });
+
+    await expect(
+      beginVercelRankCheck({
+        ...checkInput,
+        keywords: checkInput.keywords.slice(0, 1),
+      }),
+    ).resolves.toMatchObject({ ok: true });
+    await Promise.all(mocks.jobs);
+
+    expect(mocks.insertSnapshots).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ device: "desktop", position: 3 }),
+      expect.objectContaining({ device: "mobile", position: 3 }),
+    ]);
+    expect(mocks.updateKeywordMetrics).not.toHaveBeenCalled();
+    expect(mocks.updateRun).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ status: "completed", keywordsChecked: 1 }),
+    );
+  });
 
   it("limits simultaneous Iran searches to two while persisting every device", async () => {
     const rankCheck = mocks.rankCheck.getMockImplementation()!;

@@ -5,7 +5,6 @@ import {
   Download,
   FileDown,
   MoreHorizontal,
-  Play,
   RefreshCw,
   Sheet,
 } from "lucide-react";
@@ -86,51 +85,34 @@ function MenuItem({
 }
 
 export function MoreMenu({
-  onCheckNow,
-  checkBusy,
-  checkDisabled,
   onRefreshMetrics,
   metricsRefreshing,
   hasData,
 }: {
-  onCheckNow: () => void;
-  checkBusy: boolean;
-  checkDisabled: boolean;
   onRefreshMetrics: () => void;
   metricsRefreshing: boolean;
   hasData: boolean;
 }) {
+  if (import.meta.env.VITE_RANK_METRICS_AVAILABLE === false) return null;
+
   return (
     <ToolbarMenu
       icon={<MoreHorizontal className="size-4" />}
       title="اقدامات بیشتر"
     >
-      {!checkDisabled && (
-        <MenuItem
-          icon={<Play className="size-3.5" />}
-          label={checkBusy ? "در حال اجرا..." : "بررسی رتبه‌ها"}
-          description="دریافت جایگاه‌های فعلی گوگل"
-          onClick={onCheckNow}
-          disabled={checkBusy}
-        />
-      )}
-      {import.meta.env.VITE_RANK_METRICS_AVAILABLE !== false ? (
-        <MenuItem
-          icon={
-            <RefreshCw
-              className={`size-3.5 ${metricsRefreshing ? "animate-spin" : ""}`}
-            />
-          }
-          label={
-            metricsRefreshing
-              ? "در حال به‌روزرسانی..."
-              : "به‌روزرسانی آمار کلمات"
-          }
-          description="حجم جستجو، سختی و CPC — بدون رتبه"
-          onClick={onRefreshMetrics}
-          disabled={metricsRefreshing || !hasData}
-        />
-      ) : null}
+      <MenuItem
+        icon={
+          <RefreshCw
+            className={`size-3.5 ${metricsRefreshing ? "animate-spin" : ""}`}
+          />
+        }
+        label={
+          metricsRefreshing ? "در حال به‌روزرسانی..." : "به‌روزرسانی آمار کلمات"
+        }
+        description="حجم جستجو، سختی و CPC — بدون رتبه"
+        onClick={onRefreshMetrics}
+        disabled={metricsRefreshing || !hasData}
+      />
     </ToolbarMenu>
   );
 }

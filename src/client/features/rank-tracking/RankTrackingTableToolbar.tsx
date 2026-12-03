@@ -15,11 +15,8 @@ export function RankTrackingTableToolbar({
   onExport,
   onExportToSheets,
   onCopyKeywords,
-  onCheckNow,
   onRefreshMetrics,
   metricsRefreshing,
-  checkBusy,
-  checkDisabled,
   hasData,
 }: {
   showFilters: boolean;
@@ -37,11 +34,8 @@ export function RankTrackingTableToolbar({
   onExport: () => void;
   onExportToSheets: () => void;
   onCopyKeywords: () => void;
-  onCheckNow: () => void;
   onRefreshMetrics: () => void;
   metricsRefreshing: boolean;
-  checkBusy: boolean;
-  checkDisabled: boolean;
   hasData: boolean;
 }) {
   return (
@@ -115,9 +109,6 @@ export function RankTrackingTableToolbar({
       />
 
       <MoreMenu
-        onCheckNow={onCheckNow}
-        checkBusy={checkBusy}
-        checkDisabled={checkDisabled}
         onRefreshMetrics={onRefreshMetrics}
         metricsRefreshing={metricsRefreshing}
         hasData={hasData}

@@ -15,6 +15,11 @@ vi.mock("@/server/billing/subscription", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: mocks.getOptionalEnvValue,
+  getRequiredEnvValue: async (name: string) => {
+    const value: unknown = await mocks.getOptionalEnvValue(name);
+    if (typeof value !== "string") throw new Error(`Missing ${name}`);
+    return value;
+  },
   isHostedServerAuthMode: mocks.isHostedServerAuthMode,
 }));
 import {
@@ -214,11 +219,91 @@ describe("SerpApi rank tracking", () => {
     expect(result.data.url).toBe("https://example.com/right-page");
   });
 
+  it.each(["desktop", "mobile"] as const)(
+    "fetches a live Iran organic rank for %s through the configured DataForSEO API",
+    async (device) => {
+      mocks.getOptionalEnvValue.mockImplementation(async (name: string) =>
+        name === "DATAFORSEO_API_KEY" ? "dataforseo-key" : undefined,
+      );
+      mocks.isHostedServerAuthMode.mockResolvedValue(true);
+      mocks.getOrCreateOrganizationCustomer.mockResolvedValue({
+        id: "customer-1",
+      });
+      mocks.assertUsageCreditsAvailable.mockResolvedValue({
+        monthlyRemaining: 10,
+      });
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json({
+          status_code: 20000,
+          tasks: [
+            {
+              status_code: 20000,
+              cost: 0.002,
+              path: ["v3", "serp", "google", "organic", "live", "advanced"],
+              result: [
+                {
+                  items: [
+                    { type: "paid", domain: "example.com", rank_group: 1 },
+                    {
+                      type: "organic",
+                      domain: "example.com",
+                      rank_group: 3,
+                      rank_absolute: 7,
+                      url: "https://example.com/roof",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const client = createSerpApiRankClient({
+        userId: "user-1",
+        userEmail: "owner@example.com",
+        organizationId: "org-1",
+      });
+
+      await expect(
+        client.rankCheck({
+          ...input,
+          keyword: "روف گاردن",
+          locationCode: 2364,
+          languageCode: "fa",
+          device,
+        }),
+      ).resolves.toMatchObject({
+        position: 3,
+        url: "https://example.com/roof",
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, options] = fetchMock.mock.calls[0]!;
+      expect(url).toBe(
+        "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+      );
+      expect(JSON.parse(String(options?.body))).toEqual([
+        expect.objectContaining({
+          location_code: 2364,
+          language_code: "fa",
+          device,
+        }),
+      ]);
+      expect(mocks.trackUsageCreditSpend).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          creditFeature: "rank_tracking",
+          costUsd: 0.002,
+          properties: expect.objectContaining({ provider: "dataforseo" }),
+        }),
+      );
+    },
+  );
+
   it("propagates a Google challenge without charging or falling back to another provider", async () => {
     mocks.getOptionalEnvValue.mockImplementation(async (name: string) => {
       if (name === "IRAN_SERP_API_URL")
         return "https://iran-serp.example/search";
-      return "test-secret";
+      return name === "IRAN_SERP_API_SECRET" ? "test-secret" : undefined;
     });
     mocks.isHostedServerAuthMode.mockResolvedValue(true);
     mocks.getOrCreateOrganizationCustomer.mockResolvedValue({

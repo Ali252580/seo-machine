@@ -6,23 +6,26 @@ import {
   trackUsageCreditSpend,
 } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
+import { createDataforseoClient } from "@/server/lib/dataforseo/client";
 import {
   getOptionalEnvValue,
   isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
-import { getIsoCountryCode } from "@/shared/keyword-locations";
+import {
+  getIsoCountryCode,
+  IRAN_LOCATION_CODE,
+} from "@/shared/keyword-locations";
 import { SERPAPI_SEARCH_COST_USD } from "@/shared/rank-tracking";
 import {
   fetchIranPlaywrightResults,
-  getIranSerpConfig,
   IranGoogleChallengeError,
+  resolveIranRankProvider,
 } from "./iran-playwright-client";
 
 const SERPAPI_SEARCH_URL = "https://serpapi.com/search.json";
 const SCRAPINGDOG_SEARCH_URL = "https://api.scrapingdog.com/google";
 const PAGE_SIZE = 10;
 const REQUEST_TIMEOUT_MS = 45_000;
-const IRAN_LOCATION_CODE = 2364;
 const TEHRAN_COORDINATES = { lat: "35.69439", lon: "51.42151" } as const;
 
 const organicResultSchema = z
@@ -96,9 +99,9 @@ export interface RankCheckResult {
   position: number | null;
   url: string | null;
   serpFeatures: string[];
-  estimatedSearchVolume: number;
-  estimatedKeywordDifficulty: number;
-  estimatedCpc: number;
+  estimatedSearchVolume?: number;
+  estimatedKeywordDifficulty?: number;
+  estimatedCpc?: number;
 }
 
 export interface RankCheckInput {
@@ -626,8 +629,14 @@ export function createSerpApiRankClient(customer: BillingCustomerContext) {
     rankCheck: async (input: RankCheckInput): Promise<RankCheckResult> => {
       const iran =
         getIsoCountryCode(input.locationCode) === "ir"
-          ? await getIranSerpConfig()
+          ? await resolveIranRankProvider()
           : null;
+      if (iran?.provider === "dataforseo") {
+        return createDataforseoClient(customer).serp.rankCheck({
+          ...input,
+          locationCode: IRAN_LOCATION_CODE,
+        });
+      }
       const scrapingDogApiKey = iran
         ? undefined
         : (await getOptionalEnvValue("SCRAPINGDOG_API_KEY"))?.trim();

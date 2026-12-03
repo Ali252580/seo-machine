@@ -6,6 +6,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 
 import {
   fetchLiveSerp,
+  fetchRankCheckSerp,
   fetchRankCheckTaskResult,
   postRankCheckTasks,
 } from "@/server/lib/dataforseo/serp";
@@ -19,6 +20,37 @@ function parseDataforseoRequestBody(init: RequestInit | undefined): unknown {
 }
 
 describe("live SERP", () => {
+  it("rejects a rank response from a different country", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json({
+          status_code: 20000,
+          tasks: [
+            {
+              status_code: 20000,
+              cost: 0.002,
+              path: ["v3", "serp", "google", "organic", "live", "advanced"],
+              result: [{ location_code: 2840, items: [] }],
+            },
+          ],
+        }),
+      ),
+    );
+
+    await expect(
+      fetchRankCheckSerp({
+        keyword: "روف گاردن",
+        keywordId: "test-keyword",
+        locationCode: 2364,
+        languageCode: "fa",
+        device: "desktop",
+        targetDomain: "example.com",
+        depth: 10,
+      }),
+    ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+  });
+
   // 40102 is the documented "No Search Results." code (40501 is "Invalid
   // Field."). isNoResultsTask matches on the status message, not the code, so
   // this stays correct whichever code DataForSEO attaches to the message.

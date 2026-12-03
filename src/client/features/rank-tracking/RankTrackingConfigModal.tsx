@@ -5,7 +5,10 @@ import { Modal } from "@/client/components/Modal";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { domainField, normalizeDomain } from "@/types/schemas/domain";
 import { depthToPages, pagesToDepth } from "@/shared/rank-tracking";
-import { getLanguageCode } from "@/client/features/keywords/locations";
+import {
+  getLanguageCode,
+  isLabsLocationCode,
+} from "@/client/features/keywords/locations";
 import {
   SERP_LANGUAGE_OPTIONS,
   getIsoCountryCode,
@@ -115,8 +118,12 @@ function RankTrackingConfigModalContent({
       schedule,
     },
     onCreated: (configId) => {
-      setCreatedConfigId(configId);
       onConfigCreated?.();
+      if (!isLabsLocationCode(locationCode)) {
+        onSaved(configId);
+        return;
+      }
+      setCreatedConfigId(configId);
       setStep("keywords");
     },
     onUpdated: () => onSaved(),

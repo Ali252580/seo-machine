@@ -9,7 +9,6 @@ import { Loader2, AlertCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { getDomainKeywordSuggestions } from "@/serverFunctions/domain";
 import { addTrackingKeywords } from "@/serverFunctions/rank-tracking";
-import { isLabsLocationCode } from "@/client/features/keywords/locations";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   AppDataTable,
@@ -157,19 +156,15 @@ export function KeywordSuggestionStep({
     [],
   );
 
-  // Ranked-keyword suggestions are Labs-backed; countries served from Google
-  // Ads keyword data (e.g. Iceland) have no ranking data to suggest from.
   // The tracker's language is deliberately not sent — rank tracking can pair
   // any SERP language with any country, and the server resolves a Labs-served
   // language for this country (resolveLabsMarket in serverFunctions/domain.ts).
-  const labsSupported = isLabsLocationCode(locationCode);
   const suggestionsQuery = useQuery({
     queryKey: ["domainKeywordSuggestions", projectId, domain, locationCode],
     queryFn: () =>
       getDomainKeywordSuggestions({
         data: { projectId, domain, locationCode },
       }),
-    enabled: labsSupported,
   });
 
   const data = suggestionsQuery.data ?? [];
@@ -210,7 +205,9 @@ export function KeywordSuggestionStep({
     mutationFn: (keywords: string[]) =>
       addTrackingKeywords({ data: { projectId, configId, keywords } }),
     onSuccess: (result) => {
-      toast.success(`Added ${result.added} keywords for tracking`);
+      toast.success(
+        `${result.added.toLocaleString("fa-IR")} کلمه برای ردیابی اضافه شد`,
+      );
       onDone(configId);
     },
     onError: (error) => {
@@ -234,28 +231,16 @@ export function KeywordSuggestionStep({
       <h2 id="keyword-suggestions-title" className="text-lg font-semibold">
         {title}
       </h2>
-      <button className="btn btn-ghost btn-sm btn-square" onClick={onClose}>
+      <button
+        type="button"
+        aria-label="بستن"
+        className="btn btn-ghost btn-sm btn-square"
+        onClick={onClose}
+      >
         <X className="size-4" />
       </button>
     </div>
   );
-
-  if (!labsSupported) {
-    return (
-      <>
-        {sectionHeader("افزودن دستی کلمات")}
-        <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <p className="text-xs text-base-content/50">
-            Ranked-keyword suggestions aren't available for this country.
-            Continue and add the keywords you want to track manually.
-          </p>
-          <button className="btn btn-primary btn-sm mt-2" onClick={onClose}>
-            Continue
-          </button>
-        </div>
-      </>
-    );
-  }
 
   // Loading state
   if (suggestionsQuery.isLoading) {
@@ -265,7 +250,7 @@ export function KeywordSuggestionStep({
         <div className="flex flex-col items-center justify-center gap-3 py-16">
           <Loader2 className="size-8 animate-spin text-primary" />
           <p className="text-xs text-base-content/50">
-            This usually takes a few seconds
+            دریافت پیشنهادها ممکن است چند ثانیه طول بکشد.
           </p>
         </div>
       </>
@@ -280,11 +265,11 @@ export function KeywordSuggestionStep({
         <div className="flex flex-col items-center justify-center gap-3 py-16">
           <AlertCircle className="size-8 text-error" />
           <p className="text-xs text-base-content/50">
-            You can skip this step and add keywords manually later.
+            می‌توانید کلمات را دستی اضافه کنید.
           </p>
           <div className="flex gap-2 mt-2">
             <button className="btn btn-primary btn-sm" onClick={onClose}>
-              Skip
+              افزودن دستی کلمات
             </button>
           </div>
         </div>
@@ -299,11 +284,11 @@ export function KeywordSuggestionStep({
         {sectionHeader("رتبه‌ای پیدا نشد")}
         <div className="flex flex-col items-center justify-center gap-3 py-16">
           <p className="text-xs text-base-content/50">
-            We couldn't find any keywords {domain} currently ranks for. You can
-            add keywords manually.
+            برای <bdi>{domain}</bdi> پیشنهادی پیدا نشد. می‌توانید کلمات را دستی
+            اضافه کنید.
           </p>
           <button className="btn btn-primary btn-sm mt-2" onClick={onClose}>
-            Skip
+            افزودن دستی کلمات
           </button>
         </div>
       </>
@@ -316,7 +301,8 @@ export function KeywordSuggestionStep({
       {sectionHeader("کلمات موردنظر برای ردیابی را انتخاب کنید")}
       <div className="flex items-center justify-between">
         <p className="text-sm text-base-content/60">
-          We found {data.length} keywords {domain} ranks for.
+          {data.length.toLocaleString("fa-IR")} کلمه برای <bdi>{domain}</bdi>{" "}
+          پیدا شد.
         </p>
       </div>
 
@@ -339,11 +325,12 @@ export function KeywordSuggestionStep({
 
       <div className="flex items-center justify-between gap-3 pt-1">
         <p className="text-xs text-base-content/60">
-          {selectedCount} of {data.length} selected
+          {selectedCount.toLocaleString("fa-IR")} از{" "}
+          {data.length.toLocaleString("fa-IR")} انتخاب شد
         </p>
         <div className="flex items-center gap-2">
           <button className="btn btn-ghost btn-sm" onClick={onClose}>
-            Skip
+            رد کردن
           </button>
           <button
             type="button"
@@ -354,7 +341,7 @@ export function KeywordSuggestionStep({
             {addMutation.isPending && (
               <Loader2 className="size-3.5 animate-spin" />
             )}
-            Save Keyword{selectedCount !== 1 ? "s" : ""}
+            ذخیرهٔ کلمات
           </button>
         </div>
       </div>
