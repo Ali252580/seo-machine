@@ -53,6 +53,7 @@ export const getGscConnection = createServerFn({ method: "POST" })
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
       currentUserHasGrant,
       googleOAuthConfigured: hosted || gscConfigured,
+      projectDomain: context.project.domain,
       siteUrl: connection?.siteUrl ?? null,
       connectedByEmail: connection?.connectedAccountEmail ?? null,
       connectedAt: connection?.createdAt ?? null,

@@ -11,6 +11,7 @@ import { GoogleProjectEmptyState } from "@/client/features/integrations/GooglePr
 import { GoogleLinkErrorAlert } from "@/client/features/integrations/GoogleLinkErrorAlert";
 import { IntegrationConnectionCard } from "@/client/features/integrations/IntegrationConnectionCard";
 import { GoogleSearchConsoleLogo } from "@/client/features/integrations/GoogleProductLogos";
+import { GscProjectDomainRequired } from "@/client/features/gsc/GscProjectDomainRequired";
 import { SelfHostedSetupWarning } from "@/client/features/gsc/SelfHostedSetupWarning";
 import {
   SitePicker,
@@ -50,6 +51,7 @@ export function SearchConsoleConnectionCard({
   const connected = Boolean(connection?.connected);
   const hasGrant = Boolean(connection?.currentUserHasGrant);
   const canManage = connection?.canManage === true;
+  const needsProjectDomain = connection?.projectDomain === null;
   const selfHostedNeedsSetup =
     !hosted && connectionQuery.isSuccess && !connection?.googleOAuthConfigured;
 
@@ -57,7 +59,7 @@ export function SearchConsoleConnectionCard({
   const sitesQuery = useQuery({
     queryKey: ["gscSites", projectId],
     queryFn: () => listGscSites({ data: { projectId } }),
-    enabled: Boolean(showPicker && !selfHostedNeedsSetup),
+    enabled: Boolean(showPicker && !selfHostedNeedsSetup && !needsProjectDomain),
   });
   const accounts = React.useMemo(
     () => sitesQuery.data?.accounts ?? [],
@@ -180,7 +182,7 @@ export function SearchConsoleConnectionCard({
       status={
         connectionQuery.isPending || (connectionQuery.isError && !connection)
           ? undefined
-          : selfHostedNeedsSetup
+          : selfHostedNeedsSetup || needsProjectDomain
             ? "setup_required"
             : connected
               ? "connected"
@@ -216,6 +218,8 @@ export function SearchConsoleConnectionCard({
         </div>
       ) : selfHostedNeedsSetup ? (
         <SelfHostedSetupWarning />
+      ) : needsProjectDomain ? (
+        <GscProjectDomainRequired projectId={projectId} canManage={canManage} />
       ) : connected && !picking ? (
         <GoogleConnectedState
           property={connection?.siteUrl ?? ""}

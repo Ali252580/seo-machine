@@ -27,6 +27,7 @@ export const user = sqliteTable("user", {
   // sign-in (validated against a live membership first). Not a FK: an org
   // delete must not fail because a user's last-active pointer references it.
   lastActiveOrganizationId: text("last_active_organization_id"),
+  lastActiveProjectId: text("last_active_project_id"),
 });
 
 export const session = sqliteTable(

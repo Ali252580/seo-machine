@@ -6,8 +6,11 @@ import {
   eq,
   gt,
   inArray,
+  isNull,
   lt,
+  ne,
   notExists,
+  or,
   sql,
 } from "drizzle-orm";
 import { db } from "@/db";
@@ -184,6 +187,29 @@ async function setLastActiveOrganization(
     .where(eq(authUser.id, userId));
 }
 
+async function getLastActiveProjectId(userId: string) {
+  const record = await db.query.user.findFirst({
+    columns: { lastActiveProjectId: true },
+    where: eq(authUser.id, userId),
+  });
+  return record?.lastActiveProjectId ?? null;
+}
+
+async function setLastActiveProject(userId: string, projectId: string) {
+  await db
+    .update(authUser)
+    .set({ lastActiveProjectId: projectId })
+    .where(
+      and(
+        eq(authUser.id, userId),
+        or(
+          isNull(authUser.lastActiveProjectId),
+          ne(authUser.lastActiveProjectId, projectId),
+        ),
+      ),
+    );
+}
+
 export const AuthRepository = {
   upsertDelegatedOrganization,
   findFirstOrganizationIdForUser,
@@ -193,6 +219,8 @@ export const AuthRepository = {
   listMembershipsForUser,
   getLastActiveOrganizationId,
   setLastActiveOrganization,
+  getLastActiveProjectId,
+  setLastActiveProject,
   getHostedUser,
   getHostedUserNames,
   hasPendingInvitationForEmail,

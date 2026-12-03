@@ -64,8 +64,22 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
           ...market,
         },
       }),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
       await queryClient.invalidateQueries({ queryKey: ["projects"] });
+      if (updated.domain !== project.domain) {
+        await Promise.all(
+          [
+            "gscConnection",
+            "gscSites",
+            "searchPerformance",
+            "searchPerformanceTable",
+            "dashboardGscReport",
+            "dashboardActivation",
+          ].map((key) =>
+            queryClient.invalidateQueries({ queryKey: [key, project.id] }),
+          ),
+        );
+      }
       toast.success("پروژه به‌روزرسانی شد");
     },
     onError: (error) =>

@@ -40,6 +40,7 @@ function renderSetup(
   hasGrant: boolean,
   connected = false,
   canManage = true,
+  projectDomain: string | null = "example.com",
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -51,6 +52,7 @@ function renderSetup(
     currentUserHasGrant: hasGrant,
     canManage,
     googleOAuthConfigured: true,
+    projectDomain,
     siteUrl: "https://example.com/",
     propertyId: "properties/123",
     propertyDisplayName: "Example",
@@ -94,6 +96,17 @@ describe.each(["gsc", "ga4", "onboarding"] as const)(
         surface === "ga4" ? "Example" : "https://example.com/",
       );
     });
+  },
+);
+
+it.each(["gsc", "onboarding"] as const)(
+  "shows the required project domain before offering Google setup on %s",
+  (surface) => {
+    const html = renderSetup(surface, true, false, true, null);
+    expect(html).toContain("تنظیم دامنهٔ پروژه");
+    expect(html).toContain('href="/p/project-a/settings"');
+    expect(html).not.toContain("یک پراپرتی انتخاب کنید");
+    expect(html).not.toContain("اتصال با گوگل");
   },
 );
 

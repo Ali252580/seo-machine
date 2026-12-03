@@ -8,7 +8,7 @@ import {
   isHostedClientAuthMode,
 } from "@/lib/auth-mode";
 
-export function useOnboardingRedirect() {
+export function useOnboardingRedirect(enabled = true) {
   const navigate = useNavigate();
   const { data: session } = useSession();
   const isHostedMode = isHostedClientAuthMode();
@@ -16,11 +16,13 @@ export function useOnboardingRedirect() {
     session?.user?.emailVerified === true || isEmailVerificationBypassed();
   const onboardingQuery = useQuery({
     ...onboardingAnswersQueryOptions(),
-    enabled: isHostedMode && Boolean(session?.user?.id) && isEmailVerified,
+    enabled:
+      enabled && isHostedMode && Boolean(session?.user?.id) && isEmailVerified,
   });
 
   useEffect(() => {
     if (
+      !enabled ||
       !isHostedMode ||
       !session?.user?.id ||
       !isEmailVerified ||
@@ -34,6 +36,7 @@ export function useOnboardingRedirect() {
 
     void navigate({ to: "/onboarding", search: { step: 0 }, replace: true });
   }, [
+    enabled,
     isHostedMode,
     navigate,
     onboardingQuery.data?.completedAt,

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireOrgPermission } from "@/server/auth/org-gate";
+import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import {
   requireAuthenticatedContext,
@@ -21,6 +22,22 @@ export const getProjects = createServerFn({ method: "POST" })
   .handler(async ({ context }) =>
     ProjectService.listProjectsEnsuringOne(context.organizationId),
   );
+
+export const getProjectLanding = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async ({ context }) => {
+    const [projects, savedProjectId] = await Promise.all([
+      ProjectService.listProjectsEnsuringOne(context.organizationId),
+      AuthRepository.getLastActiveProjectId(context.userId),
+    ]);
+
+    return {
+      projects,
+      savedProjectId: projects.some((project) => project.id === savedProjectId)
+        ? savedProjectId
+        : null,
+    };
+  });
 
 export const createProject = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
@@ -67,6 +84,13 @@ export const getProjectAccess = createServerFn({ method: "POST" })
       context.organizationId,
       data.projectId,
     );
+  });
+
+export const rememberProject = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(projectScopedSchema)
+  .handler(async ({ context }) => {
+    await AuthRepository.setLastActiveProject(context.userId, context.projectId);
   });
 
 export const setProjectWebsite = createServerFn({ method: "POST" })

@@ -2,11 +2,15 @@ import { PublicHomePage } from "@/client/features/home/PublicHomePage";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getProjects } from "@/serverFunctions/projects";
+import { getProjectLanding } from "@/serverFunctions/projects";
 import {
   clearLastProjectId,
   getLastProjectId,
 } from "@/client/lib/active-project";
+import {
+  projectLandingKey,
+  selectLandingProjectId,
+} from "@/client/lib/project-query";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -37,27 +41,32 @@ function IndexRedirect() {
   const { data: session, isPending: isSessionPending } = useSession();
 
   const { data, error, isError, refetch } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => getProjects(),
+    queryKey: projectLandingKey(session?.user?.id),
+    queryFn: () => getProjectLanding(),
     enabled: !hosted || Boolean(session?.user?.id),
     retry: false,
   });
 
   useEffect(() => {
-    if (!data || data.length === 0) return;
-
-    // localStorage is untrusted — only honor the remembered project if it's
-    // actually in the org's list; otherwise fall back to the most recent and
-    // clear the stale id.
+    if (!data) return;
     const lastProjectId = getLastProjectId();
-    const target = data.find((project) => project.id === lastProjectId);
-    if (lastProjectId && !target) {
+    const projectId = selectLandingProjectId(
+      data.projects,
+      data.savedProjectId,
+      lastProjectId,
+    );
+    if (!projectId) return;
+
+    if (
+      lastProjectId &&
+      !data.projects.some(({ id }) => id === lastProjectId)
+    ) {
       clearLastProjectId();
     }
 
     void navigate({
       to: "/p/$projectId",
-      params: { projectId: (target ?? data[0]).id },
+      params: { projectId },
     });
   }, [data, navigate]);
 

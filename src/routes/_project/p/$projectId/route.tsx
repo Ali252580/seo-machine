@@ -1,22 +1,30 @@
 import {
+  Link,
   Outlet,
   createFileRoute,
   useMatch,
   useNavigate,
 } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { setLastProjectId } from "@/client/lib/active-project";
+import { projectLandingKey } from "@/client/lib/project-query";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
 import { FreePlanBanner } from "@/client/features/billing/FreePlanBanner";
 import { useOnboardingRedirect } from "@/client/features/onboarding/useOnboardingRedirect";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { AuthenticatedAppLayout } from "@/client/layout/AppShell";
+import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import {
   getCurrentAuthRedirectFromHref,
   getSignInSearch,
 } from "@/lib/auth-redirect";
-import { getProjectAccess } from "@/serverFunctions/projects";
+import {
+  getProjectAccess,
+  getProjectLanding,
+  rememberProject,
+} from "@/serverFunctions/projects";
+import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 
 export const Route = createFileRoute("/_project/p/$projectId")({
   // Everything under this subtree fetches its data client-side with
@@ -25,26 +33,25 @@ export const Route = createFileRoute("/_project/p/$projectId")({
   component: ProjectLayout,
 });
 
-// Redirect-only guard, deliberately NOT a blocking beforeLoad: the shell
-// renders immediately while the access check runs in the background, and the
-// browser only gets bounced if it lands on a project it can't see (stale
-// last-project id, foreign URL). Real authorization is enforced on every data
-// call; nothing sensitive renders from this check.
-function useProjectAccessRedirect(projectId: string) {
+function ProjectLayout() {
+  const { projectId } = Route.useParams();
   const navigate = useNavigate();
+  const authGate = useHostedAuthRouteGuard();
+  const { data: session } = useSession();
+  const userId = session?.user?.id;
+  const queryClient = useQueryClient();
   const access = useQuery({
-    queryKey: ["projectAccess", projectId],
+    queryKey: ["projectAccess", projectId, userId],
     queryFn: () => getProjectAccess({ data: { projectId } }),
-    // A failed check redirects away — retrying would just delay it.
+    enabled: authGate.canRenderAuthenticatedContent,
     retry: false,
-    // One check per project per tab; a revoked project still dead-ends at
-    // every data call, so there's nothing to re-validate here.
     staleTime: Infinity,
   });
-  const error = access.error;
+  const errorCode = getErrorCode(access.error);
+  useOnboardingRedirect(access.isSuccess);
+
   useEffect(() => {
-    if (!error) return;
-    if (getErrorCode(error) === "UNAUTHENTICATED") {
+    if (errorCode === "UNAUTHENTICATED") {
       void navigate({
         to: "/sign-in",
         search: getSignInSearch(
@@ -52,17 +59,10 @@ function useProjectAccessRedirect(projectId: string) {
         ),
         replace: true,
       });
-      return;
+    } else if (errorCode === "PAYMENT_REQUIRED") {
+      void navigate({ href: SUBSCRIBE_ROUTE, replace: true });
     }
-    void navigate({ to: "/", replace: true });
-  }, [error, navigate]);
-}
-
-function ProjectLayout() {
-  const { projectId } = Route.useParams();
-  const authGate = useHostedAuthRouteGuard();
-  useOnboardingRedirect();
-  useProjectAccessRedirect(projectId);
+  }, [errorCode, navigate]);
 
   // Remember this as the last-visited project for the landing redirect.
   // Settings and its sub-pages are excluded: editing another project's
@@ -75,13 +75,97 @@ function ProjectLayout() {
       shouldThrow: false,
       select: () => true,
     }) ?? false;
+  const { mutate: saveProject } = useMutation({
+    scope: { id: "remember-account-project" },
+    mutationFn: ({ id }: { id: string; userId: string }) =>
+      rememberProject({ data: { projectId: id } }),
+    onSuccess: (_, selection) => {
+      queryClient.setQueryData<Awaited<ReturnType<typeof getProjectLanding>>>(
+        projectLandingKey(selection.userId),
+        (current) =>
+          current ? { ...current, savedProjectId: selection.id } : undefined,
+      );
+    },
+  });
   useEffect(() => {
-    if (isSettingsPage) return;
+    if (!access.isSuccess || isSettingsPage) return;
     setLastProjectId(projectId);
-  }, [projectId, isSettingsPage]);
+    if (authGate.isHostedMode && userId) {
+      saveProject({ id: projectId, userId });
+    }
+  }, [
+    access.isSuccess,
+    authGate.isHostedMode,
+    isSettingsPage,
+    projectId,
+    saveProject,
+    userId,
+  ]);
 
-  if (!authGate.canRenderAuthenticatedContent) {
+  if (
+    !authGate.canRenderAuthenticatedContent ||
+    errorCode === "UNAUTHENTICATED" ||
+    errorCode === "PAYMENT_REQUIRED"
+  ) {
     return null;
+  }
+
+  if (access.isError) {
+    const unavailable = errorCode === "NOT_FOUND" || errorCode === "FORBIDDEN";
+
+    return (
+      <main className="mx-auto max-w-xl space-y-4 p-6 pt-16">
+        <h1 className="text-xl font-semibold">
+          {unavailable
+            ? "این پروژه در حساب یا فضای کاری فعلی باز نمی‌شود"
+            : "بررسی دسترسی به پروژه ناموفق بود"}
+        </h1>
+        {session?.user?.email && (
+          <p className="text-sm text-base-content/70">
+            حساب فعلی <bdi data-ph-mask>{session.user.email}</bdi>
+          </p>
+        )}
+        {unavailable && (
+          <p className="text-sm text-base-content/70">
+            اگر پروژه را با حساب دیگری ساخته‌اید، با همان ایمیل وارد شوید.
+            برای انتخاب فضای کاری دیگر، از منوی حساب در صفحهٔ پروژه‌ها استفاده
+            کنید.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Link to="/projects" className="btn btn-primary">
+            پروژه‌های من
+          </Link>
+          {unavailable && authGate.isHostedMode && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={signOutAndRedirect}
+            >
+              ورود با حساب دیگر
+            </button>
+          )}
+          {!unavailable && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => void access.refetch()}
+            >
+              تلاش دوباره
+            </button>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  if (access.isPending) {
+    return (
+      <div role="status" className="flex justify-center p-8">
+        <span className="loading loading-spinner loading-md" aria-hidden="true" />
+        <span className="sr-only">در حال بررسی دسترسی به پروژه</span>
+      </div>
+    );
   }
 
   return (

@@ -11,6 +11,9 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
+import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
+import { useSession } from "@/lib/auth-client";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
 export const Route = createFileRoute("/_app/projects")({
   component: ProjectsPage,
@@ -18,6 +21,13 @@ export const Route = createFileRoute("/_app/projects")({
 
 function ProjectsPage() {
   const [creating, setCreating] = React.useState(false);
+  const { data: session } = useSession();
+  const email = session?.user?.email;
+  const organizationQuery = useQuery({
+    ...organizationContextQueryOptions(),
+    enabled: isHostedClientAuthMode() && Boolean(email),
+  });
+  const organizationName = organizationQuery.data?.organizationName;
   // Read after mount to keep SSR/first render stable.
   const [currentProjectId, setCurrentProjectId] = React.useState<string | null>(
     null,
@@ -40,6 +50,12 @@ function ProjectsPage() {
             <p className="mt-1 text-sm text-base-content/60">
               هر پروژه سرچ کنسول، ردیابی رتبه و ممیزی‌های مخصوص خود را دارد.
             </p>
+            {email && (
+              <p className="mt-2 text-sm text-base-content/70">
+                {organizationName && <>فضای کاری {organizationName} · </>}
+                <bdi data-ph-mask>{email}</bdi>
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -54,6 +70,17 @@ function ProjectsPage() {
         {projectsQuery.isLoading ? (
           <div className="flex justify-center py-10">
             <span className="loading loading-spinner loading-md" />
+          </div>
+        ) : projectsQuery.isError ? (
+          <div role="alert" className="flex items-center justify-between gap-3">
+            <p className="text-sm text-error">بارگیری پروژه‌ها ناموفق بود.</p>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => void projectsQuery.refetch()}
+            >
+              تلاش دوباره
+            </button>
           </div>
         ) : (
           <ul className="divide-y divide-base-300 overflow-hidden rounded-lg border border-base-300">

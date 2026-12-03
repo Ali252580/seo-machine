@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
+import { GscProjectDomainRequired } from "@/client/features/gsc/GscProjectDomainRequired";
 import { GoogleLinkErrorAlert } from "@/client/features/integrations/GoogleLinkErrorAlert";
 import { SelfHostedSetupWarning } from "@/client/features/gsc/SelfHostedSetupWarning";
 import {
@@ -70,13 +71,14 @@ function GscConnect({ projectId }: { projectId: string }) {
   const connection = connectionQuery.data;
   const connected = Boolean(connection?.connected);
   const hasGrant = Boolean(connection?.currentUserHasGrant);
+  const needsProjectDomain = connection?.projectDomain === null;
   const needsSetup =
     connectionQuery.isSuccess && !connection?.googleOAuthConfigured;
 
   const sitesQuery = useQuery({
     queryKey: ["gscSites", projectId],
     queryFn: () => listGscSites({ data: { projectId } }),
-    enabled: hasGrant && !connected && !needsSetup,
+    enabled: hasGrant && !connected && !needsSetup && !needsProjectDomain,
   });
   const accounts = React.useMemo(
     () => sitesQuery.data?.accounts ?? [],
@@ -118,6 +120,15 @@ function GscConnect({ projectId }: { projectId: string }) {
 
   if (needsSetup) {
     return <SelfHostedSetupWarning />;
+  }
+
+  if (needsProjectDomain) {
+    return (
+      <GscProjectDomainRequired
+        projectId={projectId}
+        canManage={connection?.canManage === true}
+      />
+    );
   }
 
   if (connected) {
