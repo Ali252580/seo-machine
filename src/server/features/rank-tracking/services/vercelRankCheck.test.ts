@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
+import { IranGoogleChallengeError } from "@/server/lib/serpapi/iran-playwright-client";
+import { IRAN_GOOGLE_CHALLENGE_MESSAGE } from "@/shared/rank-tracking";
 import { beginVercelRankCheck } from "./vercelRankCheck";
 
 const mocks = vi.hoisted(() => ({
@@ -21,7 +23,7 @@ vi.mock("@vercel/functions", () => ({
 vi.mock(
   "@/server/features/rank-tracking/repositories/RankTrackingRepository",
   () => ({
-  RankTrackingRepository: mocks,
+    RankTrackingRepository: mocks,
   }),
 );
 vi.mock("@/server/lib/serpapi/rank-tracking", () => ({
@@ -57,7 +59,7 @@ describe("Vercel Iran rank runner", () => {
       }: {
         keywordId: string;
         keyword: string;
-    }) => ({
+      }) => ({
         keywordId,
         keyword,
         position: 4,
@@ -153,6 +155,54 @@ describe("Vercel Iran rank runner", () => {
     expect(mocks.updateRun).toHaveBeenLastCalledWith(
       expect.any(String),
       expect.objectContaining({ status: "completed", keywordsChecked: 3 }),
+    );
+  });
+
+  it("keeps valid ranks from the current batch and stops after a Google challenge", async () => {
+    const rankCheck = mocks.rankCheck.getMockImplementation()!;
+    mocks.rankCheck.mockImplementation((input) => {
+      if (input.device === "mobile")
+        return Promise.reject(new IranGoogleChallengeError());
+      return rankCheck(input);
+    });
+
+    await beginVercelRankCheck(checkInput);
+    await Promise.all(mocks.jobs);
+
+    expect(mocks.rankCheck).toHaveBeenCalledTimes(2);
+    expect(mocks.insertSnapshots).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({
+        trackingKeywordId: "keyword-1",
+        device: "desktop",
+        position: 4,
+      }),
+    ]);
+    expect(mocks.updateRun).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        status: "completed",
+        keywordsChecked: 1,
+        errorMessage: IRAN_GOOGLE_CHALLENGE_MESSAGE,
+      }),
+    );
+  });
+
+  it("writes no snapshots when the first batch is blocked on both devices", async () => {
+    mocks.rankCheck.mockRejectedValue(new IranGoogleChallengeError());
+
+    await beginVercelRankCheck(checkInput);
+    await Promise.all(mocks.jobs);
+
+    expect(mocks.rankCheck).toHaveBeenCalledTimes(2);
+    expect(mocks.insertSnapshots).not.toHaveBeenCalled();
+    expect(mocks.updateConfig).not.toHaveBeenCalled();
+    expect(mocks.updateRun).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        status: "failed",
+        keywordsChecked: 0,
+        errorMessage: IRAN_GOOGLE_CHALLENGE_MESSAGE,
+      }),
     );
   });
 

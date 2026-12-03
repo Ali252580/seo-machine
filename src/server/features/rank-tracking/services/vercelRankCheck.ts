@@ -2,6 +2,7 @@ import { waitUntil } from "@vercel/functions";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import {
   getIranSerpConfig,
+  IranGoogleChallengeError,
   IRAN_SERP_MAX_CONCURRENT_SEARCHES,
 } from "@/server/lib/serpapi/iran-playwright-client";
 import { createSerpApiRankClient } from "@/server/lib/serpapi/rank-tracking";
@@ -75,7 +76,9 @@ export async function beginVercelRankCheck(input: {
   }
 
   try {
-    waitUntil(runVercelRankCheck({ ...input, keywords: selected, runId, isIran }));
+    waitUntil(
+      runVercelRankCheck({ ...input, keywords: selected, runId, isIran }),
+    );
   } catch (error) {
     await RankTrackingRepository.updateRun(runId, {
       status: "failed",
@@ -107,6 +110,7 @@ async function runVercelRankCheck(input: {
       : KEYWORDS_PER_BATCH;
     let checked = 0;
     let firstError: string | null = null;
+    let blockedByGoogle = false;
 
     for (
       let offset = 0;
@@ -148,10 +152,14 @@ async function runVercelRankCheck(input: {
       );
       for (const result of settled) {
         if (result.status === "rejected") {
-          firstError ??=
-            result.reason instanceof Error
-            ? result.reason.message
-            : "SerpApi rank check failed.";
+          const reason: unknown = result.reason;
+          if (reason instanceof IranGoogleChallengeError) {
+            blockedByGoogle = true;
+            firstError = reason.message;
+          } else {
+            firstError ??=
+              reason instanceof Error ? reason.message : "Rank check failed.";
+          }
         }
       }
       if (snapshots.length) {
@@ -192,6 +200,7 @@ async function runVercelRankCheck(input: {
         keywordsChecked: checked,
         ...(firstError ? { errorMessage: firstError } : {}),
       });
+      if (blockedByGoogle) break;
     }
 
     const completedAt = new Date().toISOString();
@@ -212,8 +221,8 @@ async function runVercelRankCheck(input: {
         input.config.id,
         input.projectId,
         {
-        lastCheckedAt: completedAt,
-        lastSkipReason: null,
+          lastCheckedAt: completedAt,
+          lastSkipReason: null,
         },
       );
     }

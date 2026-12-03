@@ -1,10 +1,17 @@
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { IRAN_GOOGLE_CHALLENGE_MESSAGE } from "@/shared/rank-tracking";
 
 const REQUEST_TIMEOUT_MS = 45_000;
 // Keep in sync with the standalone Iran SERP service.
 export const IRAN_SERP_MAX_CONCURRENT_SEARCHES = 2;
+
+export class IranGoogleChallengeError extends AppError {
+  constructor() {
+    super("UPSTREAM_UNAVAILABLE", IRAN_GOOGLE_CHALLENGE_MESSAGE);
+  }
+}
 
 export async function getIranSerpConfig() {
   const [endpoint, secret] = await Promise.all([
@@ -102,10 +109,7 @@ export async function fetchIranPlaywrightResults(
         "error_code" in body &&
         body.error_code === "GOOGLE_CHALLENGE"
       ) {
-        throw new AppError(
-          "UPSTREAM_UNAVAILABLE",
-          "گوگل برای نشانی IP سرویس ایران صفحهٔ تأیید نمایش داد. رتبه‌ای برای این بررسی ثبت نشد.",
-        );
+        throw new IranGoogleChallengeError();
       }
     }
     const code =

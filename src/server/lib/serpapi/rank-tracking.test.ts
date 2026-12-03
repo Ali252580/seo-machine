@@ -24,6 +24,7 @@ import {
   fetchScrapingDogRankCheck,
   fetchSerpApiRankCheck,
 } from "./rank-tracking";
+import { IranGoogleChallengeError } from "./iran-playwright-client";
 
 const input = {
   keyword: "rank tracker",
@@ -192,12 +193,14 @@ describe("SerpApi rank tracking", () => {
   it("maps a direct Iran Playwright result", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        organicPage(
-          ["https://other.test", "https://example.com/right-page"],
-          { pages_used: 2 },
+      vi
+        .fn()
+        .mockResolvedValue(
+          organicPage(
+            ["https://other.test", "https://example.com/right-page"],
+            { pages_used: 2 },
+          ),
         ),
-      ),
     );
 
     const result = await fetchIranPlaywrightRankCheck(
@@ -209,6 +212,39 @@ describe("SerpApi rank tracking", () => {
     expect(result.searchesUsed).toBe(2);
     expect(result.data.position).toBe(2);
     expect(result.data.url).toBe("https://example.com/right-page");
+  });
+
+  it("propagates a Google challenge without charging or falling back to another provider", async () => {
+    mocks.getOptionalEnvValue.mockImplementation(async (name: string) => {
+      if (name === "IRAN_SERP_API_URL")
+        return "https://iran-serp.example/search";
+      return "test-secret";
+    });
+    mocks.isHostedServerAuthMode.mockResolvedValue(true);
+    mocks.getOrCreateOrganizationCustomer.mockResolvedValue({
+      id: "customer-1",
+    });
+    mocks.assertUsageCreditsAvailable.mockResolvedValue({
+      monthlyRemaining: 10,
+    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error_code: "GOOGLE_CHALLENGE" }), {
+        status: 503,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = createSerpApiRankClient({
+      userId: "user-1",
+      userEmail: "owner@example.com",
+      organizationId: "org-1",
+    });
+    await expect(
+      client.rankCheck({ ...input, locationCode: 2364 }),
+    ).rejects.toBeInstanceOf(IranGoogleChallengeError);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mocks.trackUsageCreditSpend).not.toHaveBeenCalled();
   });
 
   it("paginates Scrapingdog results", async () => {

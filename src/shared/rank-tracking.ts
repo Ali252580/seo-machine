@@ -12,6 +12,9 @@ import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 /** SerpApi Starter plan: $25 / 1,000 fresh Google searches. */
 export const SERPAPI_SEARCH_COST_USD = 0.025;
 
+export const IRAN_GOOGLE_CHALLENGE_MESSAGE =
+  "گوگل برای سرویس ایران کپچا نمایش داد. بررسی‌های باقی‌مانده متوقف شدند و آخرین رتبه‌های معتبر حفظ شدند.";
+
 /**
  * Kept for API compatibility with existing callers. SerpApi handles manual and
  * scheduled checks through the same endpoint and price model.

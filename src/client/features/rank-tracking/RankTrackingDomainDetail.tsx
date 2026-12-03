@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,6 +10,7 @@ import {
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { IRAN_GOOGLE_CHALLENGE_MESSAGE } from "@/shared/rank-tracking";
 import { FreePlanAlert } from "./FreePlanAlert";
 import { RankTrackingDetailHeader } from "./RankTrackingDetailHeader";
 import { RankTrackingOverview } from "./RankTrackingOverview";
@@ -146,6 +148,8 @@ export function RankTrackingDomainDetail({
   const isRunning =
     (latestRun?.status === "pending" || latestRun?.status === "running") &&
     !latestRun?.maybeStale;
+  const blockedByGoogle =
+    latestRun?.errorMessage === IRAN_GOOGLE_CHALLENGE_MESSAGE;
   const { startCheck, isBusy, isPending } = useRankCheckTrigger({
     configId: config.id,
     isRunning,
@@ -211,7 +215,23 @@ export function RankTrackingDomainDetail({
         </div>
       )}
 
-      {latestRun?.status === "failed" && !isRunning && (
+      {blockedByGoogle && !isRunning && (
+        <div className="alert alert-warning text-sm py-2" role="status">
+          <AlertTriangle className="size-4" aria-hidden="true" />
+          <div>
+            <p>{IRAN_GOOGLE_CHALLENGE_MESSAGE}</p>
+            <Link
+              to="/p/$projectId/search-performance"
+              params={{ projectId }}
+              className="link link-hover"
+            >
+              مشاهدهٔ میانگین جایگاه در سرچ کنسول
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {latestRun?.status === "failed" && !isRunning && !blockedByGoogle && (
         <div className="alert alert-error text-sm py-2">
           <AlertTriangle className="size-4" />
           <span>

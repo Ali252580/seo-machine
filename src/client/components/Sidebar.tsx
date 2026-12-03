@@ -81,6 +81,13 @@ function SidebarNavLink({
 }
 
 export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
+  const { data: session } = useSession();
+  const accountId = session?.user?.id;
+  const adminAccess = useQuery({
+    queryKey: ["platform-admin-access", accountId],
+    queryFn: () => getPlatformAdminAccess(),
+    enabled: isHostedClientAuthMode() && Boolean(accountId),
+  });
   const navGroups = projectId
     ? getProjectNavGroups(projectId)
     : [connectNavGroup];
@@ -154,6 +161,17 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
           onCloseDrawer={onNavigate}
         />
       </div>
+
+      {adminAccess.data === true && (
+        <nav aria-label="مدیریت سامانه" className="shrink-0 px-2 pb-1">
+          <SidebarNavLink
+            icon={Shield}
+            label="پنل مدیریت"
+            onNavigate={onNavigate}
+            linkProps={{ to: "/admin/billing" }}
+          />
+        </nav>
+      )}
 
       {projectId ? (
         // Same underline tab idiom as the in-page tab strips (e.g. Domain
@@ -245,11 +263,6 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
     ...organizationContextQueryOptions(),
     enabled: isHostedMode && Boolean(email),
   });
-  const adminAccessQuery = useQuery({
-    queryKey: ["platform-admin-access", session?.user?.id],
-    queryFn: () => getPlatformAdminAccess(),
-    enabled: isHostedMode && Boolean(email),
-  });
   const organizations = orgContextQuery.data?.organizations ?? [];
   const activeOrganizationId = orgContextQuery.data?.organizationId;
 
@@ -329,22 +342,12 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
               </Link>
             </li>
             {isHostedMode ? (
-              <>
-                <li>
-                  <Link to={BILLING_ROUTE} onClick={closeMenu}>
-                    <CreditCard className="h-4 w-4" />
-                    صورت‌حساب
-                  </Link>
-                </li>
-                {adminAccessQuery.data ? (
-                  <li>
-                    <Link to="/admin/billing" onClick={closeMenu}>
-                      <Shield className="h-4 w-4" />
-                      پنل مدیریت
-                    </Link>
-                  </li>
-                ) : null}
-              </>
+              <li>
+                <Link to={BILLING_ROUTE} onClick={closeMenu}>
+                  <CreditCard className="h-4 w-4" />
+                  صورت‌حساب
+                </Link>
+              </li>
             ) : null}
             <ThemePreferenceMenuItems />
             {isHostedMode ? (

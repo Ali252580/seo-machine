@@ -7,12 +7,21 @@ import {
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_ACTIVE_SEARCHES = 2;
+const GOOGLE_CHALLENGE_COOLDOWN_MS = 15 * 60 * 1000;
 
 function json(response, status, body) {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
   });
   response.end(JSON.stringify(body));
+}
+
+function sendGoogleChallenge(response, retryAfterMs) {
+  response.setHeader("Retry-After", String(Math.ceil(retryAfterMs / 1000)));
+  return json(response, 503, {
+    error_code: "GOOGLE_CHALLENGE",
+    error: "Google verification required; searches are temporarily paused",
+  });
 }
 
 async function readJson(request) {
@@ -27,9 +36,10 @@ async function readJson(request) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-export function createSearchServer(secret, search) {
+export function createSearchServer(secret, search, { now = Date.now } = {}) {
   if (!secret) throw new Error("SERVICE_SECRET is required");
   let activeSearches = 0;
+  let googleSearchPausedUntil = 0;
 
   return createServer(async (request, response) => {
     if (request.method === "GET" && request.url === "/health") {
@@ -52,6 +62,10 @@ export function createSearchServer(secret, search) {
           "Invalid search parameters; use Iran/Tehran, desktop or mobile and depth 10-100",
       });
     }
+    const remainingPause = googleSearchPausedUntil - now();
+    if (remainingPause > 0) {
+      return sendGoogleChallenge(response, remainingPause);
+    }
     if (activeSearches >= MAX_ACTIVE_SEARCHES) {
       response.setHeader("Retry-After", "30");
       return json(response, 429, {
@@ -64,10 +78,8 @@ export function createSearchServer(secret, search) {
       return json(response, 200, await search(input));
     } catch (error) {
       if (error instanceof GoogleChallengeError) {
-        return json(response, 503, {
-          error_code: "GOOGLE_CHALLENGE",
-          error: error.message,
-        });
+        googleSearchPausedUntil = now() + GOOGLE_CHALLENGE_COOLDOWN_MS;
+        return sendGoogleChallenge(response, GOOGLE_CHALLENGE_COOLDOWN_MS);
       }
       console.error(error);
       return json(response, 503, {

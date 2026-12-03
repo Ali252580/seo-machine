@@ -15,6 +15,7 @@ import { SERPAPI_SEARCH_COST_USD } from "@/shared/rank-tracking";
 import {
   fetchIranPlaywrightResults,
   getIranSerpConfig,
+  IranGoogleChallengeError,
 } from "./iran-playwright-client";
 
 const SERPAPI_SEARCH_URL = "https://serpapi.com/search.json";
@@ -562,6 +563,7 @@ export async function fetchIranPlaywrightRankCheck(
   try {
     response = await fetchIranPlaywrightResults(endpoint, secret, input);
   } catch (error) {
+    if (error instanceof IranGoogleChallengeError) throw error;
     if (error instanceof AppError) {
       throw new RankProviderRequestError(error.code, error.message, 0);
     }
