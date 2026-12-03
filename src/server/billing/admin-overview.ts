@@ -32,10 +32,12 @@ const day = z
       Number.isFinite(Date.parse(value)) &&
       new Date(value).toISOString().slice(0, 10) === value,
   );
-const reportRange = z.object({ from: day, to: day }).refine(({ from, to }) => {
-  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
-  return days >= 0 && days <= 366;
-}, "بازهٔ گزارش باید بین صفر تا ۳۶۶ روز باشد.");
+export const reportRange = z
+  .object({ from: day, to: day })
+  .refine(({ from, to }) => {
+    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+    return days >= 0 && days <= 366;
+  }, "بازهٔ گزارش باید بین صفر تا ۳۶۶ روز باشد.");
 
 async function getAdminIdentity(headers: Headers) {
   if (await isHostedServerAuthMode()) {
@@ -57,14 +59,20 @@ function adminResponse(data: unknown, status = 200) {
   });
 }
 
+export async function canAccessAdminBilling(
+  identity: Parameters<typeof isVerifiedPlatformAdmin>[0],
+) {
+  const [configured, designated] = await Promise.all([
+    getOptionalEnvValue("PLATFORM_ADMIN_EMAILS"),
+    getOptionalEnvValue("PLATFORM_ADMIN_ADDITIONAL_EMAILS"),
+  ]);
+  return isVerifiedPlatformAdmin(identity, configured, designated);
+}
+
 export async function handleAdminBillingRequest(request: Request) {
   try {
-    const [identity, configured, designated] = await Promise.all([
-      getAdminIdentity(request.headers),
-      getOptionalEnvValue("PLATFORM_ADMIN_EMAILS"),
-      getOptionalEnvValue("PLATFORM_ADMIN_ADDITIONAL_EMAILS"),
-    ]);
-    const allowed = isVerifiedPlatformAdmin(identity, configured, designated);
+    const identity = await getAdminIdentity(request.headers);
+    const allowed = await canAccessAdminBilling(identity);
     const search = new URL(request.url).searchParams;
     if (!search.has("from") && !search.has("to"))
       return adminResponse({ allowed });
@@ -91,7 +99,9 @@ export type AdminBillingOverview = Awaited<
   ReturnType<typeof getAdminBillingOverview>
 >;
 
-async function getAdminBillingOverview(data: z.infer<typeof reportRange>) {
+export async function getAdminBillingOverview(
+  data: z.infer<typeof reportRange>,
+) {
   // ponytail: in-memory joins are sufficient for the current small admin
   // dataset; add database pagination when this reaches thousands of rows.
   // Date-only boundaries cover both D1's space-separated and PG's ISO dates.
