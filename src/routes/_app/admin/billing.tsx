@@ -9,17 +9,20 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { billingUsageCsv } from "@/client/features/billing/admin-export";
 import { useSession } from "@/lib/auth-client";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
 export const Route = createFileRoute("/_app/admin/billing")({
   component: AdminBillingPage,
 });
 
-const usd = (value: number) => `$${value.toFixed(2)}`;
+const usd = (value: number) =>
+  `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`;
 const date = (value: string | Date) =>
   formatPersianDate(value, { dateStyle: "medium" });
 
 function AdminBillingPage() {
   const { data: session } = useSession();
+  const accountId = session?.user?.id;
   const [range, setRange] = useState(() => ({
     from: new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10),
     to: new Date().toISOString().slice(0, 10),
@@ -27,14 +30,16 @@ function AdminBillingPage() {
   const [draft, setDraft] = useState(range);
   const [search, setSearch] = useState("");
   const access = useQuery({
-    queryKey: ["platform-admin-access"],
+    queryKey: ["platform-admin-access", accountId],
     queryFn: () => getPlatformAdminAccess(),
+    enabled: !isHostedClientAuthMode() || Boolean(accountId),
     retry: false,
   });
   const query = useQuery({
-    queryKey: ["platform-admin-billing", range],
+    queryKey: ["platform-admin-billing", accountId, range],
     queryFn: () => getAdminBillingOverview({ data: range }),
     enabled: access.data === true,
+    gcTime: 0,
     retry: false,
   });
 
@@ -49,12 +54,12 @@ function AdminBillingPage() {
     return (
       <main className="m-6 space-y-3" dir="rtl">
         <h1 className="text-xl font-semibold">
-          دسترسی به مدیریت مالی برقرار نیست
+          دسترسی به پنل مدیریت برقرار نیست
         </h1>
         <p>
           {access.isError
             ? getStandardErrorMessage(access.error, "بررسی دسترسی ناموفق بود.")
-            : "ایمیل حساب فعلی در PLATFORM_ADMIN_EMAILS این استقرار ثبت نشده است."}
+            : "برای ورود به پنل، با ایمیل تأییدشدهٔ مدیر وارد شوید."}
         </p>
         {session?.user?.email ? (
           <p>
@@ -103,10 +108,52 @@ function AdminBillingPage() {
   }
 
   const data = query.data;
+  const searchTerm = search.trim().toLowerCase();
   const matches = (...values: (string | null)[]) =>
-    values.join(" ").toLowerCase().includes(search.trim().toLowerCase());
+    values.join(" ").toLowerCase().includes(searchTerm);
+  const workspaceById = new Map(data.workspaces.map((row) => [row.id, row]));
+  const nameByEmail = new Map(data.users.map((row) => [row.email, row.name]));
+  const matchesWorkspace = (id: string) => {
+    const workspace = workspaceById.get(id);
+    if (!workspace) return false;
+    return (
+      matches(workspace.name) ||
+      workspace.memberEmails.some((email) =>
+        matches(email, nameByEmail.get(email) ?? null),
+      )
+    );
+  };
+  const visibleProjects = data.projects.filter((row) => {
+    return (
+      matches(
+        row.name,
+        row.domain,
+        row.searchConsoleSite,
+        row.analyticsProperty,
+      ) || matchesWorkspace(row.organizationId)
+    );
+  });
+  const visibleWorkspaces = data.workspaces.filter((row) =>
+    matchesWorkspace(row.id),
+  );
+  const visibleUsers = data.users.filter((row) =>
+    matches(
+      row.name,
+      row.email,
+      ...row.workspaces.map((workspace) => workspace.name),
+    ),
+  );
+  const visiblePayments = data.payments.filter((row) =>
+    matchesWorkspace(row.organizationId),
+  );
   const usage = data.usage.filter((row) =>
-    matches(row.userEmail, row.organizationName, row.feature, row.provider),
+    matches(
+      row.userEmail,
+      row.organizationName,
+      row.projectName,
+      row.feature,
+      row.provider,
+    ),
   );
   const exportUsage = () => {
     const url = URL.createObjectURL(
@@ -127,9 +174,9 @@ function AdminBillingPage() {
     >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">مدیریت فروش و مصرف</h1>
+          <h1 className="text-2xl font-semibold">مدیریت OpenSEO</h1>
           <p className="mt-1 text-sm text-base-content/60">
-            فروش بسته‌ها، موجودی حساب‌ها و مصرف ابزارها در بازهٔ انتخاب‌شده
+            حساب‌ها، پروژه‌ها، موجودی و گزارش مصرف همهٔ فضاهای کاری
           </p>
         </div>
         <button
@@ -139,6 +186,24 @@ function AdminBillingPage() {
           به‌روزرسانی
         </button>
       </div>
+
+      <nav className="flex flex-wrap gap-2" aria-label="بخش‌های پنل مدیریت">
+        <a className="btn btn-ghost btn-sm" href="#admin-users">
+          کاربران
+        </a>
+        <a className="btn btn-ghost btn-sm" href="#admin-accounts">
+          فضاهای کاری و موجودی
+        </a>
+        <a className="btn btn-ghost btn-sm" href="#admin-projects">
+          پروژه‌ها و اتصال‌ها
+        </a>
+        <a className="btn btn-ghost btn-sm" href="#admin-payments">
+          شارژها
+        </a>
+        <a className="btn btn-ghost btn-sm" href="#admin-usage">
+          مصرف
+        </a>
+      </nav>
 
       <form
         className="flex flex-wrap items-end gap-3"
@@ -175,7 +240,7 @@ function AdminBillingPage() {
           اعمال بازه
         </button>
         <label className="text-sm">
-          جست‌وجوی حساب یا ابزار
+          جست‌وجوی ایمیل، نام یا دامنه
           <input
             type="search"
             className="input input-bordered mt-1 block"
@@ -190,7 +255,7 @@ function AdminBillingPage() {
         هزینهٔ رتبه‌یابی بر اساس نرخ هر جست‌وجو تخمین زده می‌شود.
       </p>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="کاربران"
           value={data.summary.users.toLocaleString("fa-IR")}
@@ -199,6 +264,17 @@ function AdminBillingPage() {
           label="سازمان‌ها"
           value={data.summary.organizations.toLocaleString("fa-IR")}
         />
+        <Stat
+          label="پروژه‌های فعال"
+          value={data.summary.activeProjects.toLocaleString("fa-IR")}
+        />
+        <Stat
+          label="پروژه‌های متصل به گوگل"
+          value={data.summary.connectedProjects.toLocaleString("fa-IR")}
+        />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Stat label="موجودی کل" value={usd(data.summary.totalBalanceUsd)} />
         <Stat
           label="اعتبار فروخته‌شده در بازه"
@@ -270,59 +346,150 @@ function AdminBillingPage() {
         </tbody>
       </AdminTable>
 
-      <AdminTable title="حساب‌ها و موجودی">
+      <AdminTable id="admin-accounts" title="فضاهای کاری و موجودی">
         <thead>
           <tr>
             <th>سازمان</th>
             <th>مالک</th>
             <th>اعضا</th>
+            <th>پروژهٔ فعال</th>
             <th>موجودی</th>
-            <th>کل شارژ</th>
+            <th>شارژ در بازه</th>
             <th>پرداخت موفق</th>
             <th>مصرف در بازه</th>
           </tr>
         </thead>
         <tbody>
-          {data.workspaces
-            .filter((row) => matches(row.name, row.ownerEmail))
-            .map((row) => (
-              <tr key={row.id}>
-                <td>{row.name}</td>
-                <td dir="ltr">{row.ownerEmail ?? "—"}</td>
-                <td>{row.memberCount.toLocaleString("fa-IR")}</td>
-                <td dir="ltr">{usd(row.balanceUsd)}</td>
-                <td dir="ltr">{usd(row.topupsUsd)}</td>
-                <td>{row.successfulPayments.toLocaleString("fa-IR")}</td>
-                <td dir="ltr">{usd(row.usageUsd)}</td>
-              </tr>
-            ))}
+          {visibleWorkspaces.length === 0 && (
+            <EmptyRow columns={8}>فضای کاری پیدا نشد.</EmptyRow>
+          )}
+          {visibleWorkspaces.map((row) => (
+            <tr
+              key={row.id}
+              id={`workspace-${row.id}`}
+              className="scroll-mt-4 target:bg-primary/10"
+            >
+              <td>{row.name}</td>
+              <td dir="ltr">{row.ownerEmail ?? "—"}</td>
+              <td>{row.memberCount.toLocaleString("fa-IR")}</td>
+              <td>{row.projectCount.toLocaleString("fa-IR")}</td>
+              <td dir="ltr">{usd(row.balanceUsd)}</td>
+              <td dir="ltr">{usd(row.topupsUsd)}</td>
+              <td>{row.successfulPayments.toLocaleString("fa-IR")}</td>
+              <td dir="ltr">{usd(row.usageUsd)}</td>
+            </tr>
+          ))}
         </tbody>
       </AdminTable>
 
-      <AdminTable title="کاربران">
+      <AdminTable id="admin-users" title="کاربران">
         <thead>
           <tr>
             <th>نام</th>
             <th>ایمیل</th>
-            <th>تعداد سازمان</th>
+            <th>فضاهای کاری</th>
             <th>تاریخ عضویت</th>
             <th>مصرف اعتبار</th>
             <th>تعداد ثبت مصرف</th>
           </tr>
         </thead>
         <tbody>
-          {data.users
-            .filter((row) => matches(row.name, row.email))
-            .map((row) => (
-              <tr key={row.id}>
-                <td>{row.name}</td>
-                <td dir="ltr">{row.email}</td>
-                <td>{row.organizationCount.toLocaleString("fa-IR")}</td>
-                <td>{date(row.createdAt)}</td>
-                <td dir="ltr">{usd(row.usageUsd)}</td>
-                <td>{row.calls.toLocaleString("fa-IR")}</td>
-              </tr>
-            ))}
+          {visibleUsers.length === 0 && (
+            <EmptyRow columns={6}>کاربری پیدا نشد.</EmptyRow>
+          )}
+          {visibleUsers.map((row) => (
+            <tr key={row.id}>
+              <td>{row.name}</td>
+              <td dir="ltr">{row.email}</td>
+              <td>
+                {row.workspaces.length ? (
+                  <ul className="space-y-1">
+                    {row.workspaces.map((workspace) => (
+                      <li key={workspace.id}>
+                        {matchesWorkspace(workspace.id) ? (
+                          <a
+                            className="link link-hover"
+                            href={`#workspace-${workspace.id}`}
+                          >
+                            {workspace.name}
+                          </a>
+                        ) : (
+                          workspace.name
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  "—"
+                )}
+              </td>
+              <td>{date(row.createdAt)}</td>
+              <td dir="ltr">{usd(row.usageUsd)}</td>
+              <td>{row.calls.toLocaleString("fa-IR")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </AdminTable>
+
+      <AdminTable id="admin-projects" title="پروژه‌ها و اتصال‌ها">
+        <thead>
+          <tr>
+            <th>پروژه</th>
+            <th>فضای کاری</th>
+            <th>مالک</th>
+            <th>وضعیت پروژه</th>
+            <th>سرچ کنسول</th>
+            <th>گوگل آنالیتیکس</th>
+            <th>ردیابی رتبه</th>
+          </tr>
+        </thead>
+        <tbody>
+          {visibleProjects.length === 0 ? (
+            <tr>
+              <td colSpan={7}>پروژه‌ای برای نمایش پیدا نشد.</td>
+            </tr>
+          ) : (
+            visibleProjects.map((row) => {
+              const workspace = workspaceById.get(row.organizationId);
+              return (
+                <tr key={row.id}>
+                  <td>
+                    <div className="font-medium">
+                      {row.name === "Default" ? "پیش‌فرض" : row.name}
+                    </div>
+                    <div className="mt-1 text-xs text-base-content/60">
+                      <bdi>{row.domain ?? "دامنه ثبت نشده"}</bdi>
+                    </div>
+                  </td>
+                  <td>{workspace?.name ?? "—"}</td>
+                  <td dir="ltr">{workspace?.ownerEmail ?? "—"}</td>
+                  <td>{row.archivedAt ? "بایگانی‌شده" : "فعال"}</td>
+                  <td>
+                    <ConnectionDetail value={row.searchConsoleSite} />
+                  </td>
+                  <td>
+                    <ConnectionDetail
+                      value={row.analyticsProperty || row.analyticsPropertyId}
+                    />
+                  </td>
+                  <td>
+                    {row.rankTracking ? (
+                      <>
+                        <div>پیکربندی فعال</div>
+                        <div className="text-xs text-base-content/60">
+                          {row.rankTracking.lastCheckedAt
+                            ? `آخرین بررسی ${date(row.rankTracking.lastCheckedAt)}`
+                            : "در انتظار اولین بررسی"}
+                        </div>
+                      </>
+                    ) : (
+                      "غیرفعال"
+                    )}
+                  </td>
+                </tr>
+              );
+            })
+          )}
         </tbody>
       </AdminTable>
 
@@ -339,7 +506,7 @@ function AdminBillingPage() {
           خروجی CSV مصرف
         </button>
       </div>
-      <AdminTable title="دفتر مصرف">
+      <AdminTable id="admin-usage" title="دفتر مصرف">
         <thead>
           <tr>
             <th>کاربر</th>
@@ -363,47 +530,59 @@ function AdminBillingPage() {
               <tr key={row.id}>
                 <td dir="ltr">{row.userEmail}</td>
                 <td>{row.organizationName}</td>
-                <td dir="ltr">{row.projectId ?? "—"}</td>
+                <td>
+                  <bdi>{row.projectName ?? row.projectId ?? "—"}</bdi>
+                </td>
                 <td>{featureLabel(row.feature)}</td>
                 <td>{row.provider}</td>
                 <td dir="ltr">${(row.rawCostMicros / 1_000_000).toFixed(5)}</td>
                 <td>{row.chargedCredits.toLocaleString("fa-IR")}</td>
                 <td>{row.balanceAfter.toLocaleString("fa-IR")}</td>
-                <td>{formatPersianDate(row.createdAt, { dateStyle: "medium", timeStyle: "short" })}</td>
+                <td>
+                  {formatPersianDate(row.createdAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </td>
               </tr>
             ))
           )}
         </tbody>
       </AdminTable>
 
-      <AdminTable title="تاریخچه شارژها">
+      <AdminTable id="admin-payments" title="تاریخچه شارژها">
         <thead>
           <tr>
             <th>سازمان</th>
             <th>روش</th>
             <th>وضعیت</th>
-            <th>مبلغ</th>
-            <th>مبلغ ریالی</th>
+            <th>اعتبار کیف پول</th>
+            <th>مبلغ پرداختی</th>
             <th>تاریخ</th>
           </tr>
         </thead>
         <tbody>
-          {data.payments
-            .filter((row) => matches(row.organizationName))
-            .map((row) => (
-              <tr key={row.id}>
-                <td>{row.organizationName}</td>
-                <td>{row.provider === "nextpay" ? "نکست‌پی" : "تتر TRC20"}</td>
-                <td>{paymentStatus(row.status)}</td>
-                <td dir="ltr">{usd(row.amountUsd)}</td>
-                <td>
-                  {row.amountIrt == null
-                    ? "—"
-                    : `${row.amountIrt.toLocaleString("fa-IR")} تومان`}
-                </td>
-                <td>{date(row.createdAt)}</td>
-              </tr>
-            ))}
+          {visiblePayments.length === 0 && (
+            <EmptyRow columns={6}>
+              شارژی در این بازه یا جست‌وجو پیدا نشد.
+            </EmptyRow>
+          )}
+          {visiblePayments.map((row) => (
+            <tr key={row.id}>
+              <td>{row.organizationName}</td>
+              <td>{row.provider === "nextpay" ? "نکست‌پی" : "تتر TRC20"}</td>
+              <td>{paymentStatus(row.status)}</td>
+              <td dir="ltr">{usd(row.amountUsd)}</td>
+              <td>
+                {row.amountIrt != null
+                  ? `${row.amountIrt.toLocaleString("fa-IR")} تومان`
+                  : row.amountUsdtMicros != null
+                    ? `${(row.amountUsdtMicros / 1_000_000).toLocaleString("fa-IR", { maximumFractionDigits: 6 })} تتر`
+                    : "—"}
+              </td>
+              <td>{date(row.createdAt)}</td>
+            </tr>
+          ))}
         </tbody>
       </AdminTable>
     </main>
@@ -440,14 +619,20 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function AdminTable({
+  id,
   title,
   children,
 }: {
+  id?: string;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-base-300 bg-base-100">
+    <section
+      id={id}
+      className="scroll-mt-4 overflow-hidden rounded-xl border border-base-300 bg-base-100"
+      data-ph-mask
+    >
       <h2 className="border-b border-base-300 px-4 py-3 font-semibold">
         {title}
       </h2>
@@ -455,6 +640,36 @@ function AdminTable({
         <table className="table table-sm">{children}</table>
       </div>
     </section>
+  );
+}
+
+function ConnectionDetail({ value }: { value: string | null }) {
+  if (!value) return <span className="text-base-content/60">متصل نشده</span>;
+  return (
+    <>
+      <span className="badge badge-success badge-soft badge-sm">
+        اتصال ثبت‌شده
+      </span>
+      <div className="mt-1 max-w-56 break-all text-xs">
+        <bdi>{value}</bdi>
+      </div>
+    </>
+  );
+}
+
+function EmptyRow({
+  columns,
+  children,
+}: {
+  columns: number;
+  children: string;
+}) {
+  return (
+    <tr>
+      <td colSpan={columns} className="text-base-content/60">
+        {children}
+      </td>
+    </tr>
   );
 }
 

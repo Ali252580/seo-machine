@@ -246,7 +246,7 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
     enabled: isHostedMode && Boolean(email),
   });
   const adminAccessQuery = useQuery({
-    queryKey: ["platform-admin-access"],
+    queryKey: ["platform-admin-access", session?.user?.id],
     queryFn: () => getPlatformAdminAccess(),
     enabled: isHostedMode && Boolean(email),
   });
@@ -340,7 +340,7 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
                   <li>
                     <Link to="/admin/billing" onClick={closeMenu}>
                       <Shield className="h-4 w-4" />
-                      مدیریت مالی
+                      پنل مدیریت
                     </Link>
                   </li>
                 ) : null}

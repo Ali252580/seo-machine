@@ -60,6 +60,7 @@ declare namespace Cloudflare {
     IRAN_SERP_API_URL?: string;
     IRAN_SERP_API_SECRET?: string;
     PLATFORM_ADMIN_EMAILS?: string;
+    PLATFORM_ADMIN_ADDITIONAL_EMAILS?: string;
 
     // OpenRouter API key for the SAM in-app chat agent.
     OPENROUTER_API_KEY?: string;
