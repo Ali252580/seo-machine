@@ -12,7 +12,10 @@ import {
 } from "@/server/lib/runtime-env";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import { SERPAPI_SEARCH_COST_USD } from "@/shared/rank-tracking";
-import { fetchIranPlaywrightResults } from "./iran-playwright-client";
+import {
+  fetchIranPlaywrightResults,
+  getIranSerpConfig,
+} from "./iran-playwright-client";
 
 const SERPAPI_SEARCH_URL = "https://serpapi.com/search.json";
 const SCRAPINGDOG_SEARCH_URL = "https://api.scrapingdog.com/google";
@@ -619,38 +622,31 @@ async function trackRankUsage(input: {
 export function createSerpApiRankClient(customer: BillingCustomerContext) {
   return {
     rankCheck: async (input: RankCheckInput): Promise<RankCheckResult> => {
-      const isIran = getIsoCountryCode(input.locationCode) === "ir";
-      const iranSerpApiUrl = (
-        await getOptionalEnvValue("IRAN_SERP_API_URL")
-      )?.trim();
-      const iranSerpApiSecret = (
-        await getOptionalEnvValue("IRAN_SERP_API_SECRET")
-      )?.trim();
-      const scrapingDogApiKey = (
-        await getOptionalEnvValue("SCRAPINGDOG_API_KEY")
-      )?.trim();
-      const serpApiKey = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
-      const apiKey = isIran ? iranSerpApiUrl : scrapingDogApiKey ?? serpApiKey;
+      const iran =
+        getIsoCountryCode(input.locationCode) === "ir"
+          ? await getIranSerpConfig()
+          : null;
+      const scrapingDogApiKey = iran
+        ? undefined
+        : (await getOptionalEnvValue("SCRAPINGDOG_API_KEY"))?.trim();
+      const apiKey =
+        iran?.endpoint ??
+        scrapingDogApiKey ??
+        (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
       if (!apiKey) {
         throw new AppError(
           "AUTH_CONFIG_MISSING",
-          isIran
-            ? "Iran rank tracking requires IRAN_SERP_API_URL."
-            : "Rank tracking requires SCRAPINGDOG_API_KEY or SERPAPI_API_KEY.",
+          "Rank tracking requires SCRAPINGDOG_API_KEY or SERPAPI_API_KEY.",
         );
       }
-      const provider = isIran
+      const provider = iran
         ? "iran-playwright"
         : scrapingDogApiKey
           ? "scrapingdog"
           : "serpapi";
-      const fetchRankCheck = isIran
+      const fetchRankCheck = iran
         ? (url: string, rankInput: RankCheckInput) =>
-            fetchIranPlaywrightRankCheck(
-              url,
-              iranSerpApiSecret,
-              rankInput,
-            )
+            fetchIranPlaywrightRankCheck(url, iran.secret, rankInput)
         : scrapingDogApiKey
           ? fetchScrapingDogRankCheck
           : fetchSerpApiRankCheck;

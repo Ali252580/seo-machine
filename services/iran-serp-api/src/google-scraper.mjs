@@ -45,6 +45,8 @@ async function scrapeWithBrowser(
     timezoneId: "Asia/Tehran",
     geolocation: { latitude: 35.69439, longitude: 51.42151 },
     permissions: ["geolocation"],
+    isMobile: mobile,
+    hasTouch: mobile,
     viewport: mobile
       ? { width: 390, height: 844 }
       : { width: 1365, height: 900 },

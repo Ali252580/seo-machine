@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { beginVercelRankCheck } from "./vercelRankCheck";
 
@@ -39,9 +39,11 @@ const config = {
   serpDepth: 10,
 } as RankTrackingConfig;
 
-describe("Vercel SerpApi rank runner", () => {
+describe("Vercel Iran rank runner", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("IRAN_SERP_API_URL", "https://iran-serp.example/search");
+    vi.stubEnv("IRAN_SERP_API_SECRET", "test-secret");
     mocks.jobs.length = 0;
     mocks.tryCreateRun.mockResolvedValue(true);
     mocks.updateRun.mockResolvedValue(undefined);
@@ -60,13 +62,15 @@ describe("Vercel SerpApi rank runner", () => {
         keyword,
         position: 4,
         url: "https://example.com/page",
-      serpFeatures: ["organic", "local"],
+        serpFeatures: ["organic", "local"],
         estimatedSearchVolume: 500,
         estimatedKeywordDifficulty: 42,
         estimatedCpc: 0.85,
       }),
     );
   });
+
+  afterEach(() => vi.unstubAllEnvs());
 
   it("persists both device ranks and marks the run complete", async () => {
     const result = await beginVercelRankCheck({
@@ -110,4 +114,58 @@ describe("Vercel SerpApi rank runner", () => {
       }),
     ]);
   });
+
+  const checkInput = {
+    config,
+    projectId: "project-1",
+    billingCustomer: {
+      userId: "user-1",
+      userEmail: "owner@example.com",
+      organizationId: "org-1",
+    },
+    keywords: [
+      { id: "keyword-1", keyword: "one" },
+      { id: "keyword-2", keyword: "two" },
+      { id: "keyword-3", keyword: "three" },
+    ],
+  };
+
+  it("limits simultaneous Iran searches to two while persisting every device", async () => {
+    const rankCheck = mocks.rankCheck.getMockImplementation()!;
+    let active = 0;
+    let peak = 0;
+    mocks.rankCheck.mockImplementation(async (input) => {
+      active += 1;
+      peak = Math.max(peak, active);
+      try {
+        return await rankCheck(input);
+      } finally {
+        active -= 1;
+      }
+    });
+
+    await beginVercelRankCheck(checkInput);
+    await Promise.all(mocks.jobs);
+
+    expect(peak).toBe(2);
+    expect(mocks.rankCheck).toHaveBeenCalledTimes(6);
+    expect(mocks.insertSnapshots.mock.calls.flat(2)).toHaveLength(6);
+    expect(mocks.updateRun).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ status: "completed", keywordsChecked: 3 }),
+    );
+  });
+
+  it.each(["IRAN_SERP_API_URL", "IRAN_SERP_API_SECRET"])(
+    "does not create a run without %s",
+    async (missingVariable) => {
+      vi.stubEnv(missingVariable, "");
+
+      await expect(beginVercelRankCheck(checkInput)).rejects.toMatchObject({
+        code: "AUTH_CONFIG_MISSING",
+      });
+      expect(mocks.tryCreateRun).not.toHaveBeenCalled();
+      expect(mocks.rankCheck).not.toHaveBeenCalled();
+    },
+  );
 });

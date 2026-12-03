@@ -1,7 +1,24 @@
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
 const REQUEST_TIMEOUT_MS = 45_000;
+// Keep in sync with the standalone Iran SERP service.
+export const IRAN_SERP_MAX_CONCURRENT_SEARCHES = 2;
+
+export async function getIranSerpConfig() {
+  const [endpoint, secret] = await Promise.all([
+    getOptionalEnvValue("IRAN_SERP_API_URL"),
+    getOptionalEnvValue("IRAN_SERP_API_SECRET"),
+  ]);
+  if (!endpoint?.trim() || !secret?.trim()) {
+    throw new AppError(
+      "AUTH_CONFIG_MISSING",
+      "ردیابی گوگل ایران هنوز راه‌اندازی نشده است. نشانی و کلید سرویس ایران باید در تنظیمات سرور ثبت شوند.",
+    );
+  }
+  return { endpoint: endpoint.trim(), secret: secret.trim() };
+}
 
 const iranPlaywrightResponseSchema = z
   .object({
