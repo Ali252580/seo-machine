@@ -22,16 +22,38 @@ describe("platform admin allowlist", () => {
     ).toBe(false);
   });
 
-  it("includes supplemental admins and preserves the primary list", () => {
-    for (const userEmail of ["owner@example.com", "new-admin@example.com"]) {
-      expect(
-        isVerifiedPlatformAdmin(
-          { userEmail, emailVerified: true },
-          configured,
-          "new-admin@example.com",
-        ),
-      ).toBe(true);
-    }
+  it("allows only the designated admin when one is configured", () => {
+    expect(
+      isVerifiedPlatformAdmin(
+        { userEmail: "new-admin@example.com", emailVerified: true },
+        configured,
+        " New-Admin@example.com ",
+      ),
+    ).toBe(true);
+    expect(
+      isVerifiedPlatformAdmin(
+        { userEmail: "owner@example.com", emailVerified: true },
+        configured,
+        "new-admin@example.com",
+      ),
+    ).toBe(false);
+    expect(
+      isVerifiedPlatformAdmin(
+        { userEmail: "new-admin@example.com", emailVerified: false },
+        configured,
+        "new-admin@example.com",
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects a multi-email value for the single admin override", () => {
+    expect(
+      isVerifiedPlatformAdmin(
+        { userEmail: "owner@example.com", emailVerified: true },
+        configured,
+        "owner@example.com, new-admin@example.com",
+      ),
+    ).toBe(false);
   });
 
   it("denies other accounts and deployments without a list", () => {

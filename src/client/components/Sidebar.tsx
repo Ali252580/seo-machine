@@ -85,8 +85,13 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   const accountId = session?.user?.id;
   const adminAccess = useQuery({
     queryKey: ["platform-admin-access", accountId],
-    queryFn: () => getPlatformAdminAccess(),
+    queryFn: ({ signal }) =>
+      getPlatformAdminAccess({
+        signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+      }),
     enabled: isHostedClientAuthMode() && Boolean(accountId),
+    networkMode: "always",
+    retry: false,
   });
   const navGroups = projectId
     ? getProjectNavGroups(projectId)
@@ -162,7 +167,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
         />
       </div>
 
-      {adminAccess.data === true && (
+      {adminAccess.data === true && !adminAccess.isError && (
         <nav aria-label="مدیریت سامانه" className="shrink-0 px-2 pb-1">
           <SidebarNavLink
             icon={Shield}

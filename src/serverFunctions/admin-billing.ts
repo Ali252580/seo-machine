@@ -39,18 +39,18 @@ async function isPlatformAdmin(
   identity: Parameters<typeof isVerifiedPlatformAdmin>[0],
 ) {
   setResponseHeader("Cache-Control", "private, no-store");
-  const [configured, additional] = await Promise.all([
+  const [configured, designated] = await Promise.all([
     getOptionalEnvValue("PLATFORM_ADMIN_EMAILS"),
     getOptionalEnvValue("PLATFORM_ADMIN_ADDITIONAL_EMAILS"),
   ]);
-  return isVerifiedPlatformAdmin(identity, configured, additional);
+  return isVerifiedPlatformAdmin(identity, configured, designated);
 }
 
 export const getPlatformAdminAccess = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(({ context }) => isPlatformAdmin(context));
 
-export const getAdminBillingOverview = createServerFn({ method: "GET" })
+export const getAdminBillingOverview = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(reportRange)
   .handler(async ({ context, data }) => {

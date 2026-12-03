@@ -21,8 +21,10 @@ const date = (value: string | Date) =>
   formatPersianDate(value, { dateStyle: "medium" });
 
 function AdminBillingPage() {
-  const { data: session } = useSession();
+  const { data: session, isPending: sessionPending } = useSession();
   const accountId = session?.user?.id;
+  const hosted = isHostedClientAuthMode();
+  const hasSession = !hosted || Boolean(accountId);
   const [range, setRange] = useState(() => ({
     from: new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10),
     to: new Date().toISOString().slice(0, 10),
@@ -31,26 +33,35 @@ function AdminBillingPage() {
   const [search, setSearch] = useState("");
   const access = useQuery({
     queryKey: ["platform-admin-access", accountId],
-    queryFn: () => getPlatformAdminAccess(),
-    enabled: !isHostedClientAuthMode() || Boolean(accountId),
+    queryFn: ({ signal }) =>
+      getPlatformAdminAccess({
+        signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+      }),
+    enabled: hasSession,
+    networkMode: "always",
     retry: false,
   });
   const query = useQuery({
     queryKey: ["platform-admin-billing", accountId, range],
-    queryFn: () => getAdminBillingOverview({ data: range }),
-    enabled: access.data === true,
+    queryFn: ({ signal }) =>
+      getAdminBillingOverview({
+        data: range,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+      }),
+    enabled: hasSession && access.data === true,
+    networkMode: "always",
     gcTime: 0,
     retry: false,
   });
 
-  if (access.isPending) {
+  if ((hosted && sessionPending) || (hasSession && access.isPending)) {
     return (
       <div className="p-8" dir="rtl">
         در حال بررسی دسترسی مدیر…
       </div>
     );
   }
-  if (access.isError || !access.data) {
+  if (!hasSession || access.isError || access.data !== true) {
     return (
       <main className="m-6 space-y-3" dir="rtl">
         <h1 className="text-xl font-semibold">
@@ -66,12 +77,14 @@ function AdminBillingPage() {
             ایمیل حساب فعلی: <span dir="ltr">{session.user.email}</span>
           </p>
         ) : null}
-        <button
-          className="btn btn-primary"
-          onClick={() => void access.refetch()}
-        >
-          بررسی دوباره
-        </button>
+        {hasSession && access.isError && (
+          <button
+            className="btn btn-primary"
+            onClick={() => void access.refetch()}
+          >
+            بررسی دوباره
+          </button>
+        )}
       </main>
     );
   }
@@ -81,9 +94,11 @@ function AdminBillingPage() {
   }
   if (query.isError) {
     return (
-      <div className="m-6 space-y-3">
-        <div className="alert alert-error">
-          {getStandardErrorMessage(query.error, "گزارش دریافت نشد.")}
+      <div className="m-6 space-y-3" dir="rtl">
+        <div className="alert alert-error" role="alert">
+          {query.error.name === "TimeoutError"
+            ? "دریافت گزارش بیش از حد طول کشید. دوباره تلاش کنید."
+            : getStandardErrorMessage(query.error, "گزارش دریافت نشد.")}
         </div>
         <button className="btn" onClick={() => void query.refetch()}>
           تلاش دوباره
