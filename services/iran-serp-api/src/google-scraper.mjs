@@ -1,26 +1,44 @@
-import { chromium } from "playwright";
-import { config } from "./config.mjs";
 import { validatePage } from "./search-policy.mjs";
 
-let browserPromise;
+const SEARCH_TIMEOUT_MS = 40_000;
 
-function getBrowser() {
-  browserPromise ??= chromium
-    .launch({
-      headless: true,
-      args: ["--disable-dev-shm-usage", "--no-sandbox"],
-      proxy: config.proxy,
-    })
-    .catch((error) => {
-      browserPromise = undefined;
-      throw error;
-    });
-  return browserPromise;
+export function createGoogleScraper(launchBrowser) {
+  let browserPromise;
+
+  function getBrowser() {
+    if (browserPromise) return browserPromise;
+    const pending = launchBrowser()
+      .then((browser) => {
+        browser.once("disconnected", () => {
+          if (browserPromise === pending) browserPromise = undefined;
+        });
+        return browser;
+      })
+      .catch((error) => {
+        if (browserPromise === pending) browserPromise = undefined;
+        throw error;
+      });
+    browserPromise = pending;
+    return pending;
+  }
+
+  return {
+    async scrapeGoogle(input) {
+      const deadline = Date.now() + SEARCH_TIMEOUT_MS;
+      return scrapeWithBrowser(await getBrowser(), input, deadline);
+    },
+    async closeBrowser() {
+      if (browserPromise) await (await browserPromise).close();
+    },
+  };
 }
 
 /** Scrapes Google result pages from a browser located in Iran. */
-export async function scrapeGoogle({ query, language, device, depth }) {
-  const browser = await getBrowser();
+async function scrapeWithBrowser(
+  browser,
+  { query, language, device, depth },
+  deadline,
+) {
   const mobile = device === "mobile";
   const context = await browser.newContext({
     locale: language === "fa" ? "fa-IR" : language,
@@ -37,21 +55,26 @@ export async function scrapeGoogle({ query, language, device, depth }) {
       "Accept-Language": `${language || "fa"},fa;q=0.9,en;q=0.7`,
     },
   });
-  await context.addCookies([
-    { name: "CONSENT", value: "YES+cb", domain: ".google.com", path: "/" },
-  ]);
-
-  const page = await context.newPage();
   const organicResults = [];
   const seen = new Set();
   const features = new Set(["organic"]);
   let pagesUsed = 0;
-  // Bound the whole run below the application's 45-second request deadline.
-  const deadline = setTimeout(() => {
-    void context.close().catch(() => {});
-  }, 40_000);
+  let contextClose;
+  const closeContext = () => (contextClose ??= context.close());
+  const timer = setTimeout(
+    () => {
+      void closeContext().catch(() => {});
+    },
+    Math.max(0, deadline - Date.now()),
+  );
 
   try {
+    if (Date.now() >= deadline) throw new Error("Search deadline exceeded");
+    await context.addCookies([
+      { name: "CONSENT", value: "YES+cb", domain: ".google.com", path: "/" },
+    ]);
+    const page = await context.newPage();
+
     for (let start = 0; start < depth; start += 10) {
       const url = new URL("https://www.google.com/search");
       url.searchParams.set("q", query);
@@ -62,9 +85,11 @@ export async function scrapeGoogle({ query, language, device, depth }) {
       url.searchParams.set("pws", "0");
       url.searchParams.set("filter", "0");
 
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error("Search deadline exceeded");
       const response = await page.goto(url.toString(), {
         waitUntil: "domcontentloaded",
-        timeout: 40_000,
+        timeout: remaining,
       });
       pagesUsed += 1;
       const blocked = await page
@@ -94,7 +119,6 @@ export async function scrapeGoogle({ query, language, device, depth }) {
         }
         return {
           rows,
-          stats: document.querySelector("#result-stats")?.textContent || "",
           ads: document.querySelectorAll("[data-text-ad], [data-rw]").length,
           shopping: document.querySelectorAll("[data-docid][data-pcu]").length,
           local: document.querySelectorAll("[data-local-attribute], [data-cid]")
@@ -128,9 +152,10 @@ export async function scrapeGoogle({ query, language, device, depth }) {
       });
       if (organicResults.length >= depth) break;
     }
+    if (Date.now() >= deadline) throw new Error("Search deadline exceeded");
   } finally {
-    clearTimeout(deadline);
-    await context.close();
+    clearTimeout(timer);
+    await closeContext();
   }
 
   return {
@@ -144,9 +169,4 @@ export async function scrapeGoogle({ query, language, device, depth }) {
     serp_features: [...features],
     pages_used: pagesUsed,
   };
-}
-
-/** Closes Chromium during a graceful container shutdown. */
-export async function closeBrowser() {
-  if (browserPromise) await (await browserPromise).close();
 }
