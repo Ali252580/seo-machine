@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   sqlite: null as DatabaseSync | null,
   select: vi.fn(),
-  setHeader: vi.fn(),
+  requireHostedSession: vi.fn(),
+  resolveOrgContext: vi.fn(),
 }));
 
 vi.mock("@/db", async () => {
@@ -27,40 +28,30 @@ vi.mock("@/db", async () => {
 });
 
 vi.mock("@/db/schema", () => import("@/db/d1/schema"));
-vi.mock("@/serverFunctions/middleware", () => ({
-  requireAuthenticatedContext: [],
+vi.mock("@/middleware/ensure-user/resolve", () => ({
+  resolveUserContextFromHeaders: state.resolveOrgContext,
 }));
-vi.mock("@tanstack/react-start/server", () => ({
-  setResponseHeader: state.setHeader,
-}));
-vi.mock("@tanstack/react-start", () => ({
-  createServerFn: () => ({
-    middleware() {
-      return this;
-    },
-    validator() {
-      return this;
-    },
-    handler(callback: unknown) {
-      return callback;
-    },
-  }),
+vi.mock("@/middleware/ensure-user/hosted", () => ({
+  requireHostedSession: state.requireHostedSession,
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
+  isHostedServerAuthMode: async () => true,
   getOptionalEnvValue: (key: string) =>
     key === "PLATFORM_ADMIN_ADDITIONAL_EMAILS"
       ? "admin@example.com"
       : "owner@example.com",
 }));
 
-import { getAdminBillingOverview } from "./admin-billing";
+import { AppError } from "@/server/lib/errors";
+import {
+  handleAdminBillingRequest,
+  type AdminBillingOverview,
+} from "./admin-overview";
 
-const overview = getAdminBillingOverview as unknown as (input: {
-  context: { userEmail: string; emailVerified: boolean };
-  data: { from: string; to: string };
-}) => ReturnType<typeof getAdminBillingOverview>;
-
-const range = { from: "2026-12-01", to: "2026-12-03" };
+const accessRequest = new Request("https://example.com/api/admin/billing");
+const overviewRequest = new Request(
+  `${accessRequest.url}?from=2026-12-01&to=2026-12-03`,
+);
 
 describe("admin billing overview", () => {
   beforeAll(() => {
@@ -79,10 +70,12 @@ describe("admin billing overview", () => {
   });
 
   it("loads balance, top-ups, users and projects for the designated admin", async () => {
-    const report = await overview({
-      context: { userEmail: "admin@example.com", emailVerified: true },
-      data: range,
+    state.requireHostedSession.mockResolvedValue({
+      user: { email: "admin@example.com", emailVerified: true },
     });
+    const response = await handleAdminBillingRequest(overviewRequest);
+    expect(response.status).toBe(200);
+    const report: AdminBillingOverview = await response.json();
     expect(report.summary).toMatchObject({
       users: 1,
       connectedProjects: 1,
@@ -91,25 +84,42 @@ describe("admin billing overview", () => {
     });
     expect(report.workspaces[0]?.ownerEmail).toBe("owner@example.com");
     expect(report.projects[0]?.searchConsoleSite).toBe("sc-domain:example.com");
-    expect(state.setHeader).toHaveBeenCalledWith(
-      "Cache-Control",
-      "private, no-store",
-    );
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(state.resolveOrgContext).not.toHaveBeenCalled();
   });
 
   it("rejects workspace owners and unverified users before reading records", async () => {
-    await expect(
-      overview({
-        context: { userEmail: "owner@example.com", emailVerified: true },
-        data: range,
-      }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(
-      overview({
-        context: { userEmail: "admin@example.com", emailVerified: false },
-        data: range,
-      }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    for (const user of [
+      { email: "owner@example.com", emailVerified: true },
+      { email: "admin@example.com", emailVerified: false },
+    ]) {
+      state.requireHostedSession.mockResolvedValue({ user });
+      const response = await handleAdminBillingRequest(overviewRequest);
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: "FORBIDDEN" });
+    }
+    expect(state.select).not.toHaveBeenCalled();
+  });
+
+  it("returns only the access flag for sidebar checks and rejects missing sessions", async () => {
+    state.requireHostedSession.mockResolvedValue({
+      user: { email: "owner@example.com", emailVerified: true },
+    });
+    expect(
+      await (await handleAdminBillingRequest(accessRequest)).json(),
+    ).toEqual({ allowed: false });
+    state.requireHostedSession.mockResolvedValue({
+      user: { email: "admin@example.com", emailVerified: true },
+    });
+    expect(
+      await (await handleAdminBillingRequest(accessRequest)).json(),
+    ).toEqual({ allowed: true });
+    state.requireHostedSession.mockRejectedValue(
+      new AppError("UNAUTHENTICATED"),
+    );
+    const response = await handleAdminBillingRequest(overviewRequest);
+    expect(response.status).toBe(401);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(state.select).not.toHaveBeenCalled();
   });
 });

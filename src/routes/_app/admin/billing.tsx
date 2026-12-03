@@ -2,10 +2,7 @@ import { formatPersianDate } from "@/shared/format";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import {
-  getAdminBillingOverview,
-  getPlatformAdminAccess,
-} from "@/serverFunctions/admin-billing";
+import { getAdminBillingOverview } from "@/client/features/billing/admin-queries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { billingUsageCsv } from "@/client/features/billing/admin-export";
 import { useSession } from "@/lib/auth-client";
@@ -31,66 +28,45 @@ function AdminBillingPage() {
   }));
   const [draft, setDraft] = useState(range);
   const [search, setSearch] = useState("");
-  const access = useQuery({
-    queryKey: ["platform-admin-access", accountId],
-    queryFn: ({ signal }) =>
-      getPlatformAdminAccess({
-        signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
-      }),
-    enabled: hasSession,
-    networkMode: "always",
-    retry: false,
-  });
   const query = useQuery({
     queryKey: ["platform-admin-billing", accountId, range],
     queryFn: ({ signal }) =>
-      getAdminBillingOverview({
-        data: range,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-      }),
-    enabled: hasSession && access.data === true,
+      getAdminBillingOverview(
+        range,
+        AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+      ),
+    enabled: hasSession,
     networkMode: "always",
     gcTime: 0,
     retry: false,
   });
 
-  if ((hosted && sessionPending) || (hasSession && access.isPending)) {
-    return (
-      <div className="p-8" dir="rtl">
-        در حال بررسی دسترسی مدیر…
-      </div>
-    );
-  }
-  if (!hasSession || access.isError || access.data !== true) {
+  if (
+    (!hasSession && !sessionPending) ||
+    query.error?.message === "UNAUTHENTICATED" ||
+    query.error?.message === "FORBIDDEN"
+  ) {
     return (
       <main className="m-6 space-y-3" dir="rtl">
         <h1 className="text-xl font-semibold">
           دسترسی به پنل مدیریت برقرار نیست
         </h1>
-        <p>
-          {access.isError
-            ? getStandardErrorMessage(access.error, "بررسی دسترسی ناموفق بود.")
-            : "برای ورود به پنل، با ایمیل تأییدشدهٔ مدیر وارد شوید."}
-        </p>
+        <p>برای ورود به پنل، با ایمیل تأییدشدهٔ مدیر وارد شوید.</p>
         {session?.user?.email ? (
           <p>
             ایمیل حساب فعلی: <span dir="ltr">{session.user.email}</span>
           </p>
         ) : null}
-        {hasSession && access.isError && (
-          <button
-            className="btn btn-primary"
-            onClick={() => void access.refetch()}
-          >
-            بررسی دوباره
-          </button>
-        )}
       </main>
     );
   }
 
-  if (query.isPending) {
-    return <div className="p-8">در حال دریافت گزارش مدیریتی…</div>;
+  if (query.isPending || (hosted && sessionPending)) {
+    return (
+      <div className="p-8" dir="rtl">
+        در حال دریافت گزارش مدیریتی…
+      </div>
+    );
   }
   if (query.isError) {
     return (

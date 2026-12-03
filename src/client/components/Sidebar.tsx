@@ -27,7 +27,7 @@ import { closeDropdown } from "@/client/lib/dropdown";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { BILLING_ROUTE } from "@/shared/billing";
-import { getPlatformAdminAccess } from "@/serverFunctions/admin-billing";
+import { getPlatformAdminAccess } from "@/client/features/billing/admin-queries";
 
 interface SidebarProps {
   projectId: string | null;
@@ -86,9 +86,9 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   const adminAccess = useQuery({
     queryKey: ["platform-admin-access", accountId],
     queryFn: ({ signal }) =>
-      getPlatformAdminAccess({
-        signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
-      }),
+      getPlatformAdminAccess(
+        AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+      ),
     enabled: isHostedClientAuthMode() && Boolean(accountId),
     networkMode: "always",
     retry: false,

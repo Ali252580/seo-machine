@@ -5,7 +5,10 @@ import { resolveActiveHostedOrganization } from "@/server/auth/default-hosted-or
 import { AppError } from "@/server/lib/errors";
 import type { EnsuredUserContext } from "./types";
 
-async function requireHostedSession(headers: Headers) {
+export async function requireHostedSession(
+  headers: Headers,
+  options?: { query: { disableRefresh: true } },
+) {
   if (!hasHostedAuthConfig()) {
     throw new AppError(
       "AUTH_CONFIG_MISSING",
@@ -13,7 +16,7 @@ async function requireHostedSession(headers: Headers) {
     );
   }
 
-  const session = await getAuth().api.getSession({ headers });
+  const session = await getAuth().api.getSession({ headers, ...options });
 
   if (!session?.user?.id || !session.user.email) {
     throw new AppError("UNAUTHENTICATED");

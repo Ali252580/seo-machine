@@ -42,6 +42,7 @@ import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/ind
 import { Route as AppSettingsOrganizationRouteImport } from './routes/_app/settings/organization'
 import { Route as AuthenticatedOnboardingIndexRouteImport } from './routes/_authenticated.onboarding.index'
 import { Route as ProjectPProjectIdRouteRouteImport } from './routes/_project/p/$projectId/route'
+import { Route as ApiAdminBillingRouteImport } from './routes/api/admin/billing'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAutumnSplatRouteImport } from './routes/api/autumn/$'
 import { Route as ApiRecommendationsTickRouteImport } from './routes/api/recommendations/tick'
@@ -241,6 +242,11 @@ const ProjectPProjectIdRouteRoute = ProjectPProjectIdRouteRouteImport.update({
   id: '/p/$projectId',
   path: '/p/$projectId',
   getParentRoute: () => ProjectRouteRoute,
+} as any)
+const ApiAdminBillingRoute = ApiAdminBillingRouteImport.update({
+  id: '/api/admin/billing',
+  path: '/api/admin/billing',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -468,6 +474,7 @@ export interface FileRoutesByFullPath {
   '/help/dataforseo-api-key': typeof AppHelpDataforseoApiKeyRoute
   '/help/openrouter-api-key': typeof AppHelpOpenrouterApiKeyRoute
   '/settings/organization': typeof AppSettingsOrganizationRoute
+  '/api/admin/billing': typeof ApiAdminBillingRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/recommendations/tick': typeof ApiRecommendationsTickRoute
@@ -532,6 +539,7 @@ export interface FileRoutesByTo {
   '/help/dataforseo-api-key': typeof AppHelpDataforseoApiKeyRoute
   '/help/openrouter-api-key': typeof AppHelpOpenrouterApiKeyRoute
   '/settings/organization': typeof AppSettingsOrganizationRoute
+  '/api/admin/billing': typeof ApiAdminBillingRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/recommendations/tick': typeof ApiRecommendationsTickRoute
@@ -600,6 +608,7 @@ export interface FileRoutesById {
   '/_app/help/dataforseo-api-key': typeof AppHelpDataforseoApiKeyRoute
   '/_app/help/openrouter-api-key': typeof AppHelpOpenrouterApiKeyRoute
   '/_app/settings/organization': typeof AppSettingsOrganizationRoute
+  '/api/admin/billing': typeof ApiAdminBillingRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/autumn/$': typeof ApiAutumnSplatRoute
   '/api/recommendations/tick': typeof ApiRecommendationsTickRoute
@@ -668,6 +677,7 @@ export interface FileRouteTypes {
     | '/help/dataforseo-api-key'
     | '/help/openrouter-api-key'
     | '/settings/organization'
+    | '/api/admin/billing'
     | '/api/auth/$'
     | '/api/autumn/$'
     | '/api/recommendations/tick'
@@ -732,6 +742,7 @@ export interface FileRouteTypes {
     | '/help/dataforseo-api-key'
     | '/help/openrouter-api-key'
     | '/settings/organization'
+    | '/api/admin/billing'
     | '/api/auth/$'
     | '/api/autumn/$'
     | '/api/recommendations/tick'
@@ -799,6 +810,7 @@ export interface FileRouteTypes {
     | '/_app/help/dataforseo-api-key'
     | '/_app/help/openrouter-api-key'
     | '/_app/settings/organization'
+    | '/api/admin/billing'
     | '/api/auth/$'
     | '/api/autumn/$'
     | '/api/recommendations/tick'
@@ -854,6 +866,7 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   MockupsSignupRoute: typeof MockupsSignupRoute
   RReportIdRoute: typeof RReportIdRoute
+  ApiAdminBillingRoute: typeof ApiAdminBillingRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAutumnSplatRoute: typeof ApiAutumnSplatRoute
   ApiRecommendationsTickRoute: typeof ApiRecommendationsTickRoute
@@ -1096,6 +1109,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/p/$projectId'
       preLoaderRoute: typeof ProjectPProjectIdRouteRouteImport
       parentRoute: typeof ProjectRouteRoute
+    }
+    '/api/admin/billing': {
+      id: '/api/admin/billing'
+      path: '/api/admin/billing'
+      fullPath: '/api/admin/billing'
+      preLoaderRoute: typeof ApiAdminBillingRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -1558,6 +1578,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   MockupsSignupRoute: MockupsSignupRoute,
   RReportIdRoute: RReportIdRoute,
+  ApiAdminBillingRoute: ApiAdminBillingRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAutumnSplatRoute: ApiAutumnSplatRoute,
   ApiRecommendationsTickRoute: ApiRecommendationsTickRoute,
