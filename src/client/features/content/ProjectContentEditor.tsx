@@ -5,8 +5,8 @@ import {
 } from "./writingProfiles";
 import { Link } from "@tanstack/react-router";
 import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { ArticleResearchSummary } from "@/client/features/content/ArticleResearchSummary";
 import { useSamAccess } from "@/client/features/sam/useSamAccess";
 import { ArticleClusterSummary } from "./ArticleClusterSummary";
@@ -26,7 +26,14 @@ import {
 import { getSerpAnalysis } from "@/serverFunctions/keywords";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { sameSitePage } from "@/shared/contentClusters";
+import {
+  ARTICLE_MIN_SECTIONS,
+  ARTICLE_MIN_WORDS,
+  inspectArticleDraft,
+  suggestArticleSlug,
+} from "@/shared/articleDraft";
 import { findOwnSearchResults } from "@/shared/articleSearchEvidence";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { createSamSession } from "@/serverFunctions/sam";
 import { sendSamVercelMessage } from "@/serverFunctions/samVercel";
 import {
@@ -53,6 +60,7 @@ export function ProjectContentEditor({
 }) {
   const project = useProjectMarket(projectId);
   const sam = useSamAccess(projectId);
+  const queryClient = useQueryClient();
   const {
     storageError,
     generation,
@@ -96,74 +104,99 @@ export function ProjectContentEditor({
       // Restricted browser storage must not prevent manual article editing.
     }
   }, [projectId, blog, setContent, setGeneration]);
-  const [checkedTarget, setCheckedTarget] = useState<string | null>(null);
-  const [research, setResearch] = useState<
-    Awaited<ReturnType<typeof researchContentTarget>> | undefined
-  >();
-  const [matchingPages, setMatchingPages] = useState<
-    {
-      id: number;
-      link: string;
-      title: { rendered: string };
-      status: string;
-      kind?: "page" | "post";
-    }[]
-  >([]);
-  const target = `${keyword.trim()}|${title.trim()}|${slug.trim()}|${kind}`;
+  const topic = {
+    projectId,
+    keyword: keyword.trim(),
+    title: title.trim(),
+    targetPage,
+  };
+  const topicKey = JSON.stringify(topic);
+  const canReviewTopic = topic.keyword.length >= 2 && topic.title.length >= 5;
+  const suggestedSlug = suggestArticleSlug(title);
+  const draftSlug = slug.trim() || suggestedSlug;
+  const topicReview = useMutation({
+    mutationFn: ({ refresh }: { refresh: boolean; key: string }) =>
+      queryClient.fetchQuery({
+        queryKey: ["articleTopicReview", topic],
+        staleTime: refresh ? 0 : 5 * 60 * 1000,
+        queryFn: async () => {
+          const [evidence, coverage] = await Promise.all([
+            researchContentTarget({ data: topic }),
+            targetPage ? null : checkTopicCoverage({ data: topic }),
+          ]);
+          return { key: topicKey, evidence, coverage };
+        },
+      }),
+  });
+  const review =
+    topicReview.data?.key === topicKey ? topicReview.data : undefined;
+  const research = review?.evidence;
+  const matchingPages = research?.pages ?? [];
   const wordpress = useQuery({
     queryKey: ["wordpress-connection", projectId],
     queryFn: () => getWordPressStatus({ data: { projectId } }),
   });
 
   const [generationStage, setGenerationStage] = useState("بررسی شواهد");
-  const [coverageMatches, setCoverageMatches] = useState<
-    { title: string; url: string }[]
-  >([]);
+  const [serpOverlap, setSerpOverlap] = useState<{
+    key: string;
+    pages: { title: string; url: string }[];
+  }>();
+  const [unavailableSerpTopic, setUnavailableSerpTopic] = useState<string>();
+  const topicMatches = review?.coverage?.pages ?? [];
+  const coverageMatches = [
+    ...new Map(
+      [
+        ...topicMatches,
+        ...(serpOverlap?.key === topicKey ? serpOverlap.pages : []),
+      ].map((page) => [page.url, page]),
+    ).values(),
+  ];
+  const coverageStatus =
+    coverageMatches.length || matchingPages.length
+      ? "matches"
+      : review?.coverage?.checked
+        ? "clear"
+        : "incomplete";
+  const canGenerateFromReview = Boolean(
+    review && (targetPage || coverageStatus === "clear"),
+  );
   const generate = useMutation({
-    mutationFn: async () => {
-      setCheckedTarget(null);
-      setResearch(undefined);
-      setCoverageMatches([]);
+    mutationFn: async (withoutLiveSerp: boolean) => {
       setGenerationStage("بررسی شواهد");
-      // Research is a server-side prerequisite, not a claim made by the model.
-      const evidence = await researchContentTarget({
-        data: {
-          projectId,
-          keyword: keyword.trim(),
-          title: title.trim(),
-          targetPage,
-        },
+      const { evidence, coverage } = await topicReview.mutateAsync({
+        refresh: false,
+        key: topicKey,
       });
-      setResearch(evidence);
-      setMatchingPages(evidence.pages);
       let serp: Awaited<ReturnType<typeof getSerpAnalysis>>["items"] = [];
       if (!targetPage) {
-        const coverage = await checkTopicCoverage({
-          data: { projectId, keyword: keyword.trim(), title: title.trim() },
-        });
-        const matches = coverage.pages;
-        setCoverageMatches(matches);
-        if (matches.length)
+        if (coverage?.pages.length || evidence.pages.length)
           throw new Error(
             "صفحهٔ مرتبطی پیدا شد؛ پیش از ایجاد مقالهٔ جدید، صفحه‌های زیر را بررسی کنید.",
           );
-        if (!coverage.checked)
+        if (!coverage?.checked)
           throw new Error(
             "بررسی صفحات سایت کامل نشد. پس از برقراری دسترسی، بررسی و نگارش را دوباره اجرا کنید.",
           );
-        if (kind === "post") {
+        if (kind === "post" && !withoutLiveSerp) {
           setGenerationStage("بررسی نتایج گوگل");
-          const results = await getSerpAnalysis({
-            data: { projectId, keyword: keyword.trim(), depth: 20 },
-          });
-          serp = results.items.filter((item) => /^https?:\/\//i.test(item.url));
-          if (!serp.length)
-            throw new Error(
-              "نتیجهٔ قابل بررسی از گوگل دریافت نشد. برای نگارش مقاله دوباره تلاش کنید.",
+          try {
+            const results = await getSerpAnalysis({
+              data: { projectId, keyword: topic.keyword, depth: 20 },
+            });
+            serp = results.items.filter((item) =>
+              /^https?:\/\//i.test(item.url),
             );
+            if (!serp.length)
+              throw new Error("نتیجهٔ قابل بررسی از گوگل دریافت نشد.");
+            setUnavailableSerpTopic(undefined);
+          } catch (error) {
+            setUnavailableSerpTopic(topicKey);
+            throw error;
+          }
           const ownResults = findOwnSearchResults(serp, project?.domain ?? "");
+          setSerpOverlap({ key: topicKey, pages: ownResults });
           if (ownResults.length) {
-            setCoverageMatches(ownResults);
             throw new Error(
               "این سایت برای کلمهٔ هدف در نتایج گوگل دیده شد؛ ابتدا صفحهٔ موجود را بررسی کنید.",
             );
@@ -195,17 +228,11 @@ export function ProjectContentEditor({
           result.finishReason,
         ),
         generation: result.generation,
-        checkedTarget: evidence.wordpressChecked ? target : null,
       };
     },
-    onSuccess: ({
-      content: generatedContent,
-      generation: generatedBy,
-      checkedTarget: verifiedTarget,
-    }) => {
+    onSuccess: ({ content: generatedContent, generation: generatedBy }) => {
       setContent(generatedContent);
       setGeneration(generatedBy);
-      setCheckedTarget(verifiedTarget);
     },
   });
   const save = useMutation({
@@ -213,8 +240,8 @@ export function ProjectContentEditor({
       saveWordPressDraft({
         data: {
           projectId,
-          title,
-          slug,
+          title: topic.title,
+          slug: draftSlug,
           content,
           kind,
           keyword: keyword.trim(),
@@ -227,18 +254,18 @@ export function ProjectContentEditor({
   const canCreateNewDraft =
     !targetPage &&
     canWrite &&
-    checkedTarget === target &&
+    review?.coverage?.checked &&
+    research?.wordpressChecked &&
+    coverageMatches.length === 0 &&
     matchingPages.length === 0;
-  const articleText = content
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  const wordCount = articleText ? articleText.split(" ").length : 0;
-  const distinctSections = new Set(
-    [...content.matchAll(/<h2>(.*?)<\/h2>/gis)]
-      .map((match) => match[1].replace(/<[^>]*>/g, "").trim())
-      .filter(Boolean),
-  ).size;
+  const draftStructure = useMemo(() => inspectArticleDraft(content), [content]);
+  const draftMeetsMinimum =
+    draftStructure.supportedHtml &&
+    draftStructure.wordCount >= ARTICLE_MIN_WORDS &&
+    draftStructure.distinctSections >= ARTICLE_MIN_SECTIONS;
+  const validSlug = /^[\p{L}\p{N}-]{2,180}$/u.test(draftSlug);
+  const controlsBusy =
+    generate.isPending || topicReview.isPending || save.isPending;
 
   return (
     <main className="h-full overflow-auto p-4 md:p-7" dir="rtl">
@@ -256,39 +283,6 @@ export function ProjectContentEditor({
         >
           بازگشت به پیشنهادها و پیش‌نویس‌های قبلی
         </Link>
-        {sam.configuredModel && (
-          <p className="text-sm text-base-content/75">
-            مدل تنظیم‌شده برای نگارش بعدی ·{" "}
-            <bdi>
-              {sam.configuredModel.provider === "apinex"
-                ? "APInex"
-                : "OpenRouter"}{" "}
-              / {sam.configuredModel.model}
-            </bdi>
-          </p>
-        )}
-        {content && (
-          <p className="text-sm text-base-content/75">
-            {generation ? (
-              <>
-                مدل آخرین نگارش با SAM ·{" "}
-                <bdi>
-                  {generation.provider === "apinex" ? "APInex" : "OpenRouter"} /{" "}
-                  {generation.model}
-                </bdi>
-              </>
-            ) : (
-              "مدل نگارش این پیش‌نویس ثبت نشده است."
-            )}
-          </p>
-        )}
-        {content && !/<a\s[^>]*href=/i.test(content) && (
-          <p className="alert alert-info text-sm">
-            در این پیش‌نویس لینکی پیدا نشد. متن‌های قبلی خودکار تغییر نمی‌کنند؛
-            برای بررسی مقصدهای فعلی و افزودن لینک در متن، دکمهٔ نگارش مجدد را
-            بزنید و نتیجه را بازبینی کنید.
-          </p>
-        )}
         {!blog && (
           <WritingPagePicker projectId={projectId} targetPage={targetPage} />
         )}
@@ -297,50 +291,15 @@ export function ProjectContentEditor({
           className="flex flex-wrap gap-2 text-sm"
         >
           <a href="#article-form" className="btn btn-sm btn-outline">
-            ۱. موضوع و نگارش
+            موضوع و نگارش
           </a>
           <a href="#article-preview" className="btn btn-sm btn-outline">
-            ۲. بازبینی پیش‌نویس
+            بازبینی پیش‌نویس
           </a>
           <a href="#article-delivery" className="btn btn-sm btn-outline">
-            ۳. خروجی و ارسال
+            خروجی و ارسال
           </a>
         </nav>
-        <section
-          className="rounded-xl border border-base-300 bg-base-200/40 p-4 text-sm"
-          aria-label="راهنمای تصمیم‌گیری نگارش محتوا"
-        >
-          <h2 className="text-base font-semibold">
-            چه زمانی مقالهٔ تازه می‌نویسیم و چه زمانی صفحه را بهبود می‌دهیم؟
-          </h2>
-          <div className="mt-3 grid gap-3 md:grid-cols-3">
-            <div>
-              <p className="font-medium">۱. شواهد را جمع می‌کنیم</p>
-              <p className="mt-1 text-base-content/70">
-                صفحه‌های موجود وردپرس، عبارت‌ها و کلیک‌های سرچ کنسول، رتبهٔ
-                ثبت‌شدهٔ کلمه و نتیجهٔ صفحه در آنالیتیکس بررسی می‌شوند. هر منبعی
-                که وصل نباشد، ناموجود نشان داده می‌شود.
-              </p>
-            </div>
-            <div>
-              <p className="font-medium">۲. نوع اقدام را مشخص می‌کنیم</p>
-              <p className="mt-1 text-base-content/70">
-                اگر صفحهٔ مرتبط وجود داشته باشد، ابتدا کمبودهای همان صفحه و قصد
-                جست‌وجو را بررسی می‌کنیم. برای موضوع بدون صفحه، پیش‌نویس تازه
-                تنها پس از بررسی هم‌پوشانی پیشنهاد می‌شود. افت رتبه به‌تنهایی
-                دلیل بازنویسی نیست.
-              </p>
-            </div>
-            <div>
-              <p className="font-medium">۳. پیش‌نویس را بازبینی می‌کنید</p>
-              <p className="mt-1 text-base-content/70">
-                SAM با راهنمای مهارت‌های سئو متن قابل ویرایش می‌نویسد. پس از
-                نگارش، دلیل پیشنهاد و عددهای پشت آن پایین فرم دیده می‌شود؛ متن
-                بدون بررسی شما منتشر نمی‌شود.
-              </p>
-            </div>
-          </div>
-        </section>
         {wordpress.isError && (
           <div role="alert" className="alert alert-warning text-sm">
             <span>
@@ -374,20 +333,15 @@ export function ProjectContentEditor({
             id="article-form"
             className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 p-4"
           >
+            <h2 className="text-lg font-semibold">موضوع پیش‌نویس</h2>
             <label className="grid gap-1 text-sm">
               کلمهٔ کلیدی هدف
               <input
                 className="input input-bordered w-full"
-                disabled={generate.isPending}
+                disabled={controlsBusy}
                 value={keyword}
                 maxLength={100}
-                onChange={(event) => {
-                  setKeyword(event.target.value);
-                  setMatchingPages([]);
-                  setResearch(undefined);
-                  setCheckedTarget(null);
-                  setCoverageMatches([]);
-                }}
+                onChange={(event) => setKeyword(event.target.value)}
                 placeholder="کلمهٔ کلیدی مرتبط با این پروژه"
               />
             </label>
@@ -395,115 +349,189 @@ export function ProjectContentEditor({
               {blog ? "عنوان مقالهٔ وبلاگ" : "عنوان صفحه"}
               <input
                 className="input input-bordered w-full"
-                disabled={generate.isPending}
+                disabled={controlsBusy}
                 value={title}
                 maxLength={180}
-                onChange={(event) => {
-                  setTitle(event.target.value);
-                  setMatchingPages([]);
-                  setResearch(undefined);
-                  setCheckedTarget(null);
-                  setCoverageMatches([]);
-                  if (!slug)
-                    setSlug(event.target.value.trim().replace(/\s+/g, "-"));
-                }}
+                onChange={(event) => setTitle(event.target.value)}
                 placeholder="عنوان دقیق و متناسب با قصد جست‌وجو"
               />
             </label>
-            <label className="grid gap-1 text-sm">
-              نشانی کوتاه
-              <input
-                className="input input-bordered w-full"
-                disabled={generate.isPending}
-                dir="ltr"
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-                placeholder={blog ? "blog-article" : "service-page"}
-              />
-            </label>
-            {!blog && (
+            <details className="space-y-3 rounded-lg border border-base-300 p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                تنظیمات نگارش
+              </summary>
               <label className="grid gap-1 text-sm">
-                نوع محتوا
+                نشانی کوتاه
+                <input
+                  className="input input-bordered w-full"
+                  disabled={controlsBusy}
+                  dir="ltr"
+                  value={slug}
+                  onChange={(event) => setSlug(event.target.value)}
+                  maxLength={180}
+                  placeholder={
+                    suggestedSlug || (blog ? "blog-article" : "service-page")
+                  }
+                />
+                {!targetPage && !slug && suggestedSlug && (
+                  <span className="text-xs text-base-content/65">
+                    نشانی پیشنهادی از عنوان ساخته می‌شود.
+                  </span>
+                )}
+              </label>
+              {!blog && (
+                <label className="grid gap-1 text-sm">
+                  نوع محتوا
+                  <select
+                    className="select select-bordered w-full"
+                    disabled={controlsBusy}
+                    value={kind}
+                    onChange={(event) =>
+                      setKind(event.target.value === "post" ? "post" : "page")
+                    }
+                  >
+                    <option value="page">مقالهٔ مرجع یا صفحهٔ سایت</option>
+                    <option value="post">مقالهٔ وبلاگ</option>
+                  </select>
+                </label>
+              )}
+              <label className="grid gap-1 text-sm">
+                قالب تخصصی نگارش
                 <select
                   className="select select-bordered w-full"
-                  disabled={generate.isPending}
-                  value={kind}
+                  value={resolveWritingProfile(kind, profile)}
+                  disabled={controlsBusy}
                   onChange={(event) =>
-                    setKind(event.target.value === "post" ? "post" : "page")
+                    setProfile(event.target.value as WritingProfile)
                   }
                 >
-                  <option value="page">مقالهٔ مرجع یا صفحهٔ سایت</option>
-                  <option value="post">مقالهٔ وبلاگ</option>
+                  {Object.entries(writingProfiles)
+                    .filter(([, option]) => option.kind === kind)
+                    .map(([value, option]) => (
+                      <option key={value} value={value}>
+                        {option.label}
+                      </option>
+                    ))}
                 </select>
               </label>
-            )}
-            <label className="grid gap-1 text-sm">
-              قالب تخصصی نگارش
-              <select
-                className="select select-bordered w-full"
-                value={resolveWritingProfile(kind, profile)}
-                disabled={generate.isPending}
-                onChange={(event) =>
-                  setProfile(event.target.value as WritingProfile)
+              <p className="text-sm leading-7 text-base-content/70">
+                {writingProfiles[resolveWritingProfile(kind, profile)].prompt}
+              </p>
+              <label className="grid gap-1 text-sm">
+                مخاطب، هدف و شواهد اختصاصی مقاله
+                <textarea
+                  className="textarea textarea-bordered w-full"
+                  maxLength={400}
+                  value={brief}
+                  disabled={controlsBusy}
+                  onChange={(event) => setBrief(event.target.value)}
+                  placeholder="مخاطب چه کسی است؟ چه چیزی باید یاد بگیرد یا تصمیم بگیرد؟ چه اطلاعات یا تجربهٔ مستندی دارید؟"
+                />
+                <span className="text-xs text-base-content/60">
+                  این یادداشت همراه زمینهٔ همین پروژه استفاده می‌شود.{" "}
+                  {brief.length}/۴۰۰
+                </span>
+              </label>
+              {sam.configuredModel && (
+                <p className="text-xs text-base-content/70">
+                  مدل نگارش بعدی <bdi>{sam.configuredModel.model}</bdi>
+                </p>
+              )}
+              {content && generation && (
+                <p className="text-xs text-base-content/70">
+                  مدل آخرین نگارش <bdi>{generation.model}</bdi>
+                </p>
+              )}
+            </details>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={
+                  canGenerateFromReview ? "btn btn-outline" : "btn btn-primary"
+                }
+                disabled={!canReviewTopic || controlsBusy}
+                onClick={() =>
+                  topicReview.mutate({ refresh: true, key: topicKey })
                 }
               >
-                {Object.entries(writingProfiles)
-                  .filter(([, option]) => option.kind === kind)
-                  .map(([value, option]) => (
-                    <option key={value} value={value}>
-                      {option.label}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <p className="text-sm leading-7 text-base-content/70">
-              {writingProfiles[resolveWritingProfile(kind, profile)].prompt}
-            </p>
-            <label className="grid gap-1 text-sm">
-              مخاطب، هدف و شواهد اختصاصی مقاله
-              <textarea
-                className="textarea textarea-bordered w-full"
-                maxLength={400}
-                value={brief}
-                disabled={generate.isPending}
-                onChange={(event) => setBrief(event.target.value)}
-                placeholder="مخاطب چه کسی است؟ چه چیزی باید یاد بگیرد یا تصمیم بگیرد؟ چه اطلاعات یا تجربهٔ مستندی دارید؟"
-              />
-              <span className="text-xs text-base-content/60">
-                این یادداشت همراه زمینهٔ همین پروژه استفاده می‌شود.{" "}
-                {brief.length}/۴۰۰
-              </span>
-            </label>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={
-                keyword.trim().length < 2 ||
-                title.trim().length < 5 ||
-                generate.isPending ||
-                save.isPending
-              }
-              onClick={() => {
-                if (confirmArticleReplacement(content)) generate.mutate();
-              }}
-            >
-              {generate.isPending
-                ? "در حال بررسی و نگارش…"
-                : content.trim()
-                  ? "نگارش مجدد با بررسی لینک‌های داخلی"
-                  : targetPage
-                    ? "تحلیل صفحه و نگارش بهبود با SAM"
-                    : blog
-                      ? "بررسی موضوع و نگارش وبلاگ"
-                      : "تولید پیش‌نویس با SAM"}
-            </button>
+                {topicReview.isPending && !generate.isPending
+                  ? "در حال بررسی موضوع…"
+                  : review
+                    ? "بررسی دوبارهٔ موضوع"
+                    : "بررسی موضوع"}
+              </button>
+              {canGenerateFromReview && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!canReviewTopic || controlsBusy}
+                  onClick={() => {
+                    if (confirmArticleReplacement(content))
+                      generate.mutate(false);
+                  }}
+                >
+                  {generate.isPending
+                    ? "در حال بررسی و نگارش…"
+                    : content.trim()
+                      ? "نگارش مجدد با SAM"
+                      : targetPage
+                        ? "نگارش بهبود صفحه با SAM"
+                        : "تولید پیش‌نویس با SAM"}
+                </button>
+              )}
+            </div>
+            {topicReview.isError &&
+              topicReview.variables?.refresh &&
+              topicReview.variables.key === topicKey && (
+                <p role="alert" className="text-sm text-error">
+                  {getStandardErrorMessage(
+                    topicReview.error,
+                    "بررسی موضوع انجام نشد. دوباره تلاش کنید.",
+                  )}
+                </p>
+              )}
+            {review?.coverage &&
+              coverageMatches.length === 0 &&
+              matchingPages.length === 0 && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-base-300 p-3 text-sm"
+                >
+                  {review.coverage.checked
+                    ? "در منابع بررسی‌شده صفحهٔ هم‌موضوع پیدا نشد. می‌توانید پیش‌نویس را آماده کنید."
+                    : "پوشش موضوع هنوز قابل تأیید نیست. منابع بررسی را ببینید و دوباره تلاش کنید."}
+                </p>
+              )}
             <ArticleGenerationStatus
               pending={generate.isPending}
               success={generate.isSuccess}
               error={generate.error}
               stage={generationStage}
-              serpStep={kind === "post" && !targetPage}
+              serpStep={kind === "post" && !targetPage && !generate.variables}
             />
+            {kind === "post" &&
+              !targetPage &&
+              unavailableSerpTopic === topicKey &&
+              coverageStatus === "clear" && (
+                <div className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+                  <p>
+                    نتایج زندهٔ گوگل در دسترس نبود. برای ادامه می‌توانید از
+                    شواهد همین پروژه استفاده کنید؛ قصد جست‌وجو در نتایج زنده
+                    هنوز تأیید نشده است.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={controlsBusy}
+                    onClick={() => {
+                      if (confirmArticleReplacement(content))
+                        generate.mutate(true);
+                    }}
+                  >
+                    نگارش با داده‌های پروژه
+                  </button>
+                </div>
+              )}
             {kind === "post" && !targetPage && (
               <p className="text-xs text-base-content/70">
                 برای نگارش، نتایج گوگل نیز بررسی می‌شود و ممکن است اعتبار مصرف
@@ -549,6 +577,7 @@ export function ProjectContentEditor({
                             search={{
                               page: page.url,
                               title: (page.title || "").slice(0, 180),
+                              keyword: topic.keyword,
                             }}
                           >
                             بررسی و بهبود صفحه
@@ -566,41 +595,52 @@ export function ProjectContentEditor({
                 </p>
               </div>
             )}
-            <details className="rounded-lg border border-base-300 p-3">
+            <details
+              id="article-evidence"
+              key={review?.key ?? "not-reviewed"}
+              className="scroll-mt-4 rounded-lg border border-base-300 p-3"
+            >
               <summary className="cursor-pointer text-sm font-medium">
                 صفحات مرتبط و دلیل پیشنهادها
               </summary>
               <ArticleClusterSummary evidence={research} />
-              {research && <ArticleResearchSummary evidence={research} />}
+              {research && (
+                <ArticleResearchSummary
+                  evidence={research}
+                  coverageStatus={coverageStatus}
+                />
+              )}
             </details>
-            {matchingPages.length > 0 && coverageMatches.length === 0 && (
-              <div className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
-                <p className="font-medium">
-                  محتوای مرتبط در وردپرس پیدا شد. ساخت پیش‌نویس تازه برای این
-                  موضوع بسته است؛ متن تولیدشده را برای بهبود صفحهٔ موجود بازبینی
-                  کنید:
-                </p>
-                <ul className="mt-2 list-inside list-disc space-y-1">
-                  {matchingPages.map((page) => (
-                    <li key={`${page.kind}-${page.id}`}>
-                      <a
-                        href={page.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="link"
-                      >
-                        {page.title.rendered || page.link}
-                      </a>{" "}
-                      ({page.kind === "post" ? "نوشته" : "برگه"}، {page.status})
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            {!targetPage &&
+              matchingPages.length > 0 &&
+              coverageMatches.length === 0 && (
+                <div className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
+                  <p className="font-medium">
+                    محتوای مرتبط در وردپرس پیدا شد. ابتدا همان صفحه یا نوشته را
+                    بررسی کنید.
+                  </p>
+                  <ul className="mt-2 list-inside list-disc space-y-1">
+                    {matchingPages.map((page) => (
+                      <li key={`${page.kind}-${page.id}`}>
+                        <a
+                          href={page.link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="link"
+                        >
+                          {page.title.rendered || page.link}
+                        </a>{" "}
+                        ({page.kind === "post" ? "نوشته" : "برگه"}،{" "}
+                        {page.status})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             <ArticleTextEditor
               value={content}
               onChange={setContent}
-              disabled={generate.isPending}
+              disabled={generate.isPending || save.isPending}
             />
             {storageError && (
               <p
@@ -612,10 +652,7 @@ export function ProjectContentEditor({
               </p>
             )}
             <p className="text-xs text-base-content/60">
-              ذخیرهٔ خودکار وابسته به فضای ذخیره‌سازی همین مرورگر است. فقط
-              برچسب‌های سادهٔ مقاله برای وردپرس پذیرفته می‌شوند. ذخیره به دست‌کم
-              ۱۸۰ واژه و دو بخش با تیتر متفاوت نیاز دارد؛ صحت و ارزش افزودهٔ متن
-              را نیز بازبینی کنید.
+              پیش‌نویس به‌صورت خودکار در همین مرورگر ذخیره می‌شود.
             </p>
             <fieldset
               id="article-delivery"
@@ -626,7 +663,7 @@ export function ProjectContentEditor({
                 projectId={projectId}
                 title={title}
                 keyword={keyword}
-                slug={slug}
+                slug={draftSlug}
                 kind={kind}
                 content={content}
                 image={image}
@@ -648,7 +685,6 @@ export function ProjectContentEditor({
                         }
                       : null,
                   );
-                  setCheckedTarget(null);
                 }}
               />
             </fieldset>
@@ -665,16 +701,33 @@ export function ProjectContentEditor({
                 disabled={
                   !canCreateNewDraft ||
                   !wordpress.data?.connection ||
-                  save.isPending ||
-                  generate.isPending ||
-                  wordCount < 180 ||
-                  distinctSections < 2
+                  controlsBusy ||
+                  !validSlug ||
+                  !draftMeetsMinimum ||
+                  content.length < 200 ||
+                  content.length > 20_000
                 }
                 onClick={() => save.mutate()}
               >
                 {save.isPending ? "در حال ذخیره…" : "ذخیرهٔ پیش‌نویس در وردپرس"}
               </button>
             )}
+            {!targetPage &&
+              wordpress.data?.connection &&
+              canWrite &&
+              !controlsBusy && (
+                <p className="text-xs leading-6 text-base-content/70">
+                  {!canCreateNewDraft
+                    ? "برای ارسال، ابتدا بررسی موضوع را انجام دهید و صفحه‌های هم‌موضوع را بررسی کنید."
+                    : !validSlug
+                      ? "نشانی کوتاه باید بین ۲ تا ۱۸۰ نویسه و شامل حرف، عدد یا خط تیره باشد."
+                      : !draftMeetsMinimum ||
+                          content.length < 200 ||
+                          content.length > 20_000
+                        ? "شرایط متن برای ارسال را در بازبینی سئو ببینید. متن ارسالی باید بین ۲۰۰ تا ۲۰٬۰۰۰ نویسه باشد."
+                        : "وردپرس پیش از ذخیره، موضوع و نشانی را دوباره بررسی می‌کند."}
+                </p>
+              )}
             {save.isSuccess && (
               <p role="status" className="text-sm">
                 {save.data.existing
@@ -701,8 +754,9 @@ export function ProjectContentEditor({
               content={content}
               keyword={keyword}
               title={title}
-              articleText={articleText}
-              wordCount={wordCount}
+              structure={draftStructure}
+              domain={project?.domain ?? undefined}
+              verifiedLinks={research?.internalLinks.map(({ url }) => url)}
               generating={generate.isPending}
               generationFailed={generate.isError}
             />

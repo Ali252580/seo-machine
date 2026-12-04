@@ -31,6 +31,7 @@ export function ContentWorkspace({
   const [storageError, setStorageError] = useState(false);
   const keywords = useQuery({
     queryKey: ["articleKeywords", projectId],
+    enabled: !search.page && !search.draft,
     queryFn: () =>
       getSavedKeywords({
         data: {
@@ -90,7 +91,7 @@ export function ContentWorkspace({
         <ContentEditorHeader projectId={projectId} />
         <nav aria-label="زیرمنوی محتوا" className="flex gap-3">
           <a href="#new-content" className="btn btn-primary btn-sm">
-            پیشنهاد و محتوای جدید
+            پیش‌نویس جدید
           </a>
           <a href="#previous-drafts" className="btn btn-outline btn-sm">
             پیش‌نویس‌های قبلی ({drafts.length})
@@ -138,12 +139,6 @@ export function ContentWorkspace({
               ? "برای آموزش، پاسخ به سؤال و مقایسه بنویسید؛ هدف این بخش توضیح موضوع است، نه معرفی خدمات."
               : "برای معرفی خدمات و محصول یا ساخت مرجع اصلی موضوع بنویسید. برای اصلاح محتوای فعلی، صفحه را از فهرست پایین انتخاب کنید."}
           </p>
-          <AutoTopic
-            key={`${projectId}:${blog}`}
-            projectId={projectId}
-            blog={blog}
-            onChoose={start}
-          />
           <form
             className="flex flex-col gap-2 sm:flex-row"
             onSubmit={(event) => {
@@ -163,71 +158,87 @@ export function ContentWorkspace({
               شروع پیش‌نویس تازه
             </button>
           </form>
-          <KeywordGap projectId={projectId} onChoose={start} />
-          <section className="space-y-3 rounded-lg border border-base-300 p-4">
-            <h3 className="font-semibold">نگارش از کلمات کلیدی ذخیره‌شده</h3>
-            <p className="text-sm">
-              این کلمات نامزد بررسی‌اند؛ گپ نسبت به رقبا و نبود محتوای مشابه
-              هنوز تأیید نشده است. هنگام نگارش، شواهد و محتوای مشابه بررسی
-              می‌شوند.
-            </p>
-            {keywords.isLoading && <p>در حال دریافت کلمات کلیدی…</p>}
-            {keywords.isError && (
-              <p role="alert">
-                دریافت کلمات ممکن نشد.{" "}
-                <button
-                  className="btn btn-sm"
-                  onClick={() => void keywords.refetch()}
-                >
-                  تلاش مجدد
-                </button>
-              </p>
-            )}
-            {keywords.data && !keywords.data.rows.length && (
-              <p>
-                هنوز کلمه‌ای ذخیره نشده است. در بخش تحقیق کلمات کلیدی، موضوع
-                کسب‌وکار را جست‌وجو و کلمات موردنظر را ذخیره کنید؛ داشتن صفحهٔ
-                قبلی لازم نیست.{" "}
-                <Link
-                  className="link link-primary"
-                  to="/p/$projectId/keywords"
-                  params={{ projectId }}
-                  search={{}}
-                >
-                  تحقیق کلمات کلیدی
-                </Link>
-              </p>
-            )}
-            <ul className="max-h-80 space-y-2 overflow-y-auto">
-              {keywords.data?.rows.map((row) => (
-                <li
-                  key={row.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 p-3"
-                >
-                  <span>
-                    {row.keyword}
-                    {row.searchVolume != null && (
-                      <span className="ms-2 text-xs">
-                        حجم جست‌وجو: {row.searchVolume.toLocaleString("fa-IR")}
+          <details className="rounded-lg border border-base-300 bg-base-200/40 p-4">
+            <summary className="cursor-pointer font-medium">
+              موضوع ندارید؟ پیشنهادها را ببینید
+            </summary>
+            <div className="mt-4 space-y-4">
+              <AutoTopic
+                key={`${projectId}:${blog}`}
+                projectId={projectId}
+                blog={blog}
+                onChoose={start}
+              />
+              <KeywordGap projectId={projectId} onChoose={start} />
+              <section className="space-y-3 rounded-lg border border-base-300 bg-base-100 p-4">
+                <h3 className="font-semibold">
+                  نگارش از کلمات کلیدی ذخیره‌شده
+                </h3>
+                <p className="text-sm">
+                  این کلمات نامزد بررسی‌اند؛ گپ نسبت به رقبا و نبود محتوای مشابه
+                  هنوز تأیید نشده است. هنگام نگارش، شواهد و محتوای مشابه بررسی
+                  می‌شوند.
+                </p>
+                {keywords.isLoading && <p>در حال دریافت کلمات کلیدی…</p>}
+                {keywords.isError && (
+                  <p role="alert">
+                    دریافت کلمات ممکن نشد.{" "}
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => void keywords.refetch()}
+                    >
+                      تلاش مجدد
+                    </button>
+                  </p>
+                )}
+                {keywords.data && !keywords.data.rows.length && (
+                  <p>
+                    هنوز کلمه‌ای ذخیره نشده است. در بخش تحقیق کلمات کلیدی، موضوع
+                    کسب‌وکار را جست‌وجو و کلمات موردنظر را ذخیره کنید؛ داشتن
+                    صفحهٔ قبلی لازم نیست.{" "}
+                    <Link
+                      className="link link-primary"
+                      to="/p/$projectId/keywords"
+                      params={{ projectId }}
+                      search={{}}
+                    >
+                      تحقیق کلمات کلیدی
+                    </Link>
+                  </p>
+                )}
+                <ul className="max-h-80 space-y-2 overflow-y-auto">
+                  {keywords.data?.rows.map((row) => (
+                    <li
+                      key={row.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 p-3"
+                    >
+                      <span>
+                        {row.keyword}
+                        {row.searchVolume != null && (
+                          <span className="ms-2 text-xs">
+                            حجم جست‌وجو:{" "}
+                            {row.searchVolume.toLocaleString("fa-IR")}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => start(row.keyword, row.keyword)}
-                  >
-                    بررسی و نگارش
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {(keywords.data?.totalCount ?? 0) > 50 && (
-              <p className="text-xs">
-                ۵۰ کلمهٔ اخیر نمایش داده می‌شود؛ برای دیدن سایر کلمات به فهرست
-                کلمات ذخیره‌شده بروید.
-              </p>
-            )}
-          </section>
+                      <button
+                        className="btn btn-sm"
+                        onClick={() => start(row.keyword, row.keyword)}
+                      >
+                        بررسی و نگارش
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {(keywords.data?.totalCount ?? 0) > 50 && (
+                  <p className="text-xs">
+                    ۵۰ کلمهٔ اخیر نمایش داده می‌شود؛ برای دیدن سایر کلمات به
+                    فهرست کلمات ذخیره‌شده بروید.
+                  </p>
+                )}
+              </section>
+            </div>
+          </details>
         </section>
         <WritingPagePicker projectId={projectId} />
         <section

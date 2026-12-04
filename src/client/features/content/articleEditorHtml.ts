@@ -1,5 +1,6 @@
 import { parseDocument } from "htmlparser2";
 import { isArticleLinkTag } from "@/shared/articleLink";
+import { isSupportedArticleHtml } from "@/shared/articleDraft";
 
 const allowed = new Set([
   "h2",
@@ -14,16 +15,7 @@ const allowed = new Set([
 ]);
 type Node = ReturnType<typeof parseDocument>["children"][number];
 
-export function canEditArticleVisually(html: string) {
-  const tags = html.match(/<[^>]*>/g) ?? [];
-  return (
-    tags.every(
-      (tag) =>
-        /^<\/?(?:h2|h3|p|ul|ol|li|strong|em|br)>$/i.test(tag) ||
-        isArticleLinkTag(tag),
-    ) && !/[<>]/.test(html.replace(/<[^>]*>/g, ""))
-  );
-}
+export const canEditArticleVisually = isSupportedArticleHtml;
 
 export function normalizeEditorHtml(html: string): string {
   function render(node: Node): string {

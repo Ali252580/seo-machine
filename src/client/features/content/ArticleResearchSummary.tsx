@@ -4,13 +4,32 @@ import { Liveline } from "liveline";
 
 type Evidence = Awaited<ReturnType<typeof researchContentTarget>>;
 
-export function ArticleResearchSummary({ evidence }: { evidence: Evidence }) {
+export function ArticleResearchSummary({
+  evidence,
+  coverageStatus,
+}: {
+  evidence: Evidence;
+  coverageStatus?: "clear" | "matches" | "incomplete";
+}) {
   const leadingQuery =
     evidence.searchConsole.status === "connected"
       ? [...evidence.searchConsole.rows].sort(
           (a, b) => b.impressions - a.impressions,
         )[0]
       : undefined;
+  const leadingTerm = leadingQuery?.keys?.[0];
+  const searchRows =
+    evidence.searchConsole.status === "connected"
+      ? evidence.searchConsole.rows
+      : [];
+  const overlappingSearchPages = new Map(
+    searchRows.flatMap((row) => {
+      const [term, url] = row.keys ?? [];
+      return leadingTerm && term === leadingTerm && url && row.impressions > 0
+        ? [[url, row] as const]
+        : [];
+    }),
+  );
   const rankRows =
     evidence.rankTracking.status === "connected"
       ? evidence.rankTracking.rows
@@ -27,11 +46,13 @@ export function ArticleResearchSummary({ evidence }: { evidence: Evidence }) {
       : undefined;
   const recommendation = evidence.existingPage
     ? "پیش‌نویس بهبود همان صفحه"
-    : evidence.pages.length > 0
+    : coverageStatus === "matches" || evidence.pages.length > 0
       ? "ابتدا محتوای موجود را بررسی و به‌روزرسانی کنید"
-      : evidence.wordpressChecked
-        ? "پیش‌نویس تازه، پس از بررسی هم‌پوشانی موضوع"
-        : "هنوز نمی‌توان دربارهٔ مقالهٔ تازه تصمیم قطعی گرفت";
+      : coverageStatus === "clear"
+        ? "آماده‌سازی پیش‌نویس تازه"
+        : evidence.wordpressChecked && coverageStatus !== "incomplete"
+          ? "پیش‌نویس تازه، پس از بررسی هم‌پوشانی موضوع"
+          : "هنوز نمی‌توان دربارهٔ مقالهٔ تازه تصمیم قطعی گرفت";
   const trend =
     evidence.searchConsole.status === "connected"
       ? evidence.searchConsole.trendRows
@@ -88,6 +109,27 @@ export function ArticleResearchSummary({ evidence }: { evidence: Evidence }) {
               میانگین جایگاه {leadingQuery.position.toFixed(1)} ثبت کرده است.
               این داده تقاضا و عملکرد صفحهٔ فعلی را نشان می‌دهد، نه نیاز قطعی به
               مقالهٔ تازه.
+            </li>
+          )}
+          {overlappingSearchPages.size > 1 && (
+            <li>
+              سرچ کنسول برای «{leadingTerm}» در{" "}
+              {overlappingSearchPages.size.toLocaleString("fa-IR")} نشانی نمایش
+              ثبت کرده است. قبل از اضافه‌کردن صفحهٔ تازه، بررسی کنید کدام صفحه
+              باید پاسخ اصلی این جست‌وجو باشد.
+              <ul className="mt-1 space-y-1">
+                {[...overlappingSearchPages]
+                  .sort((a, b) => b[1].impressions - a[1].impressions)
+                  .slice(0, 4)
+                  .map(([url, row]) => (
+                    <li key={url} className="flex flex-wrap gap-2 text-xs">
+                      <bdi className="break-all">{url}</bdi>
+                      <span>
+                        {row.impressions.toLocaleString("fa-IR")} نمایش
+                      </span>
+                    </li>
+                  ))}
+              </ul>
             </li>
           )}
           {leadingQuery &&
@@ -221,9 +263,7 @@ export function ArticleResearchSummary({ evidence }: { evidence: Evidence }) {
               color="#315ba8"
               badge={false}
               formatValue={(value) => Math.round(value).toLocaleString("fa-IR")}
-              formatTime={(time) =>
-                formatPersianDate(time * 1_000)
-              }
+              formatTime={(time) => formatPersianDate(time * 1_000)}
             />
           </div>
           <p className="mt-1 text-xs text-base-content/60">

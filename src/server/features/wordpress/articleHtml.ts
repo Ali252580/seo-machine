@@ -1,17 +1,14 @@
 import { AppError } from "@/server/lib/errors";
-import { isArticleLinkTag } from "@/shared/articleLink";
+import {
+  ARTICLE_MIN_SECTIONS,
+  ARTICLE_MIN_WORDS,
+  inspectArticleDraft,
+  isSupportedArticleHtml,
+} from "@/shared/articleDraft";
 
 /** Allow simple article elements and HTTP(S) links, without active content. */
 export function validateArticleHtml(content: string) {
-  const tags = content.match(/<[^>]*>/g) ?? [];
-  if (
-    tags.some(
-      (tag) =>
-        !/^<\/?(?:h2|h3|p|ul|ol|li|strong|em|br)>$/i.test(tag) &&
-        !isArticleLinkTag(tag),
-    ) ||
-    /[<>]/.test(content.replace(/<[^>]*>/g, ""))
-  ) {
+  if (!isSupportedArticleHtml(content)) {
     throw new AppError(
       "VALIDATION_ERROR",
       "Article HTML contains unsupported tags or attributes.",
@@ -21,15 +18,11 @@ export function validateArticleHtml(content: string) {
 
 /** Basic publication floor; structure alone cannot establish editorial value. */
 export function validateArticleDraftStructure(content: string) {
-  const words = content
-    .replace(/<[^>]*>/g, " ")
-    .trim()
-    .split(/\s+/u)
-    .filter(Boolean);
-  const headings = [...content.matchAll(/<h2>(.*?)<\/h2>/gis)]
-    .map((match) => match[1].replace(/<[^>]*>/g, "").trim())
-    .filter(Boolean);
-  if (words.length < 180 || new Set(headings).size < 2) {
+  const { wordCount, distinctSections } = inspectArticleDraft(content);
+  if (
+    wordCount < ARTICLE_MIN_WORDS ||
+    distinctSections < ARTICLE_MIN_SECTIONS
+  ) {
     throw new AppError(
       "VALIDATION_ERROR",
       "پیش‌نویس برای ذخیره به دست‌کم ۱۸۰ واژه و دو بخش با تیتر متفاوت نیاز دارد. متن و ارزش افزودهٔ آن را بازبینی کنید.",

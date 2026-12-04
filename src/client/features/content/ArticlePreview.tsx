@@ -1,20 +1,49 @@
+import {
+  ARTICLE_MIN_SECTIONS,
+  ARTICLE_MIN_WORDS,
+  articleContainsKeyword,
+  type inspectArticleDraft,
+} from "@/shared/articleDraft";
+import { sameSitePage } from "@/shared/contentClusters";
+
+function linkTarget(value: string) {
+  const url = new URL(value);
+  return `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}${url.search}`;
+}
+
 export function ArticlePreview({
   content,
   keyword,
   title,
-  articleText,
-  wordCount,
+  structure,
+  domain,
+  verifiedLinks,
   generating = false,
   generationFailed = false,
 }: {
   content: string;
   keyword: string;
   title: string;
-  articleText: string;
-  wordCount: number;
+  structure: ReturnType<typeof inspectArticleDraft>;
+  domain?: string;
+  verifiedLinks?: string[];
   generating?: boolean;
   generationFailed?: boolean;
 }) {
+  const { text, wordCount, distinctSections, supportedHtml, links } = structure;
+  const internal = domain
+    ? links.filter(({ href }) => sameSitePage(href, domain))
+    : [];
+  const verified = new Set(
+    domain
+      ? verifiedLinks
+          ?.filter((href) => sameSitePage(href, domain))
+          .map(linkTarget)
+      : [],
+  );
+  const verifiedCount = internal.filter(({ href }) =>
+    verified.has(linkTarget(href)),
+  ).length;
   return (
     <section className="min-w-0 rounded-xl border border-base-300 p-4">
       <h2 className="mb-3 font-medium">پیش‌نمایش مقاله</h2>
@@ -36,24 +65,58 @@ export function ArticlePreview({
               دکمهٔ نگارش نمایش داده شده است.
             </p>
           )}
-          <div className="mb-4 grid gap-1 rounded-lg bg-base-200 p-3 text-xs text-base-content/70">
-            <span>{wordCount.toLocaleString("fa-IR")} واژه</span>
-            <span>
-              {keyword && title.includes(keyword)
-                ? "✓ کلمهٔ هدف در عنوان است"
-                : "کلمهٔ هدف را در عنوان بررسی کنید"}
-            </span>
-            <span>
-              {keyword && articleText.includes(keyword)
-                ? "✓ کلمهٔ هدف در متن است"
-                : "ارتباط متن با کلمهٔ هدف را بررسی کنید"}
-            </span>
-            <span>
-              {/<h2>/i.test(content)
-                ? "✓ متن دارای تیتر بخش است"
-                : "برای بخش‌های مقاله تیتر بگذارید"}
-            </span>
-          </div>
+          <section
+            aria-label="بازبینی سئوی پیش‌نویس"
+            className="mb-4 space-y-2 rounded-lg border border-base-300 bg-base-200/50 p-4 text-sm"
+          >
+            <h3 className="font-semibold">بازبینی سئوی پیش‌نویس</h3>
+            <ul className="space-y-2 text-base-content/80">
+              <li>
+                {wordCount.toLocaleString("fa-IR")} واژه و{" "}
+                {distinctSections.toLocaleString("fa-IR")} بخش با تیتر متفاوت
+                {wordCount < ARTICLE_MIN_WORDS ||
+                distinctSections < ARTICLE_MIN_SECTIONS
+                  ? " · حداقل لازم برای ذخیره در وردپرس ۱۸۰ واژه و دو بخش است."
+                  : " · ساختار لازم برای ذخیره در وردپرس برقرار است."}
+              </li>
+              {keyword.trim() && (
+                <li>
+                  {articleContainsKeyword(title, keyword) &&
+                  articleContainsKeyword(text, keyword)
+                    ? "عبارت هدف در عنوان و متن دیده شد. طبیعی‌بودن کاربرد آن را بررسی کنید."
+                    : "عنوان و متن را از نظر پاسخ به نیاز جست‌وجوگر بازبینی کنید."}
+                </li>
+              )}
+              {domain && (
+                <li>
+                  {internal.length.toLocaleString("fa-IR")} لینک داخلی در متن
+                  {verifiedLinks !== undefined && (
+                    <>
+                      {" "}
+                      · {verifiedCount.toLocaleString("fa-IR")} مورد با مقصدهای
+                      بررسی‌شده منطبق است.
+                    </>
+                  )}
+                  {verifiedLinks !== undefined &&
+                    (internal.length !== verifiedCount ||
+                      (!internal.length && verified.size > 0)) && (
+                      <>
+                        {" "}
+                        <a href="#article-evidence" className="link">
+                          مقصدهای مرتبط را بررسی کنید
+                        </a>
+                        .
+                      </>
+                    )}
+                </li>
+              )}
+              {!supportedHtml && (
+                <li className="text-warning">
+                  قالب‌بندی متن برای ارسال به وردپرس نیاز به اصلاح دارد.
+                </li>
+              )}
+            </ul>
+          </section>
           <iframe
             key={content}
             title="پیش‌نمایش مقاله"

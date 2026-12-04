@@ -105,6 +105,20 @@ it("explains a search opportunity without treating low CTR as proof of weak cont
           ctr: 0.01,
           position: 8,
         },
+        {
+          keys: ["موضوع", "https://site.test/second"],
+          clicks: 1,
+          impressions: 80,
+          ctr: 0.0125,
+          position: 11,
+        },
+        {
+          keys: ["عبارت دیگر", "https://site.test/unrelated"],
+          clicks: 1,
+          impressions: 20,
+          ctr: 0.05,
+          position: 15,
+        },
       ],
       trendRows: [],
     },
@@ -118,4 +132,9 @@ it("explains a search opportunity without treating low CTR as proof of weak cont
   expect(html).toContain("ابتدا محتوای موجود را بررسی");
   expect(html).toContain("عنوان، تیترها و پاسخ صفحهٔ موجود");
   expect(html).toContain("این عدد به‌تنهایی کیفیت متن را");
+  expect(html.replaceAll("<!-- -->", "")).toContain(
+    "در ۲ نشانی نمایش ثبت کرده است",
+  );
+  expect(html).toContain("https://site.test/second");
+  expect(html).not.toContain("https://site.test/unrelated");
 });

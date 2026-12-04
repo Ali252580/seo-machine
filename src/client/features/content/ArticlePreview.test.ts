@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { inspectArticleDraft } from "@/shared/articleDraft";
 import { ArticlePreview } from "./ArticlePreview";
 
 it("does not present the previous draft as the result while generating", () => {
@@ -9,8 +10,7 @@ it("does not present the previous draft as the result while generating", () => {
       content: "<p>previous draft</p>",
       keyword: "",
       title: "",
-      articleText: "previous draft",
-      wordCount: 2,
+      structure: inspectArticleDraft("<p>previous draft</p>"),
       generating: true,
     }),
   );
@@ -25,8 +25,7 @@ it("labels preserved content after failed generation", () => {
       content: "<p>previous draft</p>",
       keyword: "",
       title: "",
-      articleText: "previous draft",
-      wordCount: 2,
+      structure: inspectArticleDraft("<p>previous draft</p>"),
       generationFailed: true,
     }),
   );
@@ -40,8 +39,7 @@ it("explains an empty draft instead of showing a blank document", () => {
       content: "",
       keyword: "",
       title: "",
-      articleText: "",
-      wordCount: 0,
+      structure: inspectArticleDraft(""),
     }),
   );
   expect(html).toContain("پس از نگارش یا واردکردن متن");
@@ -54,11 +52,27 @@ it("keeps generated markup sandboxed and wraps long text on small screens", () =
       content: "<h2>عنوان</h2><p>متن</p>",
       keyword: "",
       title: "",
-      articleText: "متن",
-      wordCount: 1,
+      structure: inspectArticleDraft("<h2>عنوان</h2><p>متن</p>"),
     }),
   );
   expect(html).toContain('sandbox=""');
   expect(html).toContain("overflow-wrap:anywhere");
   expect(html).toContain("width=device-width");
+});
+
+it("distinguishes verified internal targets from external or unchecked links", () => {
+  const content =
+    '<h2>تهویهٔ بام</h2><p><a href="https://www.example.test/roof/#air">تهویه</a> <a href="https://example.test/other">صفحهٔ دیگر</a> <a href="https://else.test">بیرون</a></p>';
+  const html = renderToStaticMarkup(
+    createElement(ArticlePreview, {
+      content,
+      keyword: "تهویه بام",
+      title: "تهویهٔ بام",
+      structure: inspectArticleDraft(content),
+      domain: "example.test",
+      verifiedLinks: ["https://example.test/roof"],
+    }),
+  );
+  expect(html).toContain("۲ لینک داخلی در متن");
+  expect(html).toContain("۱ مورد با مقصدهای بررسی‌شده منطبق است");
 });

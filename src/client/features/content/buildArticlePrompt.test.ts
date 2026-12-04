@@ -24,6 +24,9 @@ it("includes search result evidence for a new article without presenting it as v
   expect(prompt).toContain("راهنمای نگهداری");
   expect(prompt).toContain("ادعاها نیازمند بررسی مستقل هستند");
   expect(prompt.length).toBeLessThanOrEqual(4000);
+  expect(
+    buildArticlePrompt("بام سبز", "نگهداری بام سبز", evidence, "post"),
+  ).toContain("نتایج زندهٔ گوگل در این اجرا در دسترس نبود");
 });
 
 it("uses verified discovered pages without WordPress for both article kinds", () => {
