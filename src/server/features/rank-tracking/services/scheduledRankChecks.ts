@@ -35,7 +35,7 @@ const ALREADY_RUNNING_IDS_CAP = 20;
 
 // Cron body for the `scheduled` Worker handler: start a rank-check run for every
 // config that's due. Wrapped in `withPgClient` at the entrypoint (server.ts).
-export async function runScheduledRankChecks(env: Env) {
+export async function runScheduledRankChecks(env: Env | "vercel") {
   const nowIso = new Date().toISOString();
   const dueConfigs =
     await RankTrackingRepository.getDueConfigsWithOrganization(nowIso);
@@ -167,8 +167,7 @@ export async function runScheduledRankChecks(env: Env) {
 
       let result;
       try {
-        result = await beginRankCheckRun({
-          workflow: env.RANK_CHECK_WORKFLOW,
+        const job = {
           config,
           projectId: config.projectId,
           billingCustomer: {
@@ -177,10 +176,22 @@ export async function runScheduledRankChecks(env: Env) {
             organizationId: config.organizationId,
             projectId: config.projectId,
           },
-          keywordsTotal: kwCount,
-          trigger: "scheduled",
-          workflowStartErrorMessage: "Failed to start scheduled workflow",
-        });
+        };
+        if (env === "vercel") {
+          const { beginVercelRankCheck } = await import("./vercelRankCheck");
+          const keywords = await RankTrackingRepository.getKeywordsForConfig(
+            config.id,
+          );
+          result = await beginVercelRankCheck({ ...job, keywords, deadline });
+        } else {
+          result = await beginRankCheckRun({
+            ...job,
+            workflow: env.RANK_CHECK_WORKFLOW,
+            keywordsTotal: kwCount,
+            trigger: "scheduled",
+            workflowStartErrorMessage: "Failed to start scheduled workflow",
+          });
+        }
       } catch (err) {
         // Leave the schedule advanced: a systemic Workflows outage must not
         // make hundreds of configs due again on the next tick.
@@ -233,7 +244,7 @@ export async function runScheduledRankChecks(env: Env) {
     planCheckErrors + workflowStartErrors + configErrors > 0
       ? console.error
       : console.log;
-  logSummary({
+  const summary = {
     event: "rank_tracking_scheduler_summary",
     candidates: dueConfigs.length,
     started,
@@ -252,5 +263,7 @@ export async function runScheduledRankChecks(env: Env) {
     oldestDueAgeMs: oldestDue
       ? Date.now() - new Date(oldestDue).getTime()
       : null,
-  });
+  };
+  logSummary(summary);
+  return summary;
 }

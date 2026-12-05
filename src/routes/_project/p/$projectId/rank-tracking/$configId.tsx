@@ -17,7 +17,12 @@ function RankTrackingConfigRoute() {
   const queryClient = useQueryClient();
   const [showConfigModal, setShowConfigModal] = useState(false);
 
-  const { data: configs, isPending } = useQuery({
+  const {
+    data: configs,
+    isPending,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
     queryFn: () => getRankTrackingConfigs({ data: { projectId } }),
   });
@@ -48,14 +53,23 @@ function RankTrackingConfigRoute() {
     );
   }
 
+  if (isError && !config)
+    return (
+      <div role="alert" className="alert alert-warning">
+        <span>دریافت تنظیمات ردیاب انجام نشد.</span>
+        <button className="btn btn-sm" onClick={() => void refetch()}>
+          دریافت دوباره
+        </button>
+      </div>
+    );
   if (!config) {
     return (
       <>
         <p className="text-sm text-base-content/70">
-          Domain configuration not found.
+          این ردیاب در فهرست دامنه‌های فعال پروژه پیدا نشد.
         </p>
         <button className="btn btn-ghost btn-sm" onClick={handleBack}>
-          Back to domains
+          بازگشت به دامنه‌ها
         </button>
       </>
     );

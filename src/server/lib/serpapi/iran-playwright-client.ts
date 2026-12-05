@@ -21,7 +21,7 @@ export async function getIranSerpConfig() {
   if (!endpoint?.trim() || !secret?.trim()) {
     throw new AppError(
       "AUTH_CONFIG_MISSING",
-      "ردیابی گوگل ایران هنوز راه‌اندازی نشده است. نشانی و کلید سرویس ایران باید در تنظیمات سرور ثبت شوند.",
+      "برای ردیابی ایران، مدیر سایت باید DATAFORSEO_API_KEY یا هر دو متغیر IRAN_SERP_API_URL و IRAN_SERP_API_SECRET را در سرور تنظیم کند.",
     );
   }
   return { endpoint: endpoint.trim(), secret: secret.trim() };

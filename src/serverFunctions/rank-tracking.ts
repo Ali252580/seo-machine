@@ -6,6 +6,9 @@ import { getLatestResults } from "@/server/features/rank-tracking/services/rankT
 import { AppError, asAppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { requireProjectContext } from "@/serverFunctions/middleware";
+import { resolveVercelRankProvider } from "@/server/lib/serpapi/rank-provider";
+import { getIsoCountryCode } from "@/shared/keyword-locations";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import {
   getConfigsSchema,
   createConfigSchema,
@@ -166,6 +169,56 @@ export const getLatestRankRun = createServerFn({ method: "POST" })
     return RankTrackingService.getLatestRun(data.configId, context.projectId);
   });
 
+export const getRankProviderSetup = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(getLatestRunSchema)
+  .handler(async ({ data, context }) => {
+    const config = await requireConfig(data.configId, context.projectId);
+    try {
+      if (process.env.VERCEL === "1") {
+        const { provider } = await resolveVercelRankProvider(
+          config.locationCode,
+        );
+        const iranFallback =
+          provider === "dataforseo" &&
+          getIsoCountryCode(config.locationCode) === "ir"
+            ? (
+                await Promise.all([
+                  getOptionalEnvValue("IRAN_SERP_API_URL"),
+                  getOptionalEnvValue("IRAN_SERP_API_SECRET"),
+                ])
+              ).every((value) => Boolean(value?.trim()))
+            : undefined;
+        return {
+          configured: true,
+          provider,
+          issue: null,
+          iranFallback,
+        } as const;
+      }
+      if ((await getOptionalEnvValue("DATAFORSEO_API_KEY"))?.trim()) {
+        return {
+          configured: true,
+          provider: "dataforseo",
+          issue: null,
+        } as const;
+      }
+      return {
+        configured: false,
+        provider: null,
+        issue: "کلید DataForSEO در سرور تنظیم نشده است.",
+      } as const;
+    } catch (error) {
+      if (!(error instanceof AppError) || error.code !== "AUTH_CONFIG_MISSING")
+        throw error;
+      return {
+        configured: false,
+        provider: null,
+        issue: error.message,
+      } as const;
+    }
+  });
+
 export const estimateRankCheckCost = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(estimateCostSchema)
@@ -197,6 +250,7 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
     );
 
     let checkTriggered = false;
+    let checkIssue: string | null = null;
     if (result.addedIds.length > 0) {
       try {
         const triggerResult = await RankTrackingService.triggerCheck({
@@ -207,12 +261,23 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
         });
         checkTriggered = triggerResult.ok;
         if (!triggerResult.ok) {
+          checkIssue =
+            "بررسی قبلی هنوز در حال اجراست. پس از پایان آن، بررسی رتبه‌ها را بزنید.";
           console.info(
             "[rank-tracking] auto-check skipped: %s",
             triggerResult.reason,
           );
         }
       } catch (err) {
+        const cause = asAppError(err);
+        checkIssue =
+          cause?.code === "PAYMENT_REQUIRED"
+            ? "برای اجرای بررسی، طرح دارای ردیابی رتبه لازم است."
+            : cause?.code === "INSUFFICIENT_CREDITS"
+              ? "اعتبار کافی برای دریافت رتبه ندارید."
+              : cause?.code === "AUTH_CONFIG_MISSING"
+                ? "اتصال به سرویس رتبه برای بازار انتخابی تنظیم نشده است. تنظیمات سرویس را در سرور بررسی کنید."
+                : "اولین بررسی شروع نشد. در صفحهٔ دامنه «بررسی رتبه‌ها» را بزنید.";
         logAutoActionFailure("auto-check", err);
       }
     }
@@ -230,7 +295,7 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
       }
     }
 
-    return { ...result, checkTriggered };
+    return { ...result, checkTriggered, checkIssue };
   });
 
 export const removeTrackingKeywords = createServerFn({ method: "POST" })

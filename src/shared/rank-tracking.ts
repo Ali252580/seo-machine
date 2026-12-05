@@ -15,6 +15,15 @@ export const SERPAPI_SEARCH_COST_USD = 0.025;
 export const IRAN_GOOGLE_CHALLENGE_MESSAGE =
   "گوگل برای سرویس ایران کپچا نمایش داد. بررسی‌های باقی‌مانده متوقف شدند و آخرین رتبه‌های معتبر حفظ شدند.";
 
+export const RANK_PROVIDER_PAYMENT_MESSAGE =
+  "سرویس DataForSEO درخواست رتبه را به دلیل وضعیت پرداخت حساب سرویس رد کرد (HTTP 402). مدیر سایت باید وضعیت پرداخت DataForSEO را بررسی کند. برای این درخواست رتبه‌ای ثبت نشد.";
+export function isRankProviderPaymentMessage(message?: string | null) {
+  return (
+    message === RANK_PROVIDER_PAYMENT_MESSAGE ||
+    Boolean(message?.startsWith("DataForSEO HTTP 402 on /v3/serp/"))
+  );
+}
+
 /**
  * Kept for API compatibility with existing callers. SerpApi handles manual and
  * scheduled checks through the same endpoint and price model.

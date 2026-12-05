@@ -21,6 +21,7 @@ vi.mock(
   () => ({ RankTrackingRepository: mocks }),
 );
 vi.mock("@/server/lib/runtime-env", () => ({
+  getOptionalEnvValue: vi.fn(),
   isHostedServerAuthMode: mocks.isHostedServerAuthMode,
 }));
 vi.mock("@/server/billing/subscription", () => ({
@@ -309,7 +310,7 @@ describe("RankTrackingService management invariants", () => {
     );
   });
 
-  it("does not call DataForSEO for Vercel keyword stats", async () => {
+  it("does not request Vercel keyword stats without a configured metrics provider", async () => {
     const previous = process.env.VERCEL;
     process.env.VERCEL = "1";
     try {

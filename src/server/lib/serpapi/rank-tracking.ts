@@ -1,3 +1,6 @@
+import { resolveVercelRankProvider } from "./rank-provider";
+import { getIranSerpConfig } from "./iran-playwright-client";
+import { RANK_PROVIDER_PAYMENT_MESSAGE } from "@/shared/rank-tracking";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import {
@@ -7,10 +10,7 @@ import {
 } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 import { createDataforseoClient } from "@/server/lib/dataforseo/client";
-import {
-  getOptionalEnvValue,
-  isHostedServerAuthMode,
-} from "@/server/lib/runtime-env";
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
   getIsoCountryCode,
   IRAN_LOCATION_CODE,
@@ -19,7 +19,6 @@ import { SERPAPI_SEARCH_COST_USD } from "@/shared/rank-tracking";
 import {
   fetchIranPlaywrightResults,
   IranGoogleChallengeError,
-  resolveIranRankProvider,
 } from "./iran-playwright-client";
 
 const SERPAPI_SEARCH_URL = "https://serpapi.com/search.json";
@@ -625,45 +624,59 @@ async function trackRankUsage(input: {
 }
 
 export function createSerpApiRankClient(customer: BillingCustomerContext) {
+  // Only for this client/run. A later manual check must try the primary again
+  // after its billing is restored.
+  let iranFallback: Awaited<ReturnType<typeof getIranSerpConfig>> | undefined;
   return {
     rankCheck: async (input: RankCheckInput): Promise<RankCheckResult> => {
-      const iran =
-        getIsoCountryCode(input.locationCode) === "ir"
-          ? await resolveIranRankProvider()
-          : null;
-      if (iran?.provider === "dataforseo") {
-        return createDataforseoClient(customer).serp.rankCheck({
-          ...input,
-          locationCode: IRAN_LOCATION_CODE,
-        });
+      const isIran = getIsoCountryCode(input.locationCode) === "ir";
+      let source =
+        isIran && iranFallback
+          ? { provider: "iran-playwright" as const, ...iranFallback }
+          : await resolveVercelRankProvider(input.locationCode);
+      if (source.provider === "dataforseo") {
+        try {
+          return await createDataforseoClient(customer).serp.rankCheck(input);
+        } catch (error) {
+          // A transport-level payment rejection, before a task/result. Never
+          // replay ambiguous network, metered task, or OpenSEO wallet errors.
+          if (
+            !(error instanceof AppError) ||
+            error.details?.provider !== "dataforseo" ||
+            error.details?.providerStatus !== "402"
+          )
+            throw error;
+          if (!isIran)
+            throw new AppError(
+              "UPSTREAM_UNAVAILABLE",
+              RANK_PROVIDER_PAYMENT_MESSAGE,
+            );
+          try {
+            iranFallback = await getIranSerpConfig();
+          } catch (setupError) {
+            if (
+              !(setupError instanceof AppError) ||
+              setupError.code !== "AUTH_CONFIG_MISSING"
+            )
+              throw setupError;
+            throw new AppError(
+              "UPSTREAM_UNAVAILABLE",
+              RANK_PROVIDER_PAYMENT_MESSAGE,
+            );
+          }
+          source = { provider: "iran-playwright", ...iranFallback };
+        }
       }
-      const scrapingDogApiKey = iran
-        ? undefined
-        : (await getOptionalEnvValue("SCRAPINGDOG_API_KEY"))?.trim();
-      const apiKey =
-        iran?.endpoint ??
-        scrapingDogApiKey ??
-        (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
-      if (!apiKey) {
-        throw new AppError(
-          "AUTH_CONFIG_MISSING",
-          "Rank tracking requires SCRAPINGDOG_API_KEY or SERPAPI_API_KEY.",
-        );
-      }
-      const provider = iran
-        ? "iran-playwright"
-        : scrapingDogApiKey
-          ? "scrapingdog"
-          : "serpapi";
-      const fetchRankCheck = iran
-        ? (url: string, rankInput: RankCheckInput) =>
-            fetchIranPlaywrightRankCheck(url, iran.secret, rankInput)
-        : scrapingDogApiKey
-          ? fetchScrapingDogRankCheck
-          : fetchSerpApiRankCheck;
+      const provider = source.provider;
+      const fetchRank = () =>
+        source.provider === "iran-playwright"
+          ? fetchIranPlaywrightRankCheck(source.endpoint, source.secret, input)
+          : source.provider === "scrapingdog"
+            ? fetchScrapingDogRankCheck(source.key, input)
+            : fetchSerpApiRankCheck(source.key, input);
 
       if (!(await isHostedServerAuthMode())) {
-        return (await fetchRankCheck(apiKey, input)).data;
+        return (await fetchRank()).data;
       }
 
       const billingCustomer = await getOrCreateOrganizationCustomer(customer);
@@ -672,7 +685,7 @@ export function createSerpApiRankClient(customer: BillingCustomerContext) {
       );
 
       try {
-        const result = await fetchRankCheck(apiKey, input);
+        const result = await fetchRank();
         await trackRankUsage({
           customer,
           customerId: billingCustomer.id,

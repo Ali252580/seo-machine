@@ -2,5 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "tanstack-start",
   "buildCommand": "pnpm build:vercel",
-  "crons": [{ "path": "/api/recommendations/tick", "schedule": "0 4 * * *" }]
+  "crons": [
+    { "path": "/api/rank-tracking/tick", "schedule": "0 10 * * *" },
+    { "path": "/api/recommendations/tick", "schedule": "0 4 * * *" }
+  ]
 }

@@ -15,7 +15,8 @@ import {
 } from "@/shared/keyword-locations";
 import { LocationSelect } from "@/client/components/LocationSelect";
 import type { ProjectMarket } from "@/client/features/projects/types";
-import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
+import { useProjectMarketQuery } from "@/client/features/projects/useProjectMarket";
+import { AddKeywordsPanel } from "./AddKeywordsPanel";
 import { SearchTargetingField } from "./SearchTargetingField";
 import { KeywordSuggestionStep } from "./KeywordSuggestionStep";
 import { useSaveConfigMutations } from "./useSaveConfigMutations";
@@ -35,7 +36,8 @@ export function RankTrackingConfigModal({
   onSaved,
   onConfigCreated,
 }: Props) {
-  const projectMarket = useProjectMarket(projectId);
+  const projectQuery = useProjectMarketQuery(projectId);
+  const projectMarket = projectQuery.data;
 
   if (!existingConfig && !projectMarket) {
     return (
@@ -47,8 +49,28 @@ export function RankTrackingConfigModal({
         <h2 id="rank-config-modal-title" className="sr-only">
           افزودن دامنه
         </h2>
-        <div className="flex min-h-40 items-center justify-center">
-          <Loader2 className="size-5 animate-spin text-base-content/50" />
+        <div className="grid min-h-40 place-content-center gap-3">
+          {projectQuery.isPending ? (
+            <span role="status">در حال دریافت تنظیمات پروژه…</span>
+          ) : (
+            <>
+              <p role="alert">تنظیمات پروژه در دسترس نیست.</p>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => void projectQuery.refetch()}
+              >
+                دریافت دوباره
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={onClose}
+              >
+                بستن
+              </button>
+            </>
+          )}
         </div>
       </Modal>
     );
@@ -77,7 +99,9 @@ function RankTrackingConfigModalContent({
   onConfigCreated,
 }: Props & { initialMarket: ProjectMarket; initialDomain: string }) {
   const isEdit = !!existingConfig;
-  const [step, setStep] = useState<"config" | "keywords">("config");
+  const [step, setStep] = useState<"config" | "keywords" | "suggestions">(
+    "config",
+  );
   const [domain, setDomain] = useState(initialDomain);
   const [devices, setDevices] = useState<"both" | "desktop" | "mobile">(
     existingConfig?.devices ?? "mobile",
@@ -119,10 +143,6 @@ function RankTrackingConfigModalContent({
     },
     onCreated: (configId) => {
       onConfigCreated?.();
-      if (!isLabsLocationCode(locationCode)) {
-        onSaved(configId);
-        return;
-      }
       setCreatedConfigId(configId);
       setStep("keywords");
     },
@@ -163,7 +183,7 @@ function RankTrackingConfigModalContent({
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
-  if (step === "keywords" && createdConfigId) {
+  if (step !== "config" && createdConfigId) {
     const closeKeywordStep = () => onSaved(createdConfigId);
 
     return (
@@ -172,14 +192,46 @@ function RankTrackingConfigModalContent({
         onClose={closeKeywordStep}
         labelledBy="keyword-suggestions-title"
       >
-        <KeywordSuggestionStep
-          configId={createdConfigId}
-          projectId={projectId}
-          domain={domain}
-          locationCode={locationCode}
-          onDone={(id) => onSaved(id)}
-          onClose={closeKeywordStep}
-        />
+        {step === "keywords" ? (
+          <div className="space-y-4">
+            <h2
+              id="keyword-suggestions-title"
+              className="text-lg font-semibold"
+            >
+              اولین کلمات برای ردیابی رتبه
+            </h2>
+            <p className="text-sm leading-7">
+              دامنهٔ <bdi>{domain}</bdi> ذخیره شد. عبارت‌های هدف را بنویسید. با
+              افزودن کلمات جدید، اولین بررسی گوگل هم درخواست می‌شود و ممکن است
+              اعتبار مصرف کند.
+            </p>
+            <AddKeywordsPanel
+              configId={createdConfigId}
+              projectId={projectId}
+              onCancel={closeKeywordStep}
+              onSuccess={closeKeywordStep}
+            />
+            {isLabsLocationCode(locationCode) && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setStep("suggestions")}
+              >
+                دریافت پیشنهاد کلمه برای این دامنه
+              </button>
+            )}
+          </div>
+        ) : (
+          <KeywordSuggestionStep
+            configId={createdConfigId}
+            projectId={projectId}
+            domain={domain}
+            locationCode={locationCode}
+            onDone={(id) => onSaved(id)}
+            onClose={closeKeywordStep}
+            onManual={() => setStep("keywords")}
+          />
+        )}
       </Modal>
     );
   }

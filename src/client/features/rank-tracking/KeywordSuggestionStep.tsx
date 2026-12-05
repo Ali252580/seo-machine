@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-table";
 import { Loader2, AlertCircle, X } from "lucide-react";
 import { toast } from "sonner";
+import { notifyKeywordsAdded } from "./notifyKeywordsAdded";
 import { getDomainKeywordSuggestions } from "@/serverFunctions/domain";
 import { addTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -131,6 +132,7 @@ type Props = {
   locationCode: number;
   onDone: (configId: string) => void;
   onClose: () => void;
+  onManual: () => void;
 };
 
 export function KeywordSuggestionStep({
@@ -140,6 +142,7 @@ export function KeywordSuggestionStep({
   locationCode,
   onDone,
   onClose,
+  onManual,
 }: Props) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [hasInitialized, setHasInitialized] = useState(false);
@@ -205,9 +208,7 @@ export function KeywordSuggestionStep({
     mutationFn: (keywords: string[]) =>
       addTrackingKeywords({ data: { projectId, configId, keywords } }),
     onSuccess: (result) => {
-      toast.success(
-        `${result.added.toLocaleString("fa-IR")} کلمه برای ردیابی اضافه شد`,
-      );
+      notifyKeywordsAdded(result);
       onDone(configId);
     },
     onError: (error) => {
@@ -268,7 +269,7 @@ export function KeywordSuggestionStep({
             می‌توانید کلمات را دستی اضافه کنید.
           </p>
           <div className="flex gap-2 mt-2">
-            <button className="btn btn-primary btn-sm" onClick={onClose}>
+            <button className="btn btn-primary btn-sm" onClick={onManual}>
               افزودن دستی کلمات
             </button>
           </div>
@@ -287,7 +288,7 @@ export function KeywordSuggestionStep({
             برای <bdi>{domain}</bdi> پیشنهادی پیدا نشد. می‌توانید کلمات را دستی
             اضافه کنید.
           </p>
-          <button className="btn btn-primary btn-sm mt-2" onClick={onClose}>
+          <button className="btn btn-primary btn-sm mt-2" onClick={onManual}>
             افزودن دستی کلمات
           </button>
         </div>

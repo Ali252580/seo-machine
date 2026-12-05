@@ -299,6 +299,67 @@ describe("SerpApi rank tracking", () => {
     },
   );
 
+  it("recovers from an explicit DataForSEO HTTP 402 only through the configured Iran service", async () => {
+    const creds: Record<string, string> = {
+      DATAFORSEO_API_KEY: "test",
+      IRAN_SERP_API_URL: "https://iran-serp.example/search",
+      IRAN_SERP_API_SECRET: "test",
+    };
+    mocks.getOptionalEnvValue.mockImplementation(
+      async (name: string) => creds[name],
+    );
+    mocks.isHostedServerAuthMode.mockResolvedValue(false);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("", { status: 402 }))
+      .mockImplementation(async () =>
+        organicPage(["https://example.com/iran"], { pages_used: 1 }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = createSerpApiRankClient({
+      userId: "u",
+      userEmail: "a@example.com",
+      organizationId: "o",
+    });
+    for (const device of ["desktop", "mobile"] as const) {
+      await expect(
+        client.rankCheck({
+          ...input,
+          locationCode: 2364,
+          languageCode: "fa",
+          device,
+        }),
+      ).resolves.toMatchObject({ position: 1 });
+    }
+    expect(fetchMock.mock.calls.map((args) => args[0])).toEqual([
+      "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+      creds.IRAN_SERP_API_URL,
+      creds.IRAN_SERP_API_URL,
+    ]);
+  });
+
+  it("shows a provider billing failure without substituting a different country's results", async () => {
+    mocks.getOptionalEnvValue.mockImplementation(async (name: string) =>
+      ["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"].includes(name)
+        ? "test"
+        : undefined,
+    );
+    mocks.isHostedServerAuthMode.mockResolvedValue(false);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("", { status: 402 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = createSerpApiRankClient({
+      userId: "u",
+      userEmail: "a@example.com",
+      organizationId: "o",
+    });
+    await expect(
+      client.rankCheck({ ...input, locationCode: 2364 }),
+    ).rejects.toThrow("HTTP 402");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("propagates a Google challenge without charging or falling back to another provider", async () => {
     mocks.getOptionalEnvValue.mockImplementation(async (name: string) => {
       if (name === "IRAN_SERP_API_URL")

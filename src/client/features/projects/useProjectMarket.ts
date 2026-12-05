@@ -6,10 +6,13 @@ import type { ProjectSummary } from "./types";
 export function useProjectMarket(
   projectId: string,
 ): ProjectSummary | undefined {
-  const projectsQuery = useQuery({
+  return useProjectMarketQuery(projectId).data;
+}
+
+export function useProjectMarketQuery(projectId: string) {
+  return useQuery({
     queryKey: ["projects"],
     queryFn: () => getProjects(),
+    select: (projects) => projects.find((project) => project.id === projectId),
   });
-
-  return projectsQuery.data?.find((project) => project.id === projectId);
 }

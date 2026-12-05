@@ -30,6 +30,8 @@ type BeginResult =
 // Typed so assertions can read `mock.calls` without tripping the type-aware
 // lint rules on `any`.
 const mocks = vi.hoisted(() => ({
+  getKeywordsForConfig: vi.fn(),
+  beginVercelRankCheck: vi.fn(),
   getDueConfigsWithOrganization:
     vi.fn<(nowIso: string) => Promise<DueConfigRow[]>>(),
   getKeywordCountsForConfigs:
@@ -55,11 +57,15 @@ vi.mock(
       getDueConfigsWithOrganization: mocks.getDueConfigsWithOrganization,
       getKeywordCountsForConfigs: mocks.getKeywordCountsForConfigs,
       claimDueConfig: mocks.claimDueConfig,
+      getKeywordsForConfig: mocks.getKeywordsForConfig,
     },
   }),
 );
 vi.mock("@/server/features/rank-tracking/services/rankCheckRunGuards", () => ({
   beginRankCheckRun: mocks.beginRankCheckRun,
+}));
+vi.mock("./vercelRankCheck", () => ({
+  beginVercelRankCheck: mocks.beginVercelRankCheck,
 }));
 vi.mock("@/server/billing/subscription", () => ({
   customerHasPaidPlan: mocks.customerHasPaidPlan,
@@ -94,6 +100,23 @@ async function runTick() {
 }
 
 describe("runScheduledRankChecks", () => {
+  it("uses the Vercel runner for a claimed due tracker with its own keywords and organization", async () => {
+    const words = [{ id: "kw1", keyword: "روف گاردن" }];
+    mocks.getKeywordsForConfig.mockResolvedValue(words);
+    mocks.beginVercelRankCheck.mockResolvedValue({ ok: true, runId: "run" });
+    const { runScheduledRankChecks } = await import("./scheduledRankChecks");
+    const result = await runScheduledRankChecks("vercel");
+    expect(result.started).toBe(1);
+    expect(mocks.beginRankCheckRun).not.toHaveBeenCalled();
+    expect(mocks.beginVercelRankCheck).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keywords: words,
+        deadline: expect.any(Number),
+        projectId: "project_1",
+        billingCustomer: expect.objectContaining({ organizationId: "org_1" }),
+      }),
+    );
+  });
   beforeEach(() => {
     vi.resetModules();
     vi.resetAllMocks();

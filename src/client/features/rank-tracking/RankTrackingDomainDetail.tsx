@@ -6,11 +6,17 @@ import {
   getLatestRankResults,
   getRankPositionMatrix,
   estimateRankCheckCost,
+  getRankProviderSetup,
 } from "@/serverFunctions/rank-tracking";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { IRAN_GOOGLE_CHALLENGE_MESSAGE } from "@/shared/rank-tracking";
+import {
+  IRAN_GOOGLE_CHALLENGE_MESSAGE,
+  RANK_PROVIDER_PAYMENT_MESSAGE,
+  isRankProviderPaymentMessage,
+} from "@/shared/rank-tracking";
 import { FreePlanAlert } from "./FreePlanAlert";
 import { RankTrackingDetailHeader } from "./RankTrackingDetailHeader";
 import { RankTrackingOverview } from "./RankTrackingOverview";
@@ -69,7 +75,8 @@ export function RankTrackingDomainDetail({
   onEdit: () => void;
 }) {
   const account = useBillingAccount();
-  const isFreePlan = account.data ? !account.data.isPaying : false;
+  const isFreePlan =
+    isHostedClientAuthMode() && account.data?.isPaying === false;
 
   const queryClient = useQueryClient();
   const [showAddKeywords, setShowAddKeywords] = useState(false);
@@ -100,7 +107,13 @@ export function RankTrackingDomainDetail({
       }),
   });
 
-  const latestRun = useRankRunPolling(projectId, config.id);
+  const runQuery = useRankRunPolling(projectId, config.id);
+  const latestRun = runQuery.data;
+  const providerSetup = useQuery({
+    queryKey: ["rankProviderSetup", projectId, config.id, config.locationCode],
+    queryFn: () =>
+      getRankProviderSetup({ data: { projectId, configId: config.id } }),
+  });
 
   // Also feeds the History toggle: the matrix view only earns its tab once
   // there are two checks to compare.
@@ -124,10 +137,7 @@ export function RankTrackingDomainDetail({
     keywordIds?: string[];
   } | null>(null);
 
-  const handleKeywordsAdded = (result: {
-    added: number;
-    checkTriggered: boolean;
-  }) => {
+  const handleKeywordsAdded = () => {
     void queryClient.invalidateQueries({
       queryKey: ["rankTrackingCostEstimate", projectId, config.id],
     });
@@ -139,10 +149,6 @@ export function RankTrackingDomainDetail({
     });
     setShowAddKeywords(false);
     captureClientEvent("rank_tracking:keywords_add");
-    toast.success(`${result.added} کلمه کلیدی اضافه شد`);
-    if (!result.checkTriggered && result.added > 0) {
-      toast.info("برای بررسی این کلمات، «بررسی رتبه‌ها» را بزنید");
-    }
   };
 
   const isRunning =
@@ -150,6 +156,9 @@ export function RankTrackingDomainDetail({
     !latestRun?.maybeStale;
   const blockedByGoogle =
     latestRun?.errorMessage === IRAN_GOOGLE_CHALLENGE_MESSAGE;
+  const providerPaymentIssue = isRankProviderPaymentMessage(
+    latestRun?.errorMessage,
+  );
   const { startCheck, isBusy, isPending } = useRankCheckTrigger({
     configId: config.id,
     isRunning,
@@ -211,10 +220,56 @@ export function RankTrackingDomainDetail({
         <div className="alert alert-warning text-sm py-2">
           <AlertTriangle className="size-4" />
           <span>
-            این اجرا ممکن است پاسخ‌گو نباشد و به‌صورت خودکار پاک خواهد شد.
+            مهلت این بررسی گذشته است. با «بررسی رتبه‌ها» می‌توانید دوباره تلاش
+            کنید.
           </span>
         </div>
       )}
+
+      {runQuery.isError && (
+        <div role="alert" className="alert alert-warning text-sm">
+          <span>وضعیت آخرین بررسی دریافت نشد.</span>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={runQuery.isFetching}
+            onClick={() => void runQuery.refetch()}
+          >
+            دریافت دوبارهٔ وضعیت
+          </button>
+        </div>
+      )}
+      {providerSetup.data?.configured === false && (
+        <div role="alert" className="alert alert-warning text-sm">
+          <div>
+            <p className="font-semibold">
+              اتصال سرویس ردیابی رتبه تنظیم نشده است
+            </p>
+            <p className="mt-1 leading-6">{providerSetup.data.issue}</p>
+            <p>کلمات شما در ردیاب می‌مانند.</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={providerSetup.isFetching}
+            onClick={() => void providerSetup.refetch()}
+          >
+            بررسی دوبارهٔ تنظیمات
+          </button>
+        </div>
+      )}
+
+      {latestRun?.status === "completed" &&
+        latestRun.errorMessage &&
+        !blockedByGoogle && (
+          <div role="status" className="alert alert-warning text-sm">
+            <AlertTriangle className="size-4" aria-hidden="true" />
+            <span>
+              بررسی ناقص بود. نتیجهٔ موجود ذخیره شد، اما برای بعضی کلمات یا
+              دستگاه‌ها نتیجهٔ تازه‌ای نداریم.
+            </span>
+          </div>
+        )}
 
       {blockedByGoogle && !isRunning && (
         <div className="alert alert-warning text-sm py-2" role="status">
@@ -232,18 +287,45 @@ export function RankTrackingDomainDetail({
         </div>
       )}
 
-      {latestRun?.status === "failed" && !isRunning && !blockedByGoogle && (
-        <div className="alert alert-error text-sm py-2">
-          <AlertTriangle className="size-4" />
-          <span>
-            <span className="font-medium">آخرین بررسی ناموفق بود.</span>{" "}
-            {latestRun.errorMessage ===
-            "Iran rank tracking requires IRAN_SERP_API_URL."
-              ? "نشانی سرویس ردیابی گوگل ایران در تنظیمات سرور ثبت نشده است."
-              : latestRun.errorMessage}
-          </span>
+      {providerPaymentIssue && !isRunning && (
+        <div role="alert" className="alert alert-warning text-sm">
+          <AlertTriangle className="size-4" aria-hidden="true" />
+          <div className="space-y-1">
+            <p>{RANK_PROVIDER_PAYMENT_MESSAGE}</p>
+            {providerSetup.data &&
+              "iranFallback" in providerSetup.data &&
+              typeof providerSetup.data.iranFallback === "boolean" && (
+                <p>
+                  {providerSetup.data.iranFallback
+                    ? "سرویس جایگزین ایران تنظیم شده است. در بررسی بعدی، اگر DataForSEO دوباره پاسخ ۴۰۲ بدهد، درخواست به این سرویس فرستاده می‌شود."
+                    : "سرویس جایگزین ایران تنظیم نشده است. مدیر سایت می‌تواند آن را به‌عنوان مسیر دوم فعال کند."}
+                </p>
+              )}
+            <Link
+              to="/p/$projectId/search-performance"
+              params={{ projectId }}
+              className="link"
+            >
+              مشاهدهٔ میانگین جایگاه در سرچ کنسول
+            </Link>
+          </div>
         </div>
       )}
+      {latestRun?.status === "failed" &&
+        !isRunning &&
+        !blockedByGoogle &&
+        !providerPaymentIssue && (
+          <div className="alert alert-error text-sm py-2">
+            <AlertTriangle className="size-4" />
+            <span>
+              <span className="font-medium">آخرین بررسی ناموفق بود.</span>{" "}
+              {latestRun.errorMessage ===
+              "Iran rank tracking requires IRAN_SERP_API_URL."
+                ? "نشانی سرویس ردیابی گوگل ایران در تنظیمات سرور ثبت نشده است."
+                : latestRun.errorMessage}
+            </span>
+          </div>
+        )}
 
       <FreePlanAlert visible={isFreePlan} />
 
@@ -262,7 +344,11 @@ export function RankTrackingDomainDetail({
           onToggleAddKeywords={() => setShowAddKeywords((c) => !c)}
           onCheckNow={() => requestCheck(checkKeywordCount)}
           checkBusy={isBusy}
-          checkDisabled={isFreePlan || checkKeywordCount === 0}
+          checkDisabled={
+            isFreePlan ||
+            checkKeywordCount === 0 ||
+            providerSetup.data?.configured === false
+          }
         />
 
         {showAddKeywords && (

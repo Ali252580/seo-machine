@@ -3,8 +3,9 @@ import { RankTrackingRepository } from "@/server/features/rank-tracking/reposito
 import {
   IranGoogleChallengeError,
   IRAN_SERP_MAX_CONCURRENT_SEARCHES,
-  resolveIranRankProvider,
 } from "@/server/lib/serpapi/iran-playwright-client";
+import { resolveVercelRankProvider } from "@/server/lib/serpapi/rank-provider";
+import { isRankProviderPaymentMessage } from "@/shared/rank-tracking";
 import { createSerpApiRankClient } from "@/server/lib/serpapi/rank-tracking";
 import { AppError } from "@/server/lib/errors";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
@@ -15,15 +16,27 @@ import type {
 } from "@/types/schemas/rank-tracking";
 
 type Keyword = { id: string; keyword: string };
+type Config = Pick<
+  RankTrackingConfig,
+  | "id"
+  | "domain"
+  | "devices"
+  | "serpDepth"
+  | "locationCode"
+  | "languageCode"
+  | "locationName"
+>;
 const STALE_RUN_MS = 10 * 60 * 1000;
 const KEYWORDS_PER_BATCH = 5;
 
 export async function beginVercelRankCheck(input: {
-  config: RankTrackingConfig;
+  config: Config;
   projectId: string;
   billingCustomer: BillingCustomerContext;
   keywords: Keyword[];
   keywordIds?: string[];
+  /** Cron awaits each domain to avoid bursting provider requests across domains. */
+  deadline?: number;
 }): Promise<RankCheckTriggerResult> {
   const selected = input.keywordIds?.length
     ? input.keywords.filter((keyword) => input.keywordIds?.includes(keyword.id))
@@ -35,7 +48,7 @@ export async function beginVercelRankCheck(input: {
     );
   }
   const isIran = getIsoCountryCode(input.config.locationCode) === "ir";
-  if (isIran) await resolveIranRankProvider();
+  await resolveVercelRankProvider(input.config.locationCode);
 
   let created = false;
   let runId = "";
@@ -76,9 +89,15 @@ export async function beginVercelRankCheck(input: {
   }
 
   try {
-    waitUntil(
-      runVercelRankCheck({ ...input, keywords: selected, runId, isIran }),
-    );
+    const job = runVercelRankCheck({
+      ...input,
+      keywords: selected,
+      runId,
+      isIran,
+      deadline: input.deadline ?? Date.now() + 210_000,
+    });
+    if (input.deadline !== undefined) await job;
+    else waitUntil(job);
   } catch (error) {
     await RankTrackingRepository.updateRun(runId, {
       status: "failed",
@@ -91,12 +110,13 @@ export async function beginVercelRankCheck(input: {
 }
 
 async function runVercelRankCheck(input: {
-  config: RankTrackingConfig;
+  config: Config;
   projectId: string;
   billingCustomer: BillingCustomerContext;
   keywords: Keyword[];
   runId: string;
   isIran: boolean;
+  deadline: number;
 }) {
   try {
     await RankTrackingRepository.updateRun(input.runId, { status: "running" });
@@ -105,6 +125,27 @@ async function runVercelRankCheck(input: {
       input.config.devices === "both"
         ? ["desktop", "mobile"]
         : [input.config.devices];
+    // On a time-limited run, advance to the least recently sampled keywords
+    // first so later runs don't keep checking the same prefix of a large list.
+    const keywords = [...input.keywords];
+    if (keywords.length > KEYWORDS_PER_BATCH) {
+      const latest = await RankTrackingRepository.getLatestSnapshotsForKeywords(
+        input.config.id,
+      );
+      const lastSample = new Map<string, number>();
+      for (const row of latest) {
+        if (!devices.some((device) => device === row.device)) continue;
+        const time = Date.parse(row.checkedAt);
+        if (Number.isFinite(time))
+          lastSample.set(
+            row.trackingKeywordId,
+            Math.max(time, lastSample.get(row.trackingKeywordId) ?? 0),
+          );
+      }
+      keywords.sort(
+        (a, b) => (lastSample.get(a.id) ?? 0) - (lastSample.get(b.id) ?? 0),
+      );
+    }
     const keywordsPerBatch = input.isIran
       ? Math.floor(IRAN_SERP_MAX_CONCURRENT_SEARCHES / devices.length)
       : KEYWORDS_PER_BATCH;
@@ -112,12 +153,13 @@ async function runVercelRankCheck(input: {
     let firstError: string | null = null;
     let blockedByGoogle = false;
 
-    for (
-      let offset = 0;
-      offset < input.keywords.length;
-      offset += keywordsPerBatch
-    ) {
-      const batch = input.keywords.slice(offset, offset + keywordsPerBatch);
+    for (let offset = 0; offset < keywords.length; offset += keywordsPerBatch) {
+      if (Date.now() >= input.deadline) {
+        firstError ??=
+          "مهلت این بررسی تمام شد. برای بررسی کلمات باقی‌مانده، اجرای دیگری لازم است.";
+        break;
+      }
+      const batch = keywords.slice(offset, offset + keywordsPerBatch);
       const requests = batch.flatMap((keyword) =>
         devices.map(async (device) => {
           const result = await client.rankCheck({
@@ -223,7 +265,7 @@ async function runVercelRankCheck(input: {
         keywordsChecked: checked,
         ...(firstError ? { errorMessage: firstError } : {}),
       });
-      if (blockedByGoogle) break;
+      if (blockedByGoogle || isRankProviderPaymentMessage(firstError)) break;
     }
 
     const completedAt = new Date().toISOString();
@@ -235,9 +277,7 @@ async function runVercelRankCheck(input: {
       errorMessage:
         checked < input.keywords.length
           ? (firstError ?? "Some keywords could not be checked.")
-          : input.isIran
-            ? firstError
-            : null,
+          : firstError,
     });
     if (status === "completed") {
       await RankTrackingRepository.updateConfig(

@@ -47,11 +47,11 @@ export function useSaveConfigMutations(input: {
       }),
     onSuccess: (result) => {
       captureClientEvent("rank_tracking:config_create");
-      toast.success("Domain added for rank tracking");
+      toast.success("دامنه برای ردیابی رتبه ثبت شد");
       onCreated(result.id);
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Failed to save config"));
+      toast.error(getStandardErrorMessage(error, "ثبت دامنه انجام نشد"));
     },
   });
 
@@ -71,11 +71,13 @@ export function useSaveConfigMutations(input: {
       }),
     onSuccess: () => {
       captureClientEvent("rank_tracking:config_update");
-      toast.success("Configuration updated");
+      toast.success("تنظیمات ردیاب ذخیره شد");
       onUpdated();
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Failed to update config"));
+      toast.error(
+        getStandardErrorMessage(error, "ذخیرهٔ تنظیمات ردیاب انجام نشد"),
+      );
     },
   });
 

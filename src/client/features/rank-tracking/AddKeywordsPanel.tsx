@@ -5,6 +5,7 @@ import { addTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import { MAX_TRACKED_KEYWORD_LENGTH } from "@/shared/rank-tracking";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { Loader2 } from "lucide-react";
+import { notifyKeywordsAdded } from "./notifyKeywordsAdded";
 
 export function AddKeywordsPanel({
   configId,
@@ -25,6 +26,7 @@ export function AddKeywordsPanel({
         data: { projectId, configId, keywords: kws, matchCase },
       }),
     onSuccess: (result) => {
+      notifyKeywordsAdded(result);
       setKeywordInput("");
       onSuccess(result);
     },
@@ -36,11 +38,12 @@ export function AddKeywordsPanel({
   });
   const isPending = mutation.isPending;
   return (
-    <div className="flex gap-2 items-end">
-      <div className="flex flex-col gap-1 flex-1">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex min-w-0 flex-col gap-1 flex-1">
         <textarea
           className="textarea textarea-bordered textarea-sm w-full"
           rows={3}
+          aria-label="کلمات هدف برای ردیابی رتبه"
           placeholder="کلمات کلیدی را هر کدام در یک خط وارد کنید"
           value={keywordInput}
           onChange={(e) => setKeywordInput(e.target.value)}

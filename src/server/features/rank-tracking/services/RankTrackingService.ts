@@ -10,7 +10,10 @@ import {
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { assertSerpApiLocationAccepted } from "@/server/lib/serpapi/locations";
 import { AppError } from "@/server/lib/errors";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import {
+  getOptionalEnvValue,
+  isHostedServerAuthMode,
+} from "@/server/lib/runtime-env";
 import type {
   RankTrackingConfig,
   RankCheckTriggerResult,
@@ -318,10 +321,13 @@ async function refreshKeywordMetrics(
   projectId: string,
   billingCustomer: BillingCustomerContext,
 ): Promise<{ updated: number }> {
-  if (process.env.VERCEL === "1") {
+  if (
+    process.env.VERCEL === "1" &&
+    !(await getOptionalEnvValue("DATAFORSEO_API_KEY"))?.trim()
+  ) {
     throw new AppError(
       "AUTH_CONFIG_MISSING",
-      "Keyword volume, difficulty and CPC are unavailable from SerpApi.",
+      "برای به‌روزرسانی حجم جست‌وجو، سختی و هزینهٔ کلیک، دسترسی DataForSEO را در سرور تنظیم کنید.",
     );
   }
   const config = await getValidatedConfig(configId, projectId);

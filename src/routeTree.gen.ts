@@ -45,6 +45,7 @@ import { Route as ProjectPProjectIdRouteRouteImport } from './routes/_project/p/
 import { Route as ApiAdminBillingRouteImport } from './routes/api/admin/billing'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAutumnSplatRouteImport } from './routes/api/autumn/$'
+import { Route as ApiRankTrackingTickRouteImport } from './routes/api/rank-tracking/tick'
 import { Route as ApiRecommendationsTickRouteImport } from './routes/api/recommendations/tick'
 import { Route as STokenIndexRouteImport } from './routes/s/$token/index'
 import { Route as STokenRawRouteImport } from './routes/s/$token/raw'
@@ -256,6 +257,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiAutumnSplatRoute = ApiAutumnSplatRouteImport.update({
   id: '/api/autumn/$',
   path: '/api/autumn/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRankTrackingTickRoute = ApiRankTrackingTickRouteImport.update({
+  id: '/api/rank-tracking/tick',
+  path: '/api/rank-tracking/tick',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRecommendationsTickRoute = ApiRecommendationsTickRouteImport.update({
@@ -477,6 +483,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/billing': typeof ApiAdminBillingRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/autumn/$': typeof ApiAutumnSplatRoute
+  '/api/rank-tracking/tick': typeof ApiRankTrackingTickRoute
   '/api/recommendations/tick': typeof ApiRecommendationsTickRoute
   '/s/$token/raw': typeof STokenRawRoute
   '/settings/': typeof AppSettingsIndexRoute
@@ -542,6 +549,7 @@ export interface FileRoutesByTo {
   '/api/admin/billing': typeof ApiAdminBillingRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/autumn/$': typeof ApiAutumnSplatRoute
+  '/api/rank-tracking/tick': typeof ApiRankTrackingTickRoute
   '/api/recommendations/tick': typeof ApiRecommendationsTickRoute
   '/s/$token/raw': typeof STokenRawRoute
   '/settings': typeof AppSettingsIndexRoute
@@ -611,6 +619,7 @@ export interface FileRoutesById {
   '/api/admin/billing': typeof ApiAdminBillingRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/autumn/$': typeof ApiAutumnSplatRoute
+  '/api/rank-tracking/tick': typeof ApiRankTrackingTickRoute
   '/api/recommendations/tick': typeof ApiRecommendationsTickRoute
   '/s/$token/raw': typeof STokenRawRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
@@ -680,6 +689,7 @@ export interface FileRouteTypes {
     | '/api/admin/billing'
     | '/api/auth/$'
     | '/api/autumn/$'
+    | '/api/rank-tracking/tick'
     | '/api/recommendations/tick'
     | '/s/$token/raw'
     | '/settings/'
@@ -745,6 +755,7 @@ export interface FileRouteTypes {
     | '/api/admin/billing'
     | '/api/auth/$'
     | '/api/autumn/$'
+    | '/api/rank-tracking/tick'
     | '/api/recommendations/tick'
     | '/s/$token/raw'
     | '/settings'
@@ -813,6 +824,7 @@ export interface FileRouteTypes {
     | '/api/admin/billing'
     | '/api/auth/$'
     | '/api/autumn/$'
+    | '/api/rank-tracking/tick'
     | '/api/recommendations/tick'
     | '/s/$token/raw'
     | '/_app/settings/'
@@ -869,6 +881,7 @@ export interface RootRouteChildren {
   ApiAdminBillingRoute: typeof ApiAdminBillingRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAutumnSplatRoute: typeof ApiAutumnSplatRoute
+  ApiRankTrackingTickRoute: typeof ApiRankTrackingTickRoute
   ApiRecommendationsTickRoute: typeof ApiRecommendationsTickRoute
   STokenRawRoute: typeof STokenRawRoute
   STokenIndexRoute: typeof STokenIndexRoute
@@ -1129,6 +1142,13 @@ declare module '@tanstack/react-router' {
       path: '/api/autumn/$'
       fullPath: '/api/autumn/$'
       preLoaderRoute: typeof ApiAutumnSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/rank-tracking/tick': {
+      id: '/api/rank-tracking/tick'
+      path: '/api/rank-tracking/tick'
+      fullPath: '/api/rank-tracking/tick'
+      preLoaderRoute: typeof ApiRankTrackingTickRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/recommendations/tick': {
@@ -1581,6 +1601,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminBillingRoute: ApiAdminBillingRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAutumnSplatRoute: ApiAutumnSplatRoute,
+  ApiRankTrackingTickRoute: ApiRankTrackingTickRoute,
   ApiRecommendationsTickRoute: ApiRecommendationsTickRoute,
   STokenRawRoute: STokenRawRoute,
   STokenIndexRoute: STokenIndexRoute,

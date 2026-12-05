@@ -133,6 +133,29 @@ describe("Vercel Iran rank runner", () => {
     ],
   };
 
+  it("retains a device error outside Iran even when every keyword has a desktop rank", async () => {
+    vi.stubEnv("SERPAPI_API_KEY", "fixture");
+    const getRank = mocks.rankCheck.getMockImplementation()!;
+    mocks.rankCheck.mockImplementation((input) =>
+      input.device === "mobile"
+        ? Promise.reject(new Error("provider unavailable"))
+        : getRank(input),
+    );
+    await beginVercelRankCheck({
+      ...checkInput,
+      config: { ...config, locationCode: 2840 },
+    });
+    await Promise.all(mocks.jobs);
+    expect(mocks.updateRun).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        status: "completed",
+        keywordsChecked: 3,
+        errorMessage: "provider unavailable",
+      }),
+    );
+  });
+
   it("starts with DataForSEO alone and preserves metrics absent from live ranks", async () => {
     vi.stubEnv("DATAFORSEO_API_KEY", "dataforseo-key");
     vi.stubEnv("IRAN_SERP_API_URL", "");
