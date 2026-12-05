@@ -28,6 +28,8 @@ import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getPlatformAdminAccess } from "@/client/features/billing/admin-queries";
+import { ListFilter } from "@/client/components/ListFilter";
+import { matchesFilter } from "@/client/lib/text-filter";
 
 interface SidebarProps {
   projectId: string | null;
@@ -98,7 +100,17 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
     : [connectNavGroup];
   const navigate = useNavigate();
   const location = useLocation();
-  const onSamRoute = location.pathname.includes("/sam");
+  const [filter, setFilter] = useState("");
+  useEffect(() => setFilter(""), [location.pathname, projectId]);
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        matchesFilter(filter, item.label, group.label),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+  const onSamRoute = /^\/p\/[^/]+\/sam(?:\/|$)/.test(location.pathname);
 
   // PostHog-style sidebar tabs: Browse shows the regular nav, Chat shows the
   // SAM chat history. The tab is view state (switching to Browse leaves the
@@ -202,30 +214,51 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
       {view === "chat" && projectId ? (
         <SamSidebarPanel projectId={projectId} onNavigate={onNavigate} />
       ) : (
-        <nav
-          aria-label="بخش‌های پروژه"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2"
-        >
-          {navGroups.map((group) => (
-            <div key={group.label} className="mb-1">
-              <div className="px-3 pb-1 pt-3 text-xs font-semibold text-base-content/60">
-                {group.label}
-              </div>
-              {group.items.map((item) => {
-                const { icon, label, ...linkProps } = item;
-                return (
-                  <SidebarNavLink
-                    key={linkProps.to}
-                    icon={icon}
-                    label={label}
-                    onNavigate={onNavigate}
-                    linkProps={linkProps}
-                  />
-                );
-              })}
+        <>
+          {projectId && (
+            <div className="px-3 pt-1">
+              <ListFilter
+                label="جست‌وجو در منو"
+                value={filter}
+                onChange={setFilter}
+              />
             </div>
-          ))}
-        </nav>
+          )}
+          <nav
+            aria-label="بخش‌های پروژه"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2"
+          >
+            {filter.trim() && (
+              <p
+                role="status"
+                className="px-3 py-2 text-xs leading-6 text-base-content/70"
+              >
+                {visibleGroups.length
+                  ? `${visibleGroups.reduce((sum, group) => sum + group.items.length, 0).toLocaleString("fa-IR")} بخش پیدا شد`
+                  : "بخشی پیدا نشد. نام ابزار یا گروه را جست‌وجو کنید."}
+              </p>
+            )}
+            {visibleGroups.map((group) => (
+              <div key={group.label} className="mb-1">
+                <div className="px-3 pb-1 pt-3 text-xs font-semibold text-base-content/60">
+                  {group.label}
+                </div>
+                {group.items.map((item) => {
+                  const { icon, label, ...linkProps } = item;
+                  return (
+                    <SidebarNavLink
+                      key={linkProps.to}
+                      icon={icon}
+                      label={label}
+                      onNavigate={onNavigate}
+                      linkProps={linkProps}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+        </>
       )}
 
       <SidebarFooter onNavigate={onNavigate} />

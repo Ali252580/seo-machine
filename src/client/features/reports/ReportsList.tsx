@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { FileText, Trash2 } from "lucide-react";
+import { ListFilter } from "@/client/components/ListFilter";
 import { PortalMenu } from "@/client/components/PortalMenu";
+import { matchesFilter } from "@/client/lib/text-filter";
 import { formatCreatedBy } from "@/client/features/reports/shared";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import { formatPersianDate } from "@/shared/format";
@@ -16,100 +19,126 @@ export function ReportsList({
   reports: ReportListItem[];
   onDelete: (report: ReportListItem) => void;
 }) {
-  if (reports.length === 0) {
+  const [query, setQuery] = useState("");
+  if (!reports.length)
     return (
-      <div className="space-y-3 rounded-lg border border-dashed border-base-300 px-4 py-6 text-sm">
-        <p className="font-medium">
-          هنوز گزارشی برای این پروژه ذخیره نشده است.
-        </p>
-        <p className="text-base-content/70">
-          در گفت‌وگو با SAM درخواست کنید: «سایت همین پروژه را بررسی کن و نتیجه
-          را به‌صورت گزارش ذخیره کن.» گزارش‌های ذخیره‌شده اینجا قابل مشاهده‌اند.
+      <section className="space-y-3 rounded-box border border-dashed border-base-300 p-6 text-center">
+        <FileText className="mx-auto size-8 text-primary" aria-hidden="true" />
+        <h2 className="text-lg font-semibold">اولین گزارش پروژه</h2>
+        <p className="mx-auto max-w-lg text-sm leading-7 text-base-content/70">
+          هنوز گزارشی ذخیره نشده است. در گفت‌وگو با عامل پروژه بنویسید «سایتم را
+          بررسی کن و نتیجه را به‌صورت گزارش ذخیره کن.»
         </p>
         <Link
           to="/p/$projectId/sam"
           params={{ projectId }}
-          className="btn btn-primary btn-sm"
+          className="btn btn-primary"
         >
-          گفت‌وگو با عامل همین پروژه
+          رفتن به گفت‌وگو
         </Link>
-      </div>
+      </section>
     );
-  }
-
+  const visible = reports.filter((report) =>
+    matchesFilter(
+      query,
+      report.title,
+      formatCreatedBy(report),
+      report.templateName ?? "",
+      report.skill ?? "",
+    ),
+  );
   return (
-    <div className="space-y-3">
-      <div className="overflow-x-auto rounded-lg border border-base-300">
-        <table className="table table-sm">
-          <thead>
-            <tr>
-              <th>عنوان گزارش</th>
-              <th>سازنده</th>
-              <th>نوع</th>
-              <th>آخرین تغییر</th>
-              <th>
-                <span className="sr-only">عملیات</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {reports.map((report) => (
-              <tr key={report.id} className="hover:bg-base-200">
-                <td className="max-w-[420px]">
-                  <Link
-                    to="/p/$projectId/reports/$reportId"
-                    params={{ projectId, reportId: report.id }}
-                    className="link link-hover break-words font-medium"
-                  >
-                    {report.title}
-                  </Link>
-                </td>
-                <td className="text-base-content/70">
-                  {formatCreatedBy(report)}
-                </td>
-                {/* The template the report was written from, else the skill
-                    that produced it: what a reader needs to tell two reports
-                    on the same site apart. */}
-                <td className="text-base-content/70">
-                  {report.templateName ?? report.skill ?? "—"}
-                </td>
-                <td className="whitespace-nowrap text-base-content/70">
-                  <time
-                    dateTime={report.updatedAt}
-                    title={formatRelativeTime(report.updatedAt)}
-                  >
-                    {formatPersianDate(report.updatedAt)}
-                  </time>
-                </td>
-                <td className="w-10 text-end">
-                  <PortalMenu ariaLabel={`عملیات گزارش ${report.title}`}>
-                    {(close) => (
-                      <li>
-                        <button
-                          className="text-error"
-                          onClick={() => {
-                            close();
-                            onDelete(report);
-                          }}
-                        >
-                          <Trash2 className="size-3.5" />
-                          حذف گزارش
-                        </button>
-                      </li>
-                    )}
-                  </PortalMenu>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <section
+      aria-label="فهرست گزارش‌ها"
+      className="rounded-box border border-base-300"
+    >
+      <div className="grid items-center gap-3 border-b border-base-300 bg-base-200/40 p-4 sm:grid-cols-[1fr_minmax(16rem,22rem)]">
+        <div>
+          <h2 className="font-semibold">گزارش‌های ذخیره‌شده</h2>
+          <p role="status" className="mt-1 text-xs text-base-content/70">
+            {visible.length.toLocaleString("fa-IR")} از{" "}
+            {reports.length.toLocaleString("fa-IR")} گزارش
+          </p>
+        </div>
+        <ListFilter
+          label="جست‌وجو در عنوان، سازنده یا نوع"
+          value={query}
+          onChange={setQuery}
+        />
       </div>
-      {reports.length === REPORT_APP_LIST_LIMIT ? (
-        <p className="text-xs text-base-content/60">
-          {REPORT_APP_LIST_LIMIT.toLocaleString("fa-IR")} گزارش اخیر نمایش داده
-          می‌شود.
+      {visible.length ? (
+        <ul className="divide-y divide-base-300">
+          {visible.map((report) => (
+            <li
+              key={report.id}
+              className="flex items-start gap-2 p-4 sm:items-center sm:gap-4"
+            >
+              <span
+                aria-hidden="true"
+                className="hidden size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary sm:grid"
+              >
+                <FileText className="size-5" />
+              </span>
+              <div className="grid min-w-0 flex-1 items-center gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_auto] md:gap-4">
+                <Link
+                  to="/p/$projectId/reports/$reportId"
+                  params={{ projectId, reportId: report.id }}
+                  className="link link-hover rounded font-medium leading-7 wrap-anywhere focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  {report.title}
+                </Link>
+                <div className="min-w-0 space-y-1 text-xs leading-5 text-base-content/75">
+                  {report.templateName || report.skill ? (
+                    <p className="font-medium wrap-anywhere">
+                      {report.templateName ?? report.skill}
+                    </p>
+                  ) : null}
+                  <p className="wrap-anywhere">
+                    سازنده‌  <bdi>{formatCreatedBy(report)}</bdi>
+                  </p>
+                </div>
+                <time
+                  className="text-xs text-base-content/70"
+                  dateTime={report.updatedAt}
+                  title={formatRelativeTime(report.updatedAt)}
+                >
+                  <span className="sr-only">آخرین تغییر </span>
+                  {formatPersianDate(report.updatedAt)}
+                </time>
+              </div>
+              <PortalMenu
+                ariaLabel={`عملیات گزارش ${report.title}`}
+                triggerClassName="btn btn-ghost btn-square min-h-11 min-w-11"
+              >
+                {(close) => (
+                  <li>
+                    <button
+                      className="text-error"
+                      onClick={() => {
+                        close();
+                        onDelete(report);
+                      }}
+                    >
+                      <Trash2 className="size-4" />
+                      حذف گزارش
+                    </button>
+                  </li>
+                )}
+              </PortalMenu>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="px-4 py-8 text-center text-sm">
+          گزارشی با این مشخصات پیدا نشد.
+        </div>
+      )}
+      {reports.length === REPORT_APP_LIST_LIMIT && (
+        <p className="border-t border-base-300 p-3 text-xs text-base-content/70">
+          جست‌وجو در {REPORT_APP_LIST_LIMIT.toLocaleString("fa-IR")} گزارش اخیر
+          انجام می‌شود.
         </p>
-      ) : null}
-    </div>
+      )}
+    </section>
   );
 }

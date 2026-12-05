@@ -91,7 +91,7 @@ function SearchHistoryState({
                     loc: item.locationCode,
                   }}
                   replace
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-left transition-colors hover:bg-base-200"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-start transition-colors hover:bg-base-200"
                 >
                   <Clock className="size-4 shrink-0 text-base-content/40" />
                   <div className="min-w-0">
@@ -113,7 +113,7 @@ function SearchHistoryState({
                   <button
                     type="button"
                     aria-label={`حذف جست‌وجوی ${item.keyword}`}
-                    className="btn btn-ghost btn-xs opacity-0 group-hover:opacity-100 p-1"
+                    className="btn btn-ghost btn-square min-h-11 min-w-11 text-base-content/65 hover:text-error"
                     onClick={() => removeHistoryItem(item.timestamp)}
                   >
                     <X className="size-3" />

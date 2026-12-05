@@ -1,4 +1,5 @@
-import { Info, Search } from "lucide-react";
+import { Search } from "lucide-react";
+import { useId } from "react";
 import { getFieldError } from "@/client/lib/forms";
 import {
   isResultLimit,
@@ -24,91 +25,137 @@ function getTextareaRows(value: string): number {
 
 export function KeywordResearchSearchBar({ controller }: Props) {
   const { controlsForm, handleSearchSubmit } = controller;
+  const hintId = useId();
+  const errorId = useId();
 
   return (
     <div className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-2">
-        <form
-          className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:gap-2"
-          onSubmit={handleSearchSubmit}
-        >
+      <div className="card-body gap-4 p-4 sm:p-6">
+        <form className="grid gap-4" onSubmit={handleSearchSubmit}>
           <controlsForm.Field name="keyword">
             {(field) => {
               const keywordError = getFieldError(field.state.meta.errors);
               const rows = getTextareaRows(field.state.value);
 
               return (
-                <label
-                  className={`flex w-full lg:flex-1 lg:min-w-0 lg:max-w-md items-start gap-2 rounded-lg border bg-base-100 px-4 py-3 transition-colors focus-within:border-primary ${
-                    keywordError ? "border-error" : "border-base-300"
-                  }`}
-                >
-                  <Search className="mt-0.5 size-4 shrink-0 text-base-content/60" />
-                  <textarea
-                    className="grow min-w-0 resize-none bg-transparent text-sm leading-6 outline-none placeholder:text-base-content/40"
-                    rows={rows}
-                    placeholder="کلمه کلیدی را وارد کنید"
-                    value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    onKeyDown={(event) => {
-                      // Enter submits. Shift+Enter inserts a newline, so
-                      // researching several keywords at once means adding a
-                      // line per keyword (or pasting newline-separated ones).
-                      if (event.key === "Enter" && !event.shiftKey) {
-                        event.preventDefault();
-                        void controlsForm.handleSubmit();
-                      }
-                    }}
-                  />
-                </label>
+                <div>
+                  <label className="block">
+                    <span className="mb-2 block font-semibold">
+                      عبارت‌های جست‌وجو
+                    </span>
+                    <span
+                      className={`flex w-full items-start gap-2 rounded-lg border bg-base-100 px-4 py-3 transition-colors focus-within:border-primary ${
+                        keywordError ? "border-error" : "border-base-300"
+                      }`}
+                    >
+                      <Search className="mt-0.5 size-4 shrink-0 text-base-content/60" />
+                      <textarea
+                        className="grow min-w-0 resize-none bg-transparent text-sm leading-6 outline-none placeholder:text-base-content/40"
+                        rows={rows}
+                        placeholder="مثلاً هزینه طراحی روف گاردن"
+                        aria-describedby={
+                          keywordError ? `${hintId} ${errorId}` : hintId
+                        }
+                        aria-invalid={Boolean(keywordError)}
+                        value={field.state.value}
+                        onChange={(event) =>
+                          field.handleChange(event.target.value)
+                        }
+                        onKeyDown={(event) => {
+                          // Enter submits. Shift+Enter inserts a newline, so
+                          // researching several keywords at once means adding a
+                          // line per keyword (or pasting newline-separated ones).
+                          if (
+                            event.key === "Enter" &&
+                            !event.shiftKey &&
+                            !event.nativeEvent.isComposing
+                          ) {
+                            event.preventDefault();
+                            void controlsForm.handleSubmit();
+                          }
+                        }}
+                      />
+                    </span>
+                  </label>
+                  <p
+                    id={hintId}
+                    className="mt-1.5 text-xs leading-6 text-base-content/70"
+                  >
+                    تا {MAX_KEYWORDS_PER_SUBMIT.toLocaleString("fa-IR")} عبارت
+                    بنویسید، هر عبارت در یک خط. برای رفتن به خط بعد از{" "}
+                    <bdi>Shift + Enter</bdi> استفاده کنید.
+                  </p>
+                  {keywordError && (
+                    <p id={errorId} role="alert" className="text-sm text-error">
+                      {keywordError}
+                    </p>
+                  )}
+                </div>
               );
             }}
           </controlsForm.Field>
 
-          <div className="grid grid-cols-2 gap-2 lg:contents">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end">
             <controlsForm.Field name="locationCode">
               {(field) => (
-                <LocationSelect
-                  value={field.state.value}
-                  onChange={(code) => field.handleChange(code)}
-                  className="w-full lg:w-44 lg:shrink-0"
-                />
+                <div className="min-w-0">
+                  <span className="mb-1 block text-xs font-medium">
+                    کشور هدف
+                  </span>
+                  <LocationSelect
+                    value={field.state.value}
+                    onChange={(code) => field.handleChange(code)}
+                    className="w-full"
+                  />
+                </div>
               )}
             </controlsForm.Field>
 
             <controlsForm.Field name="resultLimit">
               {(field) => (
-                <select
-                  className="select select-bordered w-full lg:w-auto lg:shrink-0"
-                  value={field.state.value}
-                  onChange={(event) => {
-                    const next = Number(event.target.value);
-                    field.handleChange(isResultLimit(next) ? next : 150);
-                  }}
-                >
-                  {RESULT_LIMITS.map((limit) => (
-                    <option key={limit} value={limit}>
-                      {limit.toLocaleString("fa-IR")} نتیجه
-                    </option>
-                  ))}
-                </select>
+                <label className="min-w-0">
+                  <span className="mb-1 block text-xs font-medium">
+                    تعداد نتایج
+                  </span>
+                  <select
+                    className="select select-bordered w-full"
+                    value={field.state.value}
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      field.handleChange(isResultLimit(next) ? next : 150);
+                    }}
+                  >
+                    {RESULT_LIMITS.map((limit) => (
+                      <option key={limit} value={limit}>
+                        {limit.toLocaleString("fa-IR")} نتیجه
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
             </controlsForm.Field>
 
             <controlsForm.Field name="mode">
               {(field) => (
-                <select
-                  className="select select-bordered w-full lg:w-auto lg:shrink-0"
-                  value={field.state.value}
-                  onChange={(event) =>
-                    field.handleChange(normalizeKeywordMode(event.target.value))
-                  }
-                >
-                  <option value="auto">خودکار</option>
-                  <option value="related">کلمات مرتبط</option>
-                  <option value="suggestions">پیشنهادها</option>
-                  <option value="ideas">ایده‌ها</option>
-                </select>
+                <label className="min-w-0">
+                  <span className="mb-1 block text-xs font-medium">
+                    نوع پیشنهاد
+                  </span>
+                  <select
+                    className="select select-bordered w-full"
+                    value={field.state.value}
+                    onChange={(event) =>
+                      field.handleChange(
+                        normalizeKeywordMode(event.target.value),
+                      )
+                    }
+                  >
+                    <option value="auto">خودکار</option>
+                    <option value="related">کلمات مرتبط</option>
+                    <option value="suggestions">پیشنهادها</option>
+                    <option value="ideas">ایده‌ها</option>
+                  </select>
+                </label>
               )}
             </controlsForm.Field>
 
@@ -116,26 +163,17 @@ export function KeywordResearchSearchBar({ controller }: Props) {
               type="submit"
               className="btn btn-primary w-full px-6 lg:w-auto lg:shrink-0"
             >
-              جست‌وجو
+              <Search className="size-4" aria-hidden="true" /> جست‌وجو
             </button>
           </div>
         </form>
-        <controlsForm.Field name="keyword">
-          {(field) => {
-            const keywordError = getFieldError(field.state.meta.errors);
-
-            return keywordError ? (
-              <p className="text-sm text-error">{keywordError}</p>
-            ) : null;
-          }}
-        </controlsForm.Field>
         <controlsForm.Field name="locationCode">
           {(locationField) =>
             isLabsLocationCode(locationField.state.value) ? (
               <controlsForm.Field name="clickstream">
                 {(field) => (
-                  <div className="flex items-center gap-2">
-                    <label className="label cursor-pointer justify-start gap-2 p-0">
+                  <div className="rounded-lg bg-base-200/60 p-3">
+                    <label className="flex cursor-pointer items-center gap-2">
                       <input
                         type="checkbox"
                         className="toggle toggle-sm toggle-primary"
@@ -148,12 +186,10 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                         حجم جست‌وجوی اصلاح‌شده با دادهٔ کلیک
                       </span>
                     </label>
-                    <div
-                      className="tooltip tooltip-right"
-                      data-tip="گوگل حجم جست‌وجوی عبارت‌های مشابه را با هم گزارش می‌کند. با این گزینه، حجم هر عبارت جداگانه تخمین زده می‌شود و هزینهٔ اعتبار دو برابر است."
-                    >
-                      <Info className="size-3.5 text-base-content/50" />
-                    </div>
+                    <p className="mt-1 text-xs leading-6 text-base-content/70">
+                      با فعال کردن این گزینه، حجم جست‌وجوی عبارت‌های مشابه
+                      جداگانه تخمین زده می‌شود و مصرف اعتبار دو برابر خواهد شد.
+                    </p>
                   </div>
                 )}
               </controlsForm.Field>

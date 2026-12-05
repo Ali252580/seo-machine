@@ -8,6 +8,7 @@ import {
 } from "@/client/features/dashboard/DashboardCards";
 import { Ga4Card } from "@/client/features/dashboard/Ga4Card";
 import { Link } from "@tanstack/react-router";
+import { Activity, Globe2, Plug } from "lucide-react";
 import { WorkspaceMergeBanner } from "@/client/features/dashboard/WorkspaceMergeBanner";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
@@ -55,8 +56,16 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   if (activationQuery.isError) {
     return (
       <div className="px-4 py-4 md:px-6 md:py-6">
-        <div className="alert alert-error">
+        <div className="alert alert-error" role="alert">
           {getStandardErrorMessage(activationQuery.error)}
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={activationQuery.isFetching}
+            onClick={() => void activationQuery.refetch()}
+          >
+            تلاش دوباره
+          </button>
         </div>
       </div>
     );
@@ -104,17 +113,21 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           },
         ]
       : []),
-    {
-      key: "audit",
-      hasData: overview?.audit != null,
-      node: (
-        <AuditHealthCard
-          projectId={projectId}
-          audit={overview?.audit ?? null}
-        />
-      ),
-    },
-    ...(showBacklinks
+    ...(overview
+      ? [
+          {
+            key: "audit",
+            hasData: overview?.audit != null,
+            node: (
+              <AuditHealthCard
+                projectId={projectId}
+                audit={overview?.audit ?? null}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(showBacklinks && overview
       ? [
           {
             key: "backlinks",
@@ -136,19 +149,57 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   return (
     <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto flex max-w-5xl flex-col gap-5">
-        <header className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-200/50 p-5 sm:px-6">
-          <h1 className="text-2xl font-bold leading-relaxed">داشبورد</h1>
-          {activation.domain ? (
-            <p
-              className="min-w-0 max-w-full rounded-lg border border-base-300 bg-base-100 px-3 py-1.5 text-sm wrap-anywhere"
-              dir="ltr"
-            >
-              {activation.domain}
+        <header className="grid gap-5 rounded-box border border-base-300 bg-base-200/40 p-5 sm:px-6 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p className="flex items-center gap-2 text-xs font-semibold text-primary">
+              <Activity className="size-4" aria-hidden="true" />
+              نمای کلی پروژه
             </p>
-          ) : null}
+            <h1 className="mt-1 text-2xl font-bold leading-relaxed">داشبورد</h1>
+            <p className="mt-1 text-sm leading-7 text-base-content/70">
+              وضعیت اتصال‌ها، سلامت سایت و فرصت‌های بهبود را اینجا دنبال کنید.
+            </p>
+          </div>
+          <dl className="grid min-w-0 gap-3 rounded-lg border border-base-300 bg-base-100 p-3 text-sm sm:grid-cols-2 lg:max-w-md">
+            <div className="min-w-0">
+              <dt className="flex items-center gap-1.5 text-xs text-base-content/65">
+                <Globe2 className="size-4" aria-hidden="true" />
+                دامنهٔ پروژه
+              </dt>
+              <dd className="mt-1 font-medium wrap-anywhere">
+                <bdi>{activation.domain ?? "ثبت نشده"}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt className="flex items-center gap-1.5 text-xs text-base-content/65">
+                <Plug className="size-4" aria-hidden="true" />
+                اتصال‌های گوگل
+              </dt>
+              <dd className="mt-1 font-medium">
+                {[gscConnected, ga4Connected]
+                  .filter(Boolean)
+                  .length.toLocaleString("fa-IR")}{" "}
+                از ۲ فعال
+              </dd>
+            </div>
+          </dl>
         </header>
 
         <WorkspaceMergeBanner />
+
+        {overviewQuery.isError && (
+          <div role="alert" className="alert alert-warning">
+            <span>دریافت وضعیت ممیزی و بک‌لینک‌های پروژه انجام نشد.</span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={overviewQuery.isFetching}
+              onClick={() => void overviewQuery.refetch()}
+            >
+              دریافت دوباره
+            </button>
+          </div>
+        )}
 
         {dataCards.length > 0 ? (
           <div className="grid items-start gap-5 lg:grid-cols-2">

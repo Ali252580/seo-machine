@@ -38,7 +38,7 @@ function getKeywordSearchValidationErrors(
     if (!validateEmptyKeyword) return null;
     return createFormValidationErrors({
       fields: {
-        keyword: "Please enter at least one keyword.",
+        keyword: "دست‌کم یک عبارت برای جست‌وجو بنویسید.",
       },
     });
   }
@@ -48,7 +48,7 @@ function getKeywordSearchValidationErrors(
   if (keywords.length > MAX_KEYWORDS_PER_SUBMIT) {
     return createFormValidationErrors({
       fields: {
-        keyword: `Please enter no more than ${MAX_KEYWORDS_PER_SUBMIT} keywords (one per line).`,
+        keyword: `در هر جست‌وجو حداکثر ${MAX_KEYWORDS_PER_SUBMIT.toLocaleString("fa-IR")} عبارت وارد کنید، هر عبارت در یک خط.`,
       },
     });
   }
