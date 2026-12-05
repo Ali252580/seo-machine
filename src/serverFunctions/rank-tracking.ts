@@ -7,6 +7,7 @@ import { AppError, asAppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { resolveVercelRankProvider } from "@/server/lib/serpapi/rank-provider";
+import { checkIranRankServiceHealth } from "@/server/lib/serpapi/iran-playwright-client";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import {
@@ -217,6 +218,23 @@ export const getRankProviderSetup = createServerFn({ method: "POST" })
         issue: error.message,
       } as const;
     }
+  });
+
+export const testIranRankConnection = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(getLatestRunSchema)
+  .handler(async ({ data, context }) => {
+    const config = await requireConfig(data.configId, context.projectId);
+    if (
+      getIsoCountryCode(config.locationCode) !== "ir" ||
+      process.env.VERCEL !== "1"
+    ) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "این آزمون مخصوص سرویس ردیابی ایران است.",
+      );
+    }
+    return checkIranRankServiceHealth();
   });
 
 export const estimateRankCheckCost = createServerFn({ method: "POST" })

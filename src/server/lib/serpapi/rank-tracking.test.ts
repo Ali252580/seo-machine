@@ -29,7 +29,10 @@ import {
   fetchScrapingDogRankCheck,
   fetchSerpApiRankCheck,
 } from "./rank-tracking";
-import { IranGoogleChallengeError } from "./iran-playwright-client";
+import {
+  checkIranRankServiceHealth,
+  IranGoogleChallengeError,
+} from "./iran-playwright-client";
 
 const input = {
   keyword: "rank tracker",
@@ -79,6 +82,22 @@ function scrapingDogPage(
 }
 
 describe("SerpApi rank tracking", () => {
+  it("probes only the configured health endpoint without search data or credentials", async () => {
+    mocks.getOptionalEnvValue.mockImplementation(async (name: string) =>
+      name === "IRAN_SERP_API_URL" ? "https://iran.example/search" : "test",
+    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ok: true }))
+      .mockResolvedValueOnce(new Response("not a service"));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await checkIranRankServiceHealth()).toMatchObject({ ok: true });
+    expect(await checkIranRankServiceHealth()).toMatchObject({ ok: false });
+    const [url, options] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe("https://iran.example/health");
+    expect(options).not.toHaveProperty("headers");
+    expect(options).not.toHaveProperty("body");
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -358,6 +377,23 @@ describe("SerpApi rank tracking", () => {
       client.rankCheck({ ...input, locationCode: 2364 }),
     ).rejects.toThrow("HTTP 402");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("identifies an unresolvable Iran service without exposing the private address", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockRejectedValue(
+          new TypeError("fetch failed", { cause: { code: "ENOTFOUND" } }),
+        ),
+    );
+    await expect(
+      fetchIranPlaywrightRankCheck("https://private.example/search", "test", {
+        ...input,
+        locationCode: 2364,
+      }),
+    ).rejects.toThrow("DNS");
   });
 
   it("propagates a Google challenge without charging or falling back to another provider", async () => {

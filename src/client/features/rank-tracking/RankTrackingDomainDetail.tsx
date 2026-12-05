@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getLatestRankResults,
   getRankPositionMatrix,
   estimateRankCheckCost,
   getRankProviderSetup,
+  testIranRankConnection,
 } from "@/serverFunctions/rank-tracking";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
@@ -109,6 +110,10 @@ export function RankTrackingDomainDetail({
 
   const runQuery = useRankRunPolling(projectId, config.id);
   const latestRun = runQuery.data;
+  const health = useMutation({
+    mutationFn: () =>
+      testIranRankConnection({ data: { projectId, configId: config.id } }),
+  });
   const providerSetup = useQuery({
     queryKey: ["rankProviderSetup", projectId, config.id, config.locationCode],
     queryFn: () =>
@@ -328,6 +333,30 @@ export function RankTrackingDomainDetail({
         )}
 
       <FreePlanAlert visible={isFreePlan} />
+      {latestRun?.errorMessage &&
+        !isRunning &&
+        providerSetup.data?.configured &&
+        (providerSetup.data.provider === "iran-playwright" ||
+          ("iranFallback" in providerSetup.data &&
+            providerSetup.data.iranFallback)) && (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={health.isPending}
+              onClick={() => health.mutate()}
+            >
+              آزمون اتصال سرویس ایران بدون مصرف اعتبار
+            </button>
+            <span role="status">
+              {health.isPending
+                ? "در حال بررسی اتصال…"
+                : health.isError
+                  ? "آزمون اتصال انجام نشد."
+                  : health.data?.message}
+            </span>
+          </div>
+        )}
 
       {/* Results card */}
       <div className="flex-1 flex flex-col min-w-0 border border-base-300 rounded-xl bg-base-100 overflow-hidden">

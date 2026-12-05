@@ -640,6 +640,12 @@ export function createSerpApiRankClient(customer: BillingCustomerContext) {
         } catch (error) {
           // A transport-level payment rejection, before a task/result. Never
           // replay ambiguous network, metered task, or OpenSEO wallet errors.
+          if (error instanceof TypeError && error.message === "fetch failed") {
+            throw new AppError(
+              "UPSTREAM_UNAVAILABLE",
+              "اتصال به DataForSEO برقرار نشد. برای جلوگیری از هزینهٔ تکراری، این درخواست به سرویس دیگری فرستاده نشد.",
+            );
+          }
           if (
             !(error instanceof AppError) ||
             error.details?.provider !== "dataforseo" ||

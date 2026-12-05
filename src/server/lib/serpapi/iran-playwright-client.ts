@@ -38,6 +38,61 @@ export async function resolveIranRankProvider() {
   } as const;
 }
 
+function iranConnectionIssue(error: unknown) {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code =
+    cause && typeof cause === "object" && "code" in cause
+      ? String(cause.code)
+      : "";
+  return ["ENOTFOUND", "EAI_AGAIN"].includes(code)
+    ? "نام میزبان سرویس ایران پیدا نشد. DNS و نشانی IRAN_SERP_API_URL را بررسی کنید."
+    : code === "ECONNREFUSED"
+      ? "میزبان سرویس ایران اتصال را نپذیرفت. اجرای سرویس و پورت آن را بررسی کنید."
+      : (error instanceof Error &&
+            ["AbortError", "TimeoutError"].includes(error.name)) ||
+          ["ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT"].includes(code)
+        ? "سرویس ایران در مهلت مقرر پاسخ نداد. دسترسی شبکه از سرور برنامه به سرویس ایران را بررسی کنید."
+        : /CERT|TLS|SSL/.test(code)
+          ? "اتصال امن به سرویس ایران برقرار نشد. گواهی HTTPS میزبان را بررسی کنید."
+          : "اتصال به سرویس رتبهٔ ایران برقرار نشد. در دسترس بودن سرویس و نشانی IRAN_SERP_API_URL را از سرور برنامه بررسی کنید.";
+}
+
+export async function checkIranRankServiceHealth() {
+  const { endpoint } = await getIranSerpConfig();
+  let url: URL;
+  try {
+    url = new URL("health", endpoint);
+  } catch {
+    return { ok: false, message: "نشانی IRAN_SERP_API_URL معتبر نیست." };
+  }
+  try {
+    const response = await fetch(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+      cache: "no-store",
+    });
+    if (!response.ok)
+      return {
+        ok: false,
+        message: `مسیر سلامت سرویس ایران پاسخ HTTP ${response.status} داد. نشانی سرویس و مسیر /health را بررسی کنید.`,
+      };
+    const body: unknown = await response.json().catch(() => null);
+    return body && typeof body === "object" && "ok" in body && body.ok === true
+      ? {
+          ok: true,
+          message:
+            "سرویس ایران از سرور برنامه در دسترس است. این آزمون به گوگل درخواست نمی‌فرستد.",
+        }
+      : {
+          ok: false,
+          message:
+            "مسیر سلامت، پاسخ مورد انتظار سرویس ایران را برنگرداند. نشانی سرویس را بررسی کنید.",
+        };
+  } catch (error) {
+    return { ok: false, message: iranConnectionIssue(error) };
+  }
+}
+
 const iranPlaywrightResponseSchema = z
   .object({
     search_metadata: z
@@ -103,12 +158,7 @@ export async function fetchIranPlaywrightResults(
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
-    throw new AppError(
-      "UPSTREAM_UNAVAILABLE",
-      error instanceof Error
-        ? error.message
-        : "Iran Playwright rank service request failed",
-    );
+    throw new AppError("UPSTREAM_UNAVAILABLE", iranConnectionIssue(error));
   }
 
   if (!response.ok) {
