@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { FolderTree, Layers, ListTree, Upload } from "lucide-react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -114,19 +115,50 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
   const cannotEdit = !query.data?.canManage || save.isPending;
   const error = query.error || save.error;
   return (
-    <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 pb-24 md:p-7">
-      <header>
-        <h1 className="text-2xl font-bold">نقشهٔ پیلار و کلاستر</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-7">
-          موضوع‌های اصلی، مقاله‌های پشتیبان و مسیر لینک‌سازی داخلی سایت را در یک
-          جا مدیریت کنید.
-        </p>
+    <main
+      dir="rtl"
+      className="mx-auto w-full max-w-6xl space-y-5 p-4 pb-24 md:p-7"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-primary/20 bg-linear-to-l from-primary/10 via-base-100 to-base-100 p-5 sm:p-7">
+        <div className="min-w-0">
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-primary p-2.5 text-primary-content">
+              <FolderTree size={24} aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-bold">نقشهٔ پیلار و کلاستر</h1>
+          </div>
+          <p className="mt-3 max-w-3xl text-sm leading-7">
+            موضوع‌های اصلی، مقاله‌های پشتیبان و مسیر لینک‌سازی داخلی سایت را در
+            یک جا مدیریت کنید.
+          </p>
+        </div>
+        {query.data && (
+          <dl className="flex gap-5 border-s-2 border-primary/30 ps-4 text-sm">
+            <div>
+              <dt className="text-base-content/70">گروه موضوعی</dt>
+              <dd className="mt-1 text-xl font-bold tabular-nums">
+                {clusters.length.toLocaleString("fa-IR")}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-base-content/70">مقالهٔ پشتیبان</dt>
+              <dd className="mt-1 text-xl font-bold tabular-nums">
+                {new Set(
+                  clusters.flatMap((cluster) =>
+                    cluster.pages.map((page) => page.url),
+                  ),
+                ).size.toLocaleString("fa-IR")}
+              </dd>
+            </div>
+          </dl>
+        )}
       </header>
       <nav
         aria-label="دسترسی سریع نقشه"
         className="flex flex-wrap gap-2 border-b border-base-300 pb-4"
       >
-        <a href="#cluster-workspace" className="btn btn-sm btn-primary">
+        <a href="#cluster-workspace" className="btn btn-sm btn-ghost">
+          <ListTree size={16} aria-hidden="true" />
           مرور نقشه
         </a>
         <a
@@ -136,11 +168,12 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
             if (discovery.current) discovery.current.open = true;
           }}
         >
+          <Upload size={15} aria-hidden="true" />
           افزودن صفحات یا فایل
         </a>
         <a
           href="#cluster-editor"
-          className="btn btn-sm btn-outline"
+          className="btn btn-sm btn-primary"
           onClick={() => {
             if (editor.current) editor.current.open = true;
           }}
@@ -203,10 +236,30 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
           </button>
         </div>
       )}
-      {!clusters.length && (
-        <p className="rounded-xl border border-dashed border-base-300 p-8">
-          ابتدا صفحات را دریافت کنید و یک پیلار با زیرموضوع‌های مرتبط بسازید.
-        </p>
+      {query.data && !clusters.length && (
+        <div className="grid justify-items-center gap-3 rounded-xl border border-dashed border-primary/35 bg-base-200/40 p-7 text-center">
+          <Layers className="text-primary" aria-hidden="true" />
+          <h3 className="font-bold">هنوز گروهی در نقشه ندارید</h3>
+          <p className="text-sm text-base-content/75">
+            {pages.length
+              ? "یک صفحهٔ اصلی انتخاب کنید و مقاله‌های مرتبط را به آن وصل کنید."
+              : "برای ساخت اولین گروه، صفحات سایت را دریافت کنید یا فایل صفحات را وارد کنید."}
+          </p>
+          {query.data.canManage && (
+            <a
+              className="btn btn-sm btn-outline"
+              href={pages.length ? "#cluster-editor" : "#cluster-discovery"}
+              onClick={() => {
+                const target = pages.length
+                  ? editor.current
+                  : discovery.current;
+                if (target) target.open = true;
+              }}
+            >
+              {pages.length ? "انتخاب پیلار و مقاله‌ها" : "افزودن اولین صفحات"}
+            </a>
+          )}
+        </div>
       )}
       {clusters.length > 0 && (
         <ClusterWorkspace

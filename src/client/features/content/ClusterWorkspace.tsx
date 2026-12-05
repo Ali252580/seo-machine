@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, Network, List, Pencil, Trash2 } from "lucide-react";
-import type { ContentCluster } from "@/shared/contentClusters";
+import {
+  normalizeTopicText,
+  type ContentCluster,
+} from "@/shared/contentClusters";
 import { ClusterGraph } from "./ClusterGraph";
 import { ClusterLinkPlan } from "./ClusterLinkPlan";
 
@@ -22,16 +25,20 @@ export function ClusterWorkspace({
 }) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
-  const [view, setView] = useState<"pages" | "map">("pages");
+  const [view, setView] = useState<"pages" | "map">("map");
+  const term = normalizeTopicText(search);
+  const matches = (page: ContentCluster["pillar"]) =>
+    normalizeTopicText(page.title).includes(term) ||
+    page.url.toLowerCase().includes(search.trim().toLowerCase());
   const filtered = clusters.filter((cluster) =>
-    [cluster.pillar, ...cluster.pages].some((page) =>
-      `${page.title} ${page.url}`
-        .toLocaleLowerCase()
-        .includes(search.trim().toLocaleLowerCase()),
-    ),
+    [cluster.pillar, ...cluster.pages].some(matches),
   );
   const active =
     filtered.find((cluster) => cluster.pillar.url === selected) ?? filtered[0];
+  const matchUrl =
+    term && active
+      ? [active.pillar, ...active.pages].find(matches)?.url
+      : undefined;
   return (
     <section
       aria-label="مرور گروه‌های موضوعی"
@@ -39,7 +46,10 @@ export function ClusterWorkspace({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 p-4">
         <div>
-          <h3 className="font-bold">گروه‌های موضوعی</h3>
+          <h3 className="flex items-center gap-2 font-bold">
+            <Network size={20} className="text-primary" aria-hidden="true" />
+            گروه‌های موضوعی
+          </h3>
           <p className="mt-1 text-xs text-base-content/65">
             یک گروه را انتخاب کنید؛ صفحات و ارتباط‌های همان گروه را ببینید.
           </p>
@@ -52,7 +62,7 @@ export function ClusterWorkspace({
       </div>
       <div className="grid lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="min-w-0 border-b border-base-300 bg-base-200/40 lg:border-b-0 lg:border-e">
-          <label className="input input-bordered m-3 flex items-center gap-2">
+          <label className="input input-bordered mx-3 my-3 flex w-auto items-center gap-2">
             <Search size={16} aria-hidden="true" />
             <input
               type="search"
@@ -69,7 +79,7 @@ export function ClusterWorkspace({
           </p>
           <nav
             aria-label="انتخاب گروه"
-            className="max-h-64 overflow-y-auto p-2 lg:max-h-[36rem]"
+            className="max-h-40 overflow-y-auto p-2 lg:max-h-[36rem]"
           >
             {filtered.map((cluster) => (
               <button
@@ -142,7 +152,7 @@ export function ClusterWorkspace({
                 className={`btn btn-sm ${view === "pages" ? "btn-primary" : "btn-ghost"}`}
               >
                 <List size={16} aria-hidden="true" />
-                صفحات ({active.pages.length + 1})
+                صفحات ({(active.pages.length + 1).toLocaleString("fa-IR")})
               </button>
               <button
                 type="button"
@@ -156,10 +166,19 @@ export function ClusterWorkspace({
             </div>
             {view === "map" ? (
               <>
-                <ClusterGraph key={active.pillar.url} cluster={active} />
-                <p className="text-xs leading-6 text-base-content/65">
-                  خط‌چین‌ها پیشنهاد لینک هستند؛ وجود لینک در سایت تأیید نشده
-                  است.
+                <ClusterGraph
+                  key={JSON.stringify([active.pillar.url, matchUrl])}
+                  cluster={active}
+                  saved={saved}
+                  projectId={projectId}
+                  initialUrl={matchUrl}
+                />
+                <p className="mt-2 flex items-center gap-2 text-xs leading-6 text-base-content/70">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 shrink-0 border-t-2 border-dashed border-primary/60"
+                  />
+                  خط‌چین‌ها مسیرهای پیشنهادی لینک‌سازی را نشان می‌دهند.
                 </p>
               </>
             ) : (

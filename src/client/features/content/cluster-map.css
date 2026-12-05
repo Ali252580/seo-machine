@@ -1,0 +1,150 @@
+.cluster-diagram {
+  container-type: inline-size;
+  --cluster-line: color-mix(
+    in srgb,
+    var(--color-primary) 52%,
+    var(--color-base-300)
+  );
+}
+
+.cluster-canvas {
+  padding: clamp(1rem, 3cqi, 2rem);
+  background-color: var(--color-base-200);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-base-content) 15%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 15px 15px;
+}
+
+.cluster-tree {
+  display: grid;
+}
+.cluster-root {
+  position: relative;
+}
+.cluster-root-card,
+.cluster-branch-card {
+  position: relative;
+  width: 100%;
+  border-radius: 0.75rem;
+  padding: 0.8rem 1rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.cluster-root-card {
+  display: grid;
+  gap: 0.3rem;
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.cluster-branches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cluster-branches li {
+  position: relative;
+  padding-block: 0.3rem;
+  padding-inline-start: 1.5rem;
+}
+.cluster-branches li::before,
+.cluster-branches li::after,
+.cluster-root::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-color: var(--cluster-line);
+  border-style: dashed;
+  border-width: 0;
+}
+.cluster-branches li::before {
+  inset-inline-start: 0;
+  inset-block: 0;
+  border-inline-start-width: 1.5px;
+}
+.cluster-branches li:last-child::before {
+  inset-block-end: 50%;
+}
+.cluster-branches li::after {
+  inset-inline-start: 0;
+  width: 1.5rem;
+  inset-block-start: 50%;
+  border-block-start-width: 1.5px;
+}
+.cluster-branches {
+  margin-inline-start: 1rem;
+}
+.cluster-root {
+  padding-block-end: 1rem;
+}
+.cluster-root::after {
+  inset-inline-start: 1rem;
+  bottom: 0;
+  height: 1rem;
+  border-inline-start-width: 1.5px;
+}
+.cluster-branch-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.85rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.cluster-branch-card svg {
+  flex: none;
+  color: var(--color-primary);
+}
+.cluster-branch-card:hover,
+.cluster-branch-card[aria-pressed="true"] {
+  border-color: var(--color-primary);
+}
+.cluster-branch-card[aria-pressed="true"] {
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 10%,
+    var(--color-base-100)
+  );
+}
+.cluster-root-card[aria-pressed="true"],
+.cluster-branch-card[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--color-base-100),
+    0 0 0 3px var(--cluster-line);
+}
+.cluster-tree button:focus-visible {
+  outline: 3px solid var(--color-base-content);
+  outline-offset: 3px;
+}
+
+@container (min-width: 30rem) {
+  .cluster-tree {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: center;
+  }
+  .cluster-branches {
+    margin: 0;
+  }
+  .cluster-root {
+    padding-block-end: 0;
+    padding-inline-end: 1.5rem;
+  }
+  .cluster-root::after {
+    inset-inline: auto 0;
+    top: 50%;
+    height: 0;
+    width: 1.5rem;
+    border-width: 0;
+    border-block-start-width: 1.5px;
+  }
+  .cluster-branches li:first-child::before {
+    inset-block-start: 50%;
+  }
+}
