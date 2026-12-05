@@ -4,6 +4,7 @@ import {
   type WritingProfile,
 } from "./writingProfiles";
 import { Link } from "@tanstack/react-router";
+import { ArrowRight, Eye, FilePenLine, PackageOpen } from "lucide-react";
 import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -281,23 +282,34 @@ export function ProjectContentEditor({
           params={{ projectId }}
           search={{ mode: blog ? "article" : "page" }}
         >
-          بازگشت به پیشنهادها و پیش‌نویس‌های قبلی
+          <ArrowRight size={16} aria-hidden="true" /> بازگشت به مقالات و صفحات
+          خدمات
         </Link>
         {!blog && (
-          <WritingPagePicker projectId={projectId} targetPage={targetPage} />
+          <details className="rounded-xl border border-base-300 p-4">
+            <summary className="cursor-pointer font-medium">
+              انتخاب صفحهٔ دیگری برای بهبود
+            </summary>
+            <div className="mt-3">
+              <WritingPagePicker
+                projectId={projectId}
+                targetPage={targetPage}
+              />
+            </div>
+          </details>
         )}
         <nav
           aria-label="بخش‌های نگارش مقاله"
-          className="flex flex-wrap gap-2 text-sm"
+          className="flex flex-wrap gap-2 rounded-xl border border-base-300 bg-base-200/50 p-2 text-sm"
         >
           <a href="#article-form" className="btn btn-sm btn-outline">
-            موضوع و نگارش
+            <FilePenLine size={15} aria-hidden="true" /> موضوع و نگارش
           </a>
           <a href="#article-preview" className="btn btn-sm btn-outline">
-            بازبینی پیش‌نویس
+            <Eye size={15} aria-hidden="true" /> بازبینی پیش‌نویس
           </a>
           <a href="#article-delivery" className="btn btn-sm btn-outline">
-            خروجی و ارسال
+            <PackageOpen size={15} aria-hidden="true" /> خروجی و ارسال
           </a>
         </nav>
         {wordpress.isError && (
@@ -654,8 +666,32 @@ export function ProjectContentEditor({
             <p className="text-xs text-base-content/60">
               پیش‌نویس به‌صورت خودکار در همین مرورگر ذخیره می‌شود.
             </p>
+          </section>
+          <div id="article-preview" className="min-w-0 scroll-mt-4">
+            <ArticlePreview
+              content={content}
+              keyword={keyword}
+              title={title}
+              structure={draftStructure}
+              domain={project?.domain ?? undefined}
+              verifiedLinks={research?.internalLinks.map(({ url }) => url)}
+              generating={generate.isPending}
+              generationFailed={generate.isError}
+            />
+          </div>
+          <section
+            id="article-delivery"
+            className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 bg-base-100 p-4 sm:p-5 lg:col-span-2"
+          >
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <PackageOpen
+                size={20}
+                className="text-primary"
+                aria-hidden="true"
+              />
+              خروجی و ارسال
+            </h2>
             <fieldset
-              id="article-delivery"
               className="min-w-0 scroll-mt-4"
               disabled={generate.isPending || save.isPending}
             >
@@ -749,18 +785,6 @@ export function ProjectContentEditor({
               </p>
             )}
           </section>
-          <div id="article-preview" className="min-w-0 scroll-mt-4">
-            <ArticlePreview
-              content={content}
-              keyword={keyword}
-              title={title}
-              structure={draftStructure}
-              domain={project?.domain ?? undefined}
-              verifiedLinks={research?.internalLinks.map(({ url }) => url)}
-              generating={generate.isPending}
-              generationFailed={generate.isError}
-            />
-          </div>
         </div>
       </div>
     </main>

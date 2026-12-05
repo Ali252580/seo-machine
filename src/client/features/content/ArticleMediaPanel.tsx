@@ -152,7 +152,7 @@ export function ArticleMediaPanel({
         </button>
         <button
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-secondary h-auto min-h-10 max-w-full whitespace-normal py-2"
           disabled={!content.trim() || !title.trim()}
           onClick={exportTemplate}
         >

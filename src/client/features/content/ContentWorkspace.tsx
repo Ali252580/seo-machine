@@ -2,7 +2,18 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { z } from "zod";
-import { ArrowLeft, FilePenLine, HardDrive } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  FilePenLine,
+  Files,
+  FolderOpen,
+  HardDrive,
+  PanelsTopLeft,
+  Search,
+} from "lucide-react";
+import { normalizeTopicText } from "@/shared/contentClusters";
 import { getSavedKeywords } from "@/serverFunctions/keywords";
 import { ContentEditorHeader } from "./ContentEditorHeader";
 import { WritingPagePicker } from "./WritingPagePicker";
@@ -29,6 +40,16 @@ export function ContentWorkspace({
   const [topic, setTopic] = useState("");
   const [drafts, setDrafts] = useState<ReturnType<typeof workspaceDrafts>>([]);
   const [storageError, setStorageError] = useState(false);
+  const [draftQuery, setDraftQuery] = useState("");
+  const [draftMode, setDraftMode] = useState("all");
+  const term = normalizeTopicText(draftQuery);
+  const visibleDrafts = drafts.filter(
+    (draft) =>
+      (draftMode === "all" || draft.mode === draftMode) &&
+      normalizeTopicText(
+        [draft.title, draft.keyword, draft.page].join(" "),
+      ).includes(term),
+  );
   const keywords = useQuery({
     queryKey: ["articleKeywords", projectId],
     enabled: !search.page && !search.draft,
@@ -89,31 +110,33 @@ export function ContentWorkspace({
     <main className="h-full overflow-auto p-4 md:p-7" dir="rtl">
       <div className="mx-auto max-w-6xl space-y-6">
         <ContentEditorHeader projectId={projectId} />
-        <nav aria-label="زیرمنوی محتوا" className="flex gap-3">
-          <a href="#new-content" className="btn btn-primary btn-sm">
-            پیش‌نویس جدید
+        <nav aria-label="زیرمنوی محتوا" className="flex flex-wrap gap-2">
+          <a href="#new-content" className="btn btn-outline btn-sm">
+            <FilePenLine size={15} aria-hidden="true" /> محتوای تازه
+          </a>
+          <a href="#existing-pages" className="btn btn-outline btn-sm">
+            <Files size={15} aria-hidden="true" /> بهبود صفحات سایت
           </a>
           <a href="#previous-drafts" className="btn btn-outline btn-sm">
-            پیش‌نویس‌های قبلی ({drafts.length})
+            <FolderOpen size={15} aria-hidden="true" /> پیش‌نویس‌های قبلی (
+            {drafts.length.toLocaleString("fa-IR")})
           </a>
         </nav>
         <section
           id="new-content"
-          className="space-y-4 rounded-xl border border-base-300 p-5"
+          className="scroll-mt-4 space-y-5 rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-6"
         >
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">نوع محتوای جدید</legend>
-            <div className="flex flex-wrap gap-2">
+            <legend className="mb-1 text-lg font-bold">
+              چه محتوایی می‌نویسید؟
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
               {(["article", "page"] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
                   aria-pressed={mode === value}
-                  className={
-                    mode === value
-                      ? "btn btn-primary btn-sm"
-                      : "btn btn-outline btn-sm"
-                  }
+                  className={`flex min-w-0 items-center gap-3 rounded-xl border p-3 text-start focus-visible:outline-2 focus-visible:outline-primary sm:p-4 ${mode === value ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"}`}
                   onClick={() =>
                     void navigate({
                       to,
@@ -122,23 +145,45 @@ export function ContentWorkspace({
                     })
                   }
                 >
-                  {value === "article"
-                    ? "مقالهٔ وبلاگ"
-                    : "صفحهٔ خدمات، محصول یا مرجع"}
+                  <span className="rounded-lg bg-base-200 p-2 text-primary">
+                    {value === "article" ? (
+                      <BookOpen size={20} aria-hidden="true" />
+                    ) : (
+                      <PanelsTopLeft size={20} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block text-sm">
+                      {value === "article"
+                        ? "مقالهٔ وبلاگ"
+                        : "صفحهٔ خدمات، محصول یا مرجع"}
+                    </strong>
+                    <span className="mt-1 block text-xs leading-5 text-base-content/70">
+                      {value === "article"
+                        ? "آموزش، مقایسه یا پاسخ به یک پرسش"
+                        : "معرفی خدمت، محصول یا راهنمای مرجع"}
+                    </span>
+                  </span>
+                  {mode === value && (
+                    <Check
+                      size={18}
+                      className="shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               ))}
             </div>
           </fieldset>
-          <h2 className="text-xl font-bold">
-            {blog
-              ? "مقالهٔ آموزشی جدید برای مخاطبان سایت"
-              : "صفحهٔ جدید برای خدمات، محصول یا راهنمای مرجع"}
-          </h2>
-          <p className="text-sm">
-            {blog
-              ? "برای آموزش، پاسخ به سؤال و مقایسه بنویسید؛ هدف این بخش توضیح موضوع است، نه معرفی خدمات."
-              : "برای معرفی خدمات و محصول یا ساخت مرجع اصلی موضوع بنویسید. برای اصلاح محتوای فعلی، صفحه را از فهرست پایین انتخاب کنید."}
-          </p>
+          <AutoTopic
+            key={`${projectId}:${blog}`}
+            projectId={projectId}
+            blog={blog}
+            onChoose={start}
+          />
+          <label htmlFor="manual-content-topic" className="block font-semibold">
+            شروع با موضوع دلخواه
+          </label>
           <form
             className="flex flex-col gap-2 sm:flex-row"
             onSubmit={(event) => {
@@ -147,7 +192,8 @@ export function ContentWorkspace({
             }}
           >
             <input
-              className="input input-bordered min-w-0 flex-1"
+              id="manual-content-topic"
+              className="input input-bordered w-full min-w-0 sm:flex-1"
               aria-label="موضوع محتوای جدید"
               value={topic}
               maxLength={180}
@@ -160,15 +206,9 @@ export function ContentWorkspace({
           </form>
           <details className="rounded-lg border border-base-300 bg-base-200/40 p-4">
             <summary className="cursor-pointer font-medium">
-              موضوع ندارید؟ پیشنهادها را ببینید
+              فرصت‌های رقبا و کلمات کلیدی ذخیره‌شده
             </summary>
             <div className="mt-4 space-y-4">
-              <AutoTopic
-                key={`${projectId}:${blog}`}
-                projectId={projectId}
-                blog={blog}
-                onChoose={start}
-              />
               <KeywordGap projectId={projectId} onChoose={start} />
               <section className="space-y-3 rounded-lg border border-base-300 bg-base-100 p-4">
                 <h3 className="font-semibold">
@@ -240,7 +280,9 @@ export function ContentWorkspace({
             </div>
           </details>
         </section>
-        <WritingPagePicker projectId={projectId} />
+        <div id="existing-pages" className="scroll-mt-4">
+          <WritingPagePicker projectId={projectId} />
+        </div>
         <section
           id="previous-drafts"
           className="overflow-hidden rounded-xl border border-base-300 bg-base-100"
@@ -289,8 +331,51 @@ export function ContentWorkspace({
               </p>
             </div>
           )}
+          {drafts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 px-5 pt-4 sm:px-6">
+              <label className="input input-bordered w-full min-w-0 sm:max-w-sm">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  className="min-w-0"
+                  aria-label="جست‌وجو در پیش‌نویس‌ها"
+                  placeholder="جست‌وجوی عنوان، کلمه یا نشانی"
+                  value={draftQuery}
+                  onChange={(event) => setDraftQuery(event.target.value)}
+                />
+              </label>
+              <select
+                className="select select-bordered w-auto max-w-full"
+                aria-label="فیلتر نوع پیش‌نویس"
+                value={draftMode}
+                onChange={(event) => setDraftMode(event.target.value)}
+              >
+                <option value="all">همهٔ محتواها</option>
+                <option value="article">مقاله‌های وبلاگ</option>
+                <option value="page">بخش صفحات خدمات</option>
+              </select>
+              <span role="status" className="text-xs text-base-content/70">
+                {visibleDrafts.length.toLocaleString("fa-IR")} نتیجه
+              </span>
+              {!visibleDrafts.length && (
+                <div className="flex w-full flex-wrap items-center gap-2 pb-4 text-sm">
+                  پیش‌نویسی با این مشخصات پیدا نشد.
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setDraftQuery("");
+                      setDraftMode("all");
+                    }}
+                  >
+                    پاک‌کردن فیلترها
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           <ul className="divide-y divide-base-300">
-            {drafts.map((draft, index) => (
+            {visibleDrafts.map((draft, index) => (
               <li key={`${draft.mode}:${draft.page ?? draft.draft}-${index}`}>
                 <Link
                   className="group flex min-w-0 flex-col gap-3 px-5 py-4 transition-colors hover:bg-base-200/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-5 sm:px-6"
