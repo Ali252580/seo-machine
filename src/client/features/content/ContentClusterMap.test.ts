@@ -53,6 +53,7 @@ vi.mock("@tanstack/react-query", () => ({
     return { mutate: mocks.mutate, isPending: false };
   },
 }));
+vi.mock("@/serverFunctions/keywords", () => ({ getSerpAnalysis: vi.fn() }));
 vi.mock("@/serverFunctions/contentClusters", () => ({
   getContentClusters: vi.fn(),
   saveContentClusters: mocks.save,

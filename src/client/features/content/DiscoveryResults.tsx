@@ -1,14 +1,17 @@
 import { useState } from "react";
 import {
   clusterRelation,
+  clusterReviewReason,
   suggestClusterPages,
   discoveryLabels,
+  estimatedPageIntent,
   type DiscoveredClusterPage,
 } from "@/shared/contentClusters";
 
 const number = (value: number) => value.toLocaleString("fa-IR");
 
 export function PageEvidence({ page }: { page: DiscoveredClusterPage }) {
+  const intent = estimatedPageIntent(page.title);
   return (
     <span className="block space-y-1 text-xs leading-6">
       <span className="flex flex-wrap gap-1">
@@ -20,6 +23,9 @@ export function PageEvidence({ page }: { page: DiscoveredClusterPage }) {
             ))
           : "منبع این صفحه در دریافت قبلی ثبت نشده است."}
       </span>
+      {intent && (
+        <span className="block">هدف احتمالی از روی عنوان · {intent}</span>
+      )}
       {page.gsc && (
         <span className="block text-base-content/75">
           {page.gsc.terms.length ? (
@@ -152,6 +158,11 @@ export function DiscoveryResults({
               <p className="text-sm font-medium text-primary">
                 پیشنهاد برای «{pillar.title}» · {clusterRelation(pillar, page)}
               </p>
+            )}
+            {pillar && !recommended.has(page.url) && (
+              <span className="block text-sm font-medium">
+                {clusterReviewReason(pillar, page)}
+              </span>
             )}
             <PageEvidence page={page} />
             {page.gsc && page.gsc.terms.length > 3 && (

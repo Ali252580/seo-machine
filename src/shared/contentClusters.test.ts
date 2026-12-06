@@ -167,3 +167,60 @@ it("ignores site branding, boilerplate, dates, query parameters, unrelated folde
     suggestClusterPages(hub, [{ ...hub, url: hub.url + "/#prices" }]),
   ).toEqual([]);
 });
+
+it("recommends an opaque page for a distinct Search Console subtopic, without requiring lexical overlap between titles", () => {
+  const hub = { url: "https://site.test/h", title: "روف گاردن" };
+  const page = {
+    url: "https://site.test/a",
+    title: "آبیاری قطره‌ای",
+    gsc: {
+      start: "2026-10-01",
+      end: "2026-10-28",
+      terms: ["آبیاری قطره‌ای روف گاردن"],
+    },
+  };
+  expect(suggestClusterPages(hub, [page])).toEqual([page]);
+  expect(clusterRelation(hub, page)).toContain(page.gsc.terms[0]);
+  expect(
+    suggestClusterPages(hub, [
+      { ...page, gsc: { ...page.gsc, terms: ["روف گاردن"] } },
+    ]),
+  ).toEqual([]);
+});
+
+it("keeps duplicate targets and utility pages out of automatic suggestions, including nested URLs", () => {
+  const hub = {
+    url: "https://site.test/garden",
+    title: "راهنمای روف گاردن",
+    gsc: {
+      start: "2026-10-01",
+      end: "2026-10-28",
+      terms: ["راهنمای روف گاردن"],
+    },
+  };
+  const alternate = {
+    ...hub,
+    title: "آموزش روف گاردن",
+    url: hub.url + "/learn",
+  };
+  expect(
+    suggestClusterPages(hub, [
+      alternate,
+      { ...alternate, title: hub.title },
+      { ...alternate, title: "سبد خرید" },
+    ]),
+  ).toEqual([]);
+  expect(clusterRelation(hub, alternate)).toContain("نیازمند بررسی هم‌پوشانی");
+  expect(clusterRelation(alternate, hub)).toContain("نیازمند بررسی هم‌پوشانی");
+  expect(
+    suggestClusterPages(hub, [
+      {
+        ...alternate,
+        gsc: { ...hub.gsc, start: "2026-09-01", end: "2026-09-28" },
+      },
+    ]),
+  ).toHaveLength(1);
+  const distinct = { ...alternate, title: "خرید تجهیزات روف گاردن" };
+  expect(suggestClusterPages(hub, [distinct])).toEqual([distinct]);
+  expect(clusterRelation(hub, distinct)).toContain("عبارت مشترک");
+});

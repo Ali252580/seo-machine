@@ -1,3 +1,4 @@
+import { ClusterSerpReview } from "./ClusterSerpReview";
 import { useRef, useState } from "react";
 import { FolderTree, Layers, ListTree, Upload } from "lucide-react";
 
@@ -366,6 +367,14 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
         )}
         {pages.length > 0 && (
           <fieldset className="space-y-4" disabled={cannotEdit}>
+            {pillar && (
+              <ClusterSerpReview
+                key={pillar.url}
+                projectId={projectId}
+                pillar={pillar}
+                pages={pages}
+              />
+            )}
             <ClusterPagePicker
               pages={pages}
               pillarUrl={pillarUrl}

@@ -8,6 +8,7 @@ const fixtures = {
   "/app.tsx": `import React from "react"; import { createRoot } from "react-dom/client"; import {QueryClient,QueryClientProvider} from "@tanstack/react-query"; import {ContentClusterMap} from "/src/client/features/content/ContentClusterMap.tsx"; import "/src/client/styles/app.css"; createRoot(document.querySelector("#root")).render(<QueryClientProvider client={new QueryClient()}><ContentClusterMap projectId="sample"/></QueryClientProvider>);`,
   "/link.tsx": `import React from 'react'; export const Link=({children,to,params,search,...rest})=><a href={to} {...rest}>{children}</a>;`,
   "/data.js": `export const getGscConnection=async()=>({connected:true,siteUrl:"sc-domain:garden.example"});
+  export const getSerpAnalysis=async({data})=>{window.serpCalls=(window.serpCalls??0)+1;return {items:Array.from({length:10},(_,i)=>({rank:i+1,url:"https://result.example/"+(i<5?"shared":encodeURIComponent(data.keyword))+"/"+i}))}};
   export const getGa4Connection=async()=>null;
   export const getContentClusters=async()=>({clusters:[],pages:[],canManage:true});
   export const importClusterPages=async()=>({pages:[]});
@@ -34,7 +35,7 @@ const server = await createServer({
   resolve: {
     alias: [
       {
-        find: /^@\/serverFunctions\/(contentClusters|gsc|ga4)$/,
+        find: /^@\/serverFunctions\/(contentClusters|gsc|ga4|keywords)$/,
         replacement: "/data.js",
       },
       { find: "@tanstack/react-router", replacement: "/link.tsx" },
@@ -92,6 +93,16 @@ try {
       .nth(1)
       .click();
     await section.getByRole("link", { name: "بررسی و ذخیرهٔ گروه" }).click();
+    await page
+      .getByText("بررسی دقیق ارتباط با نتایج گوگل", { exact: true })
+      .click();
+    await page
+      .getByLabel("صفحهٔ مورد مقایسه", { exact: true })
+      .selectOption("https://garden.example/roof-garden/cost");
+    assert.equal(await page.evaluate(() => window.serpCalls ?? 0), 0);
+    await page.getByRole("button", { name: "مقایسهٔ نتایج دو عبارت" }).click();
+    await page.getByText("۵ نشانی مشترک", { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.serpCalls), 2);
     await page.getByRole("button", { name: "ذخیرهٔ گروه در نقشه" }).click();
     await page.waitForFunction(
       () =>

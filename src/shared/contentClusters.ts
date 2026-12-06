@@ -202,8 +202,26 @@ function topicTerms(value: string) {
       ),
   );
 }
+// These are title cues, not a measured Google intent classification.
+export function estimatedPageIntent(title: string) {
+  const clean = normalizeTopicText(title.split(/[|»«]/)[0]);
+  const cues = [
+    ["تراکنشی", /(?:^| )(?:خرید|سفارش|رزرو|buy|order|book)(?: |$)/u],
+    [
+      "مقایسه‌ای",
+      /(?:^| )(?:مقایسه|بهترین|بررسی|جایگزین|compare|comparison|best|review|vs)(?: |$)/u,
+    ],
+    [
+      "آموزشی",
+      /(?:^| )(?:راهنما|راهنمای|آموزش|نحوه|چگونه|چیست|چطور|guide|how|tutorial)(?: |$)/u,
+    ],
+  ] as const;
+  const matches = cues.filter(([, expression]) => expression.test(clean));
+  return matches.length === 1 ? matches[0][0] : undefined;
+}
 function describePage(page: DiscoveredClusterPage) {
-  const title = topicTerms(page.title.split(/\s*[|»«]\s*/u)[0]);
+  const cleanTitle = normalizeTopicText(page.title.split(/[|»«]/)[0]);
+  const title = topicTerms(cleanTitle);
   const url = new URL(page.url);
   const path = url.pathname
     .split("/")
@@ -216,8 +234,27 @@ function describePage(page: DiscoveredClusterPage) {
       }
     });
   const slug = topicTerms(path.at(-1) ?? "");
+  const queries = new Map(
+    (page.gsc?.terms ?? []).map((term) => [normalizeTopicText(term), term]),
+  );
+  const queryTopics = [...queries].map(([key, label]) => ({
+    key,
+    label,
+    tokens: topicTerms(key),
+  }));
   return {
     title,
+    cleanTitle,
+    intent: estimatedPageIntent(page.title),
+    utility:
+      /^(?:ورود|ورود به حساب کاربری|حساب کاربری|سبد خرید|تسویه حساب|login|sign in|checkout|cart)$/.test(
+        cleanTitle,
+      ) ||
+      /^(?:wp-login\.php|login|checkout|cart|my-account)$/.test(
+        path.at(-1) ?? "",
+      ),
+    queries,
+    queryTopics,
     path,
     slug,
     host: url.hostname.replace(/^www\./, ""),
@@ -243,16 +280,57 @@ function commonTerms(left: Set<string>, right: Set<string>) {
 function pillarMatch(
   pillar: DiscoveredClusterPage,
   page: DiscoveredClusterPage,
-) {
+): { score: number; reason: string; review?: boolean } {
   const hub = description(pillar),
     candidate = description(page);
   const none = { score: 0, reason: "ارتباط نیازمند بررسی دستی" };
   if (hub.host !== candidate.host || hub.identity === candidate.identity)
     return none;
+  if (hub.utility || candidate.utility)
+    return {
+      score: 0,
+      reason: "صفحهٔ ورود، حساب یا پرداخت برای گروه محتوایی پیشنهاد نمی‌شود",
+    };
+  const samePeriod =
+    pillar.gsc &&
+    page.gsc &&
+    pillar.gsc.start === page.gsc.start &&
+    pillar.gsc.end === page.gsc.end;
+  const sharedQuery = samePeriod
+    ? [...candidate.queries.keys()].find((q) => q && hub.queries.has(q))
+    : undefined;
+  const sharedTarget =
+    sharedQuery &&
+    [hub.cleanTitle, candidate.cleanTitle].find(
+      (title) => hub.queries.has(title) && candidate.queries.has(title),
+    );
+  if (hub.title.size && hub.cleanTitle === candidate.cleanTitle)
+    return {
+      score: 0,
+      review: true,
+      reason: "نیازمند بررسی هم‌پوشانی · عنوان موضوعی دو صفحه یکسان است",
+    };
+  if (
+    sharedTarget &&
+    hub.title.size &&
+    hub.intent &&
+    hub.intent === candidate.intent &&
+    candidate.title.size === hub.title.size &&
+    [...hub.title].every((term) => candidate.title.has(term))
+  ) {
+    return {
+      score: 0,
+      review: true,
+      reason: `نیازمند بررسی هم‌پوشانی · هدف احتمالی مشابه و عبارت مشترک «${hub.queries.get(sharedTarget)}» در سرچ کنسول`,
+    };
+  }
+  const note = sharedQuery
+    ? ` · عبارت مشترک در سرچ کنسول «${candidate.queries.get(sharedQuery)}»؛ هدف دو صفحه را بررسی کنید`
+    : "";
   if (page.categoryUrls?.includes(pillar.url))
-    return { score: 100, reason: "عضو دسته‌بندی" };
+    return { score: 100, reason: "عضو دسته‌بندی" + note };
   if (page.parentUrl === pillar.url)
-    return { score: 95, reason: "زیر‌دستهٔ ثبت‌شده" };
+    return { score: 95, reason: "زیر‌دستهٔ ثبت‌شده" + note };
   if (page.kind === "category") return none;
   if (
     candidate.slug.size &&
@@ -265,7 +343,7 @@ function pillarMatch(
     hub.path.length < candidate.path.length &&
     hub.path.every((part, i) => part === candidate.path[i]);
   if (nested)
-    return { score: 85, reason: "نشانی صفحه زیر مسیر پیلار قرار دارد" };
+    return { score: 85, reason: "نشانی صفحه زیر مسیر پیلار قرار دارد" + note };
   const titles = commonTerms(hub.title, candidate.title);
   const slugs = commonTerms(hub.slug, candidate.slug);
   const cross = [
@@ -273,7 +351,28 @@ function pillarMatch(
     ...commonTerms(hub.slug, candidate.title),
   ];
   const terms = new Set([...titles, ...slugs, ...cross]);
-  if (!terms.size) return none;
+  // A distinct long-tail query can connect an opaque URL to its hub. A shared head query alone cannot.
+  const subtopic = candidate.queryTopics.find(({ key: query, tokens }) => {
+    if (!hub.title.size || !query || hub.queries.has(query)) return false;
+    return (
+      tokens.size > hub.title.size &&
+      [...hub.title].every((term) => tokens.has(term)) &&
+      [...candidate.title].some(
+        (term) => !hub.title.has(term) && tokens.has(term),
+      )
+    );
+  });
+  if (subtopic)
+    return {
+      score: 82,
+      reason:
+        `عبارت ثبت‌شدهٔ «${subtopic.label}» موضوع پیلار و زیرموضوع این صفحه را پوشش می‌دهد` +
+        note,
+    };
+  if (!terms.size)
+    return note
+      ? { score: 0, reason: "ارتباط موضوعی تأیید نشده است" + note }
+      : none;
   const signals = [
     titles.length && "عنوان‌ها",
     slugs.length && "نشانی‌ها",
@@ -287,7 +386,9 @@ function pillarMatch(
         (slugs.length ? 4 : 0) +
         (cross.length ? 2 : 0),
     ),
-    reason: `اشتراک در ${signals.join("، ")} · ${[...terms].slice(0, 4).join("، ")}`,
+    reason:
+      `اشتراک در ${signals.join("، ")} · ${[...terms].slice(0, 4).join("، ")}` +
+      note,
   };
 }
 export function clusterRelation(
@@ -295,6 +396,13 @@ export function clusterRelation(
   page: DiscoveredClusterPage,
 ) {
   return pillarMatch(pillar, page).reason;
+}
+export function clusterReviewReason(
+  pillar: DiscoveredClusterPage,
+  page: DiscoveredClusterPage,
+) {
+  const match = pillarMatch(pillar, page);
+  return match.review ? match.reason : undefined;
 }
 export function suggestClusterPages(
   pillar: DiscoveredClusterPage,
