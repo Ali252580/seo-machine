@@ -292,6 +292,7 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
           projectId={projectId}
           actions={{
             locked: cannotEdit,
+            pillar,
             pillarUrl,
             selected,
             onPillar: (page) => {

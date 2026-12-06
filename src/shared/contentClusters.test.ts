@@ -32,7 +32,7 @@ it("plans pillar links and only the two most related sibling articles", () => {
   expect(clusterRelation(pillar, { ...pages[0], parentUrl: pillar.url })).toBe(
     "زیر‌دستهٔ ثبت‌شده",
   );
-  expect(clusterRelation(pages[0], pages[2])).toContain("2 واژه");
+  expect(clusterRelation(pages[0], pages[2])).toContain("آبیاری، باغ");
   expect(clusterRelation(pillar, pages[4])).toBe("ارتباط نیازمند بررسی دستی");
 });
 it("proposes disjoint groups, deduplicates URLs and leaves unrelated pages unassigned", () => {
@@ -104,7 +104,7 @@ it("restricts cluster pages to the project host and safe protocols", () => {
 });
 it("suggests overlapping titles without including the pillar itself", () => {
   const pillar = { url: "https://example.com/a", title: "راهنمای طراحی باغ" };
-  const related = { url: "https://example.com/b", title: "طراحی فضای سبز" };
+  const related = { url: "https://example.com/b", title: "آبیاری باغ" };
   expect(
     suggestClusterPages(pillar, [
       pillar,
@@ -115,4 +115,55 @@ it("suggests overlapping titles without including the pillar itself", () => {
   expect(contentClustersSchema.safeParse([{ pillar, pages: [] }]).success).toBe(
     false,
   );
+});
+
+it("ranks recorded membership, nested topic paths, then genuine title and slug matches", () => {
+  const pillar = { url: "https://site.test/roof-garden", title: "روف گاردن" };
+  const member = {
+    url: "https://site.test/123",
+    title: "سازه",
+    categoryUrls: [pillar.url],
+  };
+  const child = { url: pillar.url + "/cost", title: "برآورد هزینه" };
+  const title = { url: "https://site.test/a", title: "طراحی روف گاردن" };
+  const slug = {
+    url: "https://site.test/blog/roof-garden-maintenance",
+    title: "مراقبت فصلی",
+  };
+  const encoded = {
+    url: "https://site.test/blog/" + encodeURIComponent("روف-گاردن"),
+    title: "برنامه سالانه",
+  };
+  expect(
+    suggestClusterPages(pillar, [slug, encoded, title, child, member, pillar]),
+  ).toEqual([member, child, title, slug, encoded]);
+  expect(clusterRelation(pillar, child)).toContain("زیر مسیر");
+  expect(clusterRelation(pillar, slug)).toContain("نشانی‌ها");
+  expect(clusterRelation(pillar, encoded)).toContain("عنوان و نشانی");
+});
+it("ignores site branding, boilerplate, dates, query parameters, unrelated folders and ancestor pages", () => {
+  const pillar = {
+    url: "https://site.test/blog",
+    title: "راهنمای خرید باغ | چکادبام",
+  };
+  const noise = {
+    url: "https://site.test/blog/2026?id=باغ",
+    title: "راهنمای خرید خودرو | چکادبام",
+  };
+  expect(
+    suggestClusterPages(pillar, [
+      noise,
+      { ...noise, url: "https://other.test/garden", title: "باغ" },
+    ]),
+  ).toEqual([]);
+  const hub = { ...pillar, url: "https://site.test/garden" };
+  expect(
+    suggestClusterPages({ ...hub, url: hub.url + "/watering" }, [hub]),
+  ).toEqual([]);
+  expect(
+    suggestClusterPages(hub, [{ ...noise, url: "https://site.test/gardener" }]),
+  ).toEqual([]);
+  expect(
+    suggestClusterPages(hub, [{ ...hub, url: hub.url + "/#prices" }]),
+  ).toEqual([]);
 });

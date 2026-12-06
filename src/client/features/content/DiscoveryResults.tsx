@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  clusterRelation,
+  suggestClusterPages,
   discoveryLabels,
   type DiscoveredClusterPage,
 } from "@/shared/contentClusters";
@@ -56,6 +58,7 @@ export function sharedQueries(pages: DiscoveredClusterPage[]) {
 
 export interface DiscoveryActions {
   pillarUrl: string;
+  pillar?: DiscoveredClusterPage;
   selected: string[];
   locked: boolean;
   onPillar: (page: DiscoveredClusterPage) => void;
@@ -71,6 +74,19 @@ export function DiscoveryResults({
 }) {
   const [limit, setLimit] = useState(10);
   const overlaps = sharedQueries(pages);
+  const pillar =
+    actions?.pillar ?? pages.find((page) => page.url === actions?.pillarUrl);
+  const suggested = pillar ? suggestClusterPages(pillar, pages) : [];
+  const recommended = new Set(suggested.map((page) => page.url));
+  const ordered = pillar
+    ? [
+        ...pages.filter((page) => page.url === pillar.url),
+        ...suggested,
+        ...pages.filter(
+          (page) => page.url !== pillar.url && !recommended.has(page.url),
+        ),
+      ]
+    : pages;
   return (
     <div className="space-y-3">
       {!!overlaps.length && (
@@ -109,12 +125,14 @@ export function DiscoveryResults({
       {actions && (
         <p className="text-sm">
           {actions.pillarUrl
-            ? "پیلار انتخاب شده است. صفحه‌های پشتیبان را اضافه کنید و گروه را در ویرایشگر ذخیره کنید."
+            ? suggested.length
+              ? "صفحات پیشنهادی برای پیلار در ابتدای فهرست مشخص شده‌اند. انتخاب‌ها را بررسی و سپس ذخیره کنید."
+              : "در این دریافت پیشنهادی برای پیلار پیدا نشد. همچنان می‌توانید صفحه‌ای را دستی انتخاب کنید."
             : "ابتدا یک صفحهٔ مرجع را به‌عنوان پیلار انتخاب کنید. سپس صفحات پشتیبانش را اضافه کنید."}
         </p>
       )}
       <ul className="space-y-2">
-        {pages.slice(0, limit).map((page) => (
+        {ordered.slice(0, limit).map((page) => (
           <li
             key={page.url}
             className="space-y-2 rounded-lg border border-base-300 p-3"
@@ -130,6 +148,11 @@ export function DiscoveryResults({
             <bdi dir="ltr" className="block break-all text-xs">
               {page.url}
             </bdi>
+            {pillar && recommended.has(page.url) && (
+              <p className="text-sm font-medium text-primary">
+                پیشنهاد برای «{pillar.title}» · {clusterRelation(pillar, page)}
+              </p>
+            )}
             <PageEvidence page={page} />
             {page.gsc && page.gsc.terms.length > 3 && (
               <details className="text-xs">

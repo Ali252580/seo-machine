@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   suggestContentClusters,
   clusterRelation,
@@ -18,14 +18,19 @@ export function ClusterSuggestions({
   onChoose: (cluster: ContentCluster) => void;
 }) {
   const [search, setSearch] = useState("");
-  const used = new Set(
-    clusters.flatMap((cluster) => [
-      cluster.pillar.url,
-      ...cluster.pages.map((page) => page.url),
-    ]),
-  );
-  const available = pages.filter((page) => !used.has(page.url));
-  const suggestions = suggestContentClusters(available).filter((cluster) =>
+  const available = useMemo(() => {
+    const used = new Set(
+      clusters.flatMap((cluster) => [
+        cluster.pillar.url,
+        ...cluster.pages.map((page) => page.url),
+      ]),
+    );
+    return pages.filter((page) => !used.has(page.url));
+  }, [pages, clusters]);
+  const suggestions = useMemo(
+    () => suggestContentClusters(available),
+    [available],
+  ).filter((cluster) =>
     [cluster.pillar, ...cluster.pages].some((page) =>
       `${page.title} ${page.url}`
         .toLocaleLowerCase()
@@ -39,8 +44,8 @@ export function ClusterSuggestions({
       <h2 className="text-lg font-bold">۲. گروه‌های پیشنهادی را بررسی کنید</h2>
       <p className="text-sm leading-7">
         پیلار، صفحهٔ اصلی یک موضوع است؛ کلاسترها به پرسش‌های جزئی‌تر همان موضوع
-        پاسخ می‌دهند. دسته‌بندی واقعی و عضویت مقاله‌ها بر شباهت عنوان اولویت
-        دارند؛ انتخاب مرجع اصلی و ارتباط موضوعی نیاز به بررسی شما دارد.
+        پاسخ می‌دهند. دسته‌بندی واقعی و عضویت مقاله‌ها بر شباهت عنوان و نشانی
+        اولویت دارند؛ انتخاب مرجع اصلی و ارتباط موضوعی نیاز به بررسی شما دارد.
       </p>
       <details className="rounded-lg border border-base-300 bg-base-100 p-4">
         <summary className="cursor-pointer font-semibold">
@@ -121,8 +126,8 @@ export function ClusterSuggestions({
         <p>ابتدا در مرحلهٔ ۱ صفحات سایت را دریافت کنید.</p>
       ) : !suggestions.length ? (
         <p>
-          گروه تازه‌ای از عنوان‌ها پیدا نشد. از بخش «ساخت یا اصلاح دستی گروه»
-          استفاده کنید یا صفحات بیشتری دریافت کنید.
+          گروه تازه‌ای با شواهد موضوعی پیدا نشد. از بخش «ساخت یا اصلاح دستی
+          گروه» استفاده کنید یا صفحات بیشتری دریافت کنید.
         </p>
       ) : (
         suggestions.map((cluster) => (
@@ -139,8 +144,8 @@ export function ClusterSuggestions({
             <p className="text-sm">
               {cluster.pages.length} زیرموضوع ·{" "}
               {categories.some((page) => page.url === cluster.pillar.url)
-                ? "دلیل: عضویت در دسته و شباهت عنوان مقاله‌ها؛ دسته فقط نامزد پیلار است."
-                : "دلیل: شباهت عنوان‌ها؛ نیازمند بررسی موضوع و قصد جست‌وجو."}
+                ? "این دسته نامزد پیلار است. دلیل پیشنهاد هر صفحه در فهرست آمده است."
+                : "پیش از ذخیره، دلیل پیشنهاد هر صفحه و هدف جست‌وجوی آن را بررسی کنید."}
             </p>
             <ul className="max-h-72 space-y-2 overflow-y-auto text-sm">
               {cluster.pages.map((page) => (
@@ -171,8 +176,8 @@ export function ClusterSuggestions({
       )}
       <p className="text-xs text-base-content/60">
         {available.length} صفحه خارج از گروه‌های فعلی. این پیشنهاد تحلیل محتوای
-        کامل یا نتایج گوگل نیست؛ ارتباط از دسته‌بندی و عنوان‌ها پیشنهاد شده و
-        هنوز روی سایت اجرا نشده است.
+        کامل یا نتایج گوگل نیست؛ ارتباط از دسته‌بندی، عنوان و نشانی پیشنهاد شده
+        و هنوز روی سایت اجرا نشده است.
       </p>
     </section>
   );

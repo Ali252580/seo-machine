@@ -183,42 +183,132 @@ export function clusterLinkTargets(cluster: ContentCluster, sourceUrl: string) {
   return [cluster.pillar, ...related];
 }
 
+// Navigation folders, publishing boilerplate and dates are not topic evidence.
+const ignoredTerms = new Set([
+  ...titleStopWords,
+  ..."blog blogs post posts page pages index html htm php archive archives category categories tag tags product products services article articles guide how with your from راهنما راهنمای آموزش معرفی مقالات وبلاگ اخبار نوشته صفحه صفحات دسته بندی خدمات محصولات قیمت خرید هزینه بهترین روش جامع کامل طراحی".split(
+    " ",
+  ),
+]);
+function topicTerms(value: string) {
+  return new Set(
+    normalizeTopicText(value)
+      .split(" ")
+      .filter(
+        (word) =>
+          word.length >= 2 &&
+          !ignoredTerms.has(word) &&
+          !/^\p{N}+$/u.test(word),
+      ),
+  );
+}
+function describePage(page: DiscoveredClusterPage) {
+  const title = topicTerms(page.title.split(/\s*[|»«]\s*/u)[0]);
+  const url = new URL(page.url);
+  const path = url.pathname
+    .split("/")
+    .filter(Boolean)
+    .map((part) => {
+      try {
+        return decodeURIComponent(part).normalize("NFKC").toLowerCase();
+      } catch {
+        return part;
+      }
+    });
+  const slug = topicTerms(path.at(-1) ?? "");
+  return {
+    title,
+    path,
+    slug,
+    host: url.hostname.replace(/^www\./, ""),
+    identity: url.origin + url.pathname.replace(/\/+$/, "") + url.search,
+  };
+}
+const descriptions = new WeakMap<
+  DiscoveredClusterPage,
+  ReturnType<typeof describePage>
+>();
+function description(page: DiscoveredClusterPage) {
+  let value = descriptions.get(page);
+  if (!value) {
+    value = describePage(page);
+    descriptions.set(page, value);
+  }
+  return value;
+}
+function commonTerms(left: Set<string>, right: Set<string>) {
+  return [...left].filter((word) => right.has(word));
+}
+
+function pillarMatch(
+  pillar: DiscoveredClusterPage,
+  page: DiscoveredClusterPage,
+) {
+  const hub = description(pillar),
+    candidate = description(page);
+  const none = { score: 0, reason: "ارتباط نیازمند بررسی دستی" };
+  if (hub.host !== candidate.host || hub.identity === candidate.identity)
+    return none;
+  if (page.categoryUrls?.includes(pillar.url))
+    return { score: 100, reason: "عضو دسته‌بندی" };
+  if (page.parentUrl === pillar.url)
+    return { score: 95, reason: "زیر‌دستهٔ ثبت‌شده" };
+  if (page.kind === "category") return none;
+  if (
+    candidate.slug.size &&
+    candidate.path.length < hub.path.length &&
+    candidate.path.every((part, i) => part === hub.path[i])
+  )
+    return none;
+  const nested =
+    hub.slug.size > 0 &&
+    hub.path.length < candidate.path.length &&
+    hub.path.every((part, i) => part === candidate.path[i]);
+  if (nested)
+    return { score: 85, reason: "نشانی صفحه زیر مسیر پیلار قرار دارد" };
+  const titles = commonTerms(hub.title, candidate.title);
+  const slugs = commonTerms(hub.slug, candidate.slug);
+  const cross = [
+    ...commonTerms(hub.title, candidate.slug),
+    ...commonTerms(hub.slug, candidate.title),
+  ];
+  const terms = new Set([...titles, ...slugs, ...cross]);
+  if (!terms.size) return none;
+  const signals = [
+    titles.length && "عنوان‌ها",
+    slugs.length && "نشانی‌ها",
+    cross.length && "عنوان و نشانی",
+  ].filter(Boolean);
+  return {
+    score: Math.min(
+      80,
+      terms.size * 10 +
+        (titles.length ? 6 : 0) +
+        (slugs.length ? 4 : 0) +
+        (cross.length ? 2 : 0),
+    ),
+    reason: `اشتراک در ${signals.join("، ")} · ${[...terms].slice(0, 4).join("، ")}`,
+  };
+}
 export function clusterRelation(
   pillar: DiscoveredClusterPage,
   page: DiscoveredClusterPage,
 ) {
-  if (page.categoryUrls?.includes(pillar.url)) return "عضو دسته‌بندی";
-  if (page.parentUrl === pillar.url) return "زیر‌دستهٔ ثبت‌شده";
-  const overlap = titleOverlap(pillar.title, page.title);
-  return overlap
-    ? `${overlap} واژهٔ موضوعی مشترک`
-    : "ارتباط نیازمند بررسی دستی";
+  return pillarMatch(pillar, page).reason;
 }
-
 export function suggestClusterPages(
   pillar: DiscoveredClusterPage,
   pages: DiscoveredClusterPage[],
 ) {
-  const ranked = pages
-    .filter((page) => page.url !== pillar.url)
-    .map((page) => ({
-      page,
-      score:
-        pillar.kind === "category" &&
-        (page.categoryUrls?.includes(pillar.url) ||
-          page.parentUrl === pillar.url)
-          ? 100 + titleOverlap(pillar.title, page.title)
-          : page.kind === "category" || page.kind === "navigation"
-            ? 0
-            : titleOverlap(pillar.title, page.title),
-    }))
-    .filter(({ score }) => score > 0);
-  return sort(ranked, (a, b) => b.score - a.score)
+  return pages
+    .map((page) => ({ page, score: pillarMatch(pillar, page).score }))
+    .filter((match) => match.score > 0)
+    .sort((a, b) => b.score - a.score)
     .slice(0, 20)
-    .map(({ page }) => page);
+    .map((match) => match.page);
 }
 
-/** Draft groups from labels only; users confirm the pillar and intent before saving. */
+/** Propose groups from site structure, titles and URL paths for editorial review. */
 export function suggestContentClusters(pages: DiscoveredClusterPage[]) {
   const categories = pages.filter((page) => page.kind === "category");
   const groups: ContentCluster[] = categories

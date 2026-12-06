@@ -21,7 +21,12 @@ export function ClusterPagePicker({
 }) {
   const pillar = pages.find((page) => page.url === pillarUrl);
   const [search, setSearch] = useState("");
-  const visiblePages = pages.filter(
+  const suggested = pillar ? suggestClusterPages(pillar, pages) : [];
+  const recommended = new Set(suggested.map((page) => page.url));
+  const visiblePages = [
+    ...suggested,
+    ...pages.filter((page) => !recommended.has(page.url)),
+  ].filter(
     (page) =>
       page.url !== pillarUrl &&
       `${page.title} ${page.url}`
@@ -51,19 +56,19 @@ export function ClusterPagePicker({
       {pillar && <PageEvidence page={pillar} />}
       <button
         className="btn btn-sm btn-outline"
-        disabled={!pillar}
-        onClick={() =>
-          pillar &&
-          setSelected(
-            suggestClusterPages(pillar, pages).map((page) => page.url),
-          )
-        }
+        disabled={!suggested.length}
+        onClick={() => pillar && setSelected(suggested.map((page) => page.url))}
       >
         جایگزینی انتخاب‌ها با پیشنهاد مرتبط
       </button>
       <p className="text-xs text-base-content/60">
-        این پیشنهاد فقط از اشتراک واژه‌های عنوان است؛ تحلیل SERP نیست. ارتباط
-        موضوعی را بازبینی کنید.
+        {pillar
+          ? suggested.length
+            ? `${suggested.length.toLocaleString("fa-IR")} صفحهٔ پیشنهادی در ابتدای فهرست آمده است.`
+            : "برای این پیلار صفحهٔ مرتبطی پیدا نشد. می‌توانید دستی انتخاب کنید."
+          : "برای دیدن پیشنهادهای مرتبط، ابتدا پیلار را انتخاب کنید."}{" "}
+        پیشنهادها بر اساس عضویت در دسته، مسیر نشانی و واژه‌های موضوعی عنوان یا
+        نشانی مرتب می‌شوند.
       </p>
       {selected.length > 0 && (
         <section
@@ -136,7 +141,12 @@ export function ClusterPagePicker({
               }
             />
             <span className="min-w-0">
-              <span className="block">{page.title}</span>
+              <span className="block">
+                {page.title}{" "}
+                {recommended.has(page.url) && (
+                  <span className="badge badge-sm badge-outline">پیشنهادی</span>
+                )}
+              </span>
               <PageEvidence page={page} />
               {pillar && (
                 <span className="block text-xs text-base-content/60">

@@ -12,8 +12,8 @@ const fixtures = {
   export const getContentClusters=async()=>({clusters:[],pages:[],canManage:true});
   export const importClusterPages=async()=>({pages:[]});
   export const saveContentClusters=async({data})=>(window.saved=data);
-  const pages=["مرجع بام","هزینه ساخت","فهرست خدمات"].map((title,i)=>({url:"https://garden.example/"+i,title,sources:i===2?["navigation"]:["gsc"],...(i===2?{}:{gsc:{start:"2026-10-01",end:"2026-10-28",terms:["روف گاردن"]}})}));
-  export const discoverClusterPages=async({data})=>{window.calls.push(data.source);return data.source==="gsc" ? (data.search==="خالی" ? [pages[2]] : pages) : [pages[2]];};`,
+  const pages=["مرجع بام","هزینه ساخت","فهرست خدمات"].map((title,i)=>({url:"https://garden.example/"+["roof-garden","roof-garden/cost","services"][i],title,sources:i===2?["navigation"]:["gsc"],...(i===2?{}:{gsc:{start:"2026-10-01",end:"2026-10-28",terms:["روف گاردن"]}})}));
+  export const discoverClusterPages=async({data})=>{window.calls.push(data.source);return data.source==="gsc" ? (data.search==="خالی" ? [pages[2]] : [pages[0],pages[2],pages[1]]) : [pages[2]];};`,
 };
 const server = await createServer({
   configFile: false,
@@ -85,6 +85,9 @@ try {
       .first()
       .click();
     await section
+      .getByText(/پیشنهاد برای «مرجع بام».*زیر مسیر پیلار/)
+      .waitFor();
+    await section
       .getByRole("button", { name: "افزودن به کلاستر" })
       .nth(1)
       .click();
@@ -92,7 +95,8 @@ try {
     await page.getByRole("button", { name: "ذخیرهٔ گروه در نقشه" }).click();
     await page.waitForFunction(
       () =>
-        window.saved?.clusters[0]?.pages[0]?.url === "https://garden.example/1",
+        window.saved?.clusters[0]?.pages[0]?.url ===
+        "https://garden.example/roof-garden/cost",
     );
     await page
       .locator(".cluster-diagram")
