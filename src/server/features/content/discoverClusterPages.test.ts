@@ -77,20 +77,30 @@ it("discovers public pages without calling either integration and excludes exter
     pages: [{ url: "https://example.com/garden", title: "Garden design" }],
   });
   expect(await discoverContentPages(project, "sitemap", "")).toEqual([
-    { url: "https://example.com/garden", title: "Garden design" },
+    {
+      url: "https://example.com/garden",
+      title: "Garden design",
+      sources: ["sitemap"],
+    },
   ]);
   expect(mocks.wp).not.toHaveBeenCalled();
   expect(mocks.gsc).not.toHaveBeenCalled();
 });
 it("finds GSC pages by query and scopes the request to the project", async () => {
   mocks.gsc.mockResolvedValue({
+    request: { startDate: "2026-10-01", endDate: "2026-10-28" },
     rows: [
       { keys: ["https://example.com/123", "garden design"] },
       { keys: ["https://other.com/123", "garden"] },
     ],
   });
   expect(await discoverContentPages(project, "gsc", "garden")).toEqual([
-    { url: "https://example.com/123", title: "123" },
+    {
+      url: "https://example.com/123",
+      title: "123",
+      sources: ["gsc"],
+      gsc: { start: "2026-10-01", end: "2026-10-28", terms: ["garden design"] },
+    },
   ]);
   expect(mocks.gsc).toHaveBeenCalledWith(
     expect.objectContaining({ projectId: "p1", dimensions: ["page", "query"] }),
@@ -108,7 +118,11 @@ it("only exposes published same-site WordPress entries", async () => {
     })),
   );
   expect(await discoverContentPages(project, "wordpress", "garden")).toEqual([
-    { url: "https://example.com/publish", title: "Garden" },
+    {
+      url: "https://example.com/publish",
+      title: "Garden",
+      sources: ["wordpress"],
+    },
   ]);
   expect(mocks.gsc).not.toHaveBeenCalled();
   expect(mocks.discover).not.toHaveBeenCalled();
@@ -126,12 +140,33 @@ it("includes uncategorized published posts as articles without misclassifying pa
   );
   const result = await discoverContentPages(project, "wordpress", "");
   expect(result).toEqual([
-    { url: "https://example.com/page", title: "page" },
+    { url: "https://example.com/page", title: "page", sources: ["wordpress"] },
     {
       url: "https://example.com/post",
       title: "post",
+      sources: ["wordpress"],
       kind: "article",
       categoryUrls: [],
     },
   ]);
+});
+
+it("distinguishes structure-only URLs and preserves both sources for a shared URL", async () => {
+  const url = "https://example.com/roof";
+  mocks.gsc.mockResolvedValue({
+    request: { startDate: "2026-10-01", endDate: "2026-10-28" },
+    rows: [{ keys: [url, "روف گاردن"] }, { keys: [url, "روف گاردن"] }],
+  });
+  mocks.structure.mockResolvedValue([
+    { url, title: "بام", sources: ["navigation"] },
+    { url: "https://example.com/other", title: "باغ", sources: ["navigation"] },
+  ]);
+  const pages = await discoverContentPages(project, "gsc", "");
+  expect(pages).toHaveLength(2);
+  expect(pages[0]).toMatchObject({
+    sources: ["gsc", "navigation"],
+    gsc: { terms: ["روف گاردن"] },
+  });
+  expect(pages[1].gsc).toBeUndefined();
+  expect(pages[1].sources).toEqual(["navigation"]);
 });

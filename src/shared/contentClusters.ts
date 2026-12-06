@@ -14,7 +14,36 @@ export const contentClustersSchema = z
   )
   .max(20);
 export type ContentCluster = z.infer<typeof contentClustersSchema>[number];
+const discoverySource = z.enum([
+  "gsc",
+  "sitemap",
+  "home",
+  "wordpress",
+  "navigation",
+  "category",
+  "file",
+]);
+export const discoveryLabels: Record<
+  z.infer<typeof discoverySource>,
+  string
+> = {
+  gsc: "سرچ کنسول",
+  sitemap: "نقشهٔ سایت",
+  home: "صفحهٔ شروع سایت",
+  wordpress: "وردپرس",
+  navigation: "منوی سایت",
+  category: "دسته‌بندی سایت",
+  file: "فایل واردشده",
+};
 export const discoveredClusterPageSchema = clusterPageSchema.extend({
+  sources: z.array(discoverySource).optional(),
+  gsc: z
+    .object({
+      terms: z.array(z.string()).max(500),
+      start: z.string(),
+      end: z.string(),
+    })
+    .optional(),
   kind: z.enum(["category", "navigation", "article"]).optional(),
   categoryLevel: z.enum(["root", "child"]).optional(),
   parentUrl: z.string().url().optional(),
@@ -29,6 +58,16 @@ export function mergeDiscoveredPages(pages: DiscoveredClusterPage[]) {
     merged.set(page.url, {
       ...previous,
       ...page,
+      ...(previous?.sources || page.sources
+        ? {
+            sources: [
+              ...new Set([
+                ...(previous?.sources ?? []),
+                ...(page.sources ?? []),
+              ]),
+            ],
+          }
+        : {}),
       kind:
         previous?.kind === "category"
           ? "category"

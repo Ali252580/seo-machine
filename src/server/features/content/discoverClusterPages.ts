@@ -6,6 +6,7 @@ import {
 import { discoverSiteUrls, readPages } from "@/server/lib/scrape";
 import {
   sameSitePage,
+  normalizeTopicText,
   clusterSearchTopic,
   mergeDiscoveredPages,
   type DiscoveredClusterPage,
@@ -42,6 +43,7 @@ export async function discoverContentPages(
         (page) => page.status === "publish" && sameSitePage(page.link, domain),
       )
       .map((page) => ({
+        sources: ["wordpress" as const],
         url: page.link,
         title:
           page.title.rendered.replace(/<[^>]*>/g, "").slice(0, 180) ||
@@ -57,11 +59,12 @@ export async function discoverContentPages(
     return mergeDiscoveredPages([
       ...published,
       ...(await discoverSiteCategories(domain, published)),
-      ...taxonomy,
+      ...taxonomy.map((page) => ({ ...page, sources: ["wordpress" as const] })),
     ]);
   }
   let urls: string[];
-  const queries = new Map<string, string[]>();
+  const queries = new Map<string, Set<string>>();
+  let period: { start: string; end: string } | undefined;
   if (source === "gsc") {
     const result = await GscService.getPerformance({
       projectId: project.id,
@@ -69,11 +72,12 @@ export async function discoverContentPages(
       dateRange: "last_28_days",
       rowLimit: 500,
     });
+    period = { start: result.request.startDate, end: result.request.endDate };
     urls = result.rows.flatMap((row) => {
       const url = row.keys?.[0];
       if (!url) return [];
-      const terms = queries.get(url) ?? [];
-      if (row.keys?.[1] && terms.length < 5) terms.push(row.keys[1]);
+      const terms = queries.get(url) ?? new Set<string>();
+      if (row.keys?.[1]) terms.add(row.keys[1]);
       queries.set(url, terms);
       return [url];
     });
@@ -86,15 +90,25 @@ export async function discoverContentPages(
     sameSitePage(url, domain),
   );
   const matches = (text: string) =>
-    !search || text.toLocaleLowerCase().includes(search.toLocaleLowerCase());
-  const pages = candidates.map((url) => ({
+    !search || normalizeTopicText(text).includes(normalizeTopicText(search));
+  const pages: DiscoveredClusterPage[] = candidates.map((url) => ({
     url,
+    sources: [
+      source === "gsc"
+        ? "gsc"
+        : url === urls[0] && new URL(url).pathname === "/"
+          ? "home"
+          : "sitemap",
+    ],
+    ...(period
+      ? { gsc: { ...period, terms: [...(queries.get(url) ?? [])] } }
+      : {}),
     title: clusterSearchTopic(url).slice(0, 180) || domain,
   }));
   // Read a small batch for real titles; remaining labels are explicitly URL-derived in the UI.
   const preferred = search
     ? pages.filter((page) =>
-        matches(`${page.title} ${(queries.get(page.url) ?? []).join(" ")}`),
+        matches(`${page.title} ${(page.gsc?.terms ?? []).join(" ")}`),
       )
     : pages;
   const toRead = (preferred.length ? preferred : pages).slice(0, 12);
@@ -130,7 +144,7 @@ export async function discoverContentPages(
   );
   return combined.filter(
     (page) =>
-      matches(`${page.title} ${(queries.get(page.url) ?? []).join(" ")}`) ||
+      matches(`${page.title} ${(page.gsc?.terms ?? []).join(" ")}`) ||
       page.categoryUrls?.some((url) => matchingCategories.has(url)),
   );
 }

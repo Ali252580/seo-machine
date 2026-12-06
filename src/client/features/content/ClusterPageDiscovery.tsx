@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ClusterFileUpload } from "./ClusterFileUpload";
-import { useMutation } from "@tanstack/react-query";
+import { DiscoveryResults, type DiscoveryActions } from "./DiscoveryResults";
+import { gscConnectionOptions } from "@/client/features/integrations/googleConnectionQueries";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { discoverClusterPages } from "@/serverFunctions/contentClusters";
 import {
@@ -11,8 +13,10 @@ import {
 export function ClusterPageDiscovery({
   projectId,
   onPages,
+  actions,
 }: {
   projectId: string;
+  actions?: DiscoveryActions;
   onPages: (pages: DiscoveredClusterPage[]) => void;
 }) {
   const [source, setSource] = useState<"sitemap" | "gsc" | "wordpress">(
@@ -21,16 +25,27 @@ export function ClusterPageDiscovery({
   const [search, setSearch] = useState("");
   const topic = clusterSearchTopic(search);
   const invalid = topic.length > 100 || /^https?:\/\//i.test(topic);
+  const connection = useQuery({
+    ...gscConnectionOptions(projectId),
+    enabled: source === "gsc",
+  });
+  const disconnected = source === "gsc" && connection.data?.connected === false;
   const discover = useMutation({
-    mutationFn: () =>
-      discoverClusterPages({ data: { projectId, source, search } }),
+    mutationFn: (method: typeof source) =>
+      discoverClusterPages({ data: { projectId, source: method, search } }),
     onSuccess: onPages,
   });
+  const googleCount =
+    discover.data?.filter((page) => page.sources?.includes("gsc")).length ?? 0;
   return (
     <div className="space-y-3">
       <ClusterFileUpload projectId={projectId} onPages={onPages} />
       <label className="block space-y-2">
-        <span>روش شناسایی صفحات</span>
+        <span>
+          {actions
+            ? "صفحات نقشه را از کجا پیدا کنیم؟"
+            : "صفحات سایت را از کجا پیدا کنیم؟"}
+        </span>
         <select
           className="select select-bordered w-full"
           value={source}
@@ -45,6 +60,36 @@ export function ClusterPageDiscovery({
           <option value="wordpress">وردپرس — نیازمند اتصال وردپرس</option>
         </select>
       </label>
+      {source === "gsc" && (
+        <div className="rounded-lg bg-base-200 p-3 text-sm leading-7">
+          <p>
+            صفحاتی را پیدا کنید که در گزارش عملکرد گوگل در ۲۸ روز گذشته دیده
+            شده‌اند. دسته‌بندی و منوی سایت هم جداگانه بررسی می‌شوند.
+          </p>
+          <p>
+            {connection.data?.siteUrl ? (
+              <>
+                سایت متصل · <bdi>{connection.data.siteUrl}</bdi>
+              </>
+            ) : disconnected ? (
+              "برای این پروژه سایتی در سرچ کنسول انتخاب نشده است."
+            ) : connection.isError ? (
+              "وضعیت اتصال دریافت نشد."
+            ) : (
+              "در حال بررسی اتصال…"
+            )}
+          </p>
+          {(disconnected || connection.isError) && (
+            <Link
+              className="link"
+              to="/p/$projectId/settings/integrations"
+              params={{ projectId }}
+            >
+              بررسی اتصال سرچ کنسول
+            </Link>
+          )}
+        </div>
+      )}
       <details className="text-sm">
         <summary className="cursor-pointer">
           روش شناسایی و محدودیت منابع
@@ -73,23 +118,32 @@ export function ClusterPageDiscovery({
         className="flex flex-wrap gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!invalid) discover.mutate();
+          if (!invalid && !disconnected) discover.mutate(source);
         }}
       >
         <input
           className="input input-bordered min-w-0 flex-1"
           aria-label="موضوع یا آدرس صفحه"
-          placeholder="موضوع اختیاری؛ برای دریافت صفحات خالی بگذارید"
+          placeholder="موضوع اختیاری، مثلاً روف گاردن"
           value={search}
           maxLength={4000}
           disabled={discover.isPending}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            discover.reset();
+          }}
         />
         <button
           className="btn btn-primary"
-          disabled={invalid || discover.isPending}
+          disabled={invalid || disconnected || discover.isPending}
         >
-          {discover.isPending ? "در حال شناسایی…" : "دریافت صفحات"}
+          {discover.isPending
+            ? "در حال شناسایی…"
+            : source === "gsc"
+              ? "پیدا کردن صفحات دیده‌شده در گوگل"
+              : source === "sitemap"
+                ? "بررسی نقشهٔ سایت"
+                : "دریافت صفحات وردپرس"}
         </button>
       </form>
       {topic !== search.trim() && (
@@ -122,11 +176,52 @@ export function ClusterPageDiscovery({
         </div>
       )}
       {discover.isSuccess && (
-        <p role="status">
-          {discover.data.length
-            ? `${discover.data.length} صفحه دریافت شد. برای ترکیب منابع، روش دیگری را هم اجرا کنید؛ صفحات تکراری حذف می‌شوند.`
-            : "صفحه‌ای پیدا نشد؛ موضوع را خالی کنید یا روش دیگری را امتحان کنید."}
-        </p>
+        <>
+          <div role="status" className="space-y-2 text-sm leading-7">
+            {source === "gsc" ? (
+              <>
+                <p>
+                  {googleCount.toLocaleString("fa-IR")} صفحهٔ یکتا از سرچ کنسول
+                  ·{" "}
+                  {(discover.data.length - googleCount).toLocaleString("fa-IR")}{" "}
+                  صفحهٔ دیگر فقط از ساختار سایت
+                </p>
+                {!googleCount && (
+                  <>
+                    <p>
+                      در داده‌های سرچ کنسولِ این بازه، صفحه‌ای مطابق این جست‌وجو
+                      پیدا نشد. برای دیدن صفحات تازه یا کم‌نمایش، نقشهٔ سایت را
+                      هم بررسی کنید.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => {
+                        setSource("sitemap");
+                        discover.mutate("sitemap");
+                      }}
+                    >
+                      بررسی نقشهٔ سایت
+                    </button>
+                  </>
+                )}
+              </>
+            ) : discover.data.length ? (
+              <p>
+                {discover.data.length.toLocaleString("fa-IR")} صفحهٔ یکتا پیدا
+                شد.
+              </p>
+            ) : (
+              <p>
+                صفحه‌ای پیدا نشد. موضوع را خالی کنید یا منبع دیگری را بررسی
+                کنید.
+              </p>
+            )}
+          </div>
+          {!!discover.data.length && (
+            <DiscoveryResults pages={discover.data} actions={actions} />
+          )}
+        </>
       )}
     </div>
   );

@@ -138,13 +138,20 @@ export async function discoverSiteCategories(
     .map((page) => ({ ...page, kind: "category" as const }));
   const pages = mergeDiscoveredPages([
     ...sitemapCategories,
-    ...structureLinks(home ?? "", `${root}/`),
-    ...taxonomy,
+    ...structureLinks(home ?? "", `${root}/`).map((page) => ({
+      ...page,
+      sources: ["navigation" as const],
+    })),
+    ...taxonomy.map((page) => ({ ...page, sources: ["wordpress" as const] })),
   ]);
   const archives = pages.filter((page) => page.kind === "category").slice(0, 8);
   const children = await Promise.all(
     archives.map(async (page) =>
-      structureLinks((await readPublicText(page.url)) ?? "", page.url, true),
+      structureLinks(
+        (await readPublicText(page.url)) ?? "",
+        page.url,
+        true,
+      ).map((child) => ({ ...child, sources: ["category" as const] })),
     ),
   );
   return mergeDiscoveredPages([...pages, ...children.flat()]);

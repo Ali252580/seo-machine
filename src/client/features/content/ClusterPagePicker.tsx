@@ -1,3 +1,4 @@
+import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
 import {
   suggestClusterPages,
@@ -47,6 +48,7 @@ export function ClusterPagePicker({
           ))}
         </select>
       </label>
+      {pillar && <PageEvidence page={pillar} />}
       <button
         className="btn btn-sm btn-outline"
         disabled={!pillar}
@@ -135,6 +137,7 @@ export function ClusterPagePicker({
             />
             <span className="min-w-0">
               <span className="block">{page.title}</span>
+              <PageEvidence page={page} />
               {pillar && (
                 <span className="block text-xs text-base-content/60">
                   {clusterRelation(pillar, page)}

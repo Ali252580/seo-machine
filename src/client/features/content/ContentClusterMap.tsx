@@ -51,6 +51,11 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
     ]),
     ...incomingPages,
   ]);
+  const evidenceByUrl = new Map(pages.map((page) => [page.url, page]));
+  const withEvidence = (page: ContentCluster["pillar"]) => ({
+    ...evidenceByUrl.get(page.url),
+    ...page,
+  });
   const editor = useRef<HTMLDetailsElement>(null);
   const discovery = useRef<HTMLDetailsElement>(null);
   const closeEditor = () => {
@@ -63,14 +68,9 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
   const editCluster = (cluster: ContentCluster) => {
     setValidationError("");
     setEditingUrl(cluster.pillar.url);
-    setPages((current) => [
-      ...new Map(
-        [...current, cluster.pillar, ...cluster.pages].map((page) => [
-          page.url,
-          page,
-        ]),
-      ).values(),
-    ]);
+    setPages((current) =>
+      mergeDiscoveredPages([...current, cluster.pillar, ...cluster.pages]),
+    );
     setPillarUrl(cluster.pillar.url);
     setSelected(cluster.pages.map((page) => page.url));
     if (editor.current) {
@@ -263,7 +263,10 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
       )}
       {clusters.length > 0 && (
         <ClusterWorkspace
-          clusters={clusters}
+          clusters={clusters.map((group) => ({
+            pillar: withEvidence(group.pillar),
+            pages: group.pages.map(withEvidence),
+          }))}
           projectId={projectId}
           disabled={cannotEdit}
           saved={draft === null}
@@ -276,7 +279,9 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
       <details
         ref={discovery}
         key={query.data ? "loaded" : "loading"}
-        open={pages.length === 0}
+        open={
+          query.data?.pages.length === 0 && query.data?.clusters.length === 0
+        }
         id="cluster-discovery"
         className="scroll-mt-4 space-y-4 rounded-xl border border-base-300 p-4"
       >
@@ -285,6 +290,26 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
         </summary>
         <ClusterPageDiscovery
           projectId={projectId}
+          actions={{
+            locked: cannotEdit,
+            pillarUrl,
+            selected,
+            onPillar: (page) => {
+              const existing = clusters.find(
+                (group) => group.pillar.url === page.url,
+              );
+              setPillarUrl(page.url);
+              setSelected(existing?.pages.map((member) => member.url) ?? []);
+              setEditingUrl(existing?.pillar.url ?? null);
+              setValidationError("");
+            },
+            onMember: (url) =>
+              setSelected((current) =>
+                current.length < 20 && !current.includes(url)
+                  ? [...current, url]
+                  : current,
+              ),
+          }}
           onPages={(incoming) =>
             setPages((current) =>
               mergeDiscoveredPages([...current, ...incoming]),

@@ -47,7 +47,9 @@ export const importClusterPages = createServerFn({ method: "POST" })
         };
       throw error;
     }
-    const pages = result.pages.slice(data.offset, data.offset + 100);
+    const pages = result.pages
+      .slice(data.offset, data.offset + 100)
+      .map((page) => ({ ...page, sources: ["file" as const] }));
     await rememberDiscoveredPages(context.projectId, pages);
     return {
       error: null,

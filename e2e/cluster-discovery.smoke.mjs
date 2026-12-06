@@ -1,0 +1,120 @@
+import { chromium } from "@playwright/test";
+import { createServer } from "vite";
+import tailwind from "@tailwindcss/vite";
+import path from "node:path";
+import assert from "node:assert/strict";
+
+const fixtures = {
+  "/app.tsx": `import React from "react"; import { createRoot } from "react-dom/client"; import {QueryClient,QueryClientProvider} from "@tanstack/react-query"; import {ContentClusterMap} from "/src/client/features/content/ContentClusterMap.tsx"; import "/src/client/styles/app.css"; createRoot(document.querySelector("#root")).render(<QueryClientProvider client={new QueryClient()}><ContentClusterMap projectId="sample"/></QueryClientProvider>);`,
+  "/link.tsx": `import React from 'react'; export const Link=({children,to,params,search,...rest})=><a href={to} {...rest}>{children}</a>;`,
+  "/data.js": `export const getGscConnection=async()=>({connected:true,siteUrl:"sc-domain:garden.example"});
+  export const getGa4Connection=async()=>null;
+  export const getContentClusters=async()=>({clusters:[],pages:[],canManage:true});
+  export const importClusterPages=async()=>({pages:[]});
+  export const saveContentClusters=async({data})=>(window.saved=data);
+  const pages=["مرجع بام","هزینه ساخت","فهرست خدمات"].map((title,i)=>({url:"https://garden.example/"+i,title,sources:i===2?["navigation"]:["gsc"],...(i===2?{}:{gsc:{start:"2026-10-01",end:"2026-10-28",terms:["روف گاردن"]}})}));
+  export const discoverClusterPages=async({data})=>{window.calls.push(data.source);return data.source==="gsc" ? (data.search==="خالی" ? [pages[2]] : pages) : [pages[2]];};`,
+};
+const server = await createServer({
+  configFile: false,
+  optimizeDeps: {
+    include: [
+      "react",
+      "react/jsx-dev-runtime",
+      "react-dom/client",
+      "@tanstack/react-query",
+      "lucide-react",
+      "zod",
+      "remeda",
+    ],
+  },
+  cacheDir: ".vercel/discovery-smoke-cache",
+  esbuild: { jsx: "automatic" },
+  server: { host: "127.0.0.1", port: 0, hmr: false },
+  resolve: {
+    alias: [
+      {
+        find: /^@\/serverFunctions\/(contentClusters|gsc|ga4)$/,
+        replacement: "/data.js",
+      },
+      { find: "@tanstack/react-router", replacement: "/link.tsx" },
+      { find: "@", replacement: path.resolve("src") },
+    ],
+  },
+  plugins: [
+    tailwind(),
+    {
+      name: "discovery-fixture",
+      resolveId(id) {
+        if (id in fixtures) return id;
+      },
+      load(id) {
+        return fixtures[id];
+      },
+      configureServer(s) {
+        s.middlewares.use((req, res, next) => {
+          if (req.url !== "/") return next();
+          res.setHeader("Content-Type", "text/html");
+          res.end(
+            '<html dir="rtl" lang="fa"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div><script>window.calls=[]</script><script type="module" src="/app.tsx"></script></html>',
+          );
+        });
+      },
+    },
+  ],
+});
+let browser;
+try {
+  await server.listen();
+  browser = await chromium.launch({ channel: "chrome", headless: true });
+  for (const width of [320, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    await page.goto(server.resolvedUrls.local[0]);
+    const section = page.locator("#cluster-discovery");
+    await section.getByRole("combobox").selectOption("gsc");
+    await section.getByText("sc-domain:garden.example").waitFor();
+    const run = section.getByRole("button", {
+      name: "پیدا کردن صفحات دیده‌شده در گوگل",
+    });
+    await run.click();
+    await section.getByText(/۲ صفحهٔ یکتا از سرچ کنسول/).waitFor();
+    await section.getByText(/نیازمند بررسی هم‌پوشانی/).click();
+    assert.equal(await section.locator("details[open] li a").count(), 2);
+    await section
+      .getByRole("button", { name: "انتخاب به‌عنوان پیلار" })
+      .first()
+      .click();
+    await section
+      .getByRole("button", { name: "افزودن به کلاستر" })
+      .nth(1)
+      .click();
+    await section.getByRole("link", { name: "بررسی و ذخیرهٔ گروه" }).click();
+    await page.getByRole("button", { name: "ذخیرهٔ گروه در نقشه" }).click();
+    await page.waitForFunction(
+      () =>
+        window.saved?.clusters[0]?.pages[0]?.url === "https://garden.example/1",
+    );
+    await page
+      .locator(".cluster-diagram")
+      .getByText("سرچ کنسول", { exact: true })
+      .waitFor();
+    if (!(await section.evaluate((el) => el.open)))
+      await section.locator(":scope > summary").click();
+    await section.getByRole("textbox").fill("خالی");
+    await run.click();
+    await section.getByText(/۰ صفحهٔ یکتا از سرچ کنسول/).waitFor();
+    await section.getByRole("button", { name: "بررسی نقشهٔ سایت" }).click();
+    await section.getByText("۱ صفحهٔ یکتا پیدا شد.").waitFor();
+    assert.equal(await page.evaluate(() => window.calls.at(-1)), "sitemap");
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await page.close();
+    console.log("Passed cluster discovery flow at", width);
+  }
+} finally {
+  await browser?.close();
+  await server.close();
+}

@@ -1,3 +1,4 @@
+import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -134,6 +135,7 @@ export function ClusterGraph({
               {selected.url}
             </bdi>
           </a>
+          <PageEvidence page={selected} />
         </div>
         {saved && (
           <Link

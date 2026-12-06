@@ -1,3 +1,4 @@
+import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, Network, List, Pencil, Trash2 } from "lucide-react";
@@ -206,6 +207,7 @@ export function ClusterWorkspace({
                       >
                         {page.url}
                       </a>
+                      <PageEvidence page={page} />
                     </div>
                     {saved && (
                       <Link
