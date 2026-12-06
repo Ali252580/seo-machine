@@ -52,7 +52,7 @@ export function HeaderHelpLabel({
             <FloatingTooltip id={tooltip.tooltipId} position={tooltip.position}>
               {helpText}
             </FloatingTooltip>,
-            document.body,
+            tooltip.triggerRef.current?.closest("dialog") ?? document.body,
           )
         : null}
     </span>
@@ -231,7 +231,7 @@ export function SortHeader({
             <FloatingTooltip id={tooltip.tooltipId} position={tooltip.position}>
               {helpText}
             </FloatingTooltip>,
-            document.body,
+            tooltip.triggerRef.current?.closest("dialog") ?? document.body,
           )
         : null}
     </button>

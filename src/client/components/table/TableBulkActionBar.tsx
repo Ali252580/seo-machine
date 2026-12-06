@@ -23,8 +23,8 @@ export function TableBulkActionBar({
       : "flex justify-center";
   const toolbarClass =
     placement === "fixed"
-      ? "pointer-events-auto flex items-stretch overflow-visible rounded-xl border border-base-content/15 bg-base-300/85 shadow-2xl backdrop-blur"
-      : "flex items-stretch overflow-visible rounded-xl border border-base-content/15 bg-base-200";
+      ? "pointer-events-auto flex max-w-full flex-wrap justify-center items-stretch overflow-visible rounded-xl border border-base-content/15 bg-base-300/85 shadow-2xl backdrop-blur"
+      : "flex max-w-full flex-wrap justify-center items-stretch overflow-visible rounded-xl border border-base-content/15 bg-base-200";
 
   return (
     <div className={wrapperClass}>
@@ -38,7 +38,9 @@ export function TableBulkActionBar({
           >
             <X className="size-3.5" />
           </button>
-          <span className="font-medium tabular-nums">{selectedCount.toLocaleString("fa-IR")}</span>
+          <span className="font-medium tabular-nums">
+            {selectedCount.toLocaleString("fa-IR")}
+          </span>
           <span className="text-base-content/60">{selectedLabel}</span>
         </div>
         {actions}
@@ -91,46 +93,19 @@ export function TableBulkExportMenu({
   busy?: boolean;
 }) {
   return (
-    <div className="dropdown dropdown-top dropdown-end">
-      <button
-        type="button"
-        tabIndex={0}
-        disabled={busy}
-        aria-haspopup="menu"
-        className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-base-content/85 hover:bg-base-content/10 disabled:opacity-50"
-      >
-        {busy ? (
-          <Loader2 className="size-3.5 animate-spin" />
-        ) : (
-          <Download className="size-3.5" />
-        )}
-        دریافت خروجی
-        <ChevronDown className="size-3 opacity-60" />
-      </button>
-      <ul
-        tabIndex={0}
-        role="menu"
-        className="dropdown-content menu z-10 mb-2 w-52 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
-      >
-        {actions.map((action, index) => (
-          <li key={index}>
-            <button
-              type="button"
-              onClick={action.onClick}
-              disabled={busy || action.disabled}
-            >
-              {action.icon}
-              {action.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <TableExportMenu
+      actions={actions}
+      busy={busy}
+      menuClassName="w-52"
+      buttonClassName="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-base-content/85 hover:bg-base-content/10 disabled:opacity-50"
+    />
   );
 }
 
 export function TableExportMenu({
   actions,
+  busy = false,
+  compact = false,
   buttonClassName = "btn btn-sm gap-1",
   menuClassName = "w-56",
 }: {
@@ -140,17 +115,26 @@ export function TableExportMenu({
     onClick: () => void;
     disabled?: boolean;
   }>;
+  busy?: boolean;
+  compact?: boolean;
   buttonClassName?: string;
   menuClassName?: string;
 }) {
   return (
     <PortalMenu
       ariaLabel="دریافت خروجی"
+      disabled={busy || actions.every((action) => action.disabled)}
       triggerClassName={buttonClassName}
       triggerContent={
         <>
-          <Download className="size-4" />
-          دریافت خروجی
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Download className="size-4" />
+          )}
+          <span className={compact ? "hidden lg:inline" : undefined}>
+            دریافت خروجی
+          </span>
           <ChevronDown className="size-3 opacity-60" />
         </>
       }

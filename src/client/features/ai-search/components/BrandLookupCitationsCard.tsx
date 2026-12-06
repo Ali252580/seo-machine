@@ -1,6 +1,7 @@
+import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
 import { useMemo, useState } from "react";
 import { type SortingState } from "@tanstack/react-table";
-import { ChevronDown, Download, Sheet, SlidersHorizontal } from "lucide-react";
+import { Download, Sheet, SlidersHorizontal } from "lucide-react";
 import { useAppTable } from "@/client/components/table/AppDataTable";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
 import {
@@ -178,48 +179,30 @@ export function CitationTabsCard({
           </button>
         </div>
 
-        <div className="dropdown dropdown-end">
-          <div
-            tabIndex={0}
-            role="button"
-            className={`btn btn-ghost btn-sm gap-1.5 ${canExport ? "" : "btn-disabled"}`}
-          >
-            <Download className="size-3.5" />
-            Export
-            <ChevronDown className="size-3.5" />
-          </div>
-          <ul
-            tabIndex={0}
-            className="menu dropdown-content z-10 mt-1 w-48 rounded-box border border-base-300 bg-base-100 p-1 shadow"
-          >
-            <li>
-              <button
-                type="button"
-                onClick={handleExportSheets}
-                disabled={!canExport}
-              >
-                <Sheet className="size-4" />
-                Google Sheets
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                disabled={!canExport}
-              >
-                <Download className="size-4" />
-                CSV
-              </button>
-            </li>
-          </ul>
-        </div>
+        <TableExportMenu
+          buttonClassName="btn btn-ghost btn-sm"
+          actions={[
+            {
+              label: "گوگل شیت",
+              icon: <Sheet className="size-4" />,
+              onClick: handleExportSheets,
+              disabled: !canExport,
+            },
+            {
+              label: "CSV",
+              icon: <Download className="size-4" />,
+              onClick: handleExportCsv,
+              disabled: !canExport,
+            },
+          ]}
+        />
       </div>
 
       <div className="flex items-center gap-2 border-b border-base-300 px-4 py-2">
         <button
           type="button"
           className={`btn btn-ghost btn-sm gap-1.5 ${filters.showFilters ? "btn-active" : ""}`}
+          aria-expanded={filters.showFilters}
           onClick={() => filters.setShowFilters((current) => !current)}
           title="نمایش یا پنهان‌کردن فیلترهای جدول"
         >

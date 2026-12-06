@@ -1,3 +1,4 @@
+import { matchesFilter } from "@/client/lib/text-filter";
 import {
   useEffect,
   useId,
@@ -9,7 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { Check, Search } from "lucide-react";
 import {
-  IRAN_LOCATION_CODE,
+  getPersianCountryName,
   LOCATION_OPTIONS,
 } from "@/shared/keyword-locations";
 
@@ -25,17 +26,16 @@ type Props = {
 };
 
 function matches(option: LocationOption, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return (
-    (option.code === IRAN_LOCATION_CODE && "ایران".includes(needle)) ||
-    option.label.toLowerCase().includes(needle) ||
-    option.shortLabel.toLowerCase().includes(needle)
+  return matchesFilter(
+    query,
+    displayLabel(option),
+    option.label,
+    option.shortLabel,
   );
 }
 
 function displayLabel(option: LocationOption): string {
-  return option.code === IRAN_LOCATION_CODE ? "ایران" : option.label;
+  return getPersianCountryName(option.code) ?? option.label;
 }
 
 /**
@@ -164,6 +164,10 @@ export function LocationSelect({
         if (option) select(option);
         break;
       }
+      case "Tab":
+        triggerRef.current?.focus({ preventScroll: true });
+        setOpen(false);
+        break;
       case "Escape":
         event.preventDefault();
         setOpen(false);
@@ -183,6 +187,7 @@ export function LocationSelect({
         }
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
       >
         <span className="truncate">
@@ -245,6 +250,7 @@ export function LocationSelect({
                       >
                         <button
                           type="button"
+                          tabIndex={-1}
                           className={`w-full ${index === activeIndex ? "menu-focus" : ""}`}
                           onClick={() => select(option)}
                           onMouseEnter={() => setActiveIndex(index)}

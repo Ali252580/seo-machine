@@ -1,3 +1,4 @@
+import { Modal } from "../components/Modal";
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ExternalLink } from "lucide-react";
@@ -120,65 +121,57 @@ function MobileSidebarDrawer({
   );
 }
 
-const MissingSeoSetupModal = React.forwardRef<
-  HTMLDivElement,
-  {
-    isOpen: boolean;
-    onClose: () => void;
-  }
->(({ isOpen, onClose }, ref) => {
+function MissingSeoSetupModal({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
   if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dataforseo-setup-title"
-        aria-describedby="dataforseo-setup-description"
-        tabIndex={-1}
-        className="w-full max-w-lg rounded-xl border border-base-300 bg-base-100 p-5 shadow-2xl"
-      >
-        <div className="flex items-start gap-3">
-          <div className="rounded-full bg-warning/20 p-2 text-warning">
-            <AlertTriangle className="size-5" />
-          </div>
-          <div className="space-y-2">
-            <h2
-              id="dataforseo-setup-title"
-              className="text-lg font-semibold text-base-content"
-            >
-              یک مرحله تا راه‌اندازی
-            </h2>
-            <p
-              id="dataforseo-setup-description"
-              className="text-sm text-base-content/75"
-            >
-              برای شروع استفاده از OpenSEO، کلید API سرویس DataForSEO را اضافه
-              کنید.
-            </p>
-          </div>
+    <Modal
+      labelledBy="dataforseo-setup-title"
+      describedBy="dataforseo-setup-description"
+      maxWidth="max-w-lg"
+      onClose={onClose}
+    >
+      <div className="flex items-start gap-3">
+        <div className="rounded-full bg-warning/20 p-2 text-warning">
+          <AlertTriangle className="size-5" />
         </div>
-
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            بعداً
-          </button>
-          <Link
-            {...dataforseoHelpLinkOptions}
-            className="btn btn-primary"
-            onClick={onClose}
+        <div className="space-y-2">
+          <h2
+            id="dataforseo-setup-title"
+            className="text-lg font-semibold text-base-content"
           >
-            مشاهده راهنمای راه‌اندازی
-            <ExternalLink className="size-4" />
-          </Link>
+            یک مرحله تا راه‌اندازی
+          </h2>
+          <p
+            id="dataforseo-setup-description"
+            className="text-sm text-base-content/75"
+          >
+            برای شروع استفاده از OpenSEO، کلید API سرویس DataForSEO را اضافه
+            کنید.
+          </p>
         </div>
       </div>
-    </div>
-  );
-});
 
-MissingSeoSetupModal.displayName = "MissingSeoSetupModal";
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" className="btn btn-ghost" onClick={onClose}>
+          بعداً
+        </button>
+        <Link
+          {...dataforseoHelpLinkOptions}
+          className="btn btn-primary"
+          onClick={onClose}
+        >
+          مشاهده راهنمای راه‌اندازی
+          <ExternalLink className="size-4" />
+        </Link>
+      </div>
+    </Modal>
+  );
+}
 
 export { MissingSeoSetupModal, MobileSidebarDrawer, SeoApiStatusBanners };

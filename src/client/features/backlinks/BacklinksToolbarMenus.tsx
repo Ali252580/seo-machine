@@ -1,3 +1,4 @@
+import { PortalMenu } from "@/client/components/PortalMenu";
 import { useState } from "react";
 import {
   ChevronDown,
@@ -40,55 +41,59 @@ export function BacklinksExportMenu({
   };
 
   return (
-    <div className="dropdown dropdown-end">
-      <div
-        tabIndex={0}
-        role="button"
-        className={`btn btn-sm btn-ghost gap-1 ${rows.length === 0 ? "btn-disabled" : ""}`}
-        aria-label="خروجی گرفتن از جدول بک‌لینک‌ها"
-      >
-        <Download className="size-4" />
-        خروجی
-        <ChevronDown className="size-3 opacity-60" />
-      </div>
-      <ul
-        tabIndex={0}
-        role="menu"
-        className="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-56"
-      >
-        <li>
-          <button
-            type="button"
-            onClick={() => void handleExportToSheets()}
-            disabled={!canExport}
-          >
-            {isExportingSheets ? (
-              <span className="loading loading-spinner loading-xs" />
-            ) : (
-              <Sheet className="size-4" />
-            )}
-            خروجی به گوگل شیت
-          </button>
-        </li>
-        <li>
-          <button
-            type="button"
-            onClick={() =>
-              exportBacklinksTabCsv({
-                tab: activeTab,
-                target: exportTarget,
-                headers,
-                rows,
-              })
-            }
-            disabled={rows.length === 0}
-          >
-            <Download className="size-4" />
-            خروجی CSV
-          </button>
-        </li>
-      </ul>
-    </div>
+    <PortalMenu
+      ariaLabel="خروجی گرفتن از جدول بک‌لینک‌ها"
+      disabled={!canExport}
+      triggerClassName="btn btn-sm btn-ghost gap-1"
+      menuClassName="w-56"
+      triggerContent={
+        <>
+          <Download className="size-4" />
+          خروجی
+          <ChevronDown className="size-3 opacity-60" />
+        </>
+      }
+    >
+      {(close) => (
+        <>
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                void handleExportToSheets();
+              }}
+              disabled={!canExport}
+            >
+              {isExportingSheets ? (
+                <span className="loading loading-spinner loading-xs" />
+              ) : (
+                <Sheet className="size-4" />
+              )}
+              خروجی به گوگل شیت
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                exportBacklinksTabCsv({
+                  tab: activeTab,
+                  target: exportTarget,
+                  headers,
+                  rows,
+                });
+              }}
+              disabled={rows.length === 0}
+            >
+              <Download className="size-4" />
+              خروجی CSV
+            </button>
+          </li>
+        </>
+      )}
+    </PortalMenu>
   );
 }
 
@@ -102,37 +107,35 @@ export function BacklinksActionsMenu({
   ratableDomains: string[];
 }) {
   return (
-    <div className="dropdown dropdown-end">
-      <div
-        tabIndex={0}
-        role="button"
-        className="btn btn-sm btn-ghost btn-square"
-        aria-label="اقدامات جدول بک‌لینک‌ها"
-        title="اقدامات جدول بک‌لینک‌ها"
-      >
-        <MoreHorizontal className="size-4" />
-      </div>
-      <ul
-        tabIndex={0}
-        role="menu"
-        className="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-52"
-      >
-        <li>
-          <button
-            type="button"
-            onClick={() => void loadRatings(ratableDomains)}
-            disabled={isLoadingRatings}
-            title="دریافت رتبه دامنه Ahrefs برای دامنه‌های جدول"
-          >
-            {isLoadingRatings ? (
-              <span className="loading loading-spinner loading-xs" />
-            ) : (
-              <Gauge className="size-4" />
-            )}
-            Ahrefs DR
-          </button>
-        </li>
-      </ul>
-    </div>
+    <PortalMenu
+      ariaLabel="اقدامات جدول بک‌لینک‌ها"
+      disabled={isLoadingRatings || ratableDomains.length === 0}
+      triggerClassName="btn btn-sm btn-ghost btn-square"
+      menuClassName="w-52"
+      triggerContent={<MoreHorizontal className="size-4" />}
+    >
+      {(close) => (
+        <>
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                void loadRatings(ratableDomains);
+              }}
+              disabled={isLoadingRatings}
+              title="دریافت رتبه دامنه Ahrefs برای دامنه‌های جدول"
+            >
+              {isLoadingRatings ? (
+                <span className="loading loading-spinner loading-xs" />
+              ) : (
+                <Gauge className="size-4" />
+              )}
+              Ahrefs DR
+            </button>
+          </li>
+        </>
+      )}
+    </PortalMenu>
   );
 }

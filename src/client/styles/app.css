@@ -464,3 +464,13 @@ html[data-theme="openseo-dark"] .alert-success {
 html[data-theme="openseo-dark"] .alert-error {
   @apply border-error/60 bg-error/20;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell
+    :is(.animate-spin, .animate-pulse, .animate-bounce, .loading, .skeleton) {
+    animation-play-state: paused;
+  }
+  .app-shell .scroll-smooth {
+    scroll-behavior: auto;
+  }
+}

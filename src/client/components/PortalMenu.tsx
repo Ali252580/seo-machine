@@ -11,12 +11,14 @@ import { MoreHorizontal } from "lucide-react";
  */
 export function PortalMenu({
   ariaLabel,
+  disabled = false,
   triggerClassName = "btn btn-ghost btn-xs btn-square",
   triggerContent = <MoreHorizontal className="size-3.5" />,
   menuClassName = "w-40",
   children,
 }: {
   ariaLabel: string;
+  disabled?: boolean;
   triggerClassName?: string;
   triggerContent?: ReactNode;
   menuClassName?: string;
@@ -27,7 +29,11 @@ export function PortalMenu({
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLUListElement | null>(null);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const [position, setPosition] = useState({
+    top: 0,
+    left: 0,
+    maxHeight: undefined as number | undefined,
+  });
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -35,6 +41,11 @@ export function PortalMenu({
     const menu = menuRef.current;
     if (!trigger || !menu) return;
     const bounds = menu.getBoundingClientRect();
+    const height = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
+    const below = window.innerHeight - trigger.bottom - 12;
+    const above = trigger.top - 12;
+    const openAbove = below < height && above > below;
+    const maxHeight = Math.max(0, openAbove ? above : below);
     setPosition({
       left: Math.max(
         8,
@@ -43,10 +54,10 @@ export function PortalMenu({
           window.innerWidth - bounds.width - 8,
         ),
       ),
-      top: Math.max(
-        8,
-        Math.min(trigger.bottom + 4, window.innerHeight - bounds.height - 8),
-      ),
+      top: openAbove
+        ? trigger.top - Math.min(height, maxHeight) - 4
+        : trigger.bottom + 4,
+      maxHeight,
     });
     menu
       .querySelector<HTMLElement>("button:not(:disabled), a[href]")
@@ -96,6 +107,8 @@ export function PortalMenu({
     <>
       <button
         ref={buttonRef}
+        disabled={disabled}
+        title={ariaLabel}
         type="button"
         className={triggerClassName}
         aria-label={ariaLabel}
@@ -113,6 +126,42 @@ export function PortalMenu({
               ref={menuRef}
               id={menuId}
               aria-label={ariaLabel}
+              onKeyDown={(event) => {
+                const actions = Array.from(
+                  event.currentTarget.querySelectorAll<HTMLElement>(
+                    "button:not(:disabled), a[href], input:not(:disabled)",
+                  ),
+                );
+                if (
+                  event.key === "Tab" &&
+                  document.activeElement ===
+                    (event.shiftKey ? actions[0] : actions[actions.length - 1])
+                ) {
+                  // Continue in the trigger's document order, even when portaled to body.
+                  buttonRef.current?.focus({ preventScroll: true });
+                  setIsOpen(false);
+                  return;
+                }
+                if (
+                  !["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)
+                )
+                  return;
+                if (!actions.length) return;
+                event.preventDefault();
+                const index = actions.indexOf(
+                  document.activeElement as HTMLElement,
+                );
+                const next =
+                  event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? actions.length - 1
+                      : (index +
+                          (event.key === "ArrowDown" ? 1 : -1) +
+                          actions.length) %
+                        actions.length;
+                actions[next]?.focus();
+              }}
               onBlur={(event) => {
                 if (
                   !event.currentTarget.contains(event.relatedTarget) &&
@@ -120,8 +169,8 @@ export function PortalMenu({
                 )
                   setIsOpen(false);
               }}
-              className={`menu fixed z-[1000] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] flex-nowrap overflow-y-auto rounded-box border border-base-300 bg-base-100 p-2 shadow-lg ${menuClassName}`}
-              style={{ top: position.top, left: position.left }}
+              className={`menu fixed z-[1000] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] flex-nowrap overscroll-contain overflow-y-auto rounded-box border border-base-300 bg-base-100 p-2 shadow-lg ${menuClassName}`}
+              style={position}
             >
               {children(() => {
                 setIsOpen(false);

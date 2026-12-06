@@ -29,7 +29,6 @@ export function AuthenticatedAppLayout({
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const closeDrawer = React.useCallback(() => setDrawerOpen(false), []);
-  const setupModalRef = React.useRef<HTMLDivElement | null>(null);
   const [showMissingSeoApiKeyModal, setShowMissingSeoApiKeyModal] =
     React.useState(false);
   // On non-project pages (e.g. /settings) there's no projectId in the URL, so
@@ -103,25 +102,8 @@ export function AuthenticatedAppLayout({
     isSeoApiKeyConfigured === false &&
     !shouldShowMissingSeoApiKeyModal;
 
-  React.useEffect(() => {
-    if (!shouldShowMissingSeoApiKeyModal) return;
-
-    setupModalRef.current?.focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setShowMissingSeoApiKeyModal(false);
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [shouldShowMissingSeoApiKeyModal]);
-
   return (
-    <div className="flex h-[100dvh] bg-base-200">
+    <div className="app-shell flex h-[100dvh] bg-base-200">
       <a
         href="#app-content"
         className="sr-only z-50 rounded-lg bg-base-100 px-4 py-3 text-base-content shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:outline-2 focus:outline-primary"
@@ -168,7 +150,6 @@ export function AuthenticatedAppLayout({
       />
 
       <MissingSeoSetupModal
-        ref={setupModalRef}
         isOpen={shouldShowMissingSeoApiKeyModal}
         onClose={() => setShowMissingSeoApiKeyModal(false)}
       />

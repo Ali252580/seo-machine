@@ -2,6 +2,7 @@
 import { createServer } from "vite";
 import tailwind from "@tailwindcss/vite";
 import { chromium } from "@playwright/test";
+import path from "node:path";
 import assert from "node:assert/strict";
 
 const source = `import React, {useState,useCallback} from 'react';
@@ -15,12 +16,15 @@ return <><button onClick={()=>setOpen(true)}>بازکردن منو</button><butt
 <MobileSidebarDrawer open={open} projectId="test-project" onClose={close}/></>}
 createRoot(document.getElementById('root')).render(<App/>);`;
 // Only sidebar data dependencies are stubbed; drawer and portal behavior are real.
-const sidebar = `import React from 'react';
+const sidebar = `import React, { useState } from 'react';
+import {Modal} from '/src/client/components/Modal.tsx';
+import {LocationSelect} from '/src/client/components/LocationSelect.tsx';
 import {PortalMenu} from '/src/client/components/PortalMenu.tsx';
-export function Sidebar({onClose}){return <div className="h-full w-60 bg-base-100 p-4">
-<button onClick={onClose}>بستن پنل</button><PortalMenu ariaLabel="عملیات داخل منو">{close=><li><button onClick={close}>عملیات پروژه</button></li>}</PortalMenu><button>آخرین گزینه</button></div>}`;
+export function Sidebar({onClose}){const [editing,edit]=useState(false);const [country,setCountry]=useState(2364);return <div className="h-full w-60 bg-base-100 p-4">
+<button onClick={onClose}>بستن پنل</button><PortalMenu ariaLabel="عملیات داخل منو">{close=><li><button onClick={close}>عملیات پروژه</button></li>}</PortalMenu><button onClick={()=>edit(true)}>ویرایش</button>{editing && <Modal labelledBy="edit-title" onClose={()=>edit(false)}><h2 id="edit-title">ویرایش موقعیت</h2><LocationSelect value={country} onChange={setCountry}/><button onClick={()=>edit(false)}>پایان</button></Modal>}<button>آخرین گزینه</button></div>}`;
 const server = await createServer({
   configFile: false,
+  cacheDir: ".vercel/ui-navigation-smoke-cache",
   server: { host: "127.0.0.1", port: 0 },
   esbuild: { jsx: "automatic" },
   plugins: [
@@ -38,6 +42,11 @@ const server = await createServer({
       },
       resolveId(id) {
         if (id === "/fixture.tsx") return id;
+        if (
+          id === "@/client/lib/text-filter" ||
+          id === "@/shared/keyword-locations"
+        )
+          return path.resolve("src", id.slice(2) + ".ts");
         if (id === "@/client/components/Sidebar") return "/sidebar-fixture.tsx";
         if (id === "@/client/navigation/items") return "/items-fixture.js";
       },
@@ -86,6 +95,28 @@ try {
   await page.keyboard.press("Escape");
   assert(await dialog.isVisible());
   assert((await option.count()) === 0);
+  const edit = page.getByRole("button", { name: "ویرایش", exact: true });
+  await edit.click();
+  const form = page.getByRole("dialog", { name: "ویرایش موقعیت" });
+  await form.waitFor();
+  assert(await form.evaluate((el) => el.matches(":modal")));
+  await form.getByRole("button", { name: /کشور هدف/ }).click();
+  const search = form.getByRole("combobox");
+  await search.fill("Germany");
+  await form.getByRole("option", { name: "آلمان" }).waitFor();
+  await search.press("Enter");
+  await form.getByRole("button", { name: /کشور هدف، آلمان/ }).click();
+  await search.fill("ايران");
+  await form.getByRole("option", { name: "ایران" }).waitFor();
+  await search.press("Tab");
+  assert(
+    await form
+      .getByRole("button", { name: "پایان" })
+      .evaluate((el) => el === document.activeElement),
+  );
+  await page.keyboard.press("Escape");
+  await form.waitFor({ state: "hidden" });
+  assert(await edit.evaluate((el) => el === document.activeElement));
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   assert(await open.evaluate((el) => el === document.activeElement));
@@ -101,6 +132,10 @@ try {
     const menu = page.locator("ul").filter({ hasText: "گزینهٔ لبه" });
     await menu.waitFor();
     const box = await menu.boundingBox();
+    const trigger = await page
+      .getByRole("button", { name: "عملیات لبه" })
+      .boundingBox();
+    assert(box.y + box.height <= trigger.y);
     assert(
       box.x >= 0 &&
         box.y >= 0 &&

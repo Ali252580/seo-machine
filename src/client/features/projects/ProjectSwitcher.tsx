@@ -1,3 +1,4 @@
+import { matchesFilter } from "@/client/lib/text-filter";
 import * as React from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -53,12 +54,10 @@ export function ProjectSwitcher({
     projects.find((project) => project.id === activeProjectId) ?? null;
 
   const showSearch = projects.length >= SEARCH_THRESHOLD;
-  const normalizedQuery = query.trim().toLowerCase();
-  const filteredProjects = normalizedQuery
-    ? projects.filter(
-        (project) =>
-          project.name.toLowerCase().includes(normalizedQuery) ||
-          project.domain?.toLowerCase().includes(normalizedQuery),
+  const listId = React.useId();
+  const filteredProjects = query.trim()
+    ? projects.filter((project) =>
+        matchesFilter(query, project.name, project.domain ?? ""),
       )
     : projects;
 
@@ -77,13 +76,22 @@ export function ProjectSwitcher({
   // click → type → Enter selects a project with no extra step. Touch devices
   // are skipped: autofocus would pop the keyboard over the list.
   React.useEffect(() => {
-    if (!open || !showSearch) return;
+    if (!open) return;
+    if (!showSearch) {
+      (
+        listRef.current?.querySelector<HTMLButtonElement>(
+          '[aria-selected="true"]',
+        ) ?? listRef.current?.querySelector("button")
+      )?.focus({ preventScroll: true });
+      return;
+    }
     if (window.matchMedia("(pointer: coarse)").matches) return;
     searchInputRef.current?.focus();
   }, [open, showSearch]);
 
   const handleSelect = (project: ProjectSummary) => {
     closePanel();
+    triggerRef.current?.focus({ preventScroll: true });
     onCloseDrawer?.();
     if (project.id === activeProjectId) return;
     setLastProjectId(project.id);
@@ -145,7 +153,14 @@ export function ProjectSwitcher({
   // on the wrapper — that would also swallow keystrokes bubbling from the
   // menu items and the create-project modal rendered inside it.
   const handleTriggerKeyDown = (event: React.KeyboardEvent) => {
-    if (!showSearch) return;
+    if (!showSearch) {
+      if (!open && event.key === "ArrowDown") {
+        event.preventDefault();
+        openPanel();
+      }
+      return;
+    }
+    if (event.key === " ") return;
     const isCharacter =
       event.key.length === 1 &&
       !event.metaKey &&
@@ -229,7 +244,7 @@ export function ProjectSwitcher({
           aria-haspopup="listbox"
           onClick={() => (open ? closePanel() : openPanel())}
           onKeyDown={handleTriggerKeyDown}
-          className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-r-lg px-3 py-1.5 text-right transition-colors hover:bg-base-200"
+          className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-s-lg px-3 py-1.5 text-start transition-colors hover:bg-base-200"
         >
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium text-base-content">
@@ -239,7 +254,10 @@ export function ProjectSwitcher({
                   : "انتخاب پروژه")}
             </span>
             {activeProject?.domain ? (
-              <span className="truncate text-xs font-normal text-base-content/50">
+              <span
+                dir="ltr"
+                className="truncate text-xs font-normal text-base-content/70"
+              >
                 {activeProject.domain}
               </span>
             ) : null}
@@ -256,7 +274,7 @@ export function ProjectSwitcher({
               closePanel();
               onCloseDrawer?.();
             }}
-            className="flex shrink-0 items-center justify-center rounded-l-lg border-r border-base-300 px-2.5 text-base-content/60 transition-colors hover:bg-base-200 hover:text-base-content"
+            className="flex shrink-0 items-center justify-center rounded-e-lg border-s border-base-300 px-2.5 text-base-content/60 transition-colors hover:bg-base-200 hover:text-base-content"
           >
             <Settings className="size-4" />
           </Link>
@@ -264,7 +282,7 @@ export function ProjectSwitcher({
       </div>
 
       {open ? (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-lg">
+        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain rounded-box border border-base-300 bg-base-100 shadow-lg">
           {projectsQuery.isError ? (
             <div role="alert" className="space-y-2 p-3 text-sm">
               <p>فهرست پروژه‌ها دریافت نشد.</p>
@@ -293,13 +311,16 @@ export function ProjectSwitcher({
                 <input
                   ref={searchInputRef}
                   type="text"
+                  role="combobox"
+                  aria-expanded={open}
+                  aria-autocomplete="list"
                   value={query}
                   placeholder="جست‌وجوی پروژه…"
                   aria-label="فیلتر پروژه‌ها"
-                  aria-controls="project-switcher-listbox"
+                  aria-controls={listId}
                   aria-activedescendant={
                     filteredProjects[highlightIndex]
-                      ? `project-option-${filteredProjects[highlightIndex].id}`
+                      ? `${listId}-option-${filteredProjects[highlightIndex].id}`
                       : undefined
                   }
                   className="grow"
@@ -319,7 +340,37 @@ export function ProjectSwitcher({
             // flex-nowrap because daisyUI menus wrap into columns by default.
             <ul
               ref={listRef}
-              id="project-switcher-listbox"
+              id={listId}
+              onKeyDown={(event) => {
+                if (
+                  !["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)
+                )
+                  return;
+                const buttons = Array.from(
+                  event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                    '[role="option"]',
+                  ),
+                );
+                if (!buttons.length) return;
+                event.preventDefault();
+                const index = buttons.indexOf(
+                  document.activeElement as HTMLButtonElement,
+                );
+                const next =
+                  event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? buttons.length - 1
+                      : Math.max(
+                          0,
+                          Math.min(
+                            buttons.length - 1,
+                            index + (event.key === "ArrowDown" ? 1 : -1),
+                          ),
+                        );
+                setHighlightIndex(next);
+                buttons[next]?.focus();
+              }}
               role="listbox"
               aria-label="پروژه‌ها"
               className="menu max-h-[min(60vh,21rem)] w-full flex-nowrap overflow-y-auto p-2"
@@ -331,7 +382,7 @@ export function ProjectSwitcher({
                   <li key={project.id} role="presentation">
                     <button
                       type="button"
-                      id={`project-option-${project.id}`}
+                      id={`${listId}-option-${project.id}`}
                       role="option"
                       aria-selected={isActive}
                       data-highlighted={isHighlighted || undefined}
@@ -346,7 +397,10 @@ export function ProjectSwitcher({
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate">{project.name}</span>
                         {project.domain ? (
-                          <span className="truncate text-xs text-base-content/50">
+                          <span
+                            dir="ltr"
+                            className="truncate text-xs text-base-content/70"
+                          >
                             {project.domain}
                           </span>
                         ) : null}

@@ -1,3 +1,4 @@
+import { PortalMenu } from "@/client/components/PortalMenu";
 import {
   ChevronDown,
   Download,
@@ -34,83 +35,95 @@ export function SavedKeywordsHeader({
         </p>
       </div>
 
-      <div className="flex items-center gap-2">
-        <div className="dropdown dropdown-end">
-          <button
-            type="button"
-            tabIndex={0}
-            disabled={disabled || metricsRefreshing}
-            aria-haspopup="menu"
-            className={`btn btn-ghost btn-sm gap-1.5 ${disabled || metricsRefreshing ? "btn-disabled" : ""}`}
-          >
-            <RefreshCw
-              className={`size-4 ${metricsRefreshing ? "animate-spin" : ""}`}
-            />
-            {metricsRefreshing ? "در حال به‌روزرسانی…" : "عملیات"}
-            <ChevronDown className="size-3 opacity-60" />
-          </button>
-          <ul
-            tabIndex={0}
-            role="menu"
-            className="dropdown-content menu z-10 w-64 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
-          >
-            <li>
-              <button
-                type="button"
-                onClick={onRefreshMetrics}
-                disabled={disabled || metricsRefreshing}
-              >
-                <RefreshCw className="size-4" />
-                <span className="flex flex-col items-start">
-                  <span>به‌روزرسانی آمار کلمات</span>
-                  <span className="text-xs text-base-content/50">
-                    حجم جست‌وجو، سختی و هزینهٔ هر کلیک
+      <div className="flex flex-wrap items-center gap-2">
+        <PortalMenu
+          ariaLabel={
+            metricsRefreshing ? "در حال به‌روزرسانی…" : "عملیات کلمات ذخیره‌شده"
+          }
+          disabled={disabled || metricsRefreshing}
+          triggerClassName="btn btn-ghost btn-sm gap-1.5"
+          menuClassName="w-64"
+          triggerContent={
+            <>
+              <RefreshCw
+                className={`size-4 ${metricsRefreshing ? "animate-spin" : ""}`}
+              />
+              {metricsRefreshing ? "در حال به‌روزرسانی…" : "عملیات"}
+              <ChevronDown className="size-3 opacity-60" />
+            </>
+          }
+        >
+          {(close) => (
+            <>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    onRefreshMetrics();
+                  }}
+                  disabled={disabled || metricsRefreshing}
+                >
+                  <RefreshCw className="size-4" />
+                  <span className="flex flex-col items-start">
+                    <span>به‌روزرسانی آمار کلمات</span>
+                    <span className="text-xs text-base-content/50">
+                      حجم جست‌وجو، سختی و هزینهٔ هر کلیک
+                    </span>
                   </span>
-                </span>
-              </button>
-            </li>
-          </ul>
-        </div>
+                </button>
+              </li>
+            </>
+          )}
+        </PortalMenu>
 
-        <div className="dropdown dropdown-end">
-          <button
-            type="button"
-            tabIndex={0}
-            disabled={disabled}
-            aria-haspopup="menu"
-            className={`btn btn-ghost btn-sm gap-1.5 ${disabled ? "btn-disabled" : ""}`}
-          >
-            {exporting != null ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Download className="size-4" />
-            )}
-            خروجی
-            <ChevronDown className="size-3 opacity-60" />
-          </button>
-          <ul
-            tabIndex={0}
-            role="menu"
-            className="dropdown-content menu z-10 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
-          >
-            <li>
-              <button
-                type="button"
-                onClick={onExportSheets}
-                disabled={disabled}
-              >
-                <Sheet className="size-4" />
-                خروجی به گوگل شیت
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={onExportCsv} disabled={disabled}>
-                <FileDown className="size-4" />
-                دریافت فایل CSV
-              </button>
-            </li>
-          </ul>
-        </div>
+        <PortalMenu
+          ariaLabel="خروجی کلمات ذخیره‌شده"
+          disabled={disabled}
+          triggerClassName="btn btn-ghost btn-sm gap-1.5"
+          menuClassName="w-56"
+          triggerContent={
+            <>
+              {exporting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Download className="size-4" />
+              )}
+              خروجی <ChevronDown className="size-3 opacity-60" />
+            </>
+          }
+        >
+          {(close) => (
+            <>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    onExportSheets();
+                  }}
+                  disabled={disabled}
+                >
+                  <Sheet className="size-4" />
+                  خروجی به گوگل شیت
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    onExportCsv();
+                  }}
+                  disabled={disabled}
+                >
+                  <FileDown className="size-4" />
+                  دریافت فایل CSV
+                </button>
+              </li>
+            </>
+          )}
+        </PortalMenu>
       </div>
     </div>
   );

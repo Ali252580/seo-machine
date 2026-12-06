@@ -1,3 +1,4 @@
+import { Modal } from "@/client/components/Modal";
 import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
@@ -188,89 +189,92 @@ export function ApiKeySettings() {
       ) : null}
 
       {isCreateOpen ? (
-        <div className="modal modal-open">
-          <div className="modal-box max-w-md">
-            {createdKey ? (
-              <>
-                <h3 className="text-lg font-bold">Copy your new API key</h3>
-                <p className="mt-2 text-sm text-base-content/60">
-                  It won't be shown again. Send it as{" "}
-                  <span className="font-mono text-xs">
-                    Authorization: Bearer
-                  </span>{" "}
-                  to <span className="font-mono text-xs">{mcpUrl}</span>.
-                </p>
-                <div className="mt-4 flex items-center gap-2">
-                  <code
-                    className="min-w-0 flex-1 overflow-x-auto rounded bg-base-200 px-2.5 py-2 font-mono text-xs"
-                    data-ph-mask
-                  >
-                    {createdKey}
-                  </code>
-                  <CopyButton
-                    value={createdKey}
-                    successMessage="API key copied"
-                    iconOnly
-                  />
-                </div>
-                <div className="modal-action">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={closeCreateModal}
-                  >
-                    Done
-                  </button>
-                </div>
-              </>
-            ) : (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (name.trim()) createMutation.mutate(name.trim());
-                }}
-              >
-                <h3 className="text-lg font-bold">Create API key</h3>
-                <label className="form-control mt-4 w-full">
-                  <span className="label-text pb-1 text-xs text-base-content/60">
-                    Name
-                  </span>
-                  <input
-                    className="input input-sm input-bordered w-full"
-                    placeholder="Claude Code on laptop"
-                    value={name}
-                    maxLength={MAX_KEY_NAME_LENGTH}
-                    onChange={(event) => setName(event.currentTarget.value)}
-                    required
-                    autoFocus
-                  />
-                </label>
-                <div className="modal-action">
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={closeCreateModal}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn btn-primary btn-sm"
-                    disabled={createMutation.isPending || !name.trim()}
-                  >
-                    {createMutation.isPending ? "Creating…" : "Create"}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-          {/* No backdrop close on the reveal step: the key is shown once. */}
+        <Modal
+          maxWidth="max-w-md"
+          labelledBy="api-key-title"
+          dismissOnBackdrop={!createdKey}
+          onClose={
+            createdKey || createMutation.isPending
+              ? undefined
+              : closeCreateModal
+          }
+        >
           {createdKey ? (
-            <div className="modal-backdrop" />
+            <>
+              <h3 id="api-key-title" className="text-lg font-bold">
+                Copy your new API key
+              </h3>
+              <p className="mt-2 text-sm text-base-content/60">
+                It won't be shown again. Send it as{" "}
+                <span className="font-mono text-xs">Authorization: Bearer</span>{" "}
+                to <span className="font-mono text-xs">{mcpUrl}</span>.
+              </p>
+              <div className="mt-4 flex items-center gap-2">
+                <code
+                  className="min-w-0 flex-1 overflow-x-auto rounded bg-base-200 px-2.5 py-2 font-mono text-xs"
+                  data-ph-mask
+                >
+                  {createdKey}
+                </code>
+                <CopyButton
+                  value={createdKey}
+                  successMessage="API key copied"
+                  iconOnly
+                />
+              </div>
+              <div className="modal-action">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={closeCreateModal}
+                >
+                  Done
+                </button>
+              </div>
+            </>
           ) : (
-            <div className="modal-backdrop" onClick={closeCreateModal} />
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (name.trim()) createMutation.mutate(name.trim());
+              }}
+            >
+              <h3 id="api-key-title" className="text-lg font-bold">
+                Create API key
+              </h3>
+              <label className="form-control mt-4 w-full">
+                <span className="label-text pb-1 text-xs text-base-content/60">
+                  Name
+                </span>
+                <input
+                  className="input input-sm input-bordered w-full"
+                  placeholder="Claude Code on laptop"
+                  value={name}
+                  maxLength={MAX_KEY_NAME_LENGTH}
+                  onChange={(event) => setName(event.currentTarget.value)}
+                  required
+                  autoFocus
+                />
+              </label>
+              <div className="modal-action">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={closeCreateModal}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={createMutation.isPending || !name.trim()}
+                >
+                  {createMutation.isPending ? "Creating…" : "Create"}
+                </button>
+              </div>
+            </form>
           )}
-        </div>
+        </Modal>
       ) : null}
     </section>
   );

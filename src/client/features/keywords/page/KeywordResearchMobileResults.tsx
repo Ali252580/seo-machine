@@ -1,6 +1,4 @@
 import {
-  ChevronDown,
-  Download,
   FileDown,
   RotateCcw,
   Save,
@@ -23,6 +21,7 @@ import {
 } from "./KeywordResearchPagination";
 import type { KeywordResearchControllerState } from "./types";
 import {
+  TableExportMenu,
   TableBulkActionBar,
   TableBulkActionButton,
   TableBulkExportMenu,
@@ -145,6 +144,7 @@ function MobileKeywordResults({ controller }: Props) {
       <div className="shrink-0 flex items-center gap-2 px-4 py-2 border-b border-base-300 bg-base-100">
         <button
           className={`btn btn-ghost btn-xs gap-1 ${showFilters ? "btn-active" : ""}`}
+          aria-expanded={showFilters}
           onClick={() => controller.setShowFilters((current) => !current)}
         >
           <SlidersHorizontal className="size-3.5" />
@@ -159,34 +159,24 @@ function MobileKeywordResults({ controller }: Props) {
           {keywordCountLabel}
         </span>
         <div className="flex-1" />
-        <div className="dropdown dropdown-end">
-          <div
-            tabIndex={0}
-            role="button"
-            className={`btn btn-ghost btn-xs gap-1 ${!canExport ? "btn-disabled" : ""}`}
-            aria-label="خروجی"
-          >
-            <Download className="size-3.5" />
-            <ChevronDown className="size-3 opacity-60" />
-          </div>
-          <ul
-            tabIndex={0}
-            className="dropdown-content z-10 menu p-2 shadow-lg bg-base-100 border border-base-300 rounded-box w-56"
-          >
-            <li>
-              <button onClick={handleExportToSheets} disabled={!canExport}>
-                <Sheet className="size-4" />
-                خروجی به گوگل شیت
-              </button>
-            </li>
-            <li>
-              <button onClick={controller.exportCsv} disabled={!canExport}>
-                <FileDown className="size-4" />
-                خروجی CSV
-              </button>
-            </li>
-          </ul>
-        </div>
+        <TableExportMenu
+          compact
+          buttonClassName="btn btn-ghost btn-sm gap-1"
+          actions={[
+            {
+              label: "خروجی به گوگل شیت",
+              icon: <Sheet className="size-4" />,
+              onClick: handleExportToSheets,
+              disabled: !canExport,
+            },
+            {
+              label: "خروجی CSV",
+              icon: <FileDown className="size-4" />,
+              onClick: controller.exportCsv,
+              disabled: !canExport,
+            },
+          ]}
+        />
       </div>
 
       <TableBulkActionBar

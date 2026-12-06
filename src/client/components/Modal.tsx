@@ -1,39 +1,54 @@
-import { useEffect, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 export function Modal({
   maxWidth = "max-w-sm",
   children,
   onClose,
   labelledBy,
+  describedBy,
+  dismissOnBackdrop = false,
 }: {
   maxWidth?: string;
   children: ReactNode;
   onClose?: () => void;
   labelledBy?: string;
+  describedBy?: string;
+  dismissOnBackdrop?: boolean;
 }) {
-  useEffect(() => {
-    if (!onClose) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      onClose();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <dialog
+      ref={ref}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-transparent p-0 text-base-content backdrop:bg-black/50"
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose?.();
+      }}
+    >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-        className={`card bg-base-100 border border-base-300 w-full ${maxWidth} max-h-full shadow-xl`}
+        className="flex h-full items-center justify-center p-4"
+        onClick={(event) => {
+          if (dismissOnBackdrop && event.target === event.currentTarget)
+            onClose?.();
+        }}
       >
-        <div className="card-body gap-4 overflow-y-auto">{children}</div>
+        <div
+          className={`card min-h-0 min-w-0 max-h-full w-full border border-base-300 bg-base-100 shadow-xl ${maxWidth}`}
+        >
+          <div className="card-body min-h-0 gap-4 overflow-y-auto overscroll-contain">
+            {children}
+          </div>
+        </div>
       </div>
-    </div>
+    </dialog>
   );
 }

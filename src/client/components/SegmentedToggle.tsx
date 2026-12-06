@@ -22,7 +22,10 @@ export function SegmentedToggle<T extends string>({
       {items.map((item) => (
         <button
           key={item.value}
-          className={`btn btn-xs gap-1.5 px-2 ${value === item.value ? "bg-primary/20 text-primary shadow-sm" : "btn-ghost text-base-content/40"}`}
+          type="button"
+          aria-label={item.label}
+          aria-pressed={value === item.value}
+          className={`btn btn-xs min-h-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 gap-1.5 px-2 ${value === item.value ? "bg-primary/20 text-primary shadow-sm" : "btn-ghost text-base-content/70"}`}
           onClick={() => onChange(item.value)}
           title={item.label}
         >

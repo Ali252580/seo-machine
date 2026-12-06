@@ -84,7 +84,7 @@ export function IntentBadge({ intent }: { intent: KeywordIntent }) {
               <span className="block font-semibold">{details.label}</span>
               <span className="mt-1 block">{details.description}</span>
             </FloatingTooltip>,
-            document.body,
+            tooltip.triggerRef.current?.closest("dialog") ?? document.body,
           )
         : null}
     </span>

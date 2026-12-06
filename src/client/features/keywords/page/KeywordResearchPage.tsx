@@ -1,3 +1,4 @@
+import { Modal } from "@/client/components/Modal";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { AlertCircle, ArrowLeft } from "lucide-react";
@@ -275,33 +276,32 @@ function KeywordSaveDialog({
   if (!controller.showSaveDialog) return null;
 
   return (
-    <div className="modal modal-open">
-      <div className="modal-box">
-        <h3 className="font-bold text-lg">
-          ذخیرهٔ {controller.selectedRows.size.toLocaleString("fa-IR")} کلمهٔ
-          کلیدی
-        </h3>
-        <div className="py-4">
-          <p className="text-base-content/70 text-sm">
-            این کلمات کلیدی در پروژهٔ فعلی شما ذخیره می‌شوند.
-          </p>
-        </div>
-        <div className="modal-action">
-          <button
-            className="btn"
-            onClick={() => controller.setShowSaveDialog(false)}
-          >
-            انصراف
-          </button>
-          <button className="btn btn-primary" onClick={controller.confirmSave}>
-            ذخیره
-          </button>
-        </div>
+    <Modal
+      maxWidth="max-w-lg"
+      labelledBy="save-keywords-title"
+      dismissOnBackdrop
+      onClose={() => controller.setShowSaveDialog(false)}
+    >
+      <h3 id="save-keywords-title" className="font-bold text-lg">
+        ذخیرهٔ {controller.selectedRows.size.toLocaleString("fa-IR")} کلمهٔ
+        کلیدی
+      </h3>
+      <div className="py-4">
+        <p className="text-base-content/70 text-sm">
+          این کلمات کلیدی در پروژهٔ فعلی شما ذخیره می‌شوند.
+        </p>
       </div>
-      <div
-        className="modal-backdrop"
-        onClick={() => controller.setShowSaveDialog(false)}
-      />
-    </div>
+      <div className="modal-action">
+        <button
+          className="btn"
+          onClick={() => controller.setShowSaveDialog(false)}
+        >
+          انصراف
+        </button>
+        <button className="btn btn-primary" onClick={controller.confirmSave}>
+          ذخیره
+        </button>
+      </div>
+    </Modal>
   );
 }
