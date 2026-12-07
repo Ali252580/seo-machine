@@ -1,3 +1,4 @@
+import { writingProfileNames } from "./writingProfiles";
 import { z } from "zod";
 
 export const samMessageInput = z
@@ -6,6 +7,7 @@ export const samMessageInput = z
     sessionId: z.string().uuid(),
     text: z.string().trim().min(1).max(8_000),
     article: z.boolean().optional(),
+    articleProfile: z.enum(writingProfileNames).optional(),
   })
   .refine((data) => data.article || data.text.length <= 4_000, {
     path: ["text"],

@@ -4,7 +4,7 @@ import {
   articleContainsKeyword,
   type inspectArticleDraft,
 } from "@/shared/articleDraft";
-import { sameSitePage } from "@/shared/contentClusters";
+import { normalizeTopicText, sameSitePage } from "@/shared/contentClusters";
 
 function linkTarget(value: string) {
   const url = new URL(value);
@@ -34,6 +34,11 @@ export function ArticlePreview({
   const internal = domain
     ? links.filter(({ href }) => sameSitePage(href, domain))
     : [];
+  const vagueLinks = links.filter(({ label }) =>
+    /^(?:|اینجا|اینجا کلیک کنید|کلیک کنید|بیشتر|بیشتر بخوانید|ادامه مطلب|click here|read more)$/.test(
+      normalizeTopicText(label),
+    ),
+  );
   const verified = new Set(
     domain
       ? verifiedLinks
@@ -79,6 +84,20 @@ export function ArticlePreview({
                   ? " · حداقل لازم برای ذخیره در وردپرس ۱۸۰ واژه و دو بخش است."
                   : " · ساختار لازم برای ذخیره در وردپرس برقرار است."}
               </li>
+              {structure.repeatedHeadings > 0 && (
+                <li>
+                  {structure.repeatedHeadings.toLocaleString("fa-IR")} تیتر بخش
+                  تکراری است. هر بخش را به یک پرسش مشخص اختصاص دهید یا دو بخش را
+                  ادغام کنید.
+                </li>
+              )}
+              {vagueLinks.length > 0 && (
+                <li>
+                  متن {vagueLinks.length.toLocaleString("fa-IR")} لینک، مقصد را
+                  مشخص نمی‌کند. به‌جای «اینجا» یا «بیشتر بخوانید»، موضوع صفحهٔ
+                  مقصد را بنویسید.
+                </li>
+              )}
               {keyword.trim() && (
                 <li>
                   {articleContainsKeyword(title, keyword) &&

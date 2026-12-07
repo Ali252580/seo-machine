@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import type { WritingProfile } from "./writingProfiles";
+import type { WritingProfile } from "@/shared/writingProfiles";
 import { recommendationPage } from "@/client/features/dashboard/recommendationPage";
 import type { ArticleImage } from "./ArticleMediaPanel";
 
 const localDraft = z.object({
   generation: z
-    .object({ provider: z.enum(["apinex", "openrouter"]), model: z.string() })
+    .object({
+      provider: z.enum(["apinex", "openrouter"]),
+      model: z.string(),
+      skills: z.array(z.string()).optional(),
+    })
     .optional(),
   brief: z.string().max(400).optional(),
   profile: z

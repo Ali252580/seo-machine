@@ -37,5 +37,6 @@ export const sendSamVercelMessage = createServerFn({ method: "POST" })
       data.text,
       context,
       data.article,
+      data.articleProfile,
     );
   });

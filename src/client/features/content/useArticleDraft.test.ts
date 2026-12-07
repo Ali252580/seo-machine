@@ -14,8 +14,20 @@ it("keeps the responding model with its own draft and leaves older drafts unattr
     setItem: (key: string, value: string) => values.set(key, value),
   });
   const draft = { title: "Sample", keyword: "", slug: "", content: "Text" };
-  const generation = { provider: "apinex" as const, model: "reported-model" };
+  const generation = {
+    provider: "apinex" as const,
+    model: "reported-model",
+    skills: ["seo-content", "keyword-clustering"],
+  };
   persistArticleDraft("old", draft);
+  persistArticleDraft("legacy", {
+    ...draft,
+    generation: { provider: "apinex", model: "old-model" },
+  });
+  expect(loadArticleDraft("legacy").draft.generation).toEqual({
+    provider: "apinex",
+    model: "old-model",
+  });
   persistArticleDraft("new", { ...draft, generation });
   expect(loadArticleDraft("new").draft.generation).toEqual(generation);
   expect(loadArticleDraft("old").draft.generation).toBeUndefined();

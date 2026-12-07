@@ -1,8 +1,9 @@
+import { writingSkillLabels } from "@/shared/writingProfiles";
 import {
   writingProfiles,
   resolveWritingProfile,
   type WritingProfile,
-} from "./writingProfiles";
+} from "@/shared/writingProfiles";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Eye, FilePenLine, PackageOpen } from "lucide-react";
 import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
@@ -212,6 +213,7 @@ export function ProjectContentEditor({
           projectId,
           sessionId: session.id,
           article: true,
+          articleProfile: resolveWritingProfile(kind, profile),
           text: buildArticlePrompt(
             keyword,
             title,
@@ -449,12 +451,32 @@ export function ProjectContentEditor({
                   مدل نگارش بعدی <bdi>{sam.configuredModel.model}</bdi>
                 </p>
               )}
-              {content && generation && (
-                <p className="text-xs text-base-content/70">
+            </details>
+            <p className="text-sm leading-6 text-base-content/75">
+              نویسنده با مهارت‌های سئو، هدف جست‌وجو، قالب انتخابی و شواهد همین
+              پروژه را در پیش‌نویس لحاظ می‌کند.
+            </p>
+            {content && generation && (
+              <div className="space-y-1 text-xs text-base-content/70">
+                <p>
                   مدل آخرین نگارش <bdi>{generation.model}</bdi>
                 </p>
-              )}
-            </details>
+                {generation.skills?.length ? (
+                  <p>
+                    مهارت‌های ارسال‌شده به مدل در این نگارش ·{" "}
+                    {generation.skills
+                      .map(
+                        (name) =>
+                          writingSkillLabels[
+                            name as keyof typeof writingSkillLabels
+                          ] ?? name,
+                      )
+                      .join("، ")}
+                  </p>
+                ) : null}
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"

@@ -38,6 +38,17 @@ export const writingProfiles = {
   },
 } as const;
 export type WritingProfile = keyof typeof writingProfiles;
+export const writingProfileNames = Object.keys(writingProfiles) as [
+  WritingProfile,
+  ...WritingProfile[],
+];
+export const writingSkillLabels = {
+  "keyword-research": "تحقیق کلمهٔ کلیدی",
+  "keyword-clustering": "هدف جست‌وجو و خوشه‌بندی",
+  "seo-audit": "ممیزی سئو",
+  "seo-content": "کیفیت و اعتبار محتوا",
+} as const;
+
 export function resolveWritingProfile(
   kind: "page" | "post",
   profile?: WritingProfile,

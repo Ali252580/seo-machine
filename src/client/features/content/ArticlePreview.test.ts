@@ -76,3 +76,18 @@ it("distinguishes verified internal targets from external or unchecked links", (
   expect(html).toContain("۲ لینک داخلی در متن");
   expect(html).toContain("۱ مورد با مقصدهای بررسی‌شده منطبق است");
 });
+
+it("flags repeated normalized Persian headings and uninformative link text in the editable draft", () => {
+  const content =
+    '<h2>تهويه</h2><h2>تهویه</h2><p><a href="https://example.com/">اینجا</a></p>';
+  const html = renderToStaticMarkup(
+    createElement(ArticlePreview, {
+      content,
+      title: "تهویه",
+      keyword: "",
+      structure: inspectArticleDraft(content),
+    }),
+  );
+  expect(html).toContain("تیتر بخش تکراری");
+  expect(html).toContain("مقصد را مشخص نمی‌کند");
+});

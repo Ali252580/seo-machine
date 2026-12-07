@@ -27,10 +27,12 @@ export function inspectArticleDraft(html: string) {
   )
     .map((heading) => normalizeTopicText(DomUtils.textContent(heading)))
     .filter(Boolean);
+  const distinctSections = new Set(headings).size;
   return {
     text,
     wordCount: text.split(/\s+/u).filter(Boolean).length,
-    distinctSections: new Set(headings).size,
+    distinctSections,
+    repeatedHeadings: headings.length - distinctSections,
     links: DomUtils.findAll((tag) => tag.name === "a", document.children).map(
       (link) => ({
         href: link.attribs.href ?? "",

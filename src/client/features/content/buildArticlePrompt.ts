@@ -4,7 +4,7 @@ import {
   resolveWritingProfile,
   writingProfiles,
   type WritingProfile,
-} from "./writingProfiles";
+} from "@/shared/writingProfiles";
 
 type Evidence = Awaited<ReturnType<typeof researchContentTarget>>;
 

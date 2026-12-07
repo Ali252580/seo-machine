@@ -1,3 +1,4 @@
+import type { WritingProfile } from "@/shared/writingProfiles";
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
@@ -9,10 +10,7 @@ import { SamMessageRepository } from "./SamMessageRepository";
 import { SamSessionRepository } from "./SamSessionRepository";
 import { buildSamMcpTools } from "./samChatTools";
 import { buildSamSystemPrompt } from "./samSystemPrompt";
-import {
-  buildArticleWritingSystemPrompt,
-  buildSamSkillSource,
-} from "./samSkills";
+import { articleWritingInstructions, buildSamSkillSource } from "./samSkills";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import {
   createWordPressDraft,
@@ -64,6 +62,7 @@ export async function sendVercelSamMessage(
   text: string,
   caller: Caller,
   article = false,
+  articleProfile?: WritingProfile,
 ) {
   const session = await requireSession(sessionId, caller);
   const textModel = await getTextModel();
@@ -123,28 +122,31 @@ export async function sendVercelSamMessage(
     const skillSource = buildSamSkillSource();
     const skills = article ? [] : await skillSource.list();
     let remaining = balance.monthlyRemaining;
+    const writing = article
+      ? articleWritingInstructions(memory, articleProfile)
+      : undefined;
     const result = await generateText({
       model: textModel.model("low"),
-      system: article
-        ? buildArticleWritingSystemPrompt(memory)
-        : [
-            buildSamSystemPrompt(
-              {
-                projectId: caller.project.id,
-                projectName: caller.project.name,
-                domain: caller.project.domain,
-                locationCode: caller.project.locationCode,
-                languageCode: caller.project.languageCode,
-              },
-              {
-                intakeMode: needsContextIntake(projectContext),
-              },
-            ),
-            memory ? `project_context:\n${memory}` : "",
-            `Available in-app skills: ${skills.map(({ name, description }) => `${name}: ${description}`).join("; ")}. When a request fits a skill, call activate_skill and follow its instructions using the available tools.`,
-          ]
-            .filter(Boolean)
-            .join("\n\n"),
+      system:
+        writing?.system ??
+        [
+          buildSamSystemPrompt(
+            {
+              projectId: caller.project.id,
+              projectName: caller.project.name,
+              domain: caller.project.domain,
+              locationCode: caller.project.locationCode,
+              languageCode: caller.project.languageCode,
+            },
+            {
+              intakeMode: needsContextIntake(projectContext),
+            },
+          ),
+          memory ? `project_context:\n${memory}` : "",
+          `Available in-app skills: ${skills.map(({ name, description }) => `${name}: ${description}`).join("; ")}. When a request fits a skill, call activate_skill and follow its instructions using the available tools.`,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
       messages: [...previous, userMessage].map((message) => ({
         role: message.role,
         content: message.content,
@@ -258,6 +260,7 @@ export async function sendVercelSamMessage(
       generation: {
         provider: textModel.provider,
         model: result.response.modelId,
+        ...(writing ? { skills: writing.skills } : {}),
       },
     };
   } finally {

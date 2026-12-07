@@ -57,3 +57,24 @@ it("retains chat limits and rejects oversized or blank articles", () => {
       samMessageInput.safeParse({ ...session, text, article: true }).success,
     ).toBe(false);
 });
+
+it("accepts known editorial profiles and keeps legacy requests valid", () => {
+  const data = { ...session, text: "متن", article: true };
+  for (const profile of [
+    "guide",
+    "troubleshooting",
+    "comparison",
+    "service",
+    "reference",
+    "product",
+  ]) {
+    expect(
+      samMessageInput.parse({ ...data, articleProfile: profile })
+        .articleProfile,
+    ).toBe(profile);
+  }
+  expect(samMessageInput.safeParse(data).success).toBe(true);
+  expect(
+    samMessageInput.safeParse({ ...data, articleProfile: "unknown" }).success,
+  ).toBe(false);
+});
