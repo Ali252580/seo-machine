@@ -23,11 +23,14 @@ import { buildArticlePrompt } from "@/client/features/content/buildArticlePrompt
 import { requireGeneratedArticle } from "@/client/features/content/articleChatUtils";
 import {
   checkTopicCoverage,
+  readMergeSource,
   researchContentTarget,
 } from "@/serverFunctions/contentResearch";
 import { getSerpAnalysis } from "@/serverFunctions/keywords";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
-import { sameSitePage } from "@/shared/contentClusters";
+import { ArticleCompetitionPanel } from "./ArticleCompetitionPanel";
+import { competingDrafts, reservationKey } from "./contentWorkspaceData";
+import { comparisonKey, pageIdentity } from "@/shared/articleCompetition";
 import {
   ARTICLE_MIN_SECTIONS,
   ARTICLE_MIN_WORDS,
@@ -64,6 +67,7 @@ export function ProjectContentEditor({
   const sam = useSamAccess(projectId);
   const queryClient = useQueryClient();
   const {
+    setReservedTopic,
     storageError,
     generation,
     setGeneration,
@@ -124,12 +128,42 @@ export function ProjectContentEditor({
         queryFn: async () => {
           const [evidence, coverage] = await Promise.all([
             researchContentTarget({ data: topic }),
-            targetPage ? null : checkTopicCoverage({ data: topic }),
+            checkTopicCoverage({ data: topic }).catch((error) => {
+              if (!targetPage) throw error;
+              return null;
+            }),
           ]);
           return { key: topicKey, evidence, coverage };
         },
       }),
   });
+  const readDrafts = () =>
+    competingDrafts(
+      localStorage,
+      projectId,
+      { mode: blog ? "article" : "page", draft: draftId, page: targetPage },
+      topic.keyword,
+      topic.title,
+    );
+  const [draftCheck, setDraftCheck] = useState<{
+    key: string;
+    items: ReturnType<typeof readDrafts>;
+    failed: boolean;
+  }>();
+  function refreshDrafts() {
+    try {
+      const items = readDrafts();
+      setDraftCheck({ key: topicKey, items, failed: false });
+      return items;
+    } catch {
+      setDraftCheck({ key: topicKey, items: [], failed: true });
+      return [];
+    }
+  }
+  const drafts = draftCheck?.key === topicKey ? draftCheck.items : [];
+  const [scope, setScope] = useState("");
+  const [approval, setApproval] = useState("");
+  const [mergeSource, setMergeSource] = useState({ key: "", url: "" });
   const review =
     topicReview.data?.key === topicKey ? topicReview.data : undefined;
   const research = review?.evidence;
@@ -143,25 +177,68 @@ export function ProjectContentEditor({
   const [serpOverlap, setSerpOverlap] = useState<{
     key: string;
     pages: { title: string; url: string }[];
+    results: Awaited<ReturnType<typeof getSerpAnalysis>>["items"];
   }>();
   const [unavailableSerpTopic, setUnavailableSerpTopic] = useState<string>();
-  const topicMatches = review?.coverage?.pages ?? [];
-  const coverageMatches = [
-    ...new Map(
-      [
-        ...topicMatches,
-        ...(serpOverlap?.key === topicKey ? serpOverlap.pages : []),
-      ].map((page) => [page.url, page]),
-    ).values(),
-  ];
+  const domain = project?.domain ?? "";
+  const reviewCoverage = review?.coverage;
+  function pageList(
+    coverage: typeof reviewCoverage,
+    cms: typeof matchingPages,
+    serp: { title: string; url: string }[],
+  ) {
+    const rows = [
+      ...(coverage?.pages ?? []),
+      ...cms.map((p) => ({
+        title: p.title.rendered.replace(/<[^>]*>/g, ""),
+        url: p.link,
+      })),
+      ...serp,
+    ];
+    const safe = rows.filter((p) => {
+      try {
+        const u = new URL(p.url);
+        return (
+          ["http:", "https:"].includes(u.protocol) && !u.username && !u.password
+        );
+      } catch {
+        return false;
+      }
+    });
+    return [...new Map(safe.map((p) => [pageIdentity(p.url), p])).values()];
+  }
+  const coverageMatches = pageList(
+    reviewCoverage,
+    matchingPages,
+    serpOverlap?.key === topicKey ? serpOverlap.pages : [],
+  );
+  const decisionKey = (pages: typeof coverageMatches, local: typeof drafts) =>
+    comparisonKey(
+      topicKey,
+      pages.map((p) => p.url),
+      local.map((d) =>
+        JSON.stringify([d.mode, d.page, d.draft, d.keyword, d.title]),
+      ),
+    );
+  const signature = decisionKey(coverageMatches, drafts);
+  const approved = scope.trim().length >= 12 && approval === signature;
+  const merge =
+    mergeSource.key === topicKey &&
+    coverageMatches.some((p) => p.url === mergeSource.url)
+      ? mergeSource.url
+      : "";
   const coverageStatus =
-    coverageMatches.length || matchingPages.length
+    coverageMatches.length || drafts.length
       ? "matches"
-      : review?.coverage?.checked
+      : reviewCoverage?.checked
         ? "clear"
         : "incomplete";
   const canGenerateFromReview = Boolean(
-    review && (targetPage || coverageStatus === "clear"),
+    review &&
+    (targetPage ||
+      (reviewCoverage?.checked &&
+        !drafts.some((d) => d.exact) &&
+        (coverageStatus === "clear" || approved))),
   );
   const generate = useMutation({
     mutationFn: async (withoutLiveSerp: boolean) => {
@@ -171,8 +248,19 @@ export function ProjectContentEditor({
         key: topicKey,
       });
       let serp: Awaited<ReturnType<typeof getSerpAnalysis>>["items"] = [];
+      const local = refreshDrafts();
+      let reviewedPages = pageList(
+        coverage,
+        evidence.pages,
+        serpOverlap?.key === topicKey ? serpOverlap.pages : [],
+      );
+      const cleared = (pages: typeof reviewedPages) =>
+        scope.trim().length >= 12 && approval === decisionKey(pages, local);
       if (!targetPage) {
-        if (coverage?.pages.length || evidence.pages.length)
+        if (
+          local.some((d) => d.exact) ||
+          ((reviewedPages.length || local.length) && !cleared(reviewedPages))
+        )
           throw new Error(
             "صفحهٔ مرتبطی پیدا شد؛ پیش از ایجاد مقالهٔ جدید، صفحه‌های زیر را بررسی کنید.",
           );
@@ -183,9 +271,12 @@ export function ProjectContentEditor({
         if (kind === "post" && !withoutLiveSerp) {
           setGenerationStage("بررسی نتایج گوگل");
           try {
-            const results = await getSerpAnalysis({
-              data: { projectId, keyword: topic.keyword, depth: 20 },
-            });
+            const results =
+              serpOverlap?.key === topicKey
+                ? { items: serpOverlap.results }
+                : await getSerpAnalysis({
+                    data: { projectId, keyword: topic.keyword, depth: 20 },
+                  });
             serp = results.items.filter((item) =>
               /^https?:\/\//i.test(item.url),
             );
@@ -197,14 +288,21 @@ export function ProjectContentEditor({
             throw error;
           }
           const ownResults = findOwnSearchResults(serp, project?.domain ?? "");
-          setSerpOverlap({ key: topicKey, pages: ownResults });
-          if (ownResults.length) {
+          setSerpOverlap({ key: topicKey, pages: ownResults, results: serp });
+          reviewedPages = pageList(coverage, evidence.pages, ownResults);
+          if (ownResults.length && !cleared(reviewedPages)) {
             throw new Error(
               "این سایت برای کلمهٔ هدف در نتایج گوگل دیده شد؛ ابتدا صفحهٔ موجود را بررسی کنید.",
             );
           }
         }
       }
+      const secondary =
+        targetPage && merge
+          ? await readMergeSource({
+              data: { projectId, primary: targetPage, source: merge },
+            })
+          : null;
       setGenerationStage("ساخت نشست SAM");
       const session = await createSamSession({ data: { projectId } });
       setGenerationStage("نگارش با SAM");
@@ -222,6 +320,23 @@ export function ProjectContentEditor({
             profile,
             brief,
             serp,
+            secondary
+              ? {
+                  type: "merge",
+                  source: merge,
+                  text: secondary.text,
+                  title: secondary.title ?? merge,
+                }
+              : !targetPage && cleared(reviewedPages)
+                ? {
+                    type: "distinct",
+                    scope,
+                    titles: [
+                      ...reviewedPages.map((p) => p.title),
+                      ...local.map((d) => d.title),
+                    ],
+                  }
+                : undefined,
           ),
         },
       });
@@ -230,7 +345,11 @@ export function ProjectContentEditor({
           result.assistantMessage.content,
           result.finishReason,
         ),
-        generation: result.generation,
+        generation: {
+          ...result.generation,
+          ...(secondary &&
+            targetPage && { merge: { source: merge, primary: targetPage } }),
+        },
       };
     },
     onSuccess: ({ content: generatedContent, generation: generatedBy }) => {
@@ -239,8 +358,14 @@ export function ProjectContentEditor({
     },
   });
   const save = useMutation({
-    mutationFn: () =>
-      saveWordPressDraft({
+    mutationFn: () => {
+      const current = refreshDrafts();
+      if (
+        current.some((d) => d.exact) ||
+        (current.length && approval !== decisionKey(coverageMatches, current))
+      )
+        throw new Error("پیش‌نویس مشابهی پیدا شد. موضوع را دوباره بررسی کنید.");
+      return saveWordPressDraft({
         data: {
           projectId,
           title: topic.title,
@@ -248,19 +373,24 @@ export function ProjectContentEditor({
           content,
           kind,
           keyword: keyword.trim(),
+          ...(approved && {
+            reviewedLinks: matchingPages.map((p) => p.link),
+            distinctScope: scope.trim(),
+          }),
         },
-      }),
+      });
+    },
   });
   const canWrite = wordpress.data?.canManage === true;
   // A generated local draft is not clearance to create another CMS item.
-  // Saving requires a current duplicate check with no matching content.
+  // The CMS also rechecks current matches, titles and slugs before writing.
   const canCreateNewDraft =
     !targetPage &&
     canWrite &&
     review?.coverage?.checked &&
     research?.wordpressChecked &&
-    coverageMatches.length === 0 &&
-    matchingPages.length === 0;
+    !drafts.some((d) => d.exact) &&
+    (coverageStatus === "clear" || approved);
   const draftStructure = useMemo(() => inspectArticleDraft(content), [content]);
   const draftMeetsMinimum =
     draftStructure.supportedHtml &&
@@ -484,9 +614,14 @@ export function ProjectContentEditor({
                   canGenerateFromReview ? "btn btn-outline" : "btn btn-primary"
                 }
                 disabled={!canReviewTopic || controlsBusy}
-                onClick={() =>
-                  topicReview.mutate({ refresh: true, key: topicKey })
-                }
+                onClick={() => {
+                  const competing = refreshDrafts();
+                  if (!targetPage && !competing.some((d) => d.exact))
+                    setReservedTopic(reservationKey(keyword, title));
+                  setApproval("");
+                  setSerpOverlap(undefined);
+                  topicReview.mutate({ refresh: true, key: topicKey });
+                }}
               >
                 {topicReview.isPending && !generate.isPending
                   ? "در حال بررسی موضوع…"
@@ -506,11 +641,13 @@ export function ProjectContentEditor({
                 >
                   {generate.isPending
                     ? "در حال بررسی و نگارش…"
-                    : content.trim()
-                      ? "نگارش مجدد با SAM"
-                      : targetPage
-                        ? "نگارش بهبود صفحه با SAM"
-                        : "تولید پیش‌نویس با SAM"}
+                    : merge
+                      ? "ساخت پیش‌نویس ادغام"
+                      : content.trim()
+                        ? "نگارش مجدد با SAM"
+                        : targetPage
+                          ? "نگارش بهبود صفحه با SAM"
+                          : "تولید پیش‌نویس با SAM"}
                 </button>
               )}
             </div>
@@ -525,6 +662,8 @@ export function ProjectContentEditor({
                 </p>
               )}
             {review?.coverage &&
+              !targetPage &&
+              !drafts.length &&
               coverageMatches.length === 0 &&
               matchingPages.length === 0 && (
                 <p
@@ -546,7 +685,7 @@ export function ProjectContentEditor({
             {kind === "post" &&
               !targetPage &&
               unavailableSerpTopic === topicKey &&
-              coverageStatus === "clear" && (
+              canGenerateFromReview && (
                 <div className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
                   <p>
                     نتایج زندهٔ گوگل در دسترس نبود. برای ادامه می‌توانید از
@@ -572,62 +711,29 @@ export function ProjectContentEditor({
                 کند.
               </p>
             )}
-            {coverageMatches.length > 0 && (
-              <div
-                role="status"
-                className="space-y-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm leading-7"
-              >
-                <div>
-                  <p className="font-semibold">
-                    احتمال هم‌پوشانی با محتوای سایت
-                  </p>
-                  <p>
-                    برای جلوگیری از هدف‌گیری تکراری، ابتدا صفحه‌های زیر را بررسی
-                    کنید. تطابق کلمات به‌تنهایی به معنی یکسان‌بودن قصد جست‌وجو
-                    نیست.
-                  </p>
-                </div>
-                <ul className="space-y-2">
-                  {coverageMatches.map((page) => (
-                    <li
-                      key={page.url}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-100 p-3"
-                    >
-                      {project?.domain &&
-                      sameSitePage(page.url, project.domain) ? (
-                        <>
-                          <a
-                            className="link break-words"
-                            href={page.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {page.title || page.url}
-                          </a>
-                          <Link
-                            className="btn btn-sm btn-outline"
-                            to="/p/$projectId/content"
-                            params={{ projectId }}
-                            search={{
-                              page: page.url,
-                              title: (page.title || "").slice(0, 180),
-                              keyword: topic.keyword,
-                            }}
-                          >
-                            بررسی و بهبود صفحه
-                          </Link>
-                        </>
-                      ) : (
-                        page.title || "صفحهٔ مرتبط با نشانی نامعتبر"
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-xs">
-                  اگر نیاز مخاطب متفاوت است، کلمه و عنوان دقیق‌تری انتخاب کنید و
-                  دوباره بررسی را انجام دهید.
-                </p>
-              </div>
+            {review && (
+              <ArticleCompetitionPanel
+                projectId={projectId}
+                keyword={topic.keyword}
+                target={targetPage}
+                busy={controlsBusy}
+                coverage={review.coverage}
+                domain={domain}
+                pages={coverageMatches}
+                drafts={drafts}
+                scope={scope}
+                setScope={(value) => {
+                  setScope(value);
+                  setApproval("");
+                }}
+                approved={approved}
+                approve={() => setApproval(signature)}
+                merge={merge}
+                setMerge={(url) => setMergeSource({ key: topicKey, url })}
+              />
+            )}
+            {draftCheck?.key === topicKey && draftCheck.failed && (
+              <p role="status">بررسی پیش‌نویس‌های این مرورگر در دسترس نبود.</p>
             )}
             <details
               id="article-evidence"
@@ -641,36 +747,10 @@ export function ProjectContentEditor({
               {research && (
                 <ArticleResearchSummary
                   evidence={research}
-                  coverageStatus={coverageStatus}
+                  coverageStatus={approved ? "distinct" : coverageStatus}
                 />
               )}
             </details>
-            {!targetPage &&
-              matchingPages.length > 0 &&
-              coverageMatches.length === 0 && (
-                <div className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
-                  <p className="font-medium">
-                    محتوای مرتبط در وردپرس پیدا شد. ابتدا همان صفحه یا نوشته را
-                    بررسی کنید.
-                  </p>
-                  <ul className="mt-2 list-inside list-disc space-y-1">
-                    {matchingPages.map((page) => (
-                      <li key={`${page.kind}-${page.id}`}>
-                        <a
-                          href={page.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="link"
-                        >
-                          {page.title.rendered || page.link}
-                        </a>{" "}
-                        ({page.kind === "post" ? "نوشته" : "برگه"}،{" "}
-                        {page.status})
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             <ArticleTextEditor
               value={content}
               onChange={setContent}
@@ -713,6 +793,37 @@ export function ProjectContentEditor({
               />
               خروجی و ارسال
             </h2>
+            {targetPage &&
+              content &&
+              generation?.merge?.primary === targetPage && (
+                <div className="space-y-2 rounded-lg border border-base-300 p-3 text-sm leading-7">
+                  <h3 className="font-semibold">چک‌لیست انتشار ادغام</h3>
+                  <p>
+                    متن را در صفحهٔ اصلی بازبینی کنید. فقط اگر قرار است منبع
+                    ادغام بازنشسته شود، پس از تأیید مسئول سایت این مراحل را
+                    انجام دهید.
+                  </p>
+                  <ol className="list-inside list-decimal">
+                    <li>
+                      نسخهٔ تأییدشده را در صفحهٔ اصلی منتشر کنید.{" "}
+                      <bdi className="break-all">{targetPage}</bdi>
+                    </li>
+                    <li>
+                      مقصد لینک‌های داخلی به صفحهٔ دوم را به نشانی اصلی تغییر
+                      دهید.
+                    </li>
+                    <li>
+                      ریدایرکت ۳۰۱ از{" "}
+                      <bdi className="break-all">{generation.merge.source}</bdi>{" "}
+                      به صفحهٔ اصلی تنظیم کنید.
+                    </li>
+                    <li>
+                      بررسی کنید نشانی قدیمی مستقیماً به صفحهٔ اصلی برسد و صفحهٔ
+                      اصلی پاسخ ۲۰۰ بدهد.
+                    </li>
+                  </ol>
+                </div>
+              )}
             <fieldset
               className="min-w-0 scroll-mt-4"
               disabled={generate.isPending || save.isPending}
@@ -803,7 +914,10 @@ export function ProjectContentEditor({
             )}
             {save.isError && (
               <p role="alert" className="text-error text-sm">
-                ذخیره انجام نشد. اتصال و متن مقاله را بررسی کنید.
+                {getStandardErrorMessage(
+                  save.error,
+                  "ذخیره انجام نشد. اتصال و متن مقاله را بررسی کنید.",
+                )}
               </p>
             )}
           </section>

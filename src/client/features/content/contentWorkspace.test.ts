@@ -62,3 +62,42 @@ it("uses an existing heading for untitled drafts without changing saved content"
   ]);
   expect(storage.getItem("openseo-article-a")).toBe(saved);
 });
+import { competingDrafts, reservationKey } from "./contentWorkspaceData";
+
+it("checks written and explicitly planned drafts across modes while excluding self, untouched forms and other projects", () => {
+  const d = { title: "راهنمای آبیاری", keyword: "آبیاری گیاه", content: "" };
+  const make = (key: string, value: object) =>
+    [key, JSON.stringify(value)] as const;
+  const data = new Map([
+    make("openseo-blog-a:draft:current", { ...d, content: "text" }),
+    make("openseo-blog-a:draft:untouched", d),
+    make("openseo-article-a:draft:planned", {
+      ...d,
+      reservedTopic: reservationKey(d.keyword, d.title),
+    }),
+    make("openseo-blog-ab:draft:wrong", { ...d, content: "other" }),
+    make("openseo-article-a:draft:near", {
+      ...d,
+      title: "روش‌های آبیاری گیاه در سفر",
+      keyword: "آبیاری در سفر",
+      content: "text",
+    }),
+  ]);
+  const store = {
+    length: data.size,
+    key: (i: number) => [...data.keys()][i],
+    getItem: (k: string) => data.get(k),
+  } as Storage;
+  expect(
+    competingDrafts(
+      store,
+      "a",
+      { mode: "article", draft: "current" },
+      "آبياری گياه",
+      d.title,
+    ).map((x) => [x.draft, x.exact]),
+  ).toEqual([
+    ["planned", true],
+    ["near", false],
+  ]);
+});

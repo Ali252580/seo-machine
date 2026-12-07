@@ -314,3 +314,58 @@ it("keeps specialized profiles distinct and bounded with a full brief", () => {
     buildArticlePrompt("keyword", "title", evidence, "post", "product"),
   ).toContain("قالب تخصصی: آموزش گام‌به‌گام");
 });
+it("sends both observed excerpts for a merge and scopes a distinct draft without contradictory instructions", () => {
+  const evidence = {
+    wordpressChecked: false,
+    pages: [],
+    existingPage: null,
+    searchConsole: { status: "not_connected" },
+    analytics: { status: "not_connected" },
+    rankTracking: { status: "not_tracked" },
+    clusterPlan: null,
+    internalLinks: [],
+  } as unknown as Parameters<typeof buildArticlePrompt>[2];
+  const split = buildArticlePrompt(
+    "k",
+    "t",
+    evidence,
+    "post",
+    "guide",
+    "",
+    [],
+    {
+      type: "distinct",
+      scope: "Different audience question",
+      titles: ["Existing service"],
+    },
+  );
+  expect(split).toContain("Different audience question");
+  expect(split).toContain("Existing service");
+  expect(split).not.toContain("فقط بهبود همان صفحه را پیشنهاد بده");
+  const merged = buildArticlePrompt(
+    "k",
+    "t",
+    {
+      ...evidence,
+      existingPage: {
+        url: "https://site.test/main",
+        title: "main",
+        text: "PRIMARY " + "p".repeat(2200),
+      },
+    },
+    "page",
+    undefined,
+    "",
+    [],
+    {
+      type: "merge",
+      source: "https://site.test/secondary",
+      title: "Secondary",
+      text: "SECONDARY " + "s".repeat(2500),
+    },
+  );
+  expect(merged).toContain("PRIMARY");
+  expect(merged).toContain("SECONDARY");
+  expect(merged).toContain("پیش‌نویس ادغام");
+  expect(merged.length).toBeLessThanOrEqual(8000);
+});

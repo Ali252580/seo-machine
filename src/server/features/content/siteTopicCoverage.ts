@@ -12,6 +12,8 @@ import {
 import { readContentClusters, readDiscoveredPages } from "./contentClusters";
 import { discoverWritingPages } from "./discoverClusterPages";
 import { overlappingTopicPages } from "./topicCoverage";
+import { exactQueryMetrics } from "@/shared/articleCompetition";
+import { clusterSearchTopic } from "@/shared/contentClusters";
 
 // Keep one inventory for all the keyword and title checks in a research run.
 export async function loadSiteTopicCoverage(project: {
@@ -62,7 +64,14 @@ export async function loadSiteTopicCoverage(project: {
         : []
       ).flatMap((row) =>
         row.keys?.[1] && sameSitePage(row.keys[1], domain)
-          ? [{ title: row.keys[0] ?? term, url: row.keys[1] }]
+          ? [
+              {
+                title:
+                  inventory.find((page) => page.url === row.keys![1])?.title ||
+                  clusterSearchTopic(row.keys[1]),
+                url: row.keys[1],
+              },
+            ]
           : [],
       ),
       ...(cms.status === "fulfilled" ? cms.value : []).map((page) => ({
@@ -78,6 +87,18 @@ export async function loadSiteTopicCoverage(project: {
         performance.status === "fulfilled",
       pages: [...new Map(pages.map((page) => [page.url, page])).values()],
       sources,
+      metrics: exactQueryMetrics(
+        performance.status === "fulfilled"
+          ? (performance.value?.rows ?? [])
+          : [],
+        domain,
+        term,
+      ),
+      gscStatus: !gsc
+        ? ("not_connected" as const)
+        : performance.status === "rejected"
+          ? ("unavailable" as const)
+          : ("connected" as const),
       nearby: inventory
         .map((page) => ({ page, overlap: titleOverlap(term, page.title) }))
         .filter((entry) => inventory.length <= 8 || entry.overlap > 0)

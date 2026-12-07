@@ -35,3 +35,26 @@ it("does not create a draft if the keyword check fails", async () => {
   ).rejects.toThrow("unavailable");
   expect(mocks.create).not.toHaveBeenCalled();
 });
+it("continues only past explicitly reviewed published matches and still blocks a new match or CMS draft", async () => {
+  const known = { link: "https://site.test/service", status: "publish" };
+  const fresh = { ...known, link: known.link + "-new" };
+  mocks.list.mockResolvedValue([known]);
+  await createKeywordDraft("p", "term", "title", "body", "slug", "post", [
+    known.link,
+  ]);
+  expect(mocks.create).toHaveBeenCalledOnce();
+  mocks.list.mockResolvedValue([known, fresh]);
+  expect(
+    await createKeywordDraft("p", "term", "title", "body", "slug", "post", [
+      known.link,
+    ]),
+  ).toEqual({ existing: true, page: fresh });
+  const draft = { ...known, status: "draft" };
+  mocks.list.mockResolvedValue([draft]);
+  expect(
+    await createKeywordDraft("p", "term", "title", "body", "slug", "post", [
+      known.link,
+    ]),
+  ).toEqual({ existing: true, page: draft });
+  expect(mocks.create).toHaveBeenCalledOnce();
+});

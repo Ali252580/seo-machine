@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeTopicText } from "@/shared/contentClusters";
+import { normalizeTopicText, sameTopicTitle } from "@/shared/contentClusters";
 
 export const contentWorkspaceSearch = z.object({
   mode: z.enum(["article", "page"]).optional(),
@@ -22,11 +22,18 @@ export function topicDraftKey(keyword: string) {
   const normalized = normalizeTopicText(keyword).slice(0, 100).trimEnd();
   return normalized ? `topic-${normalized}` : undefined;
 }
+export function reservationKey(keyword: string, title: string) {
+  return JSON.stringify([
+    normalizeTopicText(keyword),
+    normalizeTopicText(title),
+  ]);
+}
 
 export function savedDraftEntries(
   storage: Storage,
   projectId: string,
   blog: boolean,
+  includePlanned = false,
 ) {
   const prefix = `openseo-${blog ? "blog" : "article"}-${projectId}`;
   const drafts: {
@@ -40,7 +47,19 @@ export function savedDraftEntries(
     if (!key || (key !== prefix && !key.startsWith(`${prefix}:`))) continue;
     try {
       const value = JSON.parse(storage.getItem(key) ?? "null");
-      if (!value || typeof value.content !== "string" || !value.content.trim())
+      if (
+        !value ||
+        typeof value.content !== "string" ||
+        (!value.content.trim() &&
+          !(
+            includePlanned &&
+            typeof value.keyword === "string" &&
+            value.keyword.trim() &&
+            typeof value.title === "string" &&
+            value.title.trim() &&
+            value.reservedTopic === reservationKey(value.keyword, value.title)
+          ))
+      )
         continue;
       const suffix = key.slice(prefix.length + 1);
       const heading = value.content
@@ -73,9 +92,48 @@ export function savedDraftEntries(
 
 export function workspaceDrafts(storage: Storage, projectId: string) {
   return (["page", "article"] as const).flatMap((mode) =>
-    savedDraftEntries(storage, projectId, mode === "article").map((draft) => ({
-      ...draft,
-      mode,
-    })),
+    savedDraftEntries(storage, projectId, mode === "article", true).map(
+      (draft) => ({
+        ...draft,
+        mode,
+      }),
+    ),
+  );
+}
+
+export function competingDrafts(
+  storage: Storage,
+  project: string,
+  current: { mode: "article" | "page"; draft?: string; page?: string },
+  keyword: string,
+  title: string,
+) {
+  return (["article", "page"] as const).flatMap((mode) =>
+    savedDraftEntries(storage, project, mode === "article", true)
+      .filter(
+        (item) =>
+          !(
+            mode === current.mode &&
+            item.page === current.page &&
+            item.draft ===
+              (current.page ? undefined : (current.draft ?? "legacy"))
+          ),
+      )
+      .filter((item) =>
+        [keyword, title].some((term) =>
+          [item.keyword, item.title].some(
+            (label) => label && sameTopicTitle(term, label),
+          ),
+        ),
+      )
+      .map((item) => ({
+        ...item,
+        mode,
+        exact: [keyword, title].some(
+          (term, i) =>
+            normalizeTopicText(term) ===
+            normalizeTopicText((i === 0 ? item.keyword : item.title) ?? ""),
+        ),
+      })),
   );
 }

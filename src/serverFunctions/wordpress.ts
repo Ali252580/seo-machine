@@ -69,6 +69,8 @@ export const saveWordPressDraft = createServerFn({ method: "POST" })
     scoped.extend({
       title: z.string().min(5).max(180),
       keyword: z.string().trim().min(2).max(100),
+      reviewedLinks: z.array(z.string().url()).max(200).optional(),
+      distinctScope: z.string().trim().min(12).max(300).optional(),
       slug: z
         .string()
         .min(2)
@@ -87,5 +89,6 @@ export const saveWordPressDraft = createServerFn({ method: "POST" })
       data.content,
       data.slug,
       data.kind,
+      data.distinctScope ? data.reviewedLinks : undefined,
     );
   });

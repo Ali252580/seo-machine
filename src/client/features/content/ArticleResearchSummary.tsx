@@ -9,7 +9,7 @@ export function ArticleResearchSummary({
   coverageStatus,
 }: {
   evidence: Evidence;
-  coverageStatus?: "clear" | "matches" | "incomplete";
+  coverageStatus?: "clear" | "matches" | "incomplete" | "distinct";
 }) {
   const leadingQuery =
     evidence.searchConsole.status === "connected"
@@ -46,13 +46,15 @@ export function ArticleResearchSummary({
       : undefined;
   const recommendation = evidence.existingPage
     ? "پیش‌نویس بهبود همان صفحه"
-    : coverageStatus === "matches" || evidence.pages.length > 0
-      ? "ابتدا محتوای موجود را بررسی و به‌روزرسانی کنید"
-      : coverageStatus === "clear"
-        ? "آماده‌سازی پیش‌نویس تازه"
-        : evidence.wordpressChecked && coverageStatus !== "incomplete"
-          ? "پیش‌نویس تازه، پس از بررسی هم‌پوشانی موضوع"
-          : "هنوز نمی‌توان دربارهٔ مقالهٔ تازه تصمیم قطعی گرفت";
+    : coverageStatus === "distinct"
+      ? "نگارش با هدف متفاوتِ تأییدشده"
+      : coverageStatus === "matches" || evidence.pages.length > 0
+        ? "ابتدا محتوای موجود را بررسی و به‌روزرسانی کنید"
+        : coverageStatus === "clear"
+          ? "آماده‌سازی پیش‌نویس تازه"
+          : evidence.wordpressChecked && coverageStatus !== "incomplete"
+            ? "پیش‌نویس تازه، پس از بررسی هم‌پوشانی موضوع"
+            : "هنوز نمی‌توان دربارهٔ مقالهٔ تازه تصمیم قطعی گرفت";
   const trend =
     evidence.searchConsole.status === "connected"
       ? evidence.searchConsole.trendRows

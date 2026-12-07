@@ -10,9 +10,13 @@ const localDraft = z.object({
       provider: z.enum(["apinex", "openrouter"]),
       model: z.string(),
       skills: z.array(z.string()).optional(),
+      merge: z
+        .object({ source: z.string().url(), primary: z.string().url() })
+        .optional(),
     })
     .optional(),
   brief: z.string().max(400).optional(),
+  reservedTopic: z.string().optional(),
   profile: z
     .enum([
       "guide",
@@ -90,6 +94,7 @@ export function loadArticleDraft(
     storageError,
     draft: {
       generation: data?.generation,
+      reservedTopic: data?.reservedTopic,
       brief: data?.brief ?? suggestedBrief ?? "",
       profile: data?.profile ?? (blog ? "guide" : "reference"),
       keyword: data?.keyword ?? (suggestedKeyword || proposed).slice(0, 100),
@@ -125,6 +130,7 @@ export function useArticleDraft(
   suggestedBrief?: string,
 ) {
   const [brief, setBrief] = useState("");
+  const [reservedTopic, setReservedTopic] = useState<string>();
   const [generation, setGeneration] =
     useState<z.infer<typeof localDraft>["generation"]>();
   const [profile, setProfile] = useState<WritingProfile>(
@@ -152,6 +158,7 @@ export function useArticleDraft(
     const draft = loaded.draft;
     setGeneration(draft.generation);
     setBrief(draft.brief);
+    setReservedTopic(draft.reservedTopic);
     setProfile(draft.profile);
     setKeyword(draft.keyword);
     setTitle(draft.title);
@@ -175,6 +182,7 @@ export function useArticleDraft(
     if (loadedKey !== storageKey) return;
     setStorageError(
       !persistArticleDraft(storageKey, {
+        reservedTopic,
         generation,
         brief,
         profile,
@@ -188,6 +196,7 @@ export function useArticleDraft(
     );
   }, [
     loadedKey,
+    reservedTopic,
     generation,
     storageKey,
     brief,
@@ -201,6 +210,7 @@ export function useArticleDraft(
   ]);
 
   return {
+    setReservedTopic,
     storageError,
     generation,
     setGeneration,

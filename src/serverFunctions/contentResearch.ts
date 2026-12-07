@@ -19,6 +19,9 @@ import { discoverWritingPages } from "@/server/features/content/discoverClusterP
 import { loadLinkRanking } from "@/server/features/content/linkRanking";
 import { loadSiteTopicCoverage } from "@/server/features/content/siteTopicCoverage";
 import { researchWritingTopic } from "@/server/features/content/researchWritingTopic";
+import { positionChanges, pageIdentity } from "@/shared/articleCompetition";
+import { GscService } from "@/server/features/gsc/services/GscService";
+import { readPages } from "@/server/lib/scrape";
 
 export const generateWritingTopic = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -48,11 +51,63 @@ export const checkTopicCoverage = createServerFn({ method: "POST" })
     ];
     const results = await Promise.all(terms.map(check));
     const pages = results.flatMap((result) => result.pages);
+    const { metrics, gscStatus } = results[0];
+    let changes = new Map<string, number>();
+    if (metrics.length) {
+      try {
+        const daily = await GscService.getPerformance({
+          projectId: context.projectId,
+          dateRange: "last_28_days",
+          dimensions: ["date", "page"],
+          filters: [
+            {
+              dimension: "query",
+              operator: "equals",
+              expression: data.keyword,
+            },
+          ],
+          rowLimit: 1000,
+          type: "web",
+          dataState: "final",
+        });
+        if (daily.rows.length < 1000)
+          changes = positionChanges(daily.rows, daily.request.endDate);
+      } catch {
+        /* Leave trends unknown when the daily report cannot be read. */
+      }
+    }
     return {
+      metrics: metrics.map((row) => ({
+        ...row,
+        change: changes.get(row.url) ?? null,
+      })),
+      gscStatus,
       checked: results.every((result) => result.checked),
       pages: [...new Map(pages.map((page) => [page.url, page])).values()],
       sources: results[0].sources,
     };
+  });
+
+export const readMergeSource = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      source: z.string().url(),
+      primary: z.string().url(),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const domain = context.project.domain ?? "";
+    if (
+      ![data.source, data.primary].every((url) => sameSitePage(url, domain)) ||
+      pageIdentity(data.source) === pageIdentity(data.primary)
+    )
+      throw new Error("دو صفحهٔ متفاوت از همین سایت انتخاب کنید.");
+    const page = (await readPages([data.source], 1)).pages[0];
+    if (!page?.text.trim())
+      throw new Error("متن صفحهٔ دوم خوانده نشد. ادغام انجام نشد.");
+    return { title: page.title, text: page.text.slice(0, 2300) };
   });
 
 export const researchContentTarget = createServerFn({ method: "POST" })
