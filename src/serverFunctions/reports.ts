@@ -3,6 +3,7 @@ import { omit } from "remeda";
 import { z } from "zod";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { ReportService } from "@/server/features/reports/services/ReportService";
+import { saveSearchSnapshot } from "@/server/features/reports/services/SearchSnapshotService";
 import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
@@ -27,6 +28,16 @@ const reportRefSchema = z.object({
   projectId: z.string().min(1),
   reportId: z.string().min(1),
 });
+
+export const createSearchSnapshot = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      days: z.union([z.literal(7), z.literal(28)]),
+    }),
+  )
+  .handler(({ data, context }) => saveSearchSnapshot(context, data.days));
 
 /**
  * `summary` is dropped on the way out: it is written for agents, the app never

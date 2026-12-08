@@ -24,18 +24,11 @@ export function ReportsList({
     return (
       <section className="space-y-3 rounded-box border border-dashed border-base-300 p-6 text-center">
         <FileText className="mx-auto size-8 text-primary" aria-hidden="true" />
-        <h2 className="text-lg font-semibold">اولین گزارش پروژه</h2>
+        <h2 className="text-lg font-semibold">هنوز گزارشی ذخیره نشده است</h2>
         <p className="mx-auto max-w-lg text-sm leading-7 text-base-content/70">
-          هنوز گزارشی ذخیره نشده است. در گفت‌وگو با عامل پروژه بنویسید «سایتم را
-          بررسی کن و نتیجه را به‌صورت گزارش ذخیره کن.»
+          اولین گزارش عملکرد را از بخش بالا بسازید. گزارش‌های سفارشی دستیار هم
+          در همین فهرست قرار می‌گیرند.
         </p>
-        <Link
-          to="/p/$projectId/sam"
-          params={{ projectId }}
-          className="btn btn-primary"
-        >
-          رفتن به گفت‌وگو
-        </Link>
       </section>
     );
   const visible = reports.filter((report) =>

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ReportsList } from "@/client/features/reports/ReportsList";
+import { SearchSnapshotCard } from "@/client/features/reports/SearchSnapshotCard";
 import {
   DeleteReportModal,
   reportsQueryKey,
@@ -41,18 +42,29 @@ function ReportsPage() {
           <div>
             <h1 className="text-2xl font-semibold">گزارش‌ها</h1>
             <p className="text-sm text-base-content/70">
-              نتیجهٔ بررسی‌های عامل هوشمند که برای همین پروژه ذخیره شده‌اند.
+              گزارش عملکرد بسازید، گزارش‌های قبلی را بخوانید یا یک بررسی سفارشی
+              درخواست کنید.
             </p>
           </div>
-          <Link
-            to="/p/$projectId/reports/templates"
-            params={{ projectId }}
-            className="btn btn-ghost btn-sm"
-          >
-            قالب‌های گزارش
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/p/$projectId/sam"
+              params={{ projectId }}
+              className="btn btn-ghost btn-sm"
+            >
+              گزارش سفارشی با دستیار
+            </Link>
+            <Link
+              to="/p/$projectId/reports/templates"
+              params={{ projectId }}
+              className="btn btn-ghost btn-sm"
+            >
+              قالب‌های گزارش
+            </Link>
+          </div>
         </div>
 
+        <SearchSnapshotCard key={projectId} projectId={projectId} />
         {reportsQuery.isPending ? (
           <div
             className="flex justify-center py-10"
