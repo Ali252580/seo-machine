@@ -1,4 +1,6 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { copyTextToClipboard } from "@/client/lib/clipboard";
 import { PortalMenu } from "@/client/components/PortalMenu";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import { formatPersianDate } from "@/shared/format";
@@ -52,6 +54,20 @@ export function ReportTemplatesList({
                 <PortalMenu ariaLabel={`عملیات قالب ${template.name}`}>
                   {(close) => (
                     <>
+                      <li>
+                        <button
+                          onClick={async () => {
+                            const copied = await copyTextToClipboard(
+                              `گزارش «${template.name}» را برای این پروژه آماده کن.\n\n${template.instructions}`,
+                            );
+                            close();
+                            if (copied)
+                              toast.success("دستور نگارش برای گفت‌وگو کپی شد.");
+                          }}
+                        >
+                          <Copy className="size-3.5" /> کپی دستور نگارش
+                        </button>
+                      </li>
                       <li>
                         <button
                           onClick={() => {

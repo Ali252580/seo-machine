@@ -8,6 +8,7 @@ import { getFieldError } from "@/client/lib/forms";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { saveReportTemplate } from "@/serverFunctions/reportTemplates";
 import type { ReportTemplate } from "@/types/schemas/report-templates";
+import type { TemplateDraft } from "./reportPresets";
 
 // One form for create and edit. Shape only, as at every other boundary: the
 // caps come back from the service with their copy and show in the alert.
@@ -17,10 +18,7 @@ const formSchema = z.object({
     .string()
     .trim()
     .min(1, "در یک خط بنویسید چه زمانی از این قالب استفاده شود."),
-  instructions: z
-    .string()
-    .trim()
-    .min(1, "مخاطب و بخش‌های گزارش را مشخص کنید."),
+  instructions: z.string().trim().min(1, "مخاطب و بخش‌های گزارش را مشخص کنید."),
 });
 
 const INSTRUCTIONS_PLACEHOLDER = `مخاطب: مدیر بازاریابی مشتری
@@ -30,12 +28,14 @@ const INSTRUCTIONS_PLACEHOLDER = `مخاطب: مدیر بازاریابی مشت
 export function ReportTemplateForm({
   projectId,
   template,
+  initialDraft,
   onClose,
   onSaved,
 }: {
   projectId: string;
   /** The template being edited, or undefined when creating one. */
   template?: ReportTemplate;
+  initialDraft?: TemplateDraft;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -66,9 +66,9 @@ export function ReportTemplateForm({
 
   const form = useForm({
     defaultValues: {
-      name: template?.name ?? "",
-      description: template?.description ?? "",
-      instructions: template?.instructions ?? "",
+      name: template?.name ?? initialDraft?.name ?? "",
+      description: template?.description ?? initialDraft?.description ?? "",
+      instructions: template?.instructions ?? initialDraft?.instructions ?? "",
     },
     validators: { onSubmit: formSchema },
     onSubmit: ({ value }) => saveMutation.mutate(value),
@@ -77,7 +77,11 @@ export function ReportTemplateForm({
   return (
     <Modal maxWidth="max-w-2xl" onClose={onClose} labelledBy="template-title">
       <h3 id="template-title" className="text-lg font-semibold">
-        {template ? "ویرایش قالب" : "قالب جدید"}
+        {template
+          ? "ویرایش قالب"
+          : initialDraft
+            ? "تنظیم قالب آماده برای پروژه"
+            : "قالب جدید"}
       </h3>
 
       <form

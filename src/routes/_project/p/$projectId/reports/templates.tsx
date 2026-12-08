@@ -5,6 +5,8 @@ import { ChevronLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDeleteModal } from "@/client/components/ConfirmDeleteModal";
 import { ReportTemplateForm } from "@/client/features/reports/ReportTemplateForm";
+import { ReportPresetGallery } from "@/client/features/reports/ReportPresetGallery";
+import type { TemplateDraft } from "@/client/features/reports/reportPresets";
 import { ReportTemplatesList } from "@/client/features/reports/ReportTemplatesList";
 import { reportsQueryKey } from "@/client/features/reports/shared";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -26,9 +28,16 @@ const templatesQueryKey = (projectId: string) =>
 
 function ReportTemplatesPage() {
   const { projectId } = Route.useParams();
+  return <ProjectTemplates key={projectId} projectId={projectId} />;
+}
+
+function ProjectTemplates({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   // `{}` opens the form for a new template; `{ template }` opens it for an edit.
-  const [form, setForm] = useState<{ template?: ReportTemplate } | null>(null);
+  const [form, setForm] = useState<{
+    template?: ReportTemplate;
+    draft?: TemplateDraft;
+  } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ReportTemplate | null>(
     null,
   );
@@ -61,9 +70,7 @@ function ReportTemplatesPage() {
       invalidate();
     },
     onError: (error: Error) => {
-      toast.error(
-        getStandardErrorMessage(error, "حذف قالب انجام نشد."),
-      );
+      toast.error(getStandardErrorMessage(error, "حذف قالب انجام نشد."));
     },
   });
 
@@ -83,8 +90,8 @@ function ReportTemplatesPage() {
           <div>
             <h1 className="text-2xl font-semibold">قالب‌های گزارش</h1>
             <p className="text-sm text-base-content/70">
-              دستور نگارش گزارش را یک‌بار تنظیم کنید: مخاطب، بخش‌های گزارش و لحن
-              آن؛ عامل هوشمند در گزارش‌های بعدی همین قالب را دنبال می‌کند.
+              از یک نمونهٔ آماده شروع کنید یا برای گزارش‌های تکرارشوندهٔ پروژه
+              قالب خودتان را بسازید.
             </p>
           </div>
           <button
@@ -97,6 +104,11 @@ function ReportTemplatesPage() {
           </button>
         </div>
 
+        <ReportPresetGallery
+          remaining={templatesQuery.data?.remaining}
+          onChoose={(draft) => setForm({ draft })}
+        />
+        <h2 className="text-lg font-semibold">قالب‌های ذخیره‌شدهٔ پروژه</h2>
         {templatesQuery.isPending ? (
           <div className="flex justify-center py-10">
             <span className="loading loading-spinner loading-md" />
@@ -123,8 +135,10 @@ function ReportTemplatesPage() {
         <ReportTemplateForm
           projectId={projectId}
           template={form.template}
+          initialDraft={form.draft}
           onClose={() => setForm(null)}
           onSaved={() => {
+            toast.success("قالب در پروژه ذخیره شد.");
             setForm(null);
             invalidate();
           }}
