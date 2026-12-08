@@ -5,7 +5,8 @@ import {
 
 const steps = [
   ["بررسی شواهد", "بررسی موضوع و صفحات مرتبط"],
-  ["بررسی نتایج گوگل", "بررسی نتایج جست‌وجو برای مقالهٔ جدید"],
+  ["بررسی نتایج گوگل", "بررسی نتایج جست‌وجو برای نگارش"],
+  ["مطالعهٔ منابع", "خواندن صفحات مرجع و انتخاب گزیده‌های مرتبط"],
   ["ساخت نشست SAM", "آماده‌سازی نویسنده"],
   ["نگارش با SAM", "نوشتن مقاله و لینک‌های داخلی"],
 ];
@@ -29,15 +30,19 @@ export function ArticleGenerationStatus({
   error,
   stage,
   serpStep = false,
+  referenceStep = false,
 }: {
   pending: boolean;
   success: boolean;
   error: Error | null;
   stage: string;
   serpStep?: boolean;
+  referenceStep?: boolean;
 }) {
   const visibleSteps = steps.filter(
-    ([key]) => serpStep || key !== "بررسی نتایج گوگل",
+    ([key]) =>
+      (serpStep || key !== "بررسی نتایج گوگل") &&
+      (referenceStep || key !== "مطالعهٔ منابع"),
   );
   const active = visibleSteps.findIndex(([key]) => key === stage);
   if (pending)

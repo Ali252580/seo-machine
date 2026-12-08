@@ -24,6 +24,7 @@ import { requireGeneratedArticle } from "@/client/features/content/articleChatUt
 import {
   checkTopicCoverage,
   readMergeSource,
+  readArticleReferences,
   researchContentTarget,
 } from "@/serverFunctions/contentResearch";
 import { getSerpAnalysis } from "@/serverFunctions/keywords";
@@ -67,6 +68,10 @@ export function ProjectContentEditor({
   const sam = useSamAccess(projectId);
   const queryClient = useQueryClient();
   const {
+    referenceUrls,
+    setReferenceUrls,
+    researchWeb,
+    setResearchWeb,
     setReservedTopic,
     storageError,
     generation,
@@ -181,6 +186,33 @@ export function ProjectContentEditor({
   }>();
   const [unavailableSerpTopic, setUnavailableSerpTopic] = useState<string>();
   const domain = project?.domain ?? "";
+  const selectedReferences = [
+    ...new Set(
+      referenceUrls
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const badReferences =
+    selectedReferences.length > 3 ||
+    selectedReferences.some((s) => {
+      try {
+        const u = new URL(s);
+        return (
+          !["http:", "https:"].includes(u.protocol) ||
+          !!u.username ||
+          !!u.password ||
+          !!u.port ||
+          s.length > 2048
+        );
+      } catch {
+        return true;
+      }
+    });
+  const needsSearch =
+    (!targetPage && kind === "post") ||
+    (researchWeb && !selectedReferences.length);
   const reviewCoverage = review?.coverage;
   function pageList(
     coverage: typeof reviewCoverage,
@@ -248,6 +280,10 @@ export function ProjectContentEditor({
         key: topicKey,
       });
       let serp: Awaited<ReturnType<typeof getSerpAnalysis>>["items"] = [];
+      if (researchWeb && badReferences)
+        throw new Error(
+          "حداکثر سه نشانی کامل و عمومی وارد کنید، هر نشانی در یک خط.",
+        );
       const local = refreshDrafts();
       let reviewedPages = pageList(
         coverage,
@@ -268,34 +304,67 @@ export function ProjectContentEditor({
           throw new Error(
             "بررسی صفحات سایت کامل نشد. پس از برقراری دسترسی، بررسی و نگارش را دوباره اجرا کنید.",
           );
-        if (kind === "post" && !withoutLiveSerp) {
-          setGenerationStage("بررسی نتایج گوگل");
-          try {
-            const results =
-              serpOverlap?.key === topicKey
-                ? { items: serpOverlap.results }
-                : await getSerpAnalysis({
-                    data: { projectId, keyword: topic.keyword, depth: 20 },
-                  });
-            serp = results.items.filter((item) =>
-              /^https?:\/\//i.test(item.url),
-            );
-            if (!serp.length)
-              throw new Error("نتیجهٔ قابل بررسی از گوگل دریافت نشد.");
-            setUnavailableSerpTopic(undefined);
-          } catch (error) {
-            setUnavailableSerpTopic(topicKey);
-            throw error;
-          }
-          const ownResults = findOwnSearchResults(serp, project?.domain ?? "");
-          setSerpOverlap({ key: topicKey, pages: ownResults, results: serp });
-          reviewedPages = pageList(coverage, evidence.pages, ownResults);
-          if (ownResults.length && !cleared(reviewedPages)) {
-            throw new Error(
-              "این سایت برای کلمهٔ هدف در نتایج گوگل دیده شد؛ ابتدا صفحهٔ موجود را بررسی کنید.",
-            );
-          }
+      }
+      if (needsSearch && !withoutLiveSerp) {
+        setGenerationStage("بررسی نتایج گوگل");
+        try {
+          const results =
+            serpOverlap?.key === topicKey
+              ? { items: serpOverlap.results }
+              : await getSerpAnalysis({
+                  data: { projectId, keyword: topic.keyword, depth: 20 },
+                });
+          serp = results.items.filter((item) => /^https?:\/\//i.test(item.url));
+          if (!serp.length)
+            throw new Error("نتیجهٔ قابل بررسی از گوگل دریافت نشد.");
+          setUnavailableSerpTopic(undefined);
+        } catch (error) {
+          setUnavailableSerpTopic(topicKey);
+          throw error;
         }
+        const ownResults = targetPage
+          ? []
+          : findOwnSearchResults(serp, project?.domain ?? "");
+        setSerpOverlap({ key: topicKey, pages: ownResults, results: serp });
+        reviewedPages = pageList(coverage, evidence.pages, ownResults);
+        if (ownResults.length && !cleared(reviewedPages)) {
+          throw new Error(
+            "این سایت برای کلمهٔ هدف در نتایج گوگل دیده شد؛ ابتدا صفحهٔ موجود را بررسی کنید.",
+          );
+        }
+      }
+      let reading:
+        | Awaited<ReturnType<typeof readArticleReferences>>
+        | undefined;
+      if (researchWeb) {
+        setGenerationStage("مطالعهٔ منابع");
+        const results = serp
+          .filter((r) => r.url.length <= 2048)
+          .slice(0, 20)
+          .map((r) => ({
+            url: r.url,
+            title: r.title.slice(0, 200),
+            referringDomains: r.referringDomains ?? null,
+          }));
+        reading = await queryClient.fetchQuery({
+          queryKey: [
+            "articleReferences",
+            projectId,
+            topic.keyword,
+            selectedReferences,
+            results,
+          ],
+          staleTime: 15 * 60 * 1000,
+          queryFn: () =>
+            readArticleReferences({
+              data: {
+                projectId,
+                keyword: topic.keyword,
+                selected: selectedReferences,
+                results,
+              },
+            }),
+        });
       }
       const secondary =
         targetPage && merge
@@ -337,6 +406,7 @@ export function ProjectContentEditor({
                     ],
                   }
                 : undefined,
+            reading?.references,
           ),
         },
       });
@@ -347,6 +417,7 @@ export function ProjectContentEditor({
         ),
         generation: {
           ...result.generation,
+          ...(reading && { reading }),
           ...(secondary &&
             targetPage && { merge: { source: merge, primary: targetPage } }),
         },
@@ -582,6 +653,51 @@ export function ProjectContentEditor({
                 </p>
               )}
             </details>
+            <div className="space-y-2 rounded-lg border border-base-300 p-3 text-sm">
+              <label className="flex items-center gap-2 font-medium">
+                <input
+                  className="checkbox checkbox-sm"
+                  type="checkbox"
+                  checked={researchWeb}
+                  disabled={controlsBusy}
+                  onChange={(e) => setResearchWeb(e.target.checked)}
+                />
+                مطالعهٔ منابع تخصصی پیش از نگارش
+              </label>
+              {researchWeb && (
+                <>
+                  <p className="text-xs leading-6">
+                    تا سه صفحه از سایت‌های مختلف خوانده می‌شود. در جست‌وجوی
+                    خودکار، ارتباط با موضوع، دامنه‌های دانشگاهی یا دولتی و ارجاع
+                    سایت‌های دیگر در انتخاب اثر دارند. اگر صفحه‌ای خوانده نشود،
+                    متن آن در اختیار نویسنده قرار نمی‌گیرد.
+                  </p>
+                  <details>
+                    <summary className="cursor-pointer">
+                      معرفی منابع دلخواه
+                    </summary>
+                    <label className="mt-2 grid gap-1">
+                      نشانی صفحهٔ تخصصی، هر خط یک نشانی
+                      <textarea
+                        dir="ltr"
+                        className="textarea textarea-bordered w-full"
+                        rows={3}
+                        maxLength={6150}
+                        disabled={controlsBusy}
+                        value={referenceUrls}
+                        onChange={(e) => setReferenceUrls(e.target.value)}
+                        placeholder="https://example.org/research/article"
+                      />
+                    </label>
+                    {badReferences && (
+                      <p role="alert">
+                        حداکثر سه نشانی کامل http یا https وارد کنید.
+                      </p>
+                    )}
+                  </details>
+                </>
+              )}
+            </div>
             <p className="text-sm leading-6 text-base-content/75">
               نویسنده با مهارت‌های سئو، هدف جست‌وجو، قالب انتخابی و شواهد همین
               پروژه را در پیش‌نویس لحاظ می‌کند.
@@ -604,6 +720,40 @@ export function ProjectContentEditor({
                       .join("، ")}
                   </p>
                 ) : null}
+                {generation.reading && (
+                  <details className="rounded-lg border border-base-300 p-2">
+                    <summary className="cursor-pointer">
+                      منابع خوانده‌شده برای این پیش‌نویس (
+                      {generation.reading.references.length.toLocaleString(
+                        "fa-IR",
+                      )}
+                      )
+                    </summary>
+                    {generation.reading.references.length ? (
+                      <ul className="mt-2 space-y-3">
+                        {generation.reading.references.map((s) => (
+                          <li key={s.url}>
+                            <a
+                              href={s.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="link"
+                            >
+                              {s.title}
+                            </a>{" "}
+                            · {s.reason}
+                            <p className="mt-1 leading-6">{s.excerpt}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>
+                        منبع بیرونی با متن قابل استفاده پیدا نشد. نگارش بدون
+                        گزیدهٔ مرجع انجام شد.
+                      </p>
+                    )}
+                  </details>
+                )}
               </div>
             )}
 
@@ -680,10 +830,10 @@ export function ProjectContentEditor({
               success={generate.isSuccess}
               error={generate.error}
               stage={generationStage}
-              serpStep={kind === "post" && !targetPage && !generate.variables}
+              serpStep={needsSearch && !generate.variables}
+              referenceStep={researchWeb}
             />
-            {kind === "post" &&
-              !targetPage &&
+            {needsSearch &&
               unavailableSerpTopic === topicKey &&
               canGenerateFromReview && (
                 <div className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
@@ -705,7 +855,7 @@ export function ProjectContentEditor({
                   </button>
                 </div>
               )}
-            {kind === "post" && !targetPage && (
+            {needsSearch && (
               <p className="text-xs text-base-content/70">
                 برای نگارش، نتایج گوگل نیز بررسی می‌شود و ممکن است اعتبار مصرف
                 کند.

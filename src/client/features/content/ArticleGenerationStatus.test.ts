@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
 
-it("shows the Google research step only for new articles", () => {
+it("shows the Google research step only when a search is requested", () => {
   const props = {
     pending: true,
     success: false,
@@ -14,10 +14,10 @@ it("shows the Google research step only for new articles", () => {
     renderToStaticMarkup(
       createElement(ArticleGenerationStatus, { ...props, serpStep: true }),
     ),
-  ).toContain("بررسی نتایج جست‌وجو برای مقالهٔ جدید");
+  ).toContain("بررسی نتایج جست‌وجو برای نگارش");
   expect(
     renderToStaticMarkup(createElement(ArticleGenerationStatus, props)),
-  ).not.toContain("بررسی نتایج جست‌وجو برای مقالهٔ جدید");
+  ).not.toContain("بررسی نتایج جست‌وجو برای نگارش");
 });
 
 it("announces the active writing step", () => {

@@ -22,6 +22,29 @@ import { researchWritingTopic } from "@/server/features/content/researchWritingT
 import { positionChanges, pageIdentity } from "@/shared/articleCompetition";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { readPages } from "@/server/lib/scrape";
+import { collectArticleReferences } from "@/server/features/content/articleReferences";
+
+export const readArticleReferences = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      keyword: z.string().trim().min(2).max(100),
+      selected: z.array(z.string().url().max(2048)).max(3),
+      results: z
+        .array(
+          z.object({
+            url: z.string().url().max(2048),
+            title: z.string().max(200),
+            referringDomains: z.number().nonnegative().nullable(),
+          }),
+        )
+        .max(20),
+    }),
+  )
+  .handler(({ context, data }) =>
+    collectArticleReferences(context.project.domain ?? "", data),
+  );
 
 export const generateWritingTopic = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

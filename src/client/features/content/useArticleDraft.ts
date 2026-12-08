@@ -10,12 +10,30 @@ const localDraft = z.object({
       provider: z.enum(["apinex", "openrouter"]),
       model: z.string(),
       skills: z.array(z.string()).optional(),
+      reading: z
+        .object({
+          attempted: z.number(),
+          references: z.array(
+            z.object({
+              title: z.string(),
+              url: z
+                .string()
+                .url()
+                .regex(/^https?:\/\//i),
+              reason: z.string(),
+              excerpt: z.string(),
+            }),
+          ),
+        })
+        .optional(),
       merge: z
         .object({ source: z.string().url(), primary: z.string().url() })
         .optional(),
     })
     .optional(),
   brief: z.string().max(400).optional(),
+  referenceUrls: z.string().optional(),
+  researchWeb: z.boolean().optional(),
   reservedTopic: z.string().optional(),
   profile: z
     .enum([
@@ -96,6 +114,8 @@ export function loadArticleDraft(
       generation: data?.generation,
       reservedTopic: data?.reservedTopic,
       brief: data?.brief ?? suggestedBrief ?? "",
+      referenceUrls: data?.referenceUrls ?? "",
+      researchWeb: data?.researchWeb ?? true,
       profile: data?.profile ?? (blog ? "guide" : "reference"),
       keyword: data?.keyword ?? (suggestedKeyword || proposed).slice(0, 100),
       title: data?.title ?? (suggestedTitle || pageName).slice(0, 180),
@@ -130,6 +150,8 @@ export function useArticleDraft(
   suggestedBrief?: string,
 ) {
   const [brief, setBrief] = useState("");
+  const [referenceUrls, setReferenceUrls] = useState("");
+  const [researchWeb, setResearchWeb] = useState(true);
   const [reservedTopic, setReservedTopic] = useState<string>();
   const [generation, setGeneration] =
     useState<z.infer<typeof localDraft>["generation"]>();
@@ -158,6 +180,8 @@ export function useArticleDraft(
     const draft = loaded.draft;
     setGeneration(draft.generation);
     setBrief(draft.brief);
+    setReferenceUrls(draft.referenceUrls);
+    setResearchWeb(draft.researchWeb);
     setReservedTopic(draft.reservedTopic);
     setProfile(draft.profile);
     setKeyword(draft.keyword);
@@ -182,6 +206,8 @@ export function useArticleDraft(
     if (loadedKey !== storageKey) return;
     setStorageError(
       !persistArticleDraft(storageKey, {
+        referenceUrls,
+        researchWeb,
         reservedTopic,
         generation,
         brief,
@@ -196,6 +222,8 @@ export function useArticleDraft(
     );
   }, [
     loadedKey,
+    referenceUrls,
+    researchWeb,
     reservedTopic,
     generation,
     storageKey,
@@ -211,6 +239,10 @@ export function useArticleDraft(
 
   return {
     setReservedTopic,
+    referenceUrls,
+    setReferenceUrls,
+    researchWeb,
+    setResearchWeb,
     storageError,
     generation,
     setGeneration,

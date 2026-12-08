@@ -14,7 +14,7 @@ const fixtures = {
   export const researchContentTarget=async({data})=>({wordpressChecked:false,pages:[],existingPage:data.targetPage?{url:data.targetPage,title:"راهنمای بام",text:"PRIMARY EVIDENCE"}:null,searchConsole:{status:"not_connected"},analytics:{status:"not_connected"},rankTracking:{status:"not_tracked"},clusterPlan:null,internalLinks:[]});
   export const checkTopicCoverage=async()=>({checked:true,gscStatus:"not_connected",metrics:[],pages});
   export const getSerpAnalysis=async()=>{window.searches=(window.searches||0)+1;return {items:[{url:base+"/new-result",title:"نتیجه تازه",description:""}]}};
-  export const readMergeSource=async({data})=>{window.merge=data;return {title:"محتوای دوم",text:"SECONDARY EVIDENCE"}};
+  export const readArticleReferences=async()=>({attempted:1,references:[{url:"https://garden.edu/guide",title:"Garden research",reason:"Academic",excerpt:"Reference excerpt for winter irrigation."}]}); export const readMergeSource=async({data})=>{window.merge=data;return {title:"محتوای دوم",text:"SECONDARY EVIDENCE"}};
   export const createSamSession=async()=>({id:"test"});export const sendSamVercelMessage=async({data})=>{window.promptText=data.text;return {generation:{provider:"apinex",model:"fixture"},assistantMessage:{content:"<h2>عنوان نمونه</h2><p>متن آزمایشی</p>"}}};`,
   "/presentation.js": `export const ArticleResearchSummary=()=>null,ArticleClusterSummary=()=>null,WritingPagePicker=()=>null,ArticlePreview=()=>null,ArticleTextEditor=()=>null,ArticleMediaPanel=()=>null,ContentEditorHeader=()=>null;`,
 };
@@ -102,6 +102,13 @@ try {
     window.promptText?.includes("آبیاری در زمستان"),
   );
   assert.equal(await page.evaluate(() => window.searches), 1);
+  assert.ok(
+    await page.evaluate(() =>
+      window.promptText.includes("Reference excerpt for winter irrigation."),
+    ),
+  );
+  await page.getByText(/منابع خوانده‌شده برای این پیش‌نویس/).click();
+  await page.getByRole("link", { name: "Garden research" }).waitFor();
 
   await page.goto(home + "?page=" + encodeURIComponent(site + "/guide"));
   await button("بررسی موضوع").click();
