@@ -23,6 +23,7 @@ import { positionChanges, pageIdentity } from "@/shared/articleCompetition";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { readPages } from "@/server/lib/scrape";
 import { collectArticleReferences } from "@/server/features/content/articleReferences";
+import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 
 export const readArticleReferences = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -37,14 +38,22 @@ export const readArticleReferences = createServerFn({ method: "POST" })
             url: z.string().url().max(2048),
             title: z.string().max(200),
             referringDomains: z.number().nonnegative().nullable(),
+            rank: z.number().int().nonnegative().optional(),
+            description: z.string().max(400).optional(),
           }),
         )
         .max(20),
     }),
   )
-  .handler(({ context, data }) =>
-    collectArticleReferences(context.project.domain ?? "", data),
-  );
+  .handler(async ({ context, data }) => {
+    const competitors = await ProjectContextRepository.listCompetitors(
+      context.projectId,
+    );
+    return collectArticleReferences(context.project.domain ?? "", {
+      ...data,
+      competitors: competitors.map((c) => c.domain),
+    });
+  });
 
 export const generateWritingTopic = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

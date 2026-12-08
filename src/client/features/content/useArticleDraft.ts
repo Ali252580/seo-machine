@@ -21,6 +21,7 @@ const localDraft = z.object({
                 .url()
                 .regex(/^https?:\/\//i),
               reason: z.string(),
+              commercial: z.boolean().optional(),
               excerpt: z.string(),
             }),
           ),

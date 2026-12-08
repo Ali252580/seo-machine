@@ -56,3 +56,82 @@ it("never substitutes a search snippet or error page for an unreadable or unrela
     (await collectArticleReferences("example.com", data, read)).references,
   ).toEqual([]);
 });
+
+const roofPage = page(
+  "Green roof systems",
+  "Roof maintenance depends on suitable drainage and regular inspection by the building owner.",
+);
+it("keeps a topical merchant alongside a manual page and an academic result, even behind multiple academic pages", async () => {
+  const rows = [
+    "https://college.edu/roof",
+    "https://college2.edu/roof",
+    "https://vendor.co.uk/products/green-roof",
+    "https://example.com/products/roof",
+  ].map((url, i) => ({ ...item(url), rank: i + 1 }));
+  const { references } = await collectArticleReferences(
+    "example.com",
+    { keyword: "roof", selected: ["https://manual.net/roof"], results: rows },
+    async () => roofPage,
+  );
+  expect(references.map((r) => r.url)).toEqual([
+    "https://manual.net/roof",
+    rows[0].url,
+    rows[2].url,
+  ]);
+  expect(references[2].commercial).toBe(true);
+  expect(references[2].reason).toContain("رتبهٔ ۳");
+});
+it("discovers a saved supplier's editorial page from project-scoped competitor domains and its own catalogue", async () => {
+  const rows = [
+    "https://college.edu/roof",
+    "https://another.edu/roof",
+    "https://supplier.com.evil.net/blog",
+    "https://guides.supplier.com/blog/drainage",
+  ].map(item);
+  const source =
+    '<nav><a href="https://www.supplier.com/fa/cat/5">محصولات ما</a></nav>' +
+    roofPage;
+  const { references } = await collectArticleReferences(
+    "example.com",
+    {
+      keyword: "roof",
+      competitors: ["supplier.com"],
+      selected: [],
+      results: rows,
+    },
+    async () => source,
+  );
+  expect(references[1].url).toBe(rows[3].url);
+  expect(references[1].reason).toContain("رقیب ثبت‌شده");
+  expect(references[1].commercial).toBe(true);
+});
+it("does not label editorial sites commercial solely because of rank, suffix, snippet or outbound shopping links", async () => {
+  const row = {
+    ...item("https://magazine.com/roof"),
+    rank: 1,
+    description: "Our products are featured here",
+  };
+  const { references } = await collectArticleReferences(
+    "example.com",
+    { keyword: "roof", selected: [], results: [row] },
+    async () =>
+      '<nav><a href="https://third-party.net/shop">Ad</a></nav>' + roofPage,
+  );
+  expect(references[0].commercial).toBe(false);
+});
+it("respects three manual choices and does not read unrelated commercial homepages outside results", async () => {
+  const selected = ["https://a.org/1", "https://b.org/2", "https://c.org/3"];
+  const read = vi.fn(async () => roofPage);
+  const { references } = await collectArticleReferences(
+    "example.com",
+    {
+      keyword: "roof",
+      selected,
+      competitors: ["another-vendor.com"],
+      results: [{ ...item("https://vendor.com/products/roof"), rank: 1 }],
+    },
+    read,
+  );
+  expect(references.map((r) => r.url)).toEqual(selected);
+  expect(read).toHaveBeenCalledTimes(3);
+});

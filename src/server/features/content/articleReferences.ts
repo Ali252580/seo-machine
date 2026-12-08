@@ -6,7 +6,14 @@ import { readPublicText } from "@/server/lib/scrape";
 type Input = {
   keyword: string;
   selected: string[];
-  results: { url: string; title: string; referringDomains: number | null }[];
+  competitors?: string[];
+  results: {
+    url: string;
+    title: string;
+    referringDomains: number | null;
+    rank?: number;
+    description?: string;
+  }[];
 };
 const words = (s: string) =>
   normalizeTopicText(s)
@@ -28,6 +35,17 @@ const words = (s: string) =>
     );
 const hostGroup = (host: string) =>
   getDomain(host, { allowPrivateDomains: true }) ?? host;
+const commercePath =
+  /\/(?:products?|services?|shop|store|catalog(?:ue)?|solutions|فروشگاه|محصولات|خدمات)(?:\/|$)/i;
+const commerceText =
+  /(?:manufacturer|supplier|our products|our services|our systems|request a quote|تولید کننده|تولیدکننده|تامین کننده|محصولات ما|خدمات ما|فروشگاه|درخواست پیش فاکتور)/i;
+function decodedPath(url: URL) {
+  try {
+    return decodeURIComponent(url.pathname);
+  } catch {
+    return url.pathname;
+  }
+}
 export async function collectArticleReferences(
   domain: string,
   data: Input,
@@ -43,11 +61,24 @@ export async function collectArticleReferences(
         new URL(domain.includes("://") ? domain : "https://" + domain).hostname,
       )
     : "";
+  const competitorHosts = (data.competitors ?? []).flatMap((name) => {
+    try {
+      return [
+        new URL(
+          name.includes("://") ? name : "https://" + name,
+        ).hostname.replace(/^www\./, ""),
+      ];
+    } catch {
+      return [];
+    }
+  });
   const candidates = [
     ...data.selected.map((url) => ({
       url,
       title: "",
       referringDomains: null,
+      rank: undefined,
+      description: "",
       selected: true,
     })),
     ...data.results.map((row) => ({ ...row, selected: false })),
@@ -70,6 +101,20 @@ export async function collectArticleReferences(
           /(?:^|\.)(?:edu|gov)(?:\.[a-z]{2})?$|\.(?:ac|govt)\.[a-z]{2}$/i.test(
             url.hostname,
           );
+        const competitor = competitorHosts.some(
+          (d) => url.hostname === d || url.hostname.endsWith("." + d),
+        );
+        const snippet = row.title + " " + (row.description ?? "");
+        const path = decodedPath(url);
+        const topical = relevance(snippet + " " + path) > 0;
+        const rank = row.rank ?? 0;
+        const prominent =
+          (rank > 0 && rank <= 10) || (row.referringDomains ?? 0) > 0;
+        const businessCue =
+          commercePath.test(path) ||
+          commerceText.test(normalizeTopicText(snippet));
+        const commercialCandidate =
+          !institution && topical && (competitor || (prominent && businessCue));
         const reason = row.selected
           ? "انتخاب شما"
           : institution
@@ -83,20 +128,46 @@ export async function collectArticleReferences(
             (institution ? 12 : 0) +
             Math.min(5, Math.log2(1 + (row.referringDomains ?? 0))) -
             index / 100;
-        return [{ url: url.href, host, reason, score, selected: row.selected }];
+        return [
+          {
+            url: url.href,
+            host,
+            reason,
+            score,
+            selected: row.selected,
+            institution,
+            competitor,
+            prominent,
+            commercialCandidate,
+            rank,
+            referrals: row.referringDomains ?? 0,
+            topical,
+          },
+        ];
       } catch {
         return [];
       }
     })
     .sort((a, b) => b.score - a.score);
   const seen = new Set<string>();
-  const batch = candidates
-    .filter((c) => {
-      if (seen.has(c.host)) return false;
-      seen.add(c.host);
-      return true;
-    })
-    .slice(0, 3);
+  const batch: typeof candidates = [];
+  function add(c: (typeof candidates)[number] | undefined) {
+    if (!c || batch.length >= 3 || seen.has(c.host)) return;
+    seen.add(c.host);
+    batch.push(c);
+  }
+  candidates.filter((c) => c.selected).forEach(add);
+  if (!batch.some((c) => c.institution))
+    add(
+      candidates.find((c) => c.institution && c.topical && !seen.has(c.host)),
+    );
+  if (!batch.some((c) => c.competitor || c.commercialCandidate)) {
+    const businesses = candidates.filter(
+      (c) => c.commercialCandidate && !seen.has(c.host),
+    );
+    add(businesses.find((c) => c.competitor) ?? businesses[0]);
+  }
+  candidates.forEach(add);
   const references = (
     await Promise.all(
       batch.map(async (c) => {
@@ -104,6 +175,28 @@ export async function collectArticleReferences(
           const html = await read(c.url);
           if (!html) return [];
           const $ = load(html);
+          // A vendor-like search snippet alone is insufficient to label a publisher a business.
+          const siteCatalog = $(
+            "nav a[href],header a[href],[role=navigation] a[href]",
+          )
+            .toArray()
+            .some((a) => {
+              try {
+                const u = new URL($(a).attr("href")!, c.url);
+                return (
+                  /^https?:$/.test(u.protocol) &&
+                  hostGroup(u.hostname) === c.host &&
+                  (commercePath.test(decodedPath(u)) ||
+                    /^(?:محصولات(?: ما)?|خدمات ما|فروشگاه|our (?:products|services)|shop|product catalog)$/.test(
+                      normalizeTopicText($(a).text()),
+                    ))
+                );
+              } catch {
+                return false;
+              }
+            });
+          const vendorPage =
+            commercePath.test(decodedPath(new URL(c.url))) || siteCatalog;
           $(
             "script,style,noscript,nav,footer,header,aside,form,[hidden]",
           ).remove();
@@ -139,8 +232,28 @@ export async function collectArticleReferences(
             .map((p) => p.t.slice(0, 240))
             .join(" ")
             .trim();
+          const commercial =
+            !c.institution &&
+            vendorPage &&
+            (c.competitor || c.prominent || c.selected);
+          const reason =
+            commercial || c.competitor
+              ? [
+                  c.selected ? "انتخاب شما" : "",
+                  c.competitor ? "رقیب ثبت‌شدهٔ پروژه" : "",
+                  commercial ? "وب‌سایت دارای بخش محصولات یا خدمات" : "",
+                  c.rank > 0
+                    ? `رتبهٔ ${c.rank.toLocaleString("fa-IR")} برای این جست‌وجو`
+                    : "",
+                  c.referrals > 0
+                    ? `${c.referrals.toLocaleString("fa-IR")} دامنهٔ ارجاع‌دهنده به صفحه`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : c.reason;
           return [
-            { url: c.url, title: title || c.host, reason: c.reason, excerpt },
+            { url: c.url, title: title || c.host, reason, commercial, excerpt },
           ];
         } catch {
           return [];

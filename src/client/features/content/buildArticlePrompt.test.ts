@@ -366,10 +366,12 @@ it("sends both observed excerpts for a merge and scopes a distinct draft without
     [1, 2, 3].map((i) => ({
       title: "t".repeat(120),
       url: "https://ref" + i + ".org/guide",
+      commercial: i === 2,
       excerpt: "EXCERPT" + i + "e".repeat(480),
     })),
   );
   expect(merged).toContain("ref3.org");
+  expect(merged).toContain("تجاری · ref2.org");
   expect(merged).toContain("EXCERPT3");
   expect(merged).toContain("PRIMARY");
   expect(merged).toContain("SECONDARY");

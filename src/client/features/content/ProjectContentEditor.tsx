@@ -345,6 +345,8 @@ export function ProjectContentEditor({
             url: r.url,
             title: r.title.slice(0, 200),
             referringDomains: r.referringDomains ?? null,
+            rank: r.rank,
+            description: (r.description ?? "").slice(0, 400),
           }));
         reading = await queryClient.fetchQuery({
           queryKey: [
@@ -668,9 +670,11 @@ export function ProjectContentEditor({
                 <>
                   <p className="text-xs leading-6">
                     تا سه صفحه از سایت‌های مختلف خوانده می‌شود. در جست‌وجوی
-                    خودکار، ارتباط با موضوع، دامنه‌های دانشگاهی یا دولتی و ارجاع
-                    سایت‌های دیگر در انتخاب اثر دارند. اگر صفحه‌ای خوانده نشود،
-                    متن آن در اختیار نویسنده قرار نمی‌گیرد.
+                    خودکار، در صورت وجود و ظرفیت، یک مرجع دانشگاهی یا دولتی و یک
+                    سایت تجاری مرتبط از میان نتایج انتخاب می‌شوند. برای معرفی
+                    برندهای حوزهٔ خود، دامنه‌ها را در «زمینهٔ پروژه ← رقبا» ثبت
+                    کنید. منابع دلخواه شما اولویت دارند. اگر صفحه‌ای خوانده
+                    نشود، متن آن در اختیار نویسنده قرار نمی‌گیرد.
                   </p>
                   <details>
                     <summary className="cursor-pointer">
@@ -741,6 +745,9 @@ export function ProjectContentEditor({
                             >
                               {s.title}
                             </a>{" "}
+                            {s.commercial && (
+                              <span className="badge badge-sm">منبع تجاری</span>
+                            )}{" "}
                             · {s.reason}
                             <p className="mt-1 leading-6">{s.excerpt}</p>
                           </li>
