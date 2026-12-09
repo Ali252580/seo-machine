@@ -7,8 +7,6 @@ import type { ArticleImage } from "./ArticleMediaPanel";
 const localDraft = z.object({
   generation: z
     .object({
-      provider: z.enum(["apinex", "openrouter"]),
-      model: z.string(),
       skills: z.array(z.string()).optional(),
       reading: z
         .object({

@@ -10,7 +10,6 @@ import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { ArticleResearchSummary } from "@/client/features/content/ArticleResearchSummary";
-import { useSamAccess } from "@/client/features/sam/useSamAccess";
 import { ArticleClusterSummary } from "./ArticleClusterSummary";
 import { WritingPagePicker } from "./WritingPagePicker";
 import { ArticlePreview } from "@/client/features/content/ArticlePreview";
@@ -65,7 +64,6 @@ export function ProjectContentEditor({
   draftId?: string;
 }) {
   const project = useProjectMarket(projectId);
-  const sam = useSamAccess(projectId);
   const queryClient = useQueryClient();
   const {
     referenceUrls,
@@ -418,7 +416,7 @@ export function ProjectContentEditor({
           result.finishReason,
         ),
         generation: {
-          ...result.generation,
+          skills: result.generation.skills,
           ...(reading && { reading }),
           ...(secondary &&
             targetPage && { merge: { source: merge, primary: targetPage } }),
@@ -649,11 +647,6 @@ export function ProjectContentEditor({
                   {brief.length}/۴۰۰
                 </span>
               </label>
-              {sam.configuredModel && (
-                <p className="text-xs text-base-content/70">
-                  مدل نگارش بعدی <bdi>{sam.configuredModel.model}</bdi>
-                </p>
-              )}
             </details>
             <div className="space-y-2 rounded-lg border border-base-300 p-3 text-sm">
               <label className="flex items-center gap-2 font-medium">
@@ -706,14 +699,13 @@ export function ProjectContentEditor({
               نویسنده با مهارت‌های سئو، هدف جست‌وجو، قالب انتخابی و شواهد همین
               پروژه را در پیش‌نویس لحاظ می‌کند.
             </p>
-            {content && generation && (
+            {content &&
+            generation &&
+            (generation.skills?.length || generation.reading) ? (
               <div className="space-y-1 text-xs text-base-content/70">
-                <p>
-                  مدل آخرین نگارش <bdi>{generation.model}</bdi>
-                </p>
                 {generation.skills?.length ? (
                   <p>
-                    مهارت‌های ارسال‌شده به مدل در این نگارش ·{" "}
+                    مهارت‌های سئو در این نگارش ·{" "}
                     {generation.skills
                       .map(
                         (name) =>
@@ -762,7 +754,7 @@ export function ProjectContentEditor({
                   </details>
                 )}
               </div>
-            )}
+            ) : null}
 
             <div className="flex flex-wrap gap-2">
               <button

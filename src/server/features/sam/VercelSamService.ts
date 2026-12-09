@@ -258,8 +258,6 @@ export async function sendVercelSamMessage(
       assistantMessage,
       finishReason: result.finishReason,
       generation: {
-        provider: textModel.provider,
-        model: result.response.modelId,
         ...(writing ? { skills: writing.skills } : {}),
       },
     };

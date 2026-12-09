@@ -76,12 +76,14 @@ it.each(["guide", "service"] as const)(
     expect(request.system).toContain(`Selected writing profile: ${profile}`);
     expect(request.system).toContain("اطلاعات پروژهٔ آزمایشی");
     expect(request.tools).toBeUndefined();
-    expect(result.generation.skills).toEqual([
-      "keyword-research",
-      "keyword-clustering",
-      "seo-audit",
-      "seo-content",
-    ]);
+    expect(result.generation).toEqual({
+      skills: [
+        "keyword-research",
+        "keyword-clustering",
+        "seo-audit",
+        "seo-content",
+      ],
+    });
     for (const name of result.generation.skills ?? [])
       expect(request.system).toContain(`<skill name="${name}">`);
     expect(request.messages.at(-1)).toEqual({

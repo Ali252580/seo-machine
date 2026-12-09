@@ -15,7 +15,7 @@ const fixtures = {
   export const checkTopicCoverage=async()=>({checked:true,gscStatus:"not_connected",metrics:[],pages});
   export const getSerpAnalysis=async()=>{window.searches=(window.searches||0)+1;return {items:[{url:base+"/new-result",title:"نتیجه تازه",description:""}]}};
   export const readArticleReferences=async()=>({attempted:1,references:[{url:"https://garden.edu/guide",title:"Garden research",reason:"Academic",excerpt:"Reference excerpt for winter irrigation."}]}); export const readMergeSource=async({data})=>{window.merge=data;return {title:"محتوای دوم",text:"SECONDARY EVIDENCE"}};
-  export const createSamSession=async()=>({id:"test"});export const sendSamVercelMessage=async({data})=>{window.promptText=data.text;return {generation:{provider:"apinex",model:"fixture"},assistantMessage:{content:"<h2>عنوان نمونه</h2><p>متن آزمایشی</p>"}}};`,
+  export const createSamSession=async()=>({id:"test"});export const sendSamVercelMessage=async({data})=>{window.promptText=data.text;return {generation:{skills:["seo-content"]},assistantMessage:{content:"<h2>عنوان نمونه</h2><p>متن آزمایشی</p>"}}};`,
   "/presentation.js": `export const ArticleResearchSummary=()=>null,ArticleClusterSummary=()=>null,WritingPagePicker=()=>null,ArticlePreview=()=>null,ArticleTextEditor=()=>null,ArticleMediaPanel=()=>null,ContentEditorHeader=()=>null;`,
 };
 const server = await createServer({

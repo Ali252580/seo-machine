@@ -7,7 +7,7 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("keeps the responding model with its own draft and leaves older drafts unattributed", () => {
+it("keeps SEO skills and draft text while dropping legacy model metadata", () => {
   const values = new Map<string, string>();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => values.get(key) ?? null,
@@ -15,19 +15,21 @@ it("keeps the responding model with its own draft and leaves older drafts unattr
   });
   const draft = { title: "Sample", keyword: "", slug: "", content: "Text" };
   const generation = {
-    provider: "apinex" as const,
-    model: "reported-model",
     skills: ["seo-content", "keyword-clustering"],
   };
   persistArticleDraft("old", draft);
-  persistArticleDraft("legacy", {
-    ...draft,
-    generation: { provider: "apinex", model: "old-model" },
-  });
-  expect(loadArticleDraft("legacy").draft.generation).toEqual({
-    provider: "apinex",
-    model: "old-model",
-  });
+  values.set(
+    "legacy",
+    JSON.stringify({
+      ...draft,
+      generation: { ...generation, provider: "apinex", model: "old-model" },
+    }),
+  );
+  const legacy = loadArticleDraft("legacy").draft;
+  expect(legacy.content).toBe(draft.content);
+  expect(legacy.generation).toEqual(generation);
+  persistArticleDraft("legacy", legacy);
+  expect(values.get("legacy")).not.toContain("old-model");
   persistArticleDraft("new", { ...draft, generation });
   expect(loadArticleDraft("new").draft.generation).toEqual(generation);
   expect(loadArticleDraft("old").draft.generation).toBeUndefined();
