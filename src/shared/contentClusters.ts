@@ -166,14 +166,43 @@ export function titleOverlap(left: string, right: string) {
   const terms = words(left);
   return [...words(right)].filter((word) => terms.has(word)).length;
 }
+export function clusterLinkUrlKey(
+  value: string,
+  base?: string,
+): string | undefined {
+  try {
+    const url = new URL(value, base);
+    if (!/^https?:$/.test(url.protocol)) return undefined;
+    return `${url.host}${decodeURI(url.pathname.replace(/%[\da-f]{2}/gi, (escape) => escape.toUpperCase())).replace(/\/+$/, "")}${url.search}`;
+  } catch {
+    return undefined;
+  }
+}
+
+export function clusterLinkSources(cluster: ContentCluster) {
+  const seen = new Set<string>();
+  return [cluster.pillar, ...cluster.pages].filter((page) => {
+    const key = clusterLinkUrlKey(page.url);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Title overlap is a suggestion, never SERP validation. */
 export function clusterLinkTargets(cluster: ContentCluster, sourceUrl: string) {
-  if (sourceUrl === cluster.pillar.url) return cluster.pages;
-  const source = cluster.pages.find((page) => page.url === sourceUrl);
+  const sourceKey = clusterLinkUrlKey(sourceUrl);
+  const pillarKey = clusterLinkUrlKey(cluster.pillar.url);
+  if (!sourceKey || !pillarKey) return [];
+  const [, ...pages] = clusterLinkSources(cluster);
+  if (sourceKey === pillarKey) return pages;
+  const source = pages.find(
+    (page) => clusterLinkUrlKey(page.url) === sourceKey,
+  );
   if (!source) return [];
   const related = sort(
-    cluster.pages
-      .filter((page) => page.url !== sourceUrl)
+    pages
+      .filter((page) => page !== source)
       .map((page) => ({ page, score: titleOverlap(source.title, page.title) }))
       .filter(({ score }) => score > 0),
     (a, b) => b.score - a.score,

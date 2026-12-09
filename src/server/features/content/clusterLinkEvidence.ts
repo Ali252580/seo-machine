@@ -1,19 +1,10 @@
 import { load } from "cheerio";
 import {
   clusterLinkTargets,
+  clusterLinkUrlKey,
   normalizeTopicText,
   type ContentCluster,
 } from "@/shared/contentClusters";
-
-function linkKey(value: string, base: string): string | undefined {
-  try {
-    const url = new URL(value, base);
-    if (!/^https?:$/.test(url.protocol)) return undefined;
-    return `${url.host}${decodeURI(url.pathname).replace(/\/+$/, "")}${url.search}`;
-  } catch {
-    return undefined;
-  }
-}
 
 // Review-only adaptation of Mohsen Tavoosi's linking rules: https://mohsentavoosi.com/en/p-en/automate-internal-links-en/
 export function clusterLinkEvidence(
@@ -40,7 +31,7 @@ export function clusterLinkEvidence(
     .flatMap((element) => {
       const href = $(element).attr("href")?.trim();
       if (!href || href.startsWith("#")) return [];
-      const destination = linkKey(href, source);
+      const destination = clusterLinkUrlKey(href, source);
       return destination
         ? [{ destination, text: $(element).text().trim() }]
         : [];
@@ -58,8 +49,8 @@ export function clusterLinkEvidence(
     );
 
   return clusterLinkTargets(cluster, source).flatMap((target) => {
-    const destination = linkKey(target.url, source);
-    if (!destination || destination === linkKey(source, source)) return [];
+    const destination = clusterLinkUrlKey(target.url, source);
+    if (!destination) return [];
     const existing = anchors.find(
       (anchor) => anchor.destination === destination,
     );

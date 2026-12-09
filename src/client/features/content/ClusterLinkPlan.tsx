@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { inspectClusterLinks } from "@/serverFunctions/contentClusters";
 import {
   clusterLinkTargets,
+  clusterLinkSources,
   type ContentCluster,
 } from "@/shared/contentClusters";
 
@@ -48,7 +49,7 @@ export function ClusterLinkPlan({
         </Link>
       )}
       <ul className="max-h-96 space-y-4 overflow-y-auto">
-        {[cluster.pillar, ...cluster.pages].map((source) => (
+        {clusterLinkSources(cluster).map((source) => (
           <li key={source.url} className="border-t border-base-200 pt-3">
             <p className="break-words font-medium">از: {source.title}</p>
             {projectId ? (

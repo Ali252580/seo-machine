@@ -7,6 +7,17 @@ const cluster = {
 };
 const source = cluster.pages[0].url;
 
+it("does not suggest a link to another spelling of the source URL", () => {
+  const pillar = { title: "تراس", url: "https://example.com/%d8%aa/" };
+  const alias = { title: "نمونه تراس", url: "https://example.com/%D8%AA" };
+  const evidence = clusterLinkEvidence(
+    "<main><p>نمونه تراس</p></main>",
+    { pillar, pages: [alias] },
+    pillar.url,
+  );
+  expect(evidence).toEqual([]);
+});
+
 it("reads the main section in a legacy theme without scanning its footer", () => {
   const html =
     '<section class="container-fluid main-body"><p><a href="/roof/">روف گاردن</a></p></section><footer><article>ناوبری</article></footer>';
