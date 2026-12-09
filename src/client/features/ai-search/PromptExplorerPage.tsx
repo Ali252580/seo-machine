@@ -39,6 +39,7 @@ type Props = {
   projectId: string;
   urlState: PromptExplorerFormValues;
   onSubmit: (values: PromptExplorerFormValues) => void;
+  webLocationUnavailable?: boolean;
 };
 
 const PROMPT_EXPLORER_BULLETS = [
@@ -71,6 +72,7 @@ function PromptExplorerPageInner({
   projectId,
   urlState,
   onSubmit,
+  webLocationUnavailable,
   planGate,
 }: Props & { planGate: HostedPlanGateState }) {
   const [form, setForm] = useState<PromptExplorerFormValues>(urlState);
@@ -244,6 +246,7 @@ function PromptExplorerPageInner({
               onSubmit={handleSubmit}
               isLoading={isLoading}
               validationError={validationError}
+              webLocationUnavailable={webLocationUnavailable}
             />
 
             {errorMessage ? (

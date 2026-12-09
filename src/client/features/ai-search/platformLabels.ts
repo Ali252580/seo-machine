@@ -67,35 +67,10 @@ export function getModelAccent(model: PromptExplorerModel): ModelAccent {
   return MODEL_ACCENTS[model];
 }
 
-const COUNTRY_LABELS: Record<WebSearchCountryCode, string> = {
-  US: "United States",
-  GB: "United Kingdom",
-  CA: "Canada",
-  AU: "Australia",
-  IE: "Ireland",
-  DE: "Germany",
-  FR: "France",
-  ES: "Spain",
-  IT: "Italy",
-  NL: "Netherlands",
-  PT: "Portugal",
-  PL: "Poland",
-  SE: "Sweden",
-  NO: "Norway",
-  DK: "Denmark",
-  BR: "Brazil",
-  MX: "Mexico",
-  IN: "India",
-  JP: "Japan",
-  KR: "South Korea",
-  SG: "Singapore",
-  HK: "Hong Kong",
-  TW: "Taiwan",
-  ZA: "South Africa",
-};
+const countryNames = new Intl.DisplayNames("fa-IR", { type: "region" });
 
 export function formatCountryLabel(code: WebSearchCountryCode): string {
-  return COUNTRY_LABELS[code];
+  return countryNames.of(code) ?? code;
 }
 
 const NUMBER_FORMATTER = new Intl.NumberFormat("en-US");

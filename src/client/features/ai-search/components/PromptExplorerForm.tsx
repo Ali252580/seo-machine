@@ -29,6 +29,7 @@ type Props = {
   onSubmit: (event: FormEvent) => void;
   isLoading: boolean;
   validationError: string | null;
+  webLocationUnavailable?: boolean;
 };
 
 function isCountryCode(value: string): value is WebSearchCountryCode {
@@ -49,6 +50,7 @@ export function PromptExplorerForm({
   onSubmit,
   isLoading,
   validationError,
+  webLocationUnavailable,
 }: Props) {
   const toggleModel = (model: PromptExplorerModel) => {
     if (form.models.includes(model)) {
@@ -158,22 +160,23 @@ export function PromptExplorerForm({
                 جست‌وجوی وب فعال باشد (برای پاسخ‌های به‌روزتر)
               </span>
             </label>
-            <select
-              id="prompt-explorer-country"
-              aria-label="موقعیت جستجوی وب"
-              className="select select-bordered select-sm min-w-0 sm:max-w-xs"
-              value={form.webSearchCountryCode}
-              onChange={(event) =>
-                onCountryChange(parseCountryCode(event.target.value))
-              }
-              disabled={!form.webSearch}
-            >
-              {WEB_SEARCH_COUNTRY_CODES.map((code) => (
-                <option key={code} value={code}>
-                  {formatCountryLabel(code)}
-                </option>
-              ))}
-            </select>
+            {form.webSearch && (
+              <select
+                id="prompt-explorer-country"
+                aria-label="موقعیت جستجوی وب"
+                className="select select-bordered select-sm min-w-0 sm:max-w-xs"
+                value={form.webSearchCountryCode}
+                onChange={(event) =>
+                  onCountryChange(parseCountryCode(event.target.value))
+                }
+              >
+                {WEB_SEARCH_COUNTRY_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {formatCountryLabel(code)}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           <button
             type="submit"
@@ -183,6 +186,13 @@ export function PromptExplorerForm({
             {isLoading ? "در حال بررسی…" : "اجرای بررسی"}
           </button>
         </div>
+
+        {webLocationUnavailable && (
+          <p className="text-sm leading-7 text-base-content/70">
+            جست‌وجوی وب برای کشور این پروژه در سرویس فعلی در دسترس نیست. اگر وب
+            را فعال کنید، جست‌وجو برای کشور انتخاب‌شده انجام می‌شود.
+          </p>
+        )}
 
         {validationError ? (
           <p className="text-sm text-error">{validationError}</p>
