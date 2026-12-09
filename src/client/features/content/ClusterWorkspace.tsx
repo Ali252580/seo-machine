@@ -229,7 +229,11 @@ export function ClusterWorkspace({
               </p>
             )}
             <div className="mt-5 border-t border-base-300 pt-3">
-              <ClusterLinkPlan cluster={active} />
+              <ClusterLinkPlan
+                key={JSON.stringify(active)}
+                cluster={active}
+                projectId={saved ? projectId : undefined}
+              />
             </div>
           </div>
         ) : (

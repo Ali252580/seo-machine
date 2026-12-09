@@ -13,6 +13,10 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) =>
     createElement("a", {}, children),
 }));
+vi.mock("@/serverFunctions/contentClusters", () => ({
+  inspectClusterLinks: vi.fn(),
+}));
+vi.mock("@tanstack/react-query", () => ({ useMutation: () => ({}) }));
 vi.mock("./ClusterGraph", () => ({
   ClusterGraph: () => createElement("p", {}, "graph-view"),
 }));

@@ -1,7 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { ClusterLinkPlan } from "./ClusterLinkPlan";
+vi.mock("@/serverFunctions/contentClusters", () => ({
+  inspectClusterLinks: vi.fn(),
+}));
 
 it("shows directed proposed links without claiming they are installed", () => {
   const html = renderToStaticMarkup(

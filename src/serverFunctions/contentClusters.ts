@@ -17,7 +17,40 @@ import {
 import { AppError } from "@/server/lib/errors";
 import { discoverContentPages } from "@/server/features/content/discoverClusterPages";
 import { parseClusterUpload } from "@/server/features/content/importClusterPages";
+import { clusterLinkEvidence } from "@/server/features/content/clusterLinkEvidence";
+import { readPublicText } from "@/server/lib/scrape";
 const input = z.object({ projectId: z.string().min(1) });
+
+export const inspectClusterLinks = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    input.extend({
+      pillar: z.string().url().max(1000),
+      source: z.string().url().max(1000),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const cluster = (await readContentClusters(context.projectId)).find(
+      (item) => item.pillar.url === data.pillar,
+    );
+    const member =
+      cluster &&
+      [cluster.pillar, ...cluster.pages].some(
+        (page) => page.url === data.source,
+      );
+    if (
+      !cluster ||
+      !member ||
+      !sameSitePage(data.source, context.project.domain ?? "")
+    )
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "صفحه باید عضو گروه ذخیره‌شدهٔ همین سایت باشد.",
+      );
+
+    const html = await readPublicText(data.source);
+    return html ? clusterLinkEvidence(html, cluster, data.source) : null;
+  });
 export const importClusterPages = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(
