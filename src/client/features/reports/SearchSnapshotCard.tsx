@@ -8,10 +8,11 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 export function SearchSnapshotCard({ projectId }: { projectId: string }) {
   const [days, setDays] = useState<7 | 28>(28);
+  const [country, setCountry] = useState<"all" | "irn">("all");
   const cache = useQueryClient();
   const create = useMutation({
-    mutationFn: (duration: 7 | 28) =>
-      createSearchSnapshot({ data: { projectId, days: duration } }),
+    mutationFn: () =>
+      createSearchSnapshot({ data: { projectId, days, country } }),
     onSuccess: (result) => {
       if (result.state === "created" || result.state === "existing")
         void cache.invalidateQueries({ queryKey: reportsQueryKey(projectId) });
@@ -41,7 +42,7 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!create.isPending) create.mutate(days);
+          if (!create.isPending) create.mutate();
         }}
       >
         <label className="grid gap-1 text-sm">
@@ -57,6 +58,21 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
           >
             <option value="7">۷ روز</option>
             <option value="28">۲۸ روز</option>
+          </select>
+        </label>
+        <label className="grid gap-1 text-sm">
+          کشور جست‌وجو
+          <select
+            className="select select-bordered min-w-40"
+            value={country}
+            disabled={create.isPending}
+            onChange={(event) => {
+              setCountry(event.target.value === "irn" ? "irn" : "all");
+              create.reset();
+            }}
+          >
+            <option value="all">همهٔ کشورها</option>
+            <option value="irn">ایران</option>
           </select>
         </label>
         <button
@@ -101,7 +117,7 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
             <>
               {" "}
               {result.state === "existing"
-                ? "این بازه قبلاً ذخیره شده است."
+                ? "گزارش این بازه و کشور قبلاً ذخیره شده است."
                 : "گزارش ذخیره شد."}{" "}
               <Link
                 className="link link-primary font-semibold"

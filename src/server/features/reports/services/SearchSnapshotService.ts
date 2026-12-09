@@ -14,6 +14,7 @@ import { AppError } from "@/server/lib/errors";
 export async function saveSearchSnapshot(
   ctx: { projectId: string; userId: string; organizationId: string },
   days: 7 | 28,
+  country: "all" | "irn" = "all",
 ) {
   const { projectId } = ctx;
   const periods = snapshotPeriods(days);
@@ -29,6 +30,17 @@ export async function saveSearchSnapshot(
       rowLimit,
       type: "web",
       dataState: "final",
+      ...(country === "irn"
+        ? {
+            filters: [
+              {
+                dimension: "country" as const,
+                operator: "equals" as const,
+                expression: country,
+              },
+            ],
+          }
+        : {}),
     });
   try {
     const [current, previous, queryPages] = await Promise.all([
@@ -46,6 +58,7 @@ export async function saveSearchSnapshot(
       );
     const doc = buildSearchSnapshot({
       site: current.siteUrl,
+      country,
       periods,
       current: current.rows,
       previous: previous.rows,

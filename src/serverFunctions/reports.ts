@@ -35,9 +35,12 @@ export const createSearchSnapshot = createServerFn({ method: "POST" })
     z.object({
       projectId: z.string().min(1),
       days: z.union([z.literal(7), z.literal(28)]),
+      country: z.enum(["all", "irn"]).default("all"),
     }),
   )
-  .handler(({ data, context }) => saveSearchSnapshot(context, data.days));
+  .handler(({ data, context }) =>
+    saveSearchSnapshot(context, data.days, data.country),
+  );
 
 /**
  * `summary` is dropped on the way out: it is written for agents, the app never

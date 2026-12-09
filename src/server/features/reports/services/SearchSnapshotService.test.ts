@@ -63,6 +63,18 @@ it("reopens a saved snapshot without overwriting its content or sharing state", 
   });
   expect(mocks.saveReport).not.toHaveBeenCalled();
 });
+it("keeps the Iran report separate and applies its country to all three reads", async () => {
+  await saveSearchSnapshot(ctx, 28, "irn");
+  expect(mocks.getPerformance).toHaveBeenCalledTimes(3);
+  for (const [args] of mocks.getPerformance.mock.calls) {
+    expect(args.filters).toEqual([
+      { dimension: "country", operator: "equals", expression: "irn" },
+    ]);
+  }
+  expect(mocks.saveReport).toHaveBeenCalledWith(
+    expect.objectContaining({ title: expect.stringContaining("در ایران") }),
+  );
+});
 it("never saves on missing data, a disconnected property or a failed read", async () => {
   mocks.getPerformance.mockResolvedValueOnce({ siteUrl: "site", rows: [] });
   expect(await saveSearchSnapshot(ctx, 7)).toEqual({ state: "empty" });

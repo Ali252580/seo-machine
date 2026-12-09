@@ -23,6 +23,7 @@ const esc = (s: string) =>
 
 export function buildSearchSnapshot(input: {
   site: string;
+  country?: "all" | "irn";
   periods: ReturnType<typeof snapshotPeriods>;
   current: GscSearchAnalyticsRow[];
   previous: GscSearchAnalyticsRow[];
@@ -33,7 +34,8 @@ export function buildSearchSnapshot(input: {
   const before = input.previous.length ? sumSearchTotals(input.previous) : null;
   const range = (r: { startDate: string; endDate: string }) =>
     `${formatPersianDate(r.startDate)} تا ${formatPersianDate(r.endDate)}`;
-  const title = `عملکرد جست‌وجوی گوگل · ${range(input.periods.current)}`;
+  const countryLabel = input.country === "irn" ? "ایران" : "همهٔ کشورها";
+  const title = `عملکرد جست‌وجوی گوگل${input.country === "irn" ? " در ایران" : ""} · ${range(input.periods.current)}`;
   const change = before ? now.clicks - before.clicks : null;
   const verdict =
     change === null
@@ -70,7 +72,7 @@ export function buildSearchSnapshot(input: {
     summary: verdict,
     html: `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
   *{box-sizing:border-box}body{max-width:52rem;margin:auto;padding:clamp(1rem,4vw,3rem);color:#172b30;font:1rem/1.85 Tahoma,Arial,sans-serif;overflow-wrap:anywhere}h1{font-size:clamp(1.4rem,4vw,2rem);line-height:1.55}h2{font-size:1.15rem;margin:1.6rem 0 .4rem}p{margin:.4rem 0}header{border-bottom:2px solid #197168;padding-bottom:1rem}header p,footer{color:#425a60}.lead{background:#edf7f4;padding:.8rem 1rem;border-inline-start:4px solid #197168;font-weight:bold}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:.55rem;text-align:start;border-bottom:1px solid #cedbd9}thead{background:#f1f5f4}footer{margin-top:2rem;font-size:.85rem}@media print{body{max-width:none;padding:0}section,table{break-inside:avoid}}</style></head>
-  <body><header><p>گزارش عملکرد سایت · <bdi>${esc(input.site)}</bdi></p><h1>${esc(title)}</h1><p>دورهٔ مقایسه از ${range(input.periods.previous)}</p></header>
+  <body><header><p>گزارش عملکرد سایت · <bdi>${esc(input.site)}</bdi> · ${countryLabel}</p><h1>${esc(title)}</h1><p>دورهٔ مقایسه از ${range(input.periods.previous)}</p></header>
   <main><p class="lead">${esc(verdict)}</p><h2>مقایسهٔ شاخص‌ها</h2><table><thead><tr><th>شاخص</th><th>بازهٔ انتخابی</th><th>دورهٔ قبل</th></tr></thead><tbody>${rows}</tbody></table>
   <section><h2>قدم بعدی پیشنهادی</h2>${action}</section></main>
   <footer>منبع این گزارش داده‌های نهایی جست‌وجوی وب در Google Search Console است. ارقام کل از ردیف‌های روزانه و پیشنهاد از حداکثر ۱۰۰۰ ردیف عبارت و صفحه در بازهٔ انتخابی به دست آمده است. سه روز اخیر کنار گذاشته شده‌اند. خط تیره یعنی دادهٔ کافی برای آن شاخص وجود ندارد.</footer></body></html>`,
