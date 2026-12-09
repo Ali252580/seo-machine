@@ -29,15 +29,26 @@ it("requests Iran data only for the current project and keeps projects in separa
     expect(options.queryKey).toEqual([
       "searchPerformance",
       projectId,
-      "last_28_days",
-      "ALL",
-      "irn",
+      { dateRange: "last_28_days", country: "irn" },
     ]);
     await options.queryFn();
     expect(mocks.report).toHaveBeenLastCalledWith({
       data: { projectId, dateRange: "last_28_days", country: "irn" },
     });
   }
+});
+
+it("keeps the initial project loading state distinct from unsupported competitor data", () => {
+  mocks.query.mockReturnValue({ isPending: true });
+  const html = renderToStaticMarkup(
+    createElement(IranDomainOverview, {
+      projectId: "one",
+      projectLoading: true,
+      domain: "",
+    }),
+  );
+  expect(html).toContain("در حال دریافت دامنهٔ پروژه");
+  expect(html).not.toContain("برای دامنهٔ واردشده آمار ایران");
 });
 
 it("never shows cached project totals as a competitor's data", () => {

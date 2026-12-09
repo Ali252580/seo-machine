@@ -14,6 +14,7 @@ import type { ResearchScope } from "@/shared/researchScope";
 
 type Props = {
   controlsForm: DomainOverviewControlsForm;
+  showResearchControls?: boolean;
   isLoading: boolean;
   onSubmit: (event: FormEvent) => void;
   onDomainChange: (domain: string) => void;
@@ -28,6 +29,7 @@ const DOMAIN_LOCATIONS = LOCATION_OPTIONS.filter(
 
 export function DomainSearchCard({
   controlsForm,
+  showResearchControls = true,
   isLoading,
   onSubmit,
   onDomainChange,
@@ -54,6 +56,7 @@ export function DomainSearchCard({
                   <input
                     className="grow min-w-0"
                     placeholder="دامنه یا نشانی صفحه را وارد کنید"
+                    aria-label="دامنه یا نشانی صفحه"
                     value={field.state.value}
                     onChange={(event) => {
                       field.handleChange(event.target.value);
@@ -69,18 +72,20 @@ export function DomainSearchCard({
             }}
           </controlsForm.Field>
 
-          <controlsForm.Field name="scope">
-            {(field) => (
-              <ResearchScopeSelect
-                value={field.state.value}
-                className="w-full lg:w-40"
-                onChange={(scope) => {
-                  field.handleChange(scope);
-                  onScopeChange(scope);
-                }}
-              />
-            )}
-          </controlsForm.Field>
+          {showResearchControls && (
+            <controlsForm.Field name="scope">
+              {(field) => (
+                <ResearchScopeSelect
+                  value={field.state.value}
+                  className="w-full lg:w-40"
+                  onChange={(scope) => {
+                    field.handleChange(scope);
+                    onScopeChange(scope);
+                  }}
+                />
+              )}
+            </controlsForm.Field>
+          )}
 
           <controlsForm.Field name="locationCode">
             {(field) => (
@@ -96,25 +101,28 @@ export function DomainSearchCard({
             )}
           </controlsForm.Field>
 
-          <controlsForm.Field name="sort">
-            {(field) => (
-              <select
-                className="select select-bordered shrink-0"
-                value={field.state.value}
-                onChange={(event) => {
-                  const next = toSortMode(event.target.value) ?? "traffic";
-                  field.handleChange(next);
-                  onSortChange(next);
-                }}
-              >
-                <option value="rank">بر اساس رتبه</option>
-                <option value="traffic">بر اساس ترافیک</option>
-                <option value="volume">بر اساس حجم جستجو</option>
-                <option value="score">بر اساس امتیاز</option>
-                <option value="cpc">بر اساس CPC</option>
-              </select>
-            )}
-          </controlsForm.Field>
+          {showResearchControls && (
+            <controlsForm.Field name="sort">
+              {(field) => (
+                <select
+                  className="select select-bordered shrink-0"
+                  aria-label="مرتب‌سازی نتایج"
+                  value={field.state.value}
+                  onChange={(event) => {
+                    const next = toSortMode(event.target.value) ?? "traffic";
+                    field.handleChange(next);
+                    onSortChange(next);
+                  }}
+                >
+                  <option value="rank">بر اساس رتبه</option>
+                  <option value="traffic">بر اساس ترافیک</option>
+                  <option value="volume">بر اساس حجم جستجو</option>
+                  <option value="score">بر اساس امتیاز</option>
+                  <option value="cpc">بر اساس CPC</option>
+                </select>
+              )}
+            </controlsForm.Field>
+          )}
 
           <controlsForm.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (

@@ -3,14 +3,17 @@ import { Link } from "@tanstack/react-router";
 import { parseResearchTarget } from "@/shared/researchScope";
 import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance";
 import { TotalsCards } from "@/client/features/search-performance/SearchPerformanceParts";
+import { formatPersianDate } from "@/shared/format";
 
 export function IranDomainOverview({
   projectId,
   projectDomain,
+  projectLoading = false,
   domain,
 }: {
   projectId: string;
   projectDomain?: string;
+  projectLoading?: boolean;
   domain: string;
 }) {
   const project = parseResearchTarget(projectDomain ?? "");
@@ -19,11 +22,12 @@ export function IranDomainOverview({
     project.ok &&
     target.ok &&
     project.target.hostname === target.target.hostname;
+  const filters = { dateRange: "last_28_days", country: "irn" } as const;
   const query = useQuery({
-    queryKey: ["searchPerformance", projectId, "last_28_days", "ALL", "irn"],
+    queryKey: ["searchPerformance", projectId, filters],
     queryFn: () =>
       getSearchPerformanceReport({
-        data: { projectId, dateRange: "last_28_days", country: "irn" },
+        data: { projectId, ...filters },
       }),
     enabled: isProjectDomain,
   });
@@ -32,11 +36,19 @@ export function IranDomainOverview({
     <section className="rounded-xl border border-base-300 bg-base-100 p-5 space-y-4">
       <h2 className="font-semibold">عملکرد سایت در جست‌وجوهای ایران</h2>
       <p className="text-sm leading-7 text-base-content/70">
-        آمار واقعی سرچ کنسول برای پراپرتی متصل به همین پروژه، در ۲۸ روز گذشته و
-        با فیلتر ایران. این گزارش شامل کل پراپرتی است؛ دامنه یا مسیر واردشده،
-        آمار را محدود نمی‌کند. میانگین رتبه نیز جایگاه ثابت و لحظه‌ای نیست.
+        آمار واقعی سرچ کنسول برای کل سایت متصل به این پروژه در ۲۸ روز گذشته، با
+        فیلتر ایران. برای دیدن عملکرد یک نشانی یا مسیر، فیلتر صفحه را در گزارش
+        کامل به‌کار ببرید.
       </p>
-      {!isProjectDomain ? (
+      {projectLoading ? (
+        <p role="status" className="text-sm">
+          در حال دریافت دامنهٔ پروژه…
+        </p>
+      ) : !project.ok ? (
+        <p role="status" className="text-sm">
+          برای نمایش آمار، دامنهٔ پروژه را در تنظیمات ثبت کنید.
+        </p>
+      ) : !isProjectDomain ? (
         <p role="status" className="text-sm">
           برای دامنهٔ واردشده آمار ایران در این بخش موجود نیست. گزارش سرچ کنسول
           فقط برای سایت متصل به همین پروژه در دسترس است.
@@ -59,8 +71,9 @@ export function IranDomainOverview({
         </div>
       ) : report?.connected ? (
         <>
-          <p className="text-xs text-base-content/60" dir="ltr">
-            {report.range.startDate} — {report.range.endDate}
+          <p className="text-xs text-base-content/60">
+            {formatPersianDate(report.range.startDate)} تا{" "}
+            {formatPersianDate(report.range.endDate)}
           </p>
           <TotalsCards report={report} />
           {report.totals.impressions === 0 ? (

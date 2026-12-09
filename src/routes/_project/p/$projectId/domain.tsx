@@ -9,7 +9,7 @@ import {
   domainSearchSchema,
 } from "@/types/schemas/domain";
 import { getDomainRouteState } from "@/client/features/domain/domainRouteState";
-import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
+import { useProjectMarketQuery } from "@/client/features/projects/useProjectMarket";
 
 const DEFAULT_DOMAIN_SEARCH = {
   domain: "",
@@ -50,7 +50,8 @@ function DomainOverviewRoute() {
   const { projectId } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
   const search = Route.useSearch();
-  const projectMarket = useProjectMarket(projectId);
+  const projectQuery = useProjectMarketQuery(projectId);
+  const projectMarket = projectQuery.data;
   const routeState = getDomainRouteState(search, projectMarket);
 
   return (
@@ -58,6 +59,7 @@ function DomainOverviewRoute() {
       key={projectId}
       projectId={projectId}
       projectDomain={projectMarket?.domain ?? undefined}
+      projectLoading={projectQuery.isPending}
       onShowRecentSearches={() => {
         void navigate({
           search: () => ({}),

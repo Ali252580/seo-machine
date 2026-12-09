@@ -60,6 +60,7 @@ import type {
 type Props = {
   projectId: string;
   projectDomain?: string;
+  projectLoading?: boolean;
   routeState: DomainOverviewRouteState;
   navigate: (args: {
     search: (prev: Record<string, unknown>) => Record<string, unknown>;
@@ -461,6 +462,7 @@ export type DomainOverviewControlsForm = ReturnType<
 export function DomainOverviewPage({
   projectId,
   projectDomain,
+  projectLoading,
   routeState,
   navigate,
   onShowRecentSearches,
@@ -548,7 +550,7 @@ export function DomainOverviewPage({
           }}
         >
           <ArrowLeft className="size-4" />
-          Recent searches
+          جست‌وجوهای اخیر
         </button>
       </div>
       <SearchTabStrip
@@ -568,12 +570,15 @@ export function DomainOverviewPage({
         <div>
           <h1 className="text-2xl font-semibold">نمای کلی دامنه</h1>
           <p className="text-sm text-base-content/70">
-            ترافیک تخمینی و کلمات کلیدی دامنه را در کشور انتخاب‌شده بررسی کنید.
+            {routeState.locationCode === IRAN_LOCATION_CODE
+              ? "عملکرد سایت متصل به پروژه را در جست‌وجوهای ایران از سرچ کنسول ببینید."
+              : "ترافیک و کلمات کلیدی تخمینی دامنه را در کشور انتخاب‌شده بررسی کنید."}
           </p>
         </div>
 
         <DomainSearchCard
           controlsForm={state.controlsForm}
+          showResearchControls={routeState.locationCode !== IRAN_LOCATION_CODE}
           isLoading={state.isLoading}
           onSubmit={state.handleSearchSubmit}
           onDomainChange={state.handleDomainChange}
@@ -591,6 +596,7 @@ export function DomainOverviewPage({
             key={projectId}
             projectId={projectId}
             projectDomain={projectDomain}
+            projectLoading={projectLoading}
             domain={routeState.domain}
           />
         ) : state.isLoading ? (
