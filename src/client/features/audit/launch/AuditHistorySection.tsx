@@ -57,7 +57,9 @@ export function AuditHistorySection({
                   <td>{audit.pagesTotal || audit.pagesCrawled}</td>
                   <td>
                     {audit.ranLighthouse ? (
-                      <span className="badge badge-ghost badge-xs">انجام شد</span>
+                      <span className="badge badge-ghost badge-xs">
+                        انجام شد
+                      </span>
                     ) : null}
                   </td>
                   <td>
@@ -91,12 +93,12 @@ function HistoryActions({
       <Link
         to="/p/$projectId/audit"
         params={{ projectId }}
-        search={{ auditId, tab: "pages" }}
+        search={{ auditId, tab: "issues" }}
         className="btn btn-primary btn-xs"
       >
         مشاهده
       </Link>
-      <PortalMenu ariaLabel="Audit actions">
+      <PortalMenu ariaLabel="عملیات ممیزی">
         {(close) => (
           <li>
             <button

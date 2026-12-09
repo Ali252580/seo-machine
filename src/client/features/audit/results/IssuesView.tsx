@@ -7,6 +7,7 @@ import {
   type IssueSeverity,
 } from "@/shared/audit-issues";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
+import { auditIssueCopy } from "../issueCopy";
 
 type AuditIssueRow = AuditResultsData["issues"][number];
 
@@ -25,16 +26,22 @@ const SEVERITY_RULE: Record<IssueSeverity, string> = {
 };
 
 const SEVERITY_LABEL: Record<IssueSeverity, string> = {
-  critical: "Critical",
-  warning: "Warning",
-  info: "Info",
+  critical: "بحرانی",
+  warning: "هشدار",
+  info: "نکته",
 };
+const accessIssues = new Set([
+  "broken-page",
+  "redirect-loop",
+  "server-error",
+  "broken-internal-link",
+  "blocked-page",
+]);
 
 interface IssueGroup {
   issueType: string;
   severity: IssueSeverity;
   title: string;
-  explanation: string;
   howToFix: string;
   issues: AuditIssueRow[];
 }
@@ -55,13 +62,12 @@ function groupIssues(issues: AuditIssueRow[]): IssueGroup[] {
   for (const issue of issues) {
     let group = groups.get(issue.issueType);
     if (!group) {
-      const descriptor = getIssueDescriptor(issue.issueType);
+      const [title, howToFix] = auditIssueCopy(issue.issueType);
       group = {
         issueType: issue.issueType,
         severity: resolveIssueSeverity(issue),
-        title: descriptor?.title ?? issue.issueType,
-        explanation: descriptor?.explanation ?? "",
-        howToFix: descriptor?.howToFix ?? "",
+        title,
+        howToFix,
         issues: [],
       };
       groups.set(issue.issueType, group);
@@ -73,11 +79,16 @@ function groupIssues(issues: AuditIssueRow[]): IssueGroup[] {
     Array.from(groups.values()),
     (a, b) =>
       ISSUE_SEVERITY_ORDER[a.severity] - ISSUE_SEVERITY_ORDER[b.severity] ||
+      Number(accessIssues.has(b.issueType)) -
+        Number(accessIssues.has(a.issueType)) ||
       b.issues.length - a.issues.length,
   );
 }
 
 export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
+  const [severityFilter, setSeverityFilter] = useState<IssueSeverity | "all">(
+    "all",
+  );
   const groups = useMemo(() => groupIssues(issues), [issues]);
 
   const sections = useMemo(
@@ -96,18 +107,53 @@ export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
       <div className="py-10 text-center text-base-content/60">
         <p className="font-medium">ایرادی برای این ممیزی ثبت نشده است.</p>
         <p className="text-sm mt-1">
-          Either the site is in great shape, or this audit ran before issue
-          checks existed — run a new audit to get the full report.
+          نتیجه به صفحات و بررسی‌های همین خزش محدود است.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="border border-base-300 rounded-lg overflow-hidden">
-      {sections.map((section) => (
-        <IssueSection key={section.severity} section={section} />
-      ))}
+    <div className="space-y-3">
+      <div
+        role="group"
+        aria-label="شدت ایرادهای ممیزی"
+        className="flex flex-wrap gap-2"
+      >
+        <button
+          type="button"
+          className={`btn btn-sm ${severityFilter === "all" ? "btn-primary" : "btn-outline"}`}
+          aria-pressed={severityFilter === "all"}
+          onClick={() => setSeverityFilter("all")}
+        >
+          همهٔ موارد ({issues.length.toLocaleString("fa-IR")})
+        </button>
+        {sections.map(({ severity, groups }) => (
+          <button
+            type="button"
+            key={severity}
+            className={`btn btn-sm ${severityFilter === severity ? "btn-primary" : "btn-outline"}`}
+            aria-pressed={severityFilter === severity}
+            onClick={() => setSeverityFilter(severity)}
+          >
+            {SEVERITY_LABEL[severity]} (
+            {groups
+              .reduce((sum, group) => sum + group.issues.length, 0)
+              .toLocaleString("fa-IR")}
+            )
+          </button>
+        ))}
+      </div>
+      <div className="overflow-hidden rounded-lg border border-base-300">
+        {sections
+          .filter(
+            ({ severity }) =>
+              severityFilter === "all" || severityFilter === severity,
+          )
+          .map((section) => (
+            <IssueSection key={section.severity} section={section} />
+          ))}
+      </div>
     </div>
   );
 }
@@ -157,7 +203,7 @@ function IssueRow({ group }: { group: IssueGroup }) {
     >
       <button
         type="button"
-        className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-base-200/40 transition-colors"
+        className="w-full flex items-center gap-3 px-4 py-2.5 text-start hover:bg-base-200/40 transition-colors"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
       >
@@ -168,7 +214,7 @@ function IssueRow({ group }: { group: IssueGroup }) {
           {group.title}
         </span>
         <span className="text-xs tabular-nums text-base-content/50 shrink-0">
-          {group.issues.length} {group.issues.length === 1 ? "page" : "pages"}
+          {group.issues.length.toLocaleString("fa-IR")} صفحه
         </span>
         <ChevronRight
           className={`size-4 shrink-0 text-base-content/40 transition-transform ${
@@ -179,11 +225,6 @@ function IssueRow({ group }: { group: IssueGroup }) {
 
       {open && (
         <div className="pl-9 pr-4 pb-4 pt-0.5 space-y-3">
-          {group.explanation && (
-            <p className="text-sm text-base-content/70 max-w-prose">
-              {group.explanation}
-            </p>
-          )}
           {group.howToFix && (
             <p className="text-sm max-w-prose">
               <span className="font-medium">روش رفع: </span>
@@ -222,7 +263,8 @@ function AffectedUrlList({ issues }: { issues: AuditIssueRow[] }) {
       ))}
       {remaining > 0 && (
         <div className="px-3 py-2 text-xs text-base-content/50">
-          …and {remaining} more — export the issues CSV for the full list.
+          {remaining.toLocaleString("fa-IR")} مورد دیگر در خروجی CSV ایرادها
+          قابل دریافت است.
         </div>
       )}
     </div>

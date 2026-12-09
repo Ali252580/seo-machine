@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { SearchConsoleConnectionCard } from "@/client/features/gsc/SearchConsoleConnectionCard";
-import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
+import { auditIssueCopy } from "@/client/features/audit/issueCopy";
 
 import {
   formatCount,
@@ -26,9 +26,6 @@ import type {
 
 // Plain string-keyed view of the registry: issue types from the DB are not
 // statically guaranteed to be registry keys.
-const issueTitles: Record<string, string | undefined> = Object.fromEntries(
-  Object.entries(AUDIT_ISSUE_TYPES).map(([key, value]) => [key, value.title]),
-);
 
 export function GscCard({
   projectId,
@@ -184,7 +181,7 @@ export function AuditHealthCard({
                   }`}
                 />
                 <span className="truncate">
-                  {issueTitles[issue.issueType] ?? issue.issueType}
+                  {auditIssueCopy(issue.issueType)[0]}
                 </span>
               </span>
               <span className="shrink-0 tabular-nums text-base-content/60">

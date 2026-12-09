@@ -48,7 +48,7 @@ function SiteAuditPage() {
       <LaunchView
         key={projectId}
         projectId={projectId}
-        onAuditStarted={(id) => setSearchParams({ auditId: id })}
+        onAuditStarted={(id) => setSearchParams({ auditId: id, tab: "issues" })}
       />
     );
   }
@@ -168,7 +168,7 @@ function AuditDetail({
 
         <div className="space-y-1">
           <button className="btn btn-ghost btn-sm px-0" onClick={onBack}>
-            &larr; All audits
+            بازگشت به فهرست ممیزی‌ها
           </button>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-2xl font-semibold">
@@ -180,7 +180,7 @@ function AuditDetail({
           </div>
           {status && (
             <p className="text-sm text-base-content/60">
-              Site audit &middot; Started {formatStartedAt(status.startedAt)}
+              ممیزی سایت · آغاز در {formatStartedAt(status.startedAt)}
             </p>
           )}
         </div>
@@ -199,31 +199,10 @@ function AuditDetail({
           >
             <AlertCircle className="size-5" />
             <div className="space-y-1">
-              <p className="font-medium">
-                Site audit couldn't fully crawl this website.
-              </p>
+              <p className="font-medium">پوشش این ممیزی محدود است.</p>
               <p>
-                Sorry! This site's bot protection blocked our crawler. We don't
-                have a workaround for this yet. Desktop crawlers run from your
-                own machine and usually get past it: try{" "}
-                <a
-                  className="link link-primary"
-                  href="https://github.com/PhialsBasement/LibreCrawl"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  LibreCrawl
-                </a>{" "}
-                (free, open source) or{" "}
-                <a
-                  className="link link-primary"
-                  href="https://www.screamingfrog.co.uk/seo-spider/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Screaming Frog
-                </a>{" "}
-                (free up to 500 URLs).
+                نشانی شروع، وضعیت دسترسی صفحه و جزئیات خزش را بررسی کنید. نتیجه
+                فقط صفحات بررسی‌شده را پوشش می‌دهد.
               </p>
             </div>
           </div>
@@ -356,7 +335,10 @@ function ProgressCard({
               Crawled Pages ({crawledUrls.length})
             </h3>
             <p className="text-xs text-base-content/50">
-              به‌روزرسانی در {formatPersianDate(crawledUrls[0].crawledAt, { timeStyle: "short" })}
+              به‌روزرسانی در{" "}
+              {formatPersianDate(crawledUrls[0].crawledAt, {
+                timeStyle: "short",
+              })}
             </p>
             <div className="max-h-[400px] overflow-y-auto -mx-1">
               {crawledUrls.map((entry, i) => (

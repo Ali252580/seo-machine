@@ -226,13 +226,13 @@ function ResultsHeader({
   onExport: (format: "csv" | "json" | "sheets") => void;
 }) {
   const tabs: Array<{ tab: ResultsTab; label: string }> = [
-    { tab: "issues", label: `Issues (${issueCount})` },
-    { tab: "pages", label: `Pages (${pageCount})` },
+    { tab: "issues", label: `ایرادها (${issueCount.toLocaleString("fa-IR")})` },
+    { tab: "pages", label: `صفحه‌ها (${pageCount.toLocaleString("fa-IR")})` },
     ...(hasPerformanceTab
       ? [
           {
             tab: "performance" as const,
-            label: `Performance (${lighthouseCount})`,
+            label: `عملکرد (${lighthouseCount.toLocaleString("fa-IR")})`,
           },
         ]
       : []),
@@ -298,10 +298,10 @@ function StatsStrip({
   }, [issues]);
 
   const items: StatItem[] = [
-    { label: "Pages crawled", value: String(pagesCrawled) },
+    { label: "صفحات خزیده‌شده", value: pagesCrawled.toLocaleString("fa-IR") },
     {
-      label: "Issues found",
-      value: String(issues.length),
+      label: "موارد ثبت‌شده",
+      value: issues.length.toLocaleString("fa-IR"),
       valueClass: issues.length === 0 ? "text-success" : "",
       sub: issues.length > 0 && (
         <span className="flex items-center gap-2.5">
@@ -314,7 +314,10 @@ function StatsStrip({
         </span>
       ),
     },
-    { label: "Avg response", value: `${averageResponseMs}ms` },
+    {
+      label: "میانگین زمان پاسخ HTML",
+      value: `${averageResponseMs.toLocaleString("fa-IR")} میلی‌ثانیه`,
+    },
   ];
 
   if (totalLighthouse > 0) {
