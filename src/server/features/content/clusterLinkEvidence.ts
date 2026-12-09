@@ -26,7 +26,12 @@ export function clusterLinkEvidence(
     "nav, header, footer, aside, script, style, code, pre, textarea, button, svg, [hidden], [aria-hidden=true]",
   ).remove();
   const main = $("main, [role=main]");
-  const content = main.length ? main : $("article");
+  const themeContent = $(".main-body, #primary, .entry-content");
+  const content = main.length
+    ? main
+    : themeContent.length
+      ? themeContent
+      : $("article");
   if (!content.length || !content.text().trim()) return null;
 
   const anchors = content

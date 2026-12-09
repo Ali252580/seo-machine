@@ -126,7 +126,13 @@ function tableQueryOptions(
 function exactPageFocus(
   url: string,
 ): { url: string; filter: PageRegexFilter } | undefined {
-  const expression = `^${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
+  const encoded = new URL(url).href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Hex digits in a URL escape are case-insensitive; other path text stays exact.
+  const expression = `^${encoded.replace(/%[\da-f]{2}/gi, (escape) =>
+    escape
+      .toLowerCase()
+      .replace(/[a-f]/g, (digit) => `[${digit}${digit.toUpperCase()}]`),
+  )}$`;
   if (expression.length > PAGE_REGEX_MAX_LENGTH) return undefined;
   return { url, filter: { operator: "includingRegex", expression } };
 }

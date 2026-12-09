@@ -7,6 +7,12 @@ const cluster = {
 };
 const source = cluster.pages[0].url;
 
+it("reads the main section in a legacy theme without scanning its footer", () => {
+  const html =
+    '<section class="container-fluid main-body"><p><a href="/roof/">روف گاردن</a></p></section><footer><article>ناوبری</article></footer>';
+  expect(clusterLinkEvidence(html, cluster, source)?.[0].status).toBe("linked");
+});
+
 it("keeps existing links and identifies conflicting anchors in the main content", () => {
   expect(
     clusterLinkEvidence(
