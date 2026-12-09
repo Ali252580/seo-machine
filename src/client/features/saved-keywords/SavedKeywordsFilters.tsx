@@ -43,13 +43,14 @@ export function SavedKeywordsFilters({
           type="button"
           className={`btn btn-ghost btn-sm gap-1.5 ${showFilters ? "btn-active" : ""}`}
           onClick={onToggleFilters}
+          aria-expanded={showFilters}
           title="نمایش یا پنهان‌کردن فیلترهای جدول"
         >
           <SlidersHorizontal className="size-3.5" />
-          Filters
+          فیلترها
           {activeFilterCount > 0 ? (
             <span className="badge badge-xs badge-primary border-0 text-primary-content">
-              {activeFilterCount}
+              {activeFilterCount.toLocaleString("fa-IR")}
             </span>
           ) : null}
         </button>

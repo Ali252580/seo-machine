@@ -26,19 +26,23 @@ import {
 const columnHelper = createColumnHelper<SavedKeywordRow>();
 
 export function SavedKeywordsTable({
+  projectId,
   rows,
   rowSelection,
   sorting,
   isLoading,
   hasActiveFilters,
+  onClearFilters,
   onRowSelectionChange,
   onSortingChange,
 }: {
+  projectId: string;
   rows: SavedKeywordRow[];
   rowSelection: RowSelectionState;
   sorting: SortingState;
   isLoading: boolean;
   hasActiveFilters: boolean;
+  onClearFilters: () => void;
   onRowSelectionChange: OnChangeFn<RowSelectionState>;
   onSortingChange: OnChangeFn<SortingState>;
 }) {
@@ -99,7 +103,7 @@ export function SavedKeywordsTable({
       }),
       columnHelper.display({
         id: "tags",
-        header: () => "Tags",
+        header: () => "برچسب‌ها",
         cell: ({ row }) => <TagList tags={row.original.tags} />,
         enableSorting: false,
         meta: { cellClassName: "min-w-40 max-w-64" },
@@ -134,7 +138,13 @@ export function SavedKeywordsTable({
       className="table table-sm"
       isLoading={isLoading}
       loading={<SavedKeywordsSkeleton />}
-      empty={<SavedKeywordsEmptyState hasActiveFilters={hasActiveFilters} />}
+      empty={
+        <SavedKeywordsEmptyState
+          projectId={projectId}
+          hasActiveFilters={hasActiveFilters}
+          onClearFilters={onClearFilters}
+        />
+      }
     />
   );
 }
@@ -186,18 +196,40 @@ function SavedKeywordsSkeleton() {
 }
 
 function SavedKeywordsEmptyState({
+  projectId,
   hasActiveFilters,
+  onClearFilters,
 }: {
+  projectId: string;
   hasActiveFilters: boolean;
+  onClearFilters: () => void;
 }) {
   return (
     <div className="py-12 text-center text-sm text-base-content/55">
       <Search className="mx-auto mb-2 size-8 opacity-40" />
       <p>
         {hasActiveFilters
-          ? "No saved keywords match the current filters."
-          : "No saved keywords yet. Use the Keyword Research page to find and save keywords."}
+          ? "کلمه‌ای با فیلترهای فعلی پیدا نشد."
+          : "هنوز کلمه‌ای ذخیره نشده است. در تحقیق کلمات کلیدی، عبارت‌های مناسب را پیدا و ذخیره کنید."}
       </p>
+      {hasActiveFilters ? (
+        <button
+          type="button"
+          className="btn btn-outline btn-sm mt-3"
+          onClick={onClearFilters}
+        >
+          بازنشانی فیلترها
+        </button>
+      ) : (
+        <Link
+          to="/p/$projectId/keywords"
+          params={{ projectId }}
+          className="btn btn-primary btn-sm mt-3"
+        >
+          رفتن به تحقیق کلمات کلیدی
+        </Link>
+      )}
     </div>
   );
 }
+import { Link } from "@tanstack/react-router";

@@ -42,13 +42,17 @@ import {
 import type { SavedKeywordTag } from "@/types/keywords";
 
 export const Route = createFileRoute("/_project/p/$projectId/saved")({
-  component: SavedKeywordsPage,
+  component: SavedKeywordsRoute,
 });
 
 const FILTER_DEBOUNCE_MS = 350;
 
-function SavedKeywordsPage() {
+function SavedKeywordsRoute() {
   const { projectId } = Route.useParams();
+  return <SavedKeywordsPage key={projectId} projectId={projectId} />;
+}
+
+function SavedKeywordsPage({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
@@ -79,10 +83,6 @@ function SavedKeywordsPage() {
   const appliedFilters = useMemo(
     () => compileSavedKeywordsFilters(committedFilterValues),
     [committedFilterValues],
-  );
-  const exportFilters = useMemo(
-    () => compileSavedKeywordsFilters(filters.values),
-    [filters.values],
   );
 
   const sortState = sorting[0];
@@ -159,11 +159,11 @@ function SavedKeywordsPage() {
         count: result.deletedCount,
       });
       toast.success(
-        `${result.deletedCount} keyword${result.deletedCount !== 1 ? "s" : ""} removed`,
+        `${result.deletedCount.toLocaleString("fa-IR")} کلمه حذف شد.`,
       );
     },
     onError: (error) => {
-      setRemoveError(getStandardErrorMessage(error, "Remove failed."));
+      setRemoveError(getStandardErrorMessage(error, "حذف کلمات انجام نشد."));
     },
   });
 
@@ -186,11 +186,13 @@ function SavedKeywordsPage() {
       setShowTagModal(false);
       void invalidateSavedKeywords();
       toast.success(
-        `Updated tags for ${result.taggedCount} keyword${result.taggedCount !== 1 ? "s" : ""}`,
+        `برچسب‌های ${result.taggedCount.toLocaleString("fa-IR")} کلمه به‌روز شد.`,
       );
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Could not update tags"));
+      toast.error(
+        getStandardErrorMessage(error, "به‌روزرسانی برچسب‌ها انجام نشد."),
+      );
     },
   });
 
@@ -199,12 +201,12 @@ function SavedKeywordsPage() {
     onSuccess: (result) => {
       void invalidateSavedKeywords();
       toast.success(
-        `Updated stats for ${result.updated} keyword${result.updated !== 1 ? "s" : ""}`,
+        `آمار ${result.updated.toLocaleString("fa-IR")} کلمه به‌روز شد.`,
       );
     },
     onError: (error) => {
       toast.error(
-        getStandardErrorMessage(error, "Could not update keyword stats."),
+        getStandardErrorMessage(error, "به‌روزرسانی آمار کلمات انجام نشد."),
       );
     },
   });
@@ -212,7 +214,7 @@ function SavedKeywordsPage() {
   const tagManage = useTagManage(projectId);
   const exporter = useSavedKeywordsExport({
     projectId,
-    appliedFilters: exportFilters,
+    appliedFilters,
     selectedTagIds,
     sort,
     order,
@@ -301,32 +303,38 @@ function SavedKeywordsPage() {
             {removeError ? (
               <RemoveSavedKeywordsError message={removeError} />
             ) : null}
-            <SavedKeywordsStatus
-              totalCount={totalCount}
-              isFetching={isFetching && !isLoading}
-            />
+            {!isLoading && (
+              <SavedKeywordsStatus
+                totalCount={totalCount}
+                isFetching={isFetching && !isLoading}
+              />
+            )}
             <SavedKeywordsTable
+              projectId={projectId}
               rows={savedKeywords}
               rowSelection={rowSelection}
               sorting={sorting}
               isLoading={isLoading}
               hasActiveFilters={hasActiveFilters}
+              onClearFilters={handleClearAllFilters}
               onRowSelectionChange={setRowSelection}
               onSortingChange={handleSortingChange}
             />
           </div>
 
-          <SavedKeywordsPagination
-            page={page}
-            pageSize={pageSize}
-            totalCount={totalCount}
-            isLoading={isFetching}
-            onPageChange={setPage}
-            onPageSizeChange={(nextPageSize) => {
-              setPageSize(nextPageSize);
-              setPage(1);
-            }}
-          />
+          {totalCount > 0 && (
+            <SavedKeywordsPagination
+              page={page}
+              pageSize={pageSize}
+              totalCount={totalCount}
+              isLoading={isFetching}
+              onPageChange={setPage}
+              onPageSizeChange={(nextPageSize) => {
+                setPageSize(nextPageSize);
+                setPage(1);
+              }}
+            />
+          )}
         </div>
 
         <SavedKeywordsBulkActionBar
@@ -340,7 +348,7 @@ function SavedKeywordsPage() {
             )
               return;
             toast.success(
-              `${selectedCount} keyword${selectedCount !== 1 ? "s" : ""} copied`,
+              `${selectedCount.toLocaleString("fa-IR")} کلمه کپی شد.`,
             );
           }}
           onOpenTags={() => setShowTagModal(true)}

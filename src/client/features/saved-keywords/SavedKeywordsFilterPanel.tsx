@@ -30,7 +30,7 @@ export function SavedKeywordsFilterPanel({
           disabled={activeFilterCount === 0}
         >
           <RotateCcw className="size-3" />
-          Clear all
+          بازنشانی فیلترها
         </button>
       </div>
 
