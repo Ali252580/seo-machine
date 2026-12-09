@@ -21,6 +21,7 @@ import {
   type Tab,
 } from "@/client/features/search-performance/SearchPerformanceParts";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { pagePathSuggestions } from "./pagePathSuggestions";
 import {
   exportSearchPerformanceTable,
   getSearchPerformanceChanges,
@@ -153,6 +154,20 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
       getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
   });
   const report = reportQuery.data;
+  const suggestionsQuery = useQuery({
+    ...tableQueryOptions(
+      projectId,
+      "page",
+      1,
+      100,
+      buildFilterInput(range, device, country, undefined),
+    ),
+    enabled: report?.connected === true || Boolean(activePageRegex),
+    staleTime: 5 * 60 * 1000,
+  });
+  const suggestions = suggestionsQuery.data?.connected
+    ? pagePathSuggestions(suggestionsQuery.data.rows)
+    : [];
   const comparisonDimension = focusedPage ? "query" : "page";
   const changesQuery = useQuery({
     queryKey: [
@@ -210,6 +225,13 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   const selectTab = (next: Tab) => {
     setTab(next);
     setPage(1);
+  };
+
+  const applyPageRegex = (filter: PageRegexFilter) => {
+    setRegexDraft(filter);
+    setFocusedPage(undefined);
+    setPageRegex(filter);
+    selectTab("pages");
   };
 
   const showPageChanges = () => {
@@ -280,11 +302,42 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
             event.preventDefault();
             const expression = regexDraft.expression.trim();
             if (!expression) return;
-            setFocusedPage(undefined);
-            selectTab("pages");
-            setPageRegex({ ...regexDraft, expression });
+            applyPageRegex({ ...regexDraft, expression });
           }}
         >
+          {suggestions.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">
+                مسیرهای پیشنهادی از سرچ کنسول این سایت
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map(({ label, expression }) => (
+                  <button
+                    key={expression}
+                    type="button"
+                    className="btn btn-outline btn-sm h-auto min-h-8 max-w-full"
+                    aria-pressed={
+                      pageRegex?.expression === expression &&
+                      pageRegex.operator === "includingRegex" &&
+                      !focusedPage
+                    }
+                    onClick={() =>
+                      applyPageRegex({ operator: "includingRegex", expression })
+                    }
+                  >
+                    <bdi dir="ltr" className="wrap-anywhere">
+                      {label}
+                    </bdi>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {suggestionsQuery.data?.connected && suggestions.length === 0 && (
+            <p className="text-sm text-base-content/70">
+              در داده‌های فعلی، گروهی از صفحه‌ها با مسیر مشترک پیدا نشد.
+            </p>
+          )}
           <div className="grid items-end gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
             <label className="grid gap-1 text-sm">
               نوع تطبیق
@@ -318,7 +371,6 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                     expression: event.target.value,
                   })
                 }
-                placeholder="/services(/|$)"
                 aria-describedby="page-regex-help"
                 spellCheck={false}
                 autoComplete="off"
@@ -336,27 +388,8 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
             id="page-regex-help"
             className="text-xs leading-6 text-base-content/70"
           >
-            الگو روی نشانی کامل صفحه با قواعد RE2 گوگل اعمال می‌شود. برای
-            گروه‌بندی مسیرها می‌توانید از این نمونه‌ها استفاده کنید.
+            الگو روی نشانی کامل صفحه با قواعد RE2 گوگل اعمال می‌شود.
           </p>
-          <div className="flex flex-wrap gap-2">
-            {[
-              ["صفحات خدمات", "/services(/|$|[?#])"],
-              ["مقالات وبلاگ", "/blog(/|$|[?#])"],
-              ["خدمات یا وبلاگ", "/(services|blog)(/|$|[?#])"],
-            ].map(([label, expression]) => (
-              <button
-                key={expression}
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={() =>
-                  setRegexDraft({ operator: "includingRegex", expression })
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           {pageRegex && !focusedPage && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-base-200 p-2 text-sm">
               <span>
@@ -430,8 +463,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
           "invalidPageRegex" in report &&
           report.invalidPageRegex ? (
           <p role="alert" className="alert alert-error text-sm">
-            گوگل این الگوی Regex را نپذیرفت. ساختار RE2 را بررسی کنید یا یکی از
-            نمونه‌های بالا را امتحان کنید.
+            گوگل این الگوی Regex را نپذیرفت. ساختار RE2 را بررسی کنید.
           </p>
         ) : !report?.connected ? (
           <div className="max-w-2xl">
