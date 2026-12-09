@@ -24,6 +24,20 @@ export function isRankProviderPaymentMessage(message?: string | null) {
   );
 }
 
+export function rankRunFailureMessage(message?: string | null): string {
+  if (message === "Iran rank tracking requires IRAN_SERP_API_URL.")
+    return "نشانی سرویس ردیابی گوگل ایران در تنظیمات سرور ثبت نشده است.";
+  if (
+    /^(fetch failed|failed to fetch|network error)$/i.test(
+      message?.trim() ?? "",
+    )
+  )
+    return "اتصال به سرویس رتبه‌یابی برقرار نشد. در این بررسی رتبهٔ تازه‌ای ثبت نشد.";
+  if (message === "Previous Vercel rank check timed out.")
+    return "بررسی در زمان مقرر تکمیل نشد. نتیجهٔ این اجرا کامل نیست.";
+  return message || "سرویس رتبه‌یابی برای این اجرا نتیجه‌ای برنگرداند.";
+}
+
 /**
  * Kept for API compatibility with existing callers. SerpApi handles manual and
  * scheduled checks through the same endpoint and price model.

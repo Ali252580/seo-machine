@@ -10,6 +10,7 @@ import { resolveVercelRankProvider } from "@/server/lib/serpapi/rank-provider";
 import { checkIranRankServiceHealth } from "@/server/lib/serpapi/iran-playwright-client";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { dataforseoGet } from "@/server/lib/dataforseo/core";
 import {
   getConfigsSchema,
   createConfigSchema,
@@ -235,6 +236,53 @@ export const testIranRankConnection = createServerFn({ method: "POST" })
       );
     }
     return checkIranRankServiceHealth();
+  });
+
+export const testDataforseoRankConnection = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(getLatestRunSchema)
+  .handler(async ({ data, context }) => {
+    await requireConfig(data.configId, context.projectId);
+    try {
+      // Free account endpoint. Keep provider account details on the server.
+      const response = await dataforseoGet("/v3/appendix/user_data", {
+        maxServerErrorRetries: 0,
+      });
+      if (
+        response?.status_code === 20000 &&
+        response.tasks?.[0]?.status_code === 20000
+      )
+        return {
+          ok: true,
+          message:
+            "اتصال و دسترسی DataForSEO تأیید شد. این آزمون، رتبهٔ گوگل یا امکان اجرای درخواست پولی را بررسی نمی‌کند.",
+        };
+      return {
+        ok: false,
+        message:
+          "پاسخ حساب DataForSEO معتبر نبود. مدیر سایت باید وضعیت سرویس را بررسی کند.",
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (
+        /\bHTTP (?:401|403)\b/.test(message) ||
+        asAppError(error)?.code === "AUTH_CONFIG_MISSING"
+      )
+        return {
+          ok: false,
+          message:
+            "دسترسی DataForSEO تأیید نشد. مدیر سایت باید کلید سرویس را بررسی کند.",
+        };
+      if (/\bHTTP 402\b/.test(message))
+        return {
+          ok: false,
+          message: "DataForSEO دسترسی را به دلیل وضعیت پرداخت رد کرد.",
+        };
+      return {
+        ok: false,
+        message: "اتصال از سرور برنامه به DataForSEO تأیید نشد.",
+      };
+    }
   });
 
 export const estimateRankCheckCost = createServerFn({ method: "POST" })

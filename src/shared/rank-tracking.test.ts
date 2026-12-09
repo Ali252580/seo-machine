@@ -2,8 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   computeNextCheckAt,
   estimateRankCheckCredits,
+  rankRunFailureMessage,
   scheduleLabel,
 } from "./rank-tracking";
+
+it("keeps an old transport failure distinct from a keyword not found in Google", () => {
+  expect(rankRunFailureMessage("fetch failed")).toContain(
+    "رتبهٔ تازه‌ای ثبت نشد",
+  );
+  expect(
+    rankRunFailureMessage("Previous Vercel rank check timed out."),
+  ).toContain("زمان مقرر");
+});
 
 describe("rank tracking cost estimates", () => {
   it.each([

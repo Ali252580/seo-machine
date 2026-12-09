@@ -8,6 +8,7 @@ import {
   estimateRankCheckCost,
   getRankProviderSetup,
   testIranRankConnection,
+  testDataforseoRankConnection,
 } from "@/serverFunctions/rank-tracking";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
@@ -17,6 +18,7 @@ import {
   IRAN_GOOGLE_CHALLENGE_MESSAGE,
   RANK_PROVIDER_PAYMENT_MESSAGE,
   isRankProviderPaymentMessage,
+  rankRunFailureMessage,
 } from "@/shared/rank-tracking";
 import { FreePlanAlert } from "./FreePlanAlert";
 import { RankTrackingDetailHeader } from "./RankTrackingDetailHeader";
@@ -113,6 +115,12 @@ export function RankTrackingDomainDetail({
   const health = useMutation({
     mutationFn: () =>
       testIranRankConnection({ data: { projectId, configId: config.id } }),
+  });
+  const dataforseoHealth = useMutation({
+    mutationFn: () =>
+      testDataforseoRankConnection({
+        data: { projectId, configId: config.id },
+      }),
   });
   const providerSetup = useQuery({
     queryKey: ["rankProviderSetup", projectId, config.id, config.locationCode],
@@ -324,15 +332,33 @@ export function RankTrackingDomainDetail({
             <AlertTriangle className="size-4" />
             <span>
               <span className="font-medium">آخرین بررسی ناموفق بود.</span>{" "}
-              {latestRun.errorMessage ===
-              "Iran rank tracking requires IRAN_SERP_API_URL."
-                ? "نشانی سرویس ردیابی گوگل ایران در تنظیمات سرور ثبت نشده است."
-                : latestRun.errorMessage}
+              {rankRunFailureMessage(latestRun.errorMessage)}
             </span>
           </div>
         )}
 
       <FreePlanAlert visible={isFreePlan} />
+      {latestRun?.errorMessage &&
+        !isRunning &&
+        providerSetup.data?.provider === "dataforseo" && (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={dataforseoHealth.isPending}
+              onClick={() => dataforseoHealth.mutate()}
+            >
+              آزمون اتصال DataForSEO بدون مصرف اعتبار
+            </button>
+            <span role="status">
+              {dataforseoHealth.isPending
+                ? "در حال بررسی اتصال…"
+                : dataforseoHealth.isError
+                  ? "آزمون اتصال انجام نشد."
+                  : dataforseoHealth.data?.message}
+            </span>
+          </div>
+        )}
       {latestRun?.errorMessage &&
         !isRunning &&
         providerSetup.data?.configured &&
