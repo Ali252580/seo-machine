@@ -9,5 +9,5 @@ export const Route = createFileRoute(
 
 function SearchPerformanceRoute() {
   const { projectId } = Route.useParams();
-  return <SearchPerformancePage projectId={projectId} />;
+  return <SearchPerformancePage key={projectId} projectId={projectId} />;
 }

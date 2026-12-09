@@ -19,7 +19,6 @@ import {
   type Tab,
 } from "@/client/features/search-performance/SearchPerformanceParts";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { keepPreviousProjectData } from "@/client/lib/project-query";
 import {
   exportSearchPerformanceTable,
   getSearchPerformanceReport,
@@ -27,12 +26,14 @@ import {
 } from "@/serverFunctions/searchPerformance";
 import {
   GSC_DEVICES,
+  PAGE_REGEX_MAX_LENGTH,
   SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
   SEARCH_PERFORMANCE_PAGE_SIZES,
   SEARCH_PERFORMANCE_RANGES,
   type SearchPerformanceDateRange,
   type SearchPerformanceDevice,
   type SearchPerformanceTableDimension,
+  type PageRegexFilter,
 } from "@/types/schemas/search-performance";
 
 const RANGE_LABELS: Record<SearchPerformanceDateRange, string> = {
@@ -74,6 +75,7 @@ type FilterInput = {
   dateRange: SearchPerformanceDateRange;
   device?: SearchPerformanceDevice;
   country?: string;
+  pageRegex?: PageRegexFilter;
 };
 
 // The server filter payload: drop device/country when set to the "ALL" sentinel.
@@ -81,11 +83,13 @@ function buildFilterInput(
   range: SearchPerformanceDateRange,
   device: SearchPerformanceDevice | typeof ALL,
   country: string,
+  pageRegex: PageRegexFilter | undefined,
 ): FilterInput {
   return {
     dateRange: range,
     ...(device === ALL ? {} : { device }),
     ...(country === ALL ? {} : { country }),
+    ...(pageRegex ? { pageRegex } : {}),
   };
 }
 
@@ -122,6 +126,11 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     ALL,
   );
   const [country, setCountry] = useState<string>("irn");
+  const [pageRegex, setPageRegex] = useState<PageRegexFilter>();
+  const [regexDraft, setRegexDraft] = useState<PageRegexFilter>({
+    operator: "includingRegex",
+    expression: "",
+  });
   const [tab, setTab] = useState<Tab>("striking");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(
@@ -133,14 +142,12 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     setPage(1);
   }, [tab, range, device, country, pageSize]);
 
-  const filterInput = buildFilterInput(range, device, country);
+  const filterInput = buildFilterInput(range, device, country, pageRegex);
 
   const reportQuery = useQuery({
-    queryKey: ["searchPerformance", projectId, range, device, country],
+    queryKey: ["searchPerformance", projectId, filterInput],
     queryFn: () =>
       getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
-    placeholderData: (previous, previousQuery) =>
-      keepPreviousProjectData(projectId, previous, previousQuery),
   });
   const report = reportQuery.data;
 
@@ -149,8 +156,6 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   const tableQuery = useQuery({
     ...tableQueryOptions(projectId, dimension, page, pageSize, filterInput),
     enabled: report?.connected === true && isTableTab,
-    placeholderData: (previous, previousQuery) =>
-      keepPreviousProjectData(projectId, previous, previousQuery),
   });
   const tableData = tableQuery.data;
   const tableRows = tableData?.connected ? tableData.rows : [];
@@ -166,10 +171,18 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
         "query",
         1,
         SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
-        buildFilterInput(range, device, country),
+        buildFilterInput(range, device, country, pageRegex),
       ),
     );
-  }, [report?.connected, projectId, range, device, country, queryClient]);
+  }, [
+    report?.connected,
+    projectId,
+    range,
+    device,
+    country,
+    pageRegex,
+    queryClient,
+  ]);
 
   const handleExport = async (target: ExportTarget) => {
     if (!report?.connected) return;
@@ -212,6 +225,115 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
           ) : null}
         </header>
 
+        <form
+          aria-label="تحلیل گروه صفحات با Regex"
+          className="space-y-3 rounded-box border border-base-300 bg-base-100 p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const expression = regexDraft.expression.trim();
+            if (!expression) return;
+            setPage(1);
+            setTab("pages");
+            setPageRegex({ ...regexDraft, expression });
+          }}
+        >
+          <div className="grid items-end gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <label className="grid gap-1 text-sm">
+              نوع تطبیق
+              <select
+                className="select select-bordered w-full"
+                value={regexDraft.operator}
+                onChange={(event) =>
+                  setRegexDraft({
+                    ...regexDraft,
+                    operator:
+                      event.target.value === "excludingRegex"
+                        ? "excludingRegex"
+                        : "includingRegex",
+                  })
+                }
+              >
+                <option value="includingRegex">فقط URLهای مطابق الگو</option>
+                <option value="excludingRegex">حذف URLهای مطابق الگو</option>
+              </select>
+            </label>
+            <label className="grid min-w-0 gap-1 text-sm">
+              الگوی Regex نشانی صفحات
+              <input
+                dir="ltr"
+                className="input input-bordered w-full font-mono"
+                maxLength={PAGE_REGEX_MAX_LENGTH}
+                value={regexDraft.expression}
+                onChange={(event) =>
+                  setRegexDraft({
+                    ...regexDraft,
+                    expression: event.target.value,
+                  })
+                }
+                placeholder="/services(/|$)"
+                aria-describedby="page-regex-help"
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </label>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={!regexDraft.expression.trim()}
+            >
+              اعمال فیلتر
+            </button>
+          </div>
+          <p
+            id="page-regex-help"
+            className="text-xs leading-6 text-base-content/70"
+          >
+            الگو روی نشانی کامل صفحه با قواعد RE2 گوگل اعمال می‌شود. برای
+            گروه‌بندی مسیرها می‌توانید از این نمونه‌ها استفاده کنید.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              ["صفحات خدمات", "/services(/|$|[?#])"],
+              ["مقالات وبلاگ", "/blog(/|$|[?#])"],
+              ["خدمات یا وبلاگ", "/(services|blog)(/|$|[?#])"],
+            ].map(([label, expression]) => (
+              <button
+                key={expression}
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() =>
+                  setRegexDraft({ operator: "includingRegex", expression })
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {pageRegex && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-base-200 p-2 text-sm">
+              <span>
+                {pageRegex.operator === "includingRegex"
+                  ? "فقط نشانی‌های مطابق"
+                  : "با حذف نشانی‌های مطابق"}
+              </span>
+              <code dir="ltr" className="min-w-0 wrap-anywhere">
+                {pageRegex.expression}
+              </code>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setPage(1);
+                  setPageRegex(undefined);
+                  setRegexDraft({ operator: "includingRegex", expression: "" });
+                }}
+              >
+                پاک کردن فیلتر
+              </button>
+            </div>
+          )}
+        </form>
+
         {reportQuery.isPending ? (
           <SearchPerformanceLoadingState />
         ) : reportQuery.isError ? (
@@ -220,6 +342,13 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               {getStandardErrorMessage(reportQuery.error)}
             </span>
           </div>
+        ) : report &&
+          "invalidPageRegex" in report &&
+          report.invalidPageRegex ? (
+          <p role="alert" className="alert alert-error text-sm">
+            گوگل این الگوی Regex را نپذیرفت. ساختار RE2 را بررسی کنید یا یکی از
+            نمونه‌های بالا را امتحان کنید.
+          </p>
         ) : !report?.connected ? (
           <div className="max-w-2xl">
             <SearchConsoleConnectionCard projectId={projectId} />
@@ -235,8 +364,23 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               <time dateTime={report.range.endDate}>
                 {formatPersianDate(report.range.endDate)}
               </time>
+              {" · دورهٔ مقایسه "}
+              <time dateTime={report.range.prevStartDate}>
+                {formatPersianDate(report.range.prevStartDate)}
+              </time>
+              {" تا "}
+              <time dateTime={report.range.prevEndDate}>
+                {formatPersianDate(report.range.prevEndDate)}
+              </time>
             </p>
             <TotalsCards report={report} />
+            {report.pageRegex && (
+              <p className="text-sm leading-7 text-base-content/70">
+                اعداد هر دو دوره بر اساس URLهای این گروه محاسبه شده‌اند.
+                {report.totals.impressions === 0 &&
+                  " گوگل برای این گروه و فیلترهای کشور و دستگاه در بازهٔ فعلی نمایشی گزارش نکرده است."}
+              </p>
+            )}
             <div className="rounded-box border border-base-300 bg-base-100">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-box border-b border-base-300 bg-base-200/50 px-3 py-3 sm:px-4">
                 <div
@@ -289,6 +433,11 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                   >
                     <option value={ALL}>همه کشورها</option>
                     <option value="irn">ایران</option>
+                    {country !== ALL &&
+                      country !== "irn" &&
+                      !report.countries.some((row) => row.key === country) && (
+                        <option value={country}>{country.toUpperCase()}</option>
+                      )}
                     {report.countries
                       .filter((row) => row.key !== "irn")
                       .map((row) => (

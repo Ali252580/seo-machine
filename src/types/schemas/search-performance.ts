@@ -15,6 +15,12 @@ export const GSC_DEVICES = ["DESKTOP", "MOBILE", "TABLET"] as const;
 export type SearchPerformanceDateRange =
   (typeof SEARCH_PERFORMANCE_RANGES)[number];
 export type SearchPerformanceDevice = (typeof GSC_DEVICES)[number];
+export const PAGE_REGEX_MAX_LENGTH = 4096;
+const pageRegexFilterSchema = z.object({
+  operator: z.enum(["includingRegex", "excludingRegex"]),
+  expression: z.string().trim().min(1).max(PAGE_REGEX_MAX_LENGTH),
+});
+export type PageRegexFilter = z.infer<typeof pageRegexFilterSchema>;
 
 // Shared report/table filters. Spread into each request schema so the overview
 // and the paginated table calls always accept the exact same filter surface.
@@ -22,6 +28,7 @@ const searchPerformanceFilterShape = {
   projectId: z.string().min(1),
   dateRange: z.enum(SEARCH_PERFORMANCE_RANGES).default("last_28_days"),
   device: z.enum(GSC_DEVICES).optional(),
+  pageRegex: pageRegexFilterSchema.optional(),
   // ISO-3166-1 alpha-3, the code GSC returns in `country` dimension keys.
   country: z
     .string()

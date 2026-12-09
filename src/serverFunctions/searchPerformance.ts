@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { readPages } from "@/server/lib/scrape";
 import { AppError } from "@/server/lib/errors";
+import { GscApiError } from "@/server/lib/gscErrors";
 import { selectImportantPages } from "@/server/features/gsc/selectImportantPages";
 import {
   GscNotConnectedError,
@@ -22,6 +23,7 @@ import {
   searchPerformanceInputSchema,
   searchPerformanceTableExportInputSchema,
   searchPerformanceTableInputSchema,
+  type PageRegexFilter,
 } from "@/types/schemas/search-performance";
 import { getProjectContextSchema } from "@/types/schemas/projectContext";
 
@@ -76,20 +78,30 @@ export const getImportantPages = createServerFn({ method: "POST" })
 /** Build GSC filter groups shared by every call. Device applies everywhere;
  *  country applies everywhere except the country breakdown itself (so the
  *  dropdown keeps every option visible while one country is selected). */
-function buildGscFilters(data: { device?: string; country?: string }): {
-  deviceFilters: GscPerformanceFilter[];
+function buildGscFilters(data: {
+  device?: string;
+  country?: string;
+  pageRegex?: PageRegexFilter;
+}): {
+  countryBreakdownFilters: GscPerformanceFilter[];
   filters: GscPerformanceFilter[];
 } {
-  const deviceFilters: GscPerformanceFilter[] = data.device
-    ? [{ dimension: "device", operator: "equals", expression: data.device }]
-    : [];
+  const countryBreakdownFilters: GscPerformanceFilter[] = [];
+  if (data.device)
+    countryBreakdownFilters.push({
+      dimension: "device",
+      operator: "equals",
+      expression: data.device,
+    });
+  if (data.pageRegex)
+    countryBreakdownFilters.push({ dimension: "page", ...data.pageRegex });
   const filters: GscPerformanceFilter[] = data.country
     ? [
-        ...deviceFilters,
+        ...countryBreakdownFilters,
         { dimension: "country", operator: "equals", expression: data.country },
       ]
-    : deviceFilters;
-  return { deviceFilters, filters };
+    : countryBreakdownFilters;
+  return { countryBreakdownFilters, filters };
 }
 
 /** Not connected, or a dead/denied grant (token failure or 401/403): the page
@@ -114,7 +126,7 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
     });
     const prev = previousPeriod(startDate, endDate);
     const projectId = context.projectId;
-    const { deviceFilters, filters } = buildGscFilters(data);
+    const { countryBreakdownFilters, filters } = buildGscFilters(data);
 
     try {
       const [current, previous, queryPages, countries] = await Promise.all([
@@ -147,7 +159,7 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
           startDate,
           endDate,
           dimensions: ["country"],
-          filters: deviceFilters,
+          filters: countryBreakdownFilters,
           rowLimit: COUNTRY_ROW_LIMIT,
         }),
       ]);
@@ -162,10 +174,18 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
         },
         totals: sumSearchTotals(current.rows),
         prevTotals: sumSearchTotals(previous.rows),
+        pageRegex: data.pageRegex,
         strikingDistance: buildStrikingDistanceRows(queryPages.rows),
         countries: toDimensionRows(countries.rows),
       };
     } catch (error) {
+      if (
+        data.pageRegex &&
+        error instanceof GscApiError &&
+        error.status === 400
+      ) {
+        return { connected: false as const, invalidPageRegex: true as const };
+      }
       if (isExpectedConnectionFailure(error)) {
         return { connected: false as const };
       }
