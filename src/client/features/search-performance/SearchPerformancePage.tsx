@@ -123,7 +123,19 @@ function tableQueryOptions(
   });
 }
 
-export function SearchPerformancePage({ projectId }: { projectId: string }) {
+function exactPageFocus(url: string) {
+  const expression = `^${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
+  if (expression.length > PAGE_REGEX_MAX_LENGTH) return undefined;
+  return { url, filter: { operator: "includingRegex" as const, expression } };
+}
+
+export function SearchPerformancePage({
+  projectId,
+  initialPage,
+}: {
+  projectId: string;
+  initialPage?: string;
+}) {
   const queryClient = useQueryClient();
   const [range, setRange] =
     useState<SearchPerformanceDateRange>("last_28_days");
@@ -135,12 +147,12 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   const [focusedPage, setFocusedPage] = useState<{
     url: string;
     filter: PageRegexFilter;
-  }>();
+  }>(() => (initialPage ? exactPageFocus(initialPage) : undefined));
   const [regexDraft, setRegexDraft] = useState<PageRegexFilter>({
     operator: "includingRegex",
     expression: "",
   });
-  const [tab, setTab] = useState<Tab>("striking");
+  const [tab, setTab] = useState<Tab>(focusedPage ? "changes" : "striking");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(
     SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
@@ -263,13 +275,12 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   };
 
   const inspectPage = (url: string) => {
-    const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const expression = `^${escaped}$`;
-    if (expression.length > PAGE_REGEX_MAX_LENGTH) {
+    const focus = exactPageFocus(url);
+    if (!focus) {
       toast.error("نشانی این صفحه برای فیلتر سرچ کنسول طولانی است.");
       return;
     }
-    setFocusedPage({ url, filter: { operator: "includingRegex", expression } });
+    setFocusedPage(focus);
     selectTab("changes");
   };
 

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PeriodicRecommendationsCard } from "@/client/features/dashboard/PeriodicRecommendationsCard";
 import { ProjectAutomationSettings } from "@/client/features/projects/ProjectAutomationSettings";
 import { AutomaticSkillReports } from "@/client/features/projects/AutomaticSkillReports";
+import { SearchConsoleActions } from "@/client/features/projects/SearchConsoleActions";
 export const Route = createFileRoute("/_project/p/$projectId/recommendations")({
   component: RecommendationsPage,
 });
@@ -13,6 +14,12 @@ function RecommendationsPage() {
         <header className="space-y-3">
           <h1 className="text-2xl font-bold sm:text-3xl">خودکارسازی سئو</h1>
           <nav aria-label="بخش‌های خودکارسازی" className="flex flex-wrap gap-2">
+            <a
+              className="btn btn-outline btn-sm min-h-10"
+              href="#search-console-actions"
+            >
+              اقدام‌های سرچ کنسول
+            </a>
             <a
               className="btn btn-outline btn-sm min-h-10"
               href="#seo-proposals"
@@ -30,6 +37,7 @@ function RecommendationsPage() {
             </a>
           </nav>
         </header>
+        <SearchConsoleActions key={projectId} projectId={projectId} />
         <PeriodicRecommendationsCard key={projectId} projectId={projectId} />
         <div id="seo-schedule" className="scroll-mt-6">
           <ProjectAutomationSettings key={projectId} projectId={projectId} />
