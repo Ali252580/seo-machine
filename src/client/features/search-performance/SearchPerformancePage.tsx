@@ -9,6 +9,7 @@ import { TablePagination } from "@/client/components/table/TablePagination";
 import { SearchConsoleConnectionCard } from "@/client/features/gsc/SearchConsoleConnectionCard";
 import { SearchPerformanceLoadingState } from "@/client/features/search-performance/SearchPerformanceLoadingState";
 import { SearchPerformanceChanges } from "@/client/features/search-performance/SearchPerformanceChanges";
+import { formatSearchPageUrl } from "./SearchPerformanceColumns";
 import {
   DimensionTable,
   exportDimensionRows,
@@ -154,6 +155,12 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
       getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
   });
   const report = reportQuery.data;
+  const countries = report?.connected ? report.countries : [];
+  const hasActiveFilters =
+    range !== "last_28_days" ||
+    device !== ALL ||
+    country !== "irn" ||
+    Boolean(activePageRegex);
   const suggestionsQuery = useQuery({
     ...tableQueryOptions(
       projectId,
@@ -183,11 +190,6 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     enabled: report?.connected === true && tab === "changes",
   });
   const changes = changesQuery.data;
-  const exportDisabled =
-    tab === "changes" &&
-    (!changes?.connected ||
-      !Object.values(changes.groups).some((rows) => rows.length));
-
   const isTableTab = tab === "queries" || tab === "pages";
   const dimension = tabDimension(tab);
   const tableQuery = useQuery({
@@ -197,6 +199,13 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   const tableData = tableQuery.data;
   const tableRows = tableData?.connected ? tableData.rows : [];
   const hasNextPage = tableData?.connected ? tableData.hasNextPage : false;
+  const exportDisabled =
+    tab === "changes"
+      ? !changes?.connected ||
+        !Object.values(changes.groups).some((rows) => rows.length)
+      : isTableTab
+        ? !tableRows.length
+        : !report?.connected || !report.strikingDistance.length;
 
   // Warm the Queries tab (first page) as soon as the report connects so the tab
   // opens instantly instead of showing a spinner. Free first-party GSC data.
@@ -234,6 +243,20 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     selectTab("pages");
   };
 
+  const clearPageFilter = () => {
+    setPage(1);
+    setPageRegex(undefined);
+    setFocusedPage(undefined);
+    setRegexDraft({ operator: "includingRegex", expression: "" });
+  };
+
+  const resetFilters = () => {
+    setRange("last_28_days");
+    setDevice(ALL);
+    setCountry("irn");
+    clearPageFilter();
+  };
+
   const showPageChanges = () => {
     setFocusedPage(undefined);
     selectTab("changes");
@@ -251,7 +274,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   };
 
   const handleExport = async (target: ExportTarget) => {
-    if (!report?.connected) return;
+    if (!report?.connected || exportDisabled) return;
     try {
       if (tab === "changes") {
         if (changes?.connected) exportSearchChanges(changes, target);
@@ -294,6 +317,94 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
             </Link>
           ) : null}
         </header>
+
+        <section
+          aria-label="فیلترهای گزارش"
+          className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 sm:flex-row sm:flex-wrap sm:items-end"
+        >
+          <label className="grid gap-1 text-sm">
+            دستگاه
+            <select
+              className="select select-bordered select-sm min-h-10 w-full sm:w-40"
+              value={device}
+              onChange={(event) => {
+                setPage(1);
+                setDevice(
+                  isDevice(event.target.value) ? event.target.value : ALL,
+                );
+              }}
+              aria-label="فیلتر دستگاه"
+            >
+              <option value={ALL}>همه دستگاه‌ها</option>
+              {DEVICE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">
+            کشور
+            <select
+              className="select select-bordered select-sm min-h-10 w-full sm:w-40"
+              value={country}
+              onChange={(event) => {
+                setPage(1);
+                setCountry(event.target.value);
+              }}
+              aria-label="فیلتر کشور"
+            >
+              <option value={ALL}>همه کشورها</option>
+              <option value="irn">ایران</option>
+              {country !== ALL &&
+                country !== "irn" &&
+                !countries.some((row) => row.key === country) && (
+                  <option value={country}>{country.toUpperCase()}</option>
+                )}
+              {countries
+                .filter((row) => row.key !== "irn")
+                .map((row) => (
+                  <option key={row.key} value={row.key}>
+                    {row.key.toUpperCase()}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">
+            بازه زمانی
+            <select
+              className="select select-bordered select-sm min-h-10 w-full sm:w-40"
+              value={range}
+              onChange={(event) => {
+                if (isDateRange(event.target.value)) {
+                  setPage(1);
+                  setRange(event.target.value);
+                }
+              }}
+              aria-label="بازه زمانی"
+            >
+              {RANGE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm min-h-10"
+              onClick={resetFilters}
+            >
+              بازنشانی همهٔ فیلترها
+            </button>
+          )}
+          {reportQuery.isFetching && (
+            <span role="status" className="text-sm text-base-content/70">
+              در حال به‌روزرسانی گزارش…
+            </span>
+          )}
+        </section>
 
         <form
           aria-label="تحلیل گروه صفحات با Regex"
@@ -403,11 +514,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  setPage(1);
-                  setPageRegex(undefined);
-                  setRegexDraft({ operator: "includingRegex", expression: "" });
-                }}
+                onClick={clearPageFilter}
               >
                 پاک کردن فیلتر
               </button>
@@ -439,7 +546,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
           >
             <span className="font-medium">عبارت‌های یک صفحه</span>
             <bdi dir="ltr" className="min-w-0 wrap-anywhere">
-              {focusedPage.url}
+              {formatSearchPageUrl(focusedPage.url)}
             </bdi>
             <button
               type="button"
@@ -458,6 +565,13 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
             <span className="text-sm">
               {getStandardErrorMessage(reportQuery.error)}
             </span>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => void reportQuery.refetch()}
+            >
+              دریافت دوبارهٔ گزارش
+            </button>
           </div>
         ) : report &&
           "invalidPageRegex" in report &&
@@ -548,65 +662,6 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                   {reportQuery.isFetching && !reportQuery.isPending ? (
                     <Loader2 className="size-4 animate-spin text-base-content/40" />
                   ) : null}
-                  <select
-                    className="select select-bordered select-sm min-h-10 w-32"
-                    value={device}
-                    onChange={(event) => {
-                      setPage(1);
-                      setDevice(
-                        isDevice(event.target.value) ? event.target.value : ALL,
-                      );
-                    }}
-                    aria-label="فیلتر دستگاه"
-                  >
-                    <option value={ALL}>همه دستگاه‌ها</option>
-                    {DEVICE_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="select select-bordered select-sm min-h-10 w-32"
-                    value={country}
-                    onChange={(event) => {
-                      setPage(1);
-                      setCountry(event.target.value);
-                    }}
-                    aria-label="فیلتر کشور"
-                  >
-                    <option value={ALL}>همه کشورها</option>
-                    <option value="irn">ایران</option>
-                    {country !== ALL &&
-                      country !== "irn" &&
-                      !report.countries.some((row) => row.key === country) && (
-                        <option value={country}>{country.toUpperCase()}</option>
-                      )}
-                    {report.countries
-                      .filter((row) => row.key !== "irn")
-                      .map((row) => (
-                        <option key={row.key} value={row.key}>
-                          {row.key.toUpperCase()}
-                        </option>
-                      ))}
-                  </select>
-                  <select
-                    className="select select-bordered select-sm min-h-10 w-32"
-                    value={range}
-                    onChange={(event) => {
-                      if (isDateRange(event.target.value)) {
-                        setPage(1);
-                        setRange(event.target.value);
-                      }
-                    }}
-                    aria-label="بازه زمانی"
-                  >
-                    {RANGE_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
                   <TableExportMenu
                     buttonClassName="btn btn-sm min-h-10 gap-1"
                     actions={[
@@ -657,10 +712,16 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                   </div>
                 )
               ) : tab === "striking" ? (
-                <StrikingDistanceTable
-                  projectId={projectId}
-                  rows={report.strikingDistance}
-                />
+                <>
+                  <p className="px-4 pt-3 text-sm text-base-content/70">
+                    تا ۱۰۰ عبارت با میانگین جایگاه ۵ تا ۲۰ برای بهترین صفحهٔ
+                    مشاهده‌شده در داده‌های فعلی.
+                  </p>
+                  <StrikingDistanceTable
+                    projectId={projectId}
+                    rows={report.strikingDistance}
+                  />
+                </>
               ) : tableQuery.isPending ? (
                 <div className="flex items-center gap-2 p-8 text-sm text-base-content/60">
                   <Loader2 className="size-4 animate-spin" /> در حال بارگذاری…
@@ -691,6 +752,11 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                       />
                     )}
                   </div>
+                  {tableRows.length > 1 && (hasNextPage || page > 1) && (
+                    <p className="px-4 pb-2 text-xs text-base-content/70">
+                      مرتب‌سازی ستون‌ها فقط روی ردیف‌های همین صفحه اعمال می‌شود.
+                    </p>
+                  )}
                   <TablePagination
                     page={page}
                     pageSize={pageSize}

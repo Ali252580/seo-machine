@@ -39,6 +39,14 @@ export function formatPosition(value: number): string {
   return value.toFixed(1);
 }
 
+export function formatSearchPageUrl(url: string): string {
+  try {
+    return decodeURI(url);
+  } catch {
+    return url;
+  }
+}
+
 const rightAligned = {
   headerClassName: "text-right",
   cellClassName: "text-right tabular-nums",
@@ -53,11 +61,17 @@ export function buildDimensionColumns(
     dimensionHelper.accessor("key", {
       enableSorting: false,
       header: () => keyLabel,
-      cell: ({ getValue }) => (
-        <span className="block max-w-xl truncate" title={getValue()}>
-          {getValue()}
-        </span>
-      ),
+      cell: ({ getValue }) => {
+        const value = getValue();
+        const label = /^https?:\/\//.test(value)
+          ? formatSearchPageUrl(value)
+          : value;
+        return (
+          <bdi className="block max-w-xl truncate" title={label}>
+            {label}
+          </bdi>
+        );
+      },
     }),
     dimensionHelper.accessor("clicks", {
       header: ({ column }) => (
@@ -118,9 +132,9 @@ export function buildStrikingColumns(
             target="_blank"
             rel="noreferrer"
             className="link link-hover block max-w-sm truncate"
-            title={getValue()}
+            title={formatSearchPageUrl(getValue())}
           >
-            {getValue()}
+            <bdi dir="ltr">{formatSearchPageUrl(getValue())}</bdi>
           </a>
         ) : (
           <span className="block max-w-sm truncate" title={getValue()}>

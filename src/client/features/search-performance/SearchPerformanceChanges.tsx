@@ -4,6 +4,7 @@ import {
   formatCount,
   formatCtr,
   formatPosition,
+  formatSearchPageUrl,
   type SearchChangesReport,
 } from "./SearchPerformanceColumns";
 
@@ -159,13 +160,13 @@ export function SearchPerformanceChanges({
                         dir={isPage ? "ltr" : "auto"}
                         className="block wrap-anywhere text-xs font-medium"
                       >
-                        {key}
+                        {isPage ? formatSearchPageUrl(key) : key}
                       </bdi>
                       {onInspectPage && isPage && (
                         <button
                           type="button"
                           className="link link-primary mt-2 py-1 text-xs"
-                          aria-label={`دیدن تغییرات عبارت‌های صفحهٔ ${key}`}
+                          aria-label={`دیدن تغییرات عبارت‌های صفحهٔ ${formatSearchPageUrl(key)}`}
                           onClick={() => onInspectPage(key)}
                         >
                           تغییرات عبارت‌های این صفحه
