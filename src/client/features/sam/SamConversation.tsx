@@ -2,7 +2,7 @@ import { useAgent } from "agents/react";
 // Think speaks the same chat protocol as @cloudflare/ai-chat, but its hook
 // variant skips the client->server transcript sync Think doesn't support.
 import { useAgentChat } from "@cloudflare/think/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { findLast } from "remeda";
 import { ChatComposer } from "@/client/features/sam/ChatComposer";
@@ -15,20 +15,21 @@ import {
 } from "@/client/components/chat/ChatMessage";
 import { useStickToBottom } from "@/client/components/chat/useStickToBottom";
 
-const SUGGESTIONS = [
-  "روی کدام کلمات کلیدی تمرکز کنم؟",
-  "رقبای اصلی من در نتایج جست‌وجو چه کسانی هستند؟",
-  "روند بازدیدم در سرچ کنسول چگونه است؟",
-  "کلمات کلیدی با فرصت بهبود سریع را پیدا کن",
-];
+import { SAM_TASKS, type SamTask } from "@/shared/samTasks";
+import { SamStartPanel } from "./SamStartPanel";
 
 export function SamConversation({
   projectId,
   sessionId,
+  initialTask,
 }: {
   projectId: string;
   sessionId: string;
+  initialTask?: SamTask;
 }) {
+  const [draft, setDraft] = useState(() =>
+    initialTask ? { text: SAM_TASKS[initialTask] } : undefined,
+  );
   // The conversation lives in the SamChatAgent Durable Object, keyed by the
   // session id. The WebSocket is authorized in the Worker (src/server.ts) before
   // it reaches the DO; billing gates come back as normal assistant messages.
@@ -237,20 +238,12 @@ export function SamConversation({
             </div>
           ) : null}
 
-          {showSuggestions ? (
-            <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.map((question) => (
-                <button
-                  key={question}
-                  type="button"
-                  className="rounded-full border border-base-300 bg-base-100 px-3 py-1.5 text-xs font-medium text-base-content/70 transition-colors hover:border-primary/50 hover:text-base-content"
-                  onClick={() => sendText(question, "suggestion")}
-                >
-                  {question}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          {showSuggestions && (
+            <SamStartPanel
+              projectId={projectId}
+              onPick={(task) => setDraft({ text: SAM_TASKS[task] })}
+            />
+          )}
         </div>
       </div>
 
@@ -259,6 +252,7 @@ export function SamConversation({
           <ChatComposer
             busy={isBusy}
             onSend={sendText}
+            draft={messages.length === 0 ? draft : undefined}
             onStop={() => void stop()}
             placeholder="از SAM بخواهید تحقیق، تحلیل یا رتبه‌ها را بررسی کند…"
           />

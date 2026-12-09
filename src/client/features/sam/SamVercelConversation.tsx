@@ -17,24 +17,25 @@ import {
 } from "@/serverFunctions/samVercel";
 import { invalidateSamSessions } from "./samQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-
-const SUGGESTIONS = [
-  "برای سایت من چه کلمات کلیدی مهم‌اند؟",
-  "رقبای اصلی من در نتایج جست‌وجو چه کسانی هستند؟",
-  "از داده‌های سرچ کنسول چه فرصت‌هایی پیدا می‌کنی؟",
-];
+import { SAM_TASKS, type SamTask } from "@/shared/samTasks";
+import { SamStartPanel } from "./SamStartPanel";
 
 export function SamVercelConversation({
   projectId,
   sessionId,
+  initialTask,
 }: {
   projectId: string;
   sessionId: string;
+  initialTask?: SamTask;
 }) {
   const queryClient = useQueryClient();
   const queryKey = ["samVercelMessages", projectId, sessionId];
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pendingText, setPendingText] = useState<string | null>(null);
+  const [draft, setDraft] = useState(() =>
+    initialTask ? { text: SAM_TASKS[initialTask] } : undefined,
+  );
   const messagesQuery = useQuery({
     queryKey,
     queryFn: () => getSamVercelMessages({ data: { projectId, sessionId } }),
@@ -76,26 +77,11 @@ export function SamVercelConversation({
           {messagesQuery.isError && (
             <p className="text-sm text-error">تاریخچهٔ گفت‌وگو دریافت نشد.</p>
           )}
-          {messages?.length === 0 && !messagesQuery.isPending && (
-            <div className="space-y-3 text-sm leading-7">
-              <p>
-                سلام، من SAM هستم. دربارهٔ سئو و داده‌های این پروژه از من
-                بپرسید.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {SUGGESTIONS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    disabled={send.isPending}
-                    onClick={() => sendText(suggestion)}
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            </div>
+          {messages?.length === 0 && !send.isPending && (
+            <SamStartPanel
+              projectId={projectId}
+              onPick={(task) => setDraft({ text: SAM_TASKS[task] })}
+            />
           )}
           {messages?.map((message) => (
             <div
@@ -154,6 +140,7 @@ export function SamVercelConversation({
           <ChatComposer
             busy={send.isPending}
             onSend={sendText}
+            draft={messages?.length === 0 ? draft : undefined}
             placeholder="از SAM دربارهٔ سئوی پروژه بپرسید…"
           />
         </div>

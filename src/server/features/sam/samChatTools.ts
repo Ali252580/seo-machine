@@ -1,6 +1,8 @@
 import { tool, type Tool, type ToolSet } from "ai";
 import { z, type ZodRawShape } from "zod";
 import { withPgClient } from "@/db";
+import { readContentClusters } from "@/server/features/content/contentClusters";
+import { readSearchPerformanceChanges } from "@/server/features/gsc/readSearchPerformanceChanges";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { type ToolAuthContext, type ToolContext } from "@/server/mcp/context";
 import { instrumentMcpToolHandler } from "@/server/mcp/instrumentation";
@@ -389,6 +391,42 @@ export function buildSamMcpTools(
     get_local_rank_grid: adaptTool(getLocalRankGridTool),
     get_keyword_metrics: adaptTool(getKeywordMetricsTool),
     get_search_console_performance: adaptTool(getSearchConsolePerformanceTool),
+    compare_search_console_pages: tool({
+      description:
+        "Compare the active site's last 28 complete Search Console days with the previous 28. Returns the largest click losses for pages observed in both periods. Optional ISO alpha-3 country code (e.g. irn); otherwise all countries. Uses no credits.",
+      inputSchema: z.object({ country: z.string().length(3).optional() }),
+      execute: async ({ country }) =>
+        withPgClient(async () => {
+          const report = await readSearchPerformanceChanges({
+            projectId,
+            dimension: "page",
+            dateRange: "last_28_days",
+            filters: country
+              ? [
+                  {
+                    dimension: "country",
+                    operator: "equals",
+                    expression: country.toLowerCase(),
+                  },
+                ]
+              : [],
+          });
+          if (!report.connected) return report;
+          return {
+            connected: true,
+            country: country ?? null,
+            periods: report.periods,
+            rowLimit: report.rowLimit,
+            losses: report.groups.losses.slice(0, 5),
+          };
+        }),
+    }),
+    list_content_clusters: tool({
+      description:
+        "Read the active project's saved pillar and cluster map. This returns planned groups, not proof of links on the website. Uses no credits.",
+      inputSchema: z.object({}),
+      execute: () => withPgClient(() => readContentClusters(projectId)),
+    }),
     inspect_urls: adaptTool(inspectUrlsTool),
     // Unconditional like the MCP server's registrations — the GA4 launch gate
     // was removed in #505.

@@ -1,13 +1,17 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Archive, Loader2, Plus } from "lucide-react";
-import { archiveSamSession, createSamSession } from "@/serverFunctions/sam";
+import { archiveSamSession } from "@/serverFunctions/sam";
+import { samSessionTitle } from "@/shared/samTasks";
 import {
   invalidateSamSessions,
   samSessionsQueryOptions,
 } from "@/client/features/sam/samQueries";
 
-// Compact age label for the session list (PostHog-style "3h" / "12d").
+const relativeTime = new Intl.RelativeTimeFormat("fa-IR", {
+  numeric: "auto",
+  style: "short",
+});
 // Timestamps come back as UTC from both backends: D1 as "YYYY-MM-DD HH:MM:SS"
 // (no zone marker), Postgres as ISO-8601 with a trailing Z.
 function ageLabel(timestamp: string): string {
@@ -15,10 +19,10 @@ function ageLabel(timestamp: string): string {
   const then = new Date(iso.replace(" ", "T")).getTime();
   if (Number.isNaN(then)) return "";
   const minutes = Math.max(0, Math.floor((Date.now() - then) / 60_000));
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return relativeTime.format(-minutes, "minute");
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
+  if (hours < 24) return relativeTime.format(-hours, "hour");
+  return relativeTime.format(-Math.floor(hours / 24), "day");
 }
 
 /**
@@ -49,14 +53,6 @@ export function SamSidebarPanel({
     onNavigate?.();
   };
 
-  const createSession = useMutation({
-    mutationFn: () => createSamSession({ data: { projectId } }),
-    onSuccess: ({ id }) => {
-      invalidateSamSessions(projectId);
-      goToSession(id);
-    },
-  });
-
   const archiveSession = useMutation({
     mutationFn: (sessionId: string) =>
       archiveSamSession({ data: { sessionId } }),
@@ -76,14 +72,9 @@ export function SamSidebarPanel({
         <button
           type="button"
           className="btn btn-ghost btn-sm btn-block justify-start gap-2 font-normal text-base-content/70 hover:text-base-content"
-          disabled={createSession.isPending}
-          onClick={() => createSession.mutate()}
+          onClick={() => goToSession(undefined)}
         >
-          {createSession.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Plus className="size-4" />
-          )}
+          <Plus className="size-4" />
           گفت‌وگوی جدید
         </button>
       </div>
@@ -110,9 +101,9 @@ export function SamSidebarPanel({
                 <button
                   type="button"
                   onClick={() => goToSession(session.id)}
-                  className="min-w-0 flex-1 truncate px-2 py-1.5 text-left text-sm text-base-content/80"
+                  className="min-w-0 flex-1 truncate px-2 py-1.5 text-start text-sm text-base-content/80"
                 >
-                  {session.title}
+                  {samSessionTitle(session.title)}
                 </button>
                 <span className="shrink-0 text-xs text-base-content/40 group-hover:hidden">
                   {ageLabel(session.updatedAt)}

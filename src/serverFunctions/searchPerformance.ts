@@ -8,15 +8,11 @@ import {
   GscService,
   isExpectedGrantFailure,
 } from "@/server/features/gsc/services/GscService";
+import type { GscPerformanceFilter } from "@/server/features/gsc/searchAnalytics";
+import { readSearchPerformanceChanges } from "@/server/features/gsc/readSearchPerformanceChanges";
 import {
-  GSC_MAX_ROW_LIMIT,
-  type GscPerformanceFilter,
-} from "@/server/features/gsc/searchAnalytics";
-import {
-  buildSearchChanges,
   buildStrikingDistanceRows,
   searchPerformancePeriods,
-  SEARCH_CHANGE_GROUP_LIMIT,
   sumSearchTotals,
   toDimensionRows,
 } from "@/server/features/gsc/searchPerformanceReport";
@@ -197,42 +193,13 @@ export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(searchPerformanceComparisonInputSchema)
   .handler(async ({ data, context }) => {
-    const periods = searchPerformancePeriods(data.dateRange);
     const { filters } = buildGscFilters(data);
-    const input = {
+    return readSearchPerformanceChanges({
       projectId: context.projectId,
       filters,
-      dataState: "final" as const,
-      rowLimit: GSC_MAX_ROW_LIMIT,
-    };
-    try {
-      const read = (range: typeof periods.current) =>
-        GscService.getPerformance({
-          ...input,
-          ...range,
-          dimensions: [data.dimension],
-        });
-      const [current, previous] = await Promise.all([
-        read(periods.current),
-        read(periods.previous),
-      ]);
-      if (current.siteUrl !== previous.siteUrl) {
-        throw new AppError("CONFLICT");
-      }
-      return {
-        connected: true as const,
-        dimension: data.dimension,
-        periods,
-        groups: buildSearchChanges(current.rows, previous.rows),
-        rowLimit: GSC_MAX_ROW_LIMIT,
-        groupLimit: SEARCH_CHANGE_GROUP_LIMIT,
-      };
-    } catch (error) {
-      if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
-      }
-      throw error;
-    }
+      dateRange: data.dateRange,
+      dimension: data.dimension,
+    });
   });
 
 /**

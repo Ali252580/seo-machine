@@ -1,5 +1,6 @@
 import {
   useLayoutEffect,
+  useEffect,
   useRef,
   useState,
   type FormEvent,
@@ -11,16 +12,23 @@ export function ChatComposer({
   busy,
   onSend,
   onStop,
+  draft,
   placeholder = "از SAM دربارهٔ سئوی پروژه بپرسید…",
 }: {
   busy: boolean;
   onSend: (text: string) => void;
   /** Cancels the running turn; while busy the send button becomes Stop. */
   onStop?: () => void;
+  draft?: { text: string };
   placeholder?: string;
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(draft?.text ?? "");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!draft) return;
+    setValue(draft.text);
+    textareaRef.current?.focus();
+  }, [draft]);
 
   // Auto-grow the textarea up to a few lines, then scroll. Resetting height to
   // `auto` first lets it shrink as well as grow.
@@ -44,7 +52,11 @@ export function ChatComposer({
   }
 
   function handleKey(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing
+    ) {
       event.preventDefault();
       submit();
     }
@@ -62,6 +74,7 @@ export function ChatComposer({
         onKeyDown={handleKey}
         rows={1}
         placeholder={placeholder}
+        aria-label="درخواست سئو"
         className="max-h-40 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm leading-relaxed outline-none placeholder:text-base-content/50 focus:outline-none"
       />
       {busy && onStop ? (

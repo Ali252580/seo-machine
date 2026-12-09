@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Suspense, useCallback, useEffect } from "react";
-import { Brain, Loader2, Plus, Wrench } from "lucide-react";
+import { Suspense } from "react";
+import { Brain, Loader2, Plus } from "lucide-react";
 import { createSamSession } from "@/serverFunctions/sam";
 import {
   invalidateSamSessions,
@@ -11,51 +11,38 @@ import { useSamAccess } from "./useSamAccess";
 import { SamSetupGate } from "./SamSetupGate";
 import { SamConversation } from "./SamConversation";
 import { SamVercelConversation } from "./SamVercelConversation";
+import { SamStartPanel } from "./SamStartPanel";
+import { samSessionTitle, type SamTask } from "@/shared/samTasks";
 
 /**
  * The SAM route's content: the active conversation, full-width. The chat
- * history list lives in the app sidebar's Chat tab (SamSidebarPanel); this
- * component only auto-selects the most recent session on landing and shows the
- * start-a-chat empty state when the project has none.
+ * history list lives in the sidebar; the session-free route is the start page.
  */
 export function SamChat({
   projectId,
   activeSessionId,
+  initialTask,
 }: {
   projectId: string;
   activeSessionId: string | undefined;
+  initialTask?: SamTask;
 }) {
   const navigate = useNavigate();
   const access = useSamAccess(projectId);
   const sessionsQuery = useQuery(samSessionsQueryOptions(projectId));
   const sessions = sessionsQuery.data ?? [];
 
-  const goToSession = useCallback(
-    (sessionId: string) =>
+  const createSession = useMutation({
+    mutationFn: (_task?: SamTask) => createSamSession({ data: { projectId } }),
+    onSuccess: ({ id }, task) => {
+      invalidateSamSessions(projectId);
       void navigate({
         to: "/p/$projectId/sam",
         params: { projectId },
-        search: { s: sessionId },
-        replace: true,
-      }),
-    [navigate, projectId],
-  );
-
-  const createSession = useMutation({
-    mutationFn: () => createSamSession({ data: { projectId } }),
-    onSuccess: ({ id }) => {
-      invalidateSamSessions(projectId);
-      goToSession(id);
+        search: { s: id, task },
+      });
     },
   });
-
-  // Default to the most recent session once they load; if none exist, leave the
-  // empty state so the user can start one explicitly.
-  const firstSessionId = sessions[0]?.id;
-  useEffect(() => {
-    if (activeSessionId || !firstSessionId) return;
-    goToSession(firstSessionId);
-  }, [activeSessionId, firstSessionId, goToSession]);
 
   // Wait for the server capability check before opening a chat connection.
   // A key alone cannot make the Cloudflare transport run on Vercel.
@@ -92,11 +79,19 @@ export function SamChat({
       <div className="flex h-full min-h-0 flex-col">
         {/* Session title + the shortest path to inspect or correct the shared
             memory SAM reads and writes during the conversation. */}
-        <div className="flex items-center justify-between gap-3 border-b border-base-300 px-5 py-3.5">
-          <span className="truncate text-sm font-medium text-base-content/80">
-            {activeTitle ?? "گفت‌وگو"}
+        <div className="flex flex-col gap-2 border-b border-base-300 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <span className="min-w-0 truncate text-sm font-medium text-base-content/80">
+            {samSessionTitle(activeTitle ?? "گفت‌وگوی سئو")}
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/p/$projectId/sam"
+              params={{ projectId }}
+              search={{}}
+              className="shrink-0 text-xs text-primary hover:underline"
+            >
+              شروع گفت‌وگوی جدید
+            </Link>
             <Link
               to="/p/$projectId/content"
               params={{ projectId }}
@@ -131,12 +126,14 @@ export function SamChat({
                 key={activeSessionId}
                 projectId={projectId}
                 sessionId={activeSessionId}
+                initialTask={initialTask}
               />
             ) : (
               <SamConversation
                 key={activeSessionId}
                 projectId={projectId}
                 sessionId={activeSessionId}
+                initialTask={initialTask}
               />
             )}
           </Suspense>
@@ -145,41 +142,33 @@ export function SamChat({
     );
   }
 
-  if (sessionsQuery.isLoading) {
-    // Sessions are still loading; the auto-select effect will redirect into
-    // the most recent one. Show a loader instead of flashing the empty state.
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="size-5 animate-spin text-base-content/40" />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-      <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Wrench className="size-6" />
-      </div>
-      <div className="space-y-1">
-        <p className="text-lg font-medium">از کجا شروع کنیم؟</p>
-        <p className="max-w-sm text-sm text-base-content/60">
-          SAM عامل هوشمند سئوی داخل OpenSEO است. برای بررسی پروژه و برنامه‌ریزی،
-          یک گفت‌وگو بسازید.
-        </p>
-      </div>
-      <button
-        type="button"
-        className="btn btn-primary btn-sm gap-1"
-        disabled={createSession.isPending}
-        onClick={() => createSession.mutate()}
-      >
-        {createSession.isPending ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <Plus className="size-4" />
+    <div dir="rtl" className="h-full overflow-auto px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-3xl space-y-5">
+        <SamStartPanel
+          projectId={projectId}
+          busy={createSession.isPending}
+          onPick={(task) => createSession.mutate(task)}
+        />
+        <button
+          type="button"
+          className="btn btn-primary btn-sm gap-1"
+          disabled={createSession.isPending}
+          onClick={() => createSession.mutate(undefined)}
+        >
+          {createSession.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Plus className="size-4" />
+          )}
+          سؤال دیگری دارم
+        </button>
+        {createSession.isError && (
+          <p role="alert" className="text-sm text-error">
+            گفت‌وگوی جدید ساخته نشد. دوباره تلاش کنید.
+          </p>
         )}
-        گفت‌وگوی جدید
-      </button>
+      </div>
     </div>
   );
 }
