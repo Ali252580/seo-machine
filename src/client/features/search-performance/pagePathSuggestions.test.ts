@@ -22,3 +22,40 @@ it("suggests only observed URL groups and matches complete path segments", () =>
   expect(regex.test("https://example.com/other?next=/guide.v2/")).toBe(false);
   expect(pagePathSuggestions(rows.slice(0, 2))).toEqual([]);
 });
+
+it("keeps language prefixes out of suggestions and preserves the scope of localized groups", () => {
+  const rows = [
+    "https://example.com/en/about/",
+    "https://example.com/en/contact/",
+    "https://example.com/en/product/roof/",
+    "https://example.com/fa-IR/product/garden/",
+    "https://example.com/product/terrace/",
+  ].map((key) => ({ key }));
+
+  const suggestions = pagePathSuggestions(rows);
+  expect(suggestions.map(({ label }) => label)).toEqual([
+    "/en/product/",
+    "/fa-IR/product/",
+    "/product/",
+  ]);
+  const englishProducts = new RegExp(suggestions[0].expression);
+  expect(englishProducts.test(rows[2].key)).toBe(true);
+  expect(englishProducts.test(rows[3].key)).toBe(false);
+  expect(englishProducts.test(rows[4].key)).toBe(false);
+  expect(pagePathSuggestions(rows.slice(0, 2))).toEqual([]);
+});
+
+it("does not infer groups from utility directories, pagination or feed URLs", () => {
+  const rows = [
+    "https://example.com/wp-json/wp/v2",
+    "https://example.com/en/search/roof",
+    "https://example.com/page/2/",
+    "https://example.com/roof/page/2/",
+    "https://example.com/garden/feed/",
+    "https://example.com/category/roof/",
+  ].map((key) => ({ key }));
+
+  expect(pagePathSuggestions(rows).map(({ label }) => label)).toEqual([
+    "/category/",
+  ]);
+});
