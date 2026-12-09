@@ -123,10 +123,12 @@ function tableQueryOptions(
   });
 }
 
-function exactPageFocus(url: string) {
+function exactPageFocus(
+  url: string,
+): { url: string; filter: PageRegexFilter } | undefined {
   const expression = `^${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
   if (expression.length > PAGE_REGEX_MAX_LENGTH) return undefined;
-  return { url, filter: { operator: "includingRegex" as const, expression } };
+  return { url, filter: { operator: "includingRegex", expression } };
 }
 
 export function SearchPerformancePage({
@@ -144,10 +146,9 @@ export function SearchPerformancePage({
   );
   const [country, setCountry] = useState<string>("irn");
   const [pageRegex, setPageRegex] = useState<PageRegexFilter>();
-  const [focusedPage, setFocusedPage] = useState<{
-    url: string;
-    filter: PageRegexFilter;
-  }>(() => (initialPage ? exactPageFocus(initialPage) : undefined));
+  const [focusedPage, setFocusedPage] = useState(() =>
+    initialPage ? exactPageFocus(initialPage) : undefined,
+  );
   const [regexDraft, setRegexDraft] = useState<PageRegexFilter>({
     operator: "includingRegex",
     expression: "",
