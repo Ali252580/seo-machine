@@ -86,7 +86,8 @@ export function KeywordResearchDesktopTable({
       keywordColumnHelper.accessor("searchVolume", {
         header: () => (
           <SortHeader
-            label="حجم جستجو"
+            label="حجم تخمینی"
+            helpText="برآورد تعداد جست‌وجو در ماه برای کشور انتخاب‌شده. خط تیره یعنی داده موجود نیست."
             field="searchVolume"
             current={sortField}
             dir={sortDir}
@@ -105,7 +106,7 @@ export function KeywordResearchDesktopTable({
         header: () => (
           <SortHeader
             label="CPC"
-            helpText="Cost per click in USD."
+            helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی، به دلار آمریکا."
             field="cpc"
             current={sortField}
             dir={sortDir}
@@ -126,8 +127,8 @@ export function KeywordResearchDesktopTable({
       keywordColumnHelper.accessor("competition", {
         header: () => (
           <SortHeader
-            label="Comp."
-            helpText="Paid-search competition from Google Ads (0-1): higher means more advertisers bidding."
+            label="رقابت تبلیغاتی"
+            helpText="نمایهٔ رقابت میان تبلیغ‌دهندگان Google Ads از صفر تا یک."
             field="competition"
             current={sortField}
             dir={sortDir}
@@ -148,8 +149,8 @@ export function KeywordResearchDesktopTable({
       keywordColumnHelper.accessor("keywordDifficulty", {
         header: () => (
           <SortHeader
-            label="امتیاز"
-            helpText="Organic ranking difficulty (0-100): higher means harder to reach Google's top 10."
+            label="سختی ارگانیک"
+            helpText="برآورد اختصاصی ارائه‌دهنده از دشواری رتبه‌گیری در نتایج ارگانیک، از صفر تا صد."
             field="keywordDifficulty"
             current={sortField}
             dir={sortDir}
@@ -161,7 +162,7 @@ export function KeywordResearchDesktopTable({
         meta: { headerClassName: "text-right", cellClassName: "text-right" },
       }),
       keywordColumnHelper.accessor("intent", {
-        header: "Intent",
+        header: "هدف جست‌وجو",
         cell: ({ getValue }) => <IntentBadge intent={getValue()} />,
         meta: {
           headerClassName: "text-center",

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import { getErrorCode } from "@/client/lib/error-messages";
+import { isLabsLocationCode } from "@/shared/keyword-locations";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
 import type { KeywordResearchControllerInput } from "@/client/features/keywords/state/useKeywordResearchController";
@@ -123,14 +124,15 @@ export function KeywordResearchPage(input: Props) {
     (value: KeywordControlsValues) => {
       const keywords = parseKeywordInput(value.keyword);
       if (keywords.length === 0) return;
+      const supportsLabs = isLabsLocationCode(value.locationCode);
 
       const inputs: KeywordSearchTabInput[] = keywords.map((keyword) => ({
         type: "keyword",
         keyword,
         locationCode: value.locationCode,
         resultLimit: value.resultLimit,
-        mode: value.mode,
-        clickstream: value.clickstream,
+        mode: supportsLabs ? value.mode : "auto",
+        clickstream: supportsLabs && value.clickstream,
       }));
 
       for (const tabInput of inputs) {

@@ -135,28 +135,34 @@ export function KeywordResearchSearchBar({ controller }: Props) {
               )}
             </controlsForm.Field>
 
-            <controlsForm.Field name="mode">
-              {(field) => (
-                <label className="min-w-0">
-                  <span className="mb-1 block text-xs font-medium">
-                    نوع پیشنهاد
-                  </span>
-                  <select
-                    className="select select-bordered w-full"
-                    value={field.state.value}
-                    onChange={(event) =>
-                      field.handleChange(
-                        normalizeKeywordMode(event.target.value),
-                      )
-                    }
-                  >
-                    <option value="auto">خودکار</option>
-                    <option value="related">کلمات مرتبط</option>
-                    <option value="suggestions">پیشنهادها</option>
-                    <option value="ideas">ایده‌ها</option>
-                  </select>
-                </label>
-              )}
+            <controlsForm.Field name="locationCode">
+              {(location) =>
+                isLabsLocationCode(location.state.value) && (
+                  <controlsForm.Field name="mode">
+                    {(field) => (
+                      <label className="min-w-0">
+                        <span className="mb-1 block text-xs font-medium">
+                          نوع پیشنهاد
+                        </span>
+                        <select
+                          className="select select-bordered w-full"
+                          value={field.state.value}
+                          onChange={(event) =>
+                            field.handleChange(
+                              normalizeKeywordMode(event.target.value),
+                            )
+                          }
+                        >
+                          <option value="auto">خودکار</option>
+                          <option value="related">کلمات مرتبط</option>
+                          <option value="suggestions">پیشنهادها</option>
+                          <option value="ideas">ایده‌ها</option>
+                        </select>
+                      </label>
+                    )}
+                  </controlsForm.Field>
+                )
+              }
             </controlsForm.Field>
 
             <button
@@ -193,7 +199,12 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                   </div>
                 )}
               </controlsForm.Field>
-            ) : null
+            ) : (
+              <p className="text-xs leading-6 text-base-content/70">
+                در این کشور، پیشنهادها و حجم تخمینی از Google Ads می‌آیند. سختی
+                رتبه‌گیری ارگانیک ممکن است در دسترس نباشد.
+              </p>
+            )
           }
         </controlsForm.Field>
       </div>
