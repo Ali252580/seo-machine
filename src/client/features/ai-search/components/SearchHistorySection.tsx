@@ -16,11 +16,7 @@ type Props<TItem extends { timestamp: number }> = {
   emptyIcon: ComponentType<{ className?: string }>;
   /** Empty-state headline copy. */
   emptyMessage: string;
-  /**
-   * Label noun used in the "{n} recent {noun}(s)" header (e.g. "lookup",
-   * "prompt"). Pluralization is handled by the component.
-   */
-  noun: string;
+  historyLabel: string;
   /** Item body — primary (and optional secondary) text shown in each row. */
   renderItem: (item: TItem) => ReactNode;
 };
@@ -32,7 +28,7 @@ export function SearchHistorySection<TItem extends { timestamp: number }>({
   renderItemLink,
   emptyIcon: EmptyIcon,
   emptyMessage,
-  noun,
+  historyLabel,
   renderItem,
 }: Props<TItem>) {
   if (!historyLoaded) {
@@ -56,8 +52,7 @@ export function SearchHistorySection<TItem extends { timestamp: number }>({
         <div className="flex items-center gap-2">
           <History className="size-4 text-base-content/45" />
           <span className="text-sm text-base-content/60">
-            {history.length} recent {noun}
-            {history.length !== 1 ? "s" : ""}
+            {historyLabel} ({history.length.toLocaleString("fa-IR")})
           </span>
         </div>
       </div>
@@ -84,7 +79,7 @@ export function SearchHistorySection<TItem extends { timestamp: number }>({
               </span>
               <button
                 type="button"
-                className="btn btn-ghost btn-xs opacity-0 group-hover:opacity-100 p-1"
+                className="btn btn-ghost btn-xs p-1"
                 onClick={() => onRemoveHistoryItem(item.timestamp)}
                 aria-label="حذف از تاریخچه"
               >
@@ -99,4 +94,4 @@ export function SearchHistorySection<TItem extends { timestamp: number }>({
 }
 
 export const HISTORY_ITEM_LINK_CLASS =
-  "flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-left transition-colors hover:bg-base-200";
+  "flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-start transition-colors hover:bg-base-200";

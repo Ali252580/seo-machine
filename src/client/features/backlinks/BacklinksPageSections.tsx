@@ -35,7 +35,7 @@ const BACKLINKS_RESULTS_TABS: Array<{
 }> = [
   { tab: "backlinks", label: "بک‌لینک‌ها" },
   { tab: "domains", label: "دامنه‌های ارجاع‌دهنده" },
-  { tab: "pages", label: "Top Pages" },
+  { tab: "pages", label: "صفحه‌های مقصد پیوندها" },
 ];
 
 export function BacklinksResultsCard({
@@ -166,7 +166,7 @@ export function BacklinksResultsCard({
         {activeTab === "backlinks" ? (
           <div
             role="tablist"
-            aria-label="Backlinks view"
+            aria-label="نوع گزارش بک‌لینک"
             className="ml-auto tabs tabs-border tabs-xs w-fit"
           >
             <button
@@ -265,9 +265,9 @@ export function BacklinksResultsCard({
 }
 
 const TAB_LOADING_LABELS: Record<BacklinksTab, string> = {
-  backlinks: "Loading backlinks",
-  domains: "Loading referring domains",
-  pages: "Loading top pages",
+  backlinks: "در حال دریافت بک‌لینک‌ها",
+  domains: "در حال دریافت دامنه‌های ارجاع‌دهنده",
+  pages: "در حال دریافت صفحه‌های مقصد",
 };
 
 /** Unique domains the DR column keys on, from both the backlinks and referring

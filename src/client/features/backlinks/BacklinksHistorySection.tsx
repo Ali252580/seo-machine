@@ -27,7 +27,7 @@ export function BacklinksHistorySection({
       <section className="rounded-2xl border border-dashed border-base-300 bg-base-100/70 p-6 text-center text-base-content/55 space-y-2">
         <Link2 className="size-9 mx-auto opacity-35" />
         <p className="text-base font-medium text-base-content/80">
-          Enter a domain or URL to get started
+          برای دیدن لینک‌های ورودی، نشانی سایت یا یک صفحه را وارد کنید.
         </p>
       </section>
     );
@@ -39,7 +39,7 @@ export function BacklinksHistorySection({
         <div className="flex items-center gap-2">
           <History className="size-4 text-base-content/45" />
           <span className="text-sm text-base-content/60">
-            {history.length} recent search{history.length !== 1 ? "es" : ""}
+            جست‌وجوهای اخیر ({history.length.toLocaleString("fa-IR")})
           </span>
         </div>
       </div>
@@ -63,7 +63,7 @@ export function BacklinksHistorySection({
                 order: undefined,
               })}
               replace
-              className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-left transition-colors hover:bg-base-200"
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-1 text-start transition-colors hover:bg-base-200"
             >
               <Clock className="size-4 text-base-content/40 shrink-0" />
               <div className="min-w-0">

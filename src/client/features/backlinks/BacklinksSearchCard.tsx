@@ -28,7 +28,7 @@ function getBacklinksValidationErrors(
 
     return createFormValidationErrors({
       fields: {
-        target: "Enter a domain or URL to analyze.",
+        target: "برای بررسی، دامنه یا نشانی صفحه را وارد کنید.",
       },
     });
   }
@@ -37,7 +37,12 @@ function getBacklinksValidationErrors(
     const parsed = parseResearchTarget(value.target, value.scope);
     if (!parsed.ok) {
       return createFormValidationErrors({
-        fields: { target: parsed.message },
+        fields: {
+          target:
+            value.scope === "subfolder"
+              ? "نشانی معتبر پوشه را وارد کنید. برای نمونه example.com/blog"
+              : "نشانی معتبر مانند example.com یا example.com/page وارد کنید.",
+        },
       });
     }
   }
@@ -48,10 +53,12 @@ function getBacklinksValidationErrors(
 export function BacklinksSearchCard({
   errorMessage,
   initialValues,
+  loading = false,
   onSubmit,
 }: {
   errorMessage: string | null;
   initialValues: SearchDraft;
+  loading?: boolean;
   onSubmit: (values: SearchDraft) => void;
 }) {
   const [userSelectedScope, setUserSelectedScope] = useState(false);
@@ -98,6 +105,8 @@ export function BacklinksSearchCard({
                       <Search className="size-4 text-base-content/60" />
                       <input
                         placeholder="دامنه یا نشانی صفحه را وارد کنید"
+                        aria-label="دامنه یا نشانی صفحه برای بررسی بک‌لینک"
+                        aria-invalid={Boolean(targetError)}
                         value={field.state.value}
                         onChange={(event) => {
                           const nextTarget = event.target.value;
@@ -132,9 +141,9 @@ export function BacklinksSearchCard({
                   <button
                     type="submit"
                     className="btn btn-primary shrink-0 px-6"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || loading}
                   >
-                    {isSubmitting ? "Loading..." : "جستجو"}
+                    {isSubmitting || loading ? "در حال دریافت…" : "جستجو"}
                   </button>
                 )}
               </form.Subscribe>

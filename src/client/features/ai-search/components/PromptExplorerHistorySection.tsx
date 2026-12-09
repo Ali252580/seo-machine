@@ -19,8 +19,8 @@ export function PromptExplorerHistorySection({ projectId, ...props }: Props) {
     <SearchHistorySection
       {...props}
       emptyIcon={MessageSquare}
-      emptyMessage="Enter a prompt to compare model answers"
-      noun="prompt"
+      emptyMessage="برای مقایسهٔ پاسخ مدل‌ها، سؤال مشتری را وارد کنید."
+      historyLabel="پرسش‌های اخیر"
       renderItemLink={(item, content) => (
         <Link
           from="/p/$projectId/prompt-explorer"
@@ -29,11 +29,8 @@ export function PromptExplorerHistorySection({ projectId, ...props }: Props) {
           search={{
             q: item.prompt,
             models: item.models,
-            web: item.webSearch ? undefined : false,
-            cc:
-              item.webSearchCountryCode === "US"
-                ? undefined
-                : item.webSearchCountryCode,
+            web: item.webSearch,
+            cc: item.webSearchCountryCode,
             hb: item.highlightBrand || undefined,
           }}
           replace

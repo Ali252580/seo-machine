@@ -198,7 +198,7 @@ function BrandLookupPageInner({
     if (trimmed.length > BRAND_LOOKUP_MAX_INPUT_LENGTH) {
       setValidationError({
         field: "query",
-        message: `Keep it under ${BRAND_LOOKUP_MAX_INPUT_LENGTH} characters`,
+        message: `نام برند یا دامنه باید حداکثر ${BRAND_LOOKUP_MAX_INPUT_LENGTH.toLocaleString("fa-IR")} نویسه باشد.`,
       });
       return;
     }
@@ -213,7 +213,7 @@ function BrandLookupPageInner({
     if (tooLong) {
       setValidationError({
         field: "competitors",
-        message: `Keep each competitor under ${BRAND_LOOKUP_MAX_INPUT_LENGTH} characters`,
+        message: `نام هر رقیب باید حداکثر ${BRAND_LOOKUP_MAX_INPUT_LENGTH.toLocaleString("fa-IR")} نویسه باشد.`,
       });
       return;
     }
@@ -225,7 +225,7 @@ function BrandLookupPageInner({
     if (matchesTarget) {
       setValidationError({
         field: "competitors",
-        message: `"${matchesTarget}" matches the brand you're looking up — remove it from competitors`,
+        message: `«${matchesTarget}» همان برند اصلی است. آن را از فهرست رقبا بردارید.`,
       });
       return;
     }
@@ -236,7 +236,8 @@ function BrandLookupPageInner({
     ) {
       setValidationError({
         field: "query",
-        message: "Add a path to use Subfolder (e.g. example.com/blog)",
+        message:
+          "برای بررسی یک پوشه، مسیر آن را هم وارد کنید. برای نمونه example.com/blog",
       });
       return;
     }
