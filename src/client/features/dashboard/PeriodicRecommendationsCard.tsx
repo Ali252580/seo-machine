@@ -1,6 +1,13 @@
 import { formatPersianDate } from "@/shared/format";
 import { ExternalLink, Sparkles } from "lucide-react";
 import type { PeriodicRecommendations } from "@/server/features/sam/periodicRecommendations";
+import { Link } from "@tanstack/react-router";
+import { recommendationPage } from "./recommendationPage";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  getDashboardRecommendations,
+  refreshDashboardRecommendations,
+} from "@/serverFunctions/dashboard";
 
 function ActionPlanning({
   planning,
@@ -54,14 +61,6 @@ function ActionPlanning({
     </div>
   );
 }
-import { Link } from "@tanstack/react-router";
-import { recommendationPage } from "./recommendationPage";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  getDashboardRecommendations,
-  refreshDashboardRecommendations,
-} from "@/serverFunctions/dashboard";
-
 const sourceLabels: Record<string, string> = {
   connected: "داده دریافت شد",
   empty: "داده‌ای ثبت نشده",
@@ -69,6 +68,7 @@ const sourceLabels: Record<string, string> = {
   not_connected: "متصل نشده",
   not_configured: "تنظیم نشده",
 };
+const priorityOrder = { high: 0, medium: 1, low: 2 };
 
 export function PeriodicRecommendationsCard({
   projectId,
@@ -86,9 +86,19 @@ export function PeriodicRecommendationsCard({
   });
   const refresh = useMutation({
     mutationFn: () => refreshDashboardRecommendations({ data: { projectId } }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: key }),
+    onSuccess: ({ snapshot }) => {
+      client.setQueryData(key, snapshot);
+      void client.invalidateQueries({ queryKey: key });
+    },
   });
   const data = query.data;
+  const items = [...(data?.items ?? [])].sort((a, b) => {
+    const first = a.plan?.planning?.priority;
+    const second = b.plan?.planning?.priority;
+    return (
+      (first ? priorityOrder[first] : 3) - (second ? priorityOrder[second] : 3)
+    );
+  });
   return (
     <section
       id="seo-proposals"
@@ -97,12 +107,16 @@ export function PeriodicRecommendationsCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold">
-            نتیجهٔ بررسی و اقدام‌های پیشنهادی
-          </h2>
-          <p className="mt-2 text-sm leading-7 text-base-content/60">
-            بر پایهٔ سرچ کنسول، آنالیتیکس و رتبهٔ کلمات همین پروژه
-          </p>
+          <h2 className="text-2xl font-semibold">پیشنهادهای بهبود</h2>
+          {data?.updatedAt && (
+            <p className="mt-1 text-xs text-base-content/70">
+              آخرین نتیجهٔ ثبت‌شده ·{" "}
+              {formatPersianDate(data.updatedAt, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </p>
+          )}
         </div>
         <button
           className="btn btn-primary btn-sm"
@@ -116,6 +130,17 @@ export function PeriodicRecommendationsCard({
         </button>
       </div>
       {query.isPending && <div className="skeleton mt-4 h-20" />}
+      {refresh.data?.started === false &&
+        !refresh.isPending &&
+        data?.status !== "running" && (
+          <p
+            role="status"
+            className="rounded-lg bg-base-200 p-3 text-sm leading-7"
+          >
+            بررسی تازه شروع نشد. بین درخواست‌های بررسی این پروژه دست‌کم یک ساعت
+            فاصله لازم است.
+          </p>
+        )}
       {(query.isError || refresh.isError) && (
         <div
           role="alert"
@@ -141,29 +166,50 @@ export function PeriodicRecommendationsCard({
       )}
       {data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {(
-              [
-                ["سرچ کنسول", data.sources.gsc],
-                ["گوگل آنالیتیکس", data.sources.ga4],
-                ["رتبهٔ کلمات", data.sources.rank],
-              ] as const
-            ).map(([label, status]) => (
-              <div
-                key={label}
-                className="rounded-lg border border-base-300 bg-base-100 px-4 py-3"
-              >
-                <p className="text-sm font-medium">{label}</p>
-                <p
-                  className={`mt-2 text-xs ${status === "connected" && data.updatedAt ? "text-success" : "text-base-content/60"}`}
+          <details className="rounded-lg border border-base-300 p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              وضعیت منابع داده
+            </summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {(
+                [
+                  ["سرچ کنسول", data.sources.gsc],
+                  ["گوگل آنالیتیکس", data.sources.ga4],
+                  ["رتبهٔ کلمات", data.sources.rank],
+                ] as const
+              ).map(([label, status]) => (
+                <div
+                  key={label}
+                  className="rounded-lg border border-base-300 bg-base-100 px-4 py-3"
                 >
-                  {data.updatedAt
-                    ? (sourceLabels[status] ?? status)
-                    : "هنوز بررسی نشده"}
-                </p>
-              </div>
-            ))}
-          </div>
+                  <p className="text-sm font-medium">{label}</p>
+                  <p
+                    className={`mt-2 text-xs ${status === "connected" && data.updatedAt ? "text-success" : "text-base-content/60"}`}
+                  >
+                    {data.updatedAt
+                      ? (sourceLabels[status] ?? status)
+                      : "هنوز بررسی نشده"}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-4 text-sm">
+              <Link
+                to="/p/$projectId/settings/integrations"
+                params={{ projectId }}
+                className="link"
+              >
+                اتصال گوگل
+              </Link>
+              <Link
+                to="/p/$projectId/rank-tracking"
+                params={{ projectId }}
+                className="link"
+              >
+                ردیابی رتبه
+              </Link>
+            </div>
+          </details>
           {data.status === "error" && (
             <p role="alert" className="alert alert-warning text-sm">
               آخرین بررسی کامل نشد. پیشنهادهای قبلی ممکن است همچنان نمایش داده
@@ -175,54 +221,30 @@ export function PeriodicRecommendationsCard({
               بررسی پروژه در حال انجام است.
             </p>
           )}
-          {data.updatedAt && (
-            <p className="mt-2 text-xs text-base-content/50">
-              آخرین بررسی:{" "}
-              {formatPersianDate(data.updatedAt, {
-                timeZone: "Asia/Tehran",
-              })}{" "}
-              (تهران) ·{" "}
-              {data.analysis === "skills"
-                ? "تحلیل با راهنمای سئو، تحقیق کلمات کلیدی و ممیزی سئو"
-                : "بر پایهٔ قواعد سئو"}
-            </p>
-          )}
-          {data.workflow && (
-            <div
-              className="rounded-xl border-2 border-primary/30 bg-primary/5 p-5 sm:p-6"
-              aria-label="مراحل خودکار سئو"
-            >
-              <h2 className="text-lg font-semibold">خروجی این بررسی چیست؟</h2>
-              <p className="mt-2 text-sm leading-7">
-                دریافت داده‌ها ← شناسایی فرصت‌ها ← خواندن صفحات منتخب ← تحلیل با
-                مهارت‌ها ← برنامهٔ اصلاح و سنجش
+          {data.status === "ready" &&
+            data.workflow?.analysis === "unavailable" && (
+              <p className="text-sm leading-7 text-base-content/75">
+                {data.workflow.message}
               </p>
-              <p className="mt-2 text-sm leading-7 text-base-content/70">
-                {data.workflow.analysis === "completed"
-                  ? "پیشنهادهای زیر آمادهٔ بررسی شما هستند. در هر کارت، صفحهٔ هدف، دلیل پیشنهاد و مراحل اقدام مشخص شده است؛ هیچ تغییری در سایت اجرا یا منتشر نشده است."
-                  : data.workflow.message}
-              </p>
-              {data.workflow.analysis === "completed" && (
-                <p className="mt-2 text-xs">
-                  {data.workflow.pagesRead} صفحه خوانده شد ·{" "}
-                  {data.items.filter((item) => item.plan).length} برنامهٔ اقدام
+            )}
+          {items.length === 0 ? (
+            data.status === "no_data" && (
+              <div className="rounded-box border border-dashed border-base-300 p-4 text-sm leading-7">
+                <p className="font-semibold">
+                  {data.updatedAt
+                    ? "این بررسی پیشنهادی پیدا نکرد"
+                    : "هنوز نتیجه‌ای ثبت نشده است"}
                 </p>
-              )}
-            </div>
-          )}
-          <p className="text-xs leading-6 text-base-content/60">
-            زمان‌بند روزانه پروژه‌های موعدرسیده را بررسی می‌کند؛ فاصلهٔ معمول
-            بررسی هر پروژه هفت روز است. «بررسی اکنون» حداقل یک ساعت فاصله نیاز
-            دارد.
-          </p>
-          {data.items.length === 0 ? (
-            <p className="mt-5 text-sm text-base-content/70">
-              هنوز فرصت قابل‌اتکایی پیدا نشده است. اتصال‌ها و رتبه‌یابی را بررسی
-              کنید.
-            </p>
+                <p>
+                  {data.updatedAt
+                    ? "برای دیدن منابع بررسی‌شده، وضعیت منابع داده را باز کنید."
+                    : "«بررسی اکنون» را بزنید یا زمان‌بندی را برای بررسی‌های بعدی فعال کنید."}
+                </p>
+              </div>
+            )
           ) : (
             <ol className="space-y-4">
-              {data.items.map((item) => {
+              {items.map((item) => {
                 const page = recommendationPage(item.page, item.pageTitle);
                 return (
                   <li
@@ -241,9 +263,12 @@ export function PeriodicRecommendationsCard({
                             ? "تحقیق کلمات کلیدی"
                             : "راهنمای سئو"}
                       </div>
-                      <h2 className="mt-2 text-lg font-semibold leading-8">
+                      <h3 className="mt-2 text-lg font-semibold leading-8">
                         {item.title}
-                      </h2>
+                      </h3>
+                      <p className="mt-2 max-w-3xl text-sm leading-7 text-base-content/75">
+                        {item.action}
+                      </p>
                       {page && (
                         <div className="mt-4 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           <div className="min-w-0">
@@ -309,7 +334,7 @@ export function PeriodicRecommendationsCard({
                           {item.plan.planning && (
                             <ActionPlanning planning={item.plan.planning} />
                           )}
-                          <details open>
+                          <details>
                             <summary className="cursor-pointer text-sm font-medium text-primary">
                               مراحل اجرا، ساختار محتوا و سنجش نتیجه
                             </summary>
@@ -343,22 +368,16 @@ export function PeriodicRecommendationsCard({
                           </details>
                         </div>
                       )}
-                      <div>
-                        <h3 className="text-sm font-medium">اقدام پیشنهادی</h3>
-                        <p className="mt-1 max-w-3xl text-sm leading-7 text-base-content/75">
-                          {item.action}
-                        </p>
-                      </div>
-                      <div className="rounded-lg bg-base-200/60 p-4">
-                        <h3 className="text-sm font-medium">
+                      <details className="rounded-lg bg-base-200/60 p-4">
+                        <summary className="cursor-pointer text-sm font-medium">
                           چرا این پیشنهاد؟
-                        </h3>
+                        </summary>
                         <ul className="mt-2 space-y-2 text-sm leading-7 text-base-content/70">
                           {item.evidence.split("؛").map((part, index) => (
                             <li key={index}>{part.trim()}</li>
                           ))}
                         </ul>
-                      </div>
+                      </details>
                     </div>
                   </li>
                 );

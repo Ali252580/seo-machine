@@ -94,6 +94,12 @@ export const refreshDashboardRecommendations = createServerFn({
   .middleware(requireProjectContext)
   .validator(dashboardProjectInputSchema)
   .handler(async ({ context }) => {
-    await refreshPeriodicRecommendations(context.projectId, true);
-    return readPeriodicRecommendations(context.projectId);
+    const started = await refreshPeriodicRecommendations(
+      context.projectId,
+      true,
+    );
+    return {
+      started,
+      snapshot: await readPeriodicRecommendations(context.projectId),
+    };
   });
