@@ -280,7 +280,8 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
             event.preventDefault();
             const expression = regexDraft.expression.trim();
             if (!expression) return;
-            showPageChanges();
+            setFocusedPage(undefined);
+            selectTab("pages");
             setPageRegex({ ...regexDraft, expression });
           }}
         >
@@ -377,6 +378,23 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               >
                 پاک کردن فیلتر
               </button>
+              {tab === "pages" && (
+                <span role="status">
+                  {reportQuery.isPending ||
+                  (report?.connected && tableQuery.isPending) ? (
+                    "در حال دریافت صفحه‌ها…"
+                  ) : tableData?.connected && tableRows.length > 0 ? (
+                    <a
+                      className="link link-primary"
+                      href="#search-performance-results"
+                    >
+                      دیدن صفحه‌های فیلترشده
+                    </a>
+                  ) : tableData?.connected ? (
+                    "هیچ صفحه‌ای با این الگو و فیلترهای فعلی پیدا نشد."
+                  ) : null}
+                </span>
+              )}
             </div>
           )}
         </form>
@@ -463,7 +481,10 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                 فیلترها را بررسی کنید.
               </p>
             )}
-            <div className="rounded-box border border-base-300 bg-base-100">
+            <div
+              id="search-performance-results"
+              className="scroll-mt-4 rounded-box border border-base-300 bg-base-100"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-box border-b border-base-300 bg-base-200/50 px-3 py-3 sm:px-4">
                 <div
                   role="tablist"
@@ -623,10 +644,20 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               ) : (
                 <>
                   <div className="p-4">
-                    <DimensionTable
-                      rows={tableRows}
-                      keyLabel={tab === "queries" ? "عبارت" : "صفحه"}
-                    />
+                    {tab === "pages" &&
+                    pageRegex &&
+                    tableData?.connected &&
+                    tableRows.length === 0 ? (
+                      <p className="text-sm leading-7 text-base-content/70">
+                        نشانی مطابقی پیدا نشد. الگو، کشور یا بازهٔ زمانی را
+                        تغییر دهید.
+                      </p>
+                    ) : (
+                      <DimensionTable
+                        rows={tableRows}
+                        keyLabel={tab === "queries" ? "عبارت" : "صفحه"}
+                      />
+                    )}
                   </div>
                   <TablePagination
                     page={page}
