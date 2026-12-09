@@ -3,6 +3,7 @@ import { GscApiError } from "@/server/lib/gscErrors";
 import { buildSearchAnalyticsRequest } from "@/server/features/gsc/searchAnalytics";
 import {
   exportSearchPerformanceTable,
+  getSearchPerformanceChanges,
   getSearchPerformanceReport,
   getSearchPerformanceTable,
 } from "./searchPerformance";
@@ -46,14 +47,16 @@ beforeEach(() => {
 
 it("applies the same page filter to both periods, tables, opportunities and export", async () => {
   await getSearchPerformanceReport({ data });
+  await getSearchPerformanceChanges({ data: { ...data, dimension: "page" } });
   await getSearchPerformanceTable({
     data: { ...data, dimension: "query", page: 2 },
   });
   await exportSearchPerformanceTable({ data: { ...data, dimension: "page" } });
-  expect(mocks.getPerformance).toHaveBeenCalledTimes(6);
+  expect(mocks.getPerformance).toHaveBeenCalledTimes(8);
   for (const [input] of mocks.getPerformance.mock.calls) {
     const request = buildSearchAnalyticsRequest(input);
     const filters = request.dimensionFilterGroups?.[0]?.filters;
+    expect(request.dataState).toBe("final");
     expect(filters).toContainEqual({ dimension: "page", ...data.pageRegex });
     expect(filters).toContainEqual({
       dimension: "device",
@@ -63,6 +66,51 @@ it("applies the same page filter to both periods, tables, opportunities and expo
     expect(filters?.some((filter) => filter.dimension === "country")).toBe(
       input.dimensions[0] !== "country",
     );
+  }
+});
+
+it("compares queries for the selected URL under the same date and market filters", async () => {
+  const dimensions = ["query"];
+  const siteUrl = "sc-domain:example.org";
+  const query = { keys: ["آبیاری بام سبز"], impressions: 140, position: 5 };
+  mocks.getPerformance
+    .mockResolvedValueOnce({
+      siteUrl,
+      rows: [{ ...query, clicks: 10, ctr: 10 / 140 }],
+    })
+    .mockResolvedValueOnce({
+      siteUrl,
+      rows: [{ ...query, clicks: 25, ctr: 25 / 140 }],
+    });
+  const pageRegex = {
+    operator: "includingRegex",
+    expression: String.raw`^https://example\.org/garden\?x=1$`,
+  } as const;
+  const result = await getSearchPerformanceChanges({
+    data: { ...data, dimension: "query", pageRegex },
+  });
+  expect(result).toMatchObject({
+    connected: true,
+    dimension: "query",
+    groups: { losses: [{ key: "آبیاری بام سبز", clickChange: -15 }] },
+  });
+  if (!result.connected) throw new Error("comparison did not load");
+  for (const [index, period] of [
+    result.periods.current,
+    result.periods.previous,
+  ].entries()) {
+    expect(mocks.getPerformance).toHaveBeenNthCalledWith(index + 1, {
+      ...period,
+      projectId: data.projectId,
+      dimensions,
+      dataState: "final",
+      rowLimit: result.rowLimit,
+      filters: [
+        { dimension: "device", operator: "equals", expression: "MOBILE" },
+        { dimension: "page", ...pageRegex },
+        { dimension: "country", operator: "equals", expression: "irn" },
+      ],
+    });
   }
 });
 

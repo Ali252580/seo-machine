@@ -8,9 +8,11 @@ import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
 import { TablePagination } from "@/client/components/table/TablePagination";
 import { SearchConsoleConnectionCard } from "@/client/features/gsc/SearchConsoleConnectionCard";
 import { SearchPerformanceLoadingState } from "@/client/features/search-performance/SearchPerformanceLoadingState";
+import { SearchPerformanceChanges } from "@/client/features/search-performance/SearchPerformanceChanges";
 import {
   DimensionTable,
   exportDimensionRows,
+  exportSearchChanges,
   exportStriking,
   StrikingDistanceTable,
   TabButton,
@@ -21,6 +23,7 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   exportSearchPerformanceTable,
+  getSearchPerformanceChanges,
   getSearchPerformanceReport,
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
@@ -127,6 +130,10 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   );
   const [country, setCountry] = useState<string>("irn");
   const [pageRegex, setPageRegex] = useState<PageRegexFilter>();
+  const [focusedPage, setFocusedPage] = useState<{
+    url: string;
+    filter: PageRegexFilter;
+  }>();
   const [regexDraft, setRegexDraft] = useState<PageRegexFilter>({
     operator: "includingRegex",
     expression: "",
@@ -137,12 +144,8 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
   );
 
-  // Any change to the query set (tab, filters, page size) restarts at page 1.
-  useEffect(() => {
-    setPage(1);
-  }, [tab, range, device, country, pageSize]);
-
-  const filterInput = buildFilterInput(range, device, country, pageRegex);
+  const activePageRegex = focusedPage?.filter ?? pageRegex;
+  const filterInput = buildFilterInput(range, device, country, activePageRegex);
 
   const reportQuery = useQuery({
     queryKey: ["searchPerformance", projectId, filterInput],
@@ -150,6 +153,25 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
       getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
   });
   const report = reportQuery.data;
+  const comparisonDimension = focusedPage ? "query" : "page";
+  const changesQuery = useQuery({
+    queryKey: [
+      "searchPerformanceChanges",
+      projectId,
+      comparisonDimension,
+      filterInput,
+    ],
+    queryFn: () =>
+      getSearchPerformanceChanges({
+        data: { projectId, ...filterInput, dimension: comparisonDimension },
+      }),
+    enabled: report?.connected === true && tab === "changes",
+  });
+  const changes = changesQuery.data;
+  const exportDisabled =
+    tab === "changes" &&
+    (!changes?.connected ||
+      !Object.values(changes.groups).some((rows) => rows.length));
 
   const isTableTab = tab === "queries" || tab === "pages";
   const dimension = tabDimension(tab);
@@ -164,14 +186,14 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   // Warm the Queries tab (first page) as soon as the report connects so the tab
   // opens instantly instead of showing a spinner. Free first-party GSC data.
   useEffect(() => {
-    if (report?.connected !== true) return;
+    if (report?.connected !== true || tab !== "striking") return;
     void queryClient.prefetchQuery(
       tableQueryOptions(
         projectId,
         "query",
         1,
         SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
-        buildFilterInput(range, device, country, pageRegex),
+        buildFilterInput(range, device, country, activePageRegex),
       ),
     );
   }, [
@@ -180,13 +202,39 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     range,
     device,
     country,
-    pageRegex,
+    activePageRegex,
     queryClient,
+    tab,
   ]);
+
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    setPage(1);
+  };
+
+  const showPageChanges = () => {
+    setFocusedPage(undefined);
+    selectTab("changes");
+  };
+
+  const inspectPage = (url: string) => {
+    const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const expression = `^${escaped}$`;
+    if (expression.length > PAGE_REGEX_MAX_LENGTH) {
+      toast.error("نشانی این صفحه برای فیلتر سرچ کنسول طولانی است.");
+      return;
+    }
+    setFocusedPage({ url, filter: { operator: "includingRegex", expression } });
+    selectTab("changes");
+  };
 
   const handleExport = async (target: ExportTarget) => {
     if (!report?.connected) return;
     try {
+      if (tab === "changes") {
+        if (changes?.connected) exportSearchChanges(changes, target);
+        return;
+      }
       if (tab === "striking") {
         exportStriking(report, target);
         return;
@@ -232,8 +280,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
             event.preventDefault();
             const expression = regexDraft.expression.trim();
             if (!expression) return;
-            setPage(1);
-            setTab("pages");
+            showPageChanges();
             setPageRegex({ ...regexDraft, expression });
           }}
         >
@@ -309,7 +356,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               </button>
             ))}
           </div>
-          {pageRegex && (
+          {pageRegex && !focusedPage && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-base-200 p-2 text-sm">
               <span>
                 {pageRegex.operator === "includingRegex"
@@ -333,6 +380,25 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
             </div>
           )}
         </form>
+
+        {focusedPage && (
+          <div
+            className="flex flex-wrap items-center gap-2 rounded-lg bg-base-200 p-3 text-sm"
+            role="status"
+          >
+            <span className="font-medium">عبارت‌های یک صفحه</span>
+            <bdi dir="ltr" className="min-w-0 wrap-anywhere">
+              {focusedPage.url}
+            </bdi>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={showPageChanges}
+            >
+              بازگشت به تغییرات صفحات
+            </button>
+          </div>
+        )}
 
         {reportQuery.isPending ? (
           <SearchPerformanceLoadingState />
@@ -374,11 +440,27 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               </time>
             </p>
             <TotalsCards report={report} />
+            <p className="text-sm leading-7 text-base-content/70">
+              دادهٔ نهایی جست‌وجوی وب ·{" "}
+              {country === ALL
+                ? "همه کشورها"
+                : country === "irn"
+                  ? "ایران"
+                  : country.toUpperCase()}{" "}
+              · {device === ALL ? "همه دستگاه‌ها" : DEVICE_LABELS[device]}
+              {" · "}تغییر نرخ کلیک به واحد درصد نمایش داده می‌شود.
+            </p>
             {report.pageRegex && (
               <p className="text-sm leading-7 text-base-content/70">
-                اعداد هر دو دوره بر اساس URLهای این گروه محاسبه شده‌اند.
-                {report.totals.impressions === 0 &&
-                  " گوگل برای این گروه و فیلترهای کشور و دستگاه در بازهٔ فعلی نمایشی گزارش نکرده است."}
+                {focusedPage
+                  ? "آمار هر دو دوره برای همین URL است."
+                  : "آمار هر دو دوره برای نشانی‌های همین گروه است."}
+              </p>
+            )}
+            {(!report.hasCurrentData || !report.hasPreviousData) && (
+              <p className="text-sm leading-7 text-base-content/70">
+                دادهٔ نهایی سرچ کنسول برای هر دو دوره در دسترس نیست. بازه یا
+                فیلترها را بررسی کنید.
               </p>
             )}
             <div className="rounded-box border border-base-300 bg-base-100">
@@ -386,21 +468,26 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                 <div
                   role="tablist"
                   aria-label="نوع گزارش"
-                  className="tabs tabs-border min-w-0 max-w-full"
+                  className="tabs tabs-border grid w-full min-w-0 grid-cols-2 sm:flex sm:w-auto"
                 >
                   <TabButton
+                    active={tab === "changes"}
+                    onClick={() => selectTab("changes")}
+                    label={focusedPage ? "تغییرات عبارت‌ها" : "تغییرات صفحات"}
+                  />
+                  <TabButton
                     active={tab === "striking"}
-                    onClick={() => setTab("striking")}
+                    onClick={() => selectTab("striking")}
                     label={`فرصت‌های رتبه (${report.strikingDistance.length.toLocaleString("fa-IR")})`}
                   />
                   <TabButton
                     active={tab === "queries"}
-                    onClick={() => setTab("queries")}
+                    onClick={() => selectTab("queries")}
                     label="عبارت‌ها"
                   />
                   <TabButton
                     active={tab === "pages"}
-                    onClick={() => setTab("pages")}
+                    onClick={() => selectTab("pages")}
                     label="صفحه‌ها"
                   />
                 </div>
@@ -412,6 +499,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                     className="select select-bordered select-sm min-h-10 w-32"
                     value={device}
                     onChange={(event) => {
+                      setPage(1);
                       setDevice(
                         isDevice(event.target.value) ? event.target.value : ALL,
                       );
@@ -428,7 +516,10 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                   <select
                     className="select select-bordered select-sm min-h-10 w-32"
                     value={country}
-                    onChange={(event) => setCountry(event.target.value)}
+                    onChange={(event) => {
+                      setPage(1);
+                      setCountry(event.target.value);
+                    }}
                     aria-label="فیلتر کشور"
                   >
                     <option value={ALL}>همه کشورها</option>
@@ -451,6 +542,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                     value={range}
                     onChange={(event) => {
                       if (isDateRange(event.target.value)) {
+                        setPage(1);
                         setRange(event.target.value);
                       }
                     }}
@@ -469,18 +561,49 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                         label: "خروجی به گوگل شیت",
                         icon: <Sheet className="size-4" />,
                         onClick: () => void handleExport("sheets"),
+                        disabled: exportDisabled,
                       },
                       {
                         label: "دریافت CSV",
                         icon: <Download className="size-4" />,
                         onClick: () => void handleExport("csv"),
+                        disabled: exportDisabled,
                       },
                     ]}
                   />
                 </div>
               </div>
 
-              {tab === "striking" ? (
+              {tab === "changes" ? (
+                changes?.connected ? (
+                  <SearchPerformanceChanges
+                    report={changes}
+                    onInspectPage={inspectPage}
+                  />
+                ) : changesQuery.isPending ? (
+                  <p role="status" className="p-4 text-sm">
+                    در حال مقایسهٔ دو دوره…
+                  </p>
+                ) : (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-2 p-4 text-sm"
+                  >
+                    <p>
+                      داده‌های مقایسه دریافت نشد. اتصال سرچ کنسول را بررسی کنید
+                      یا دوباره تلاش کنید.
+                    </p>
+                    <button
+                      className="btn btn-outline btn-sm"
+                      type="button"
+                      disabled={changesQuery.isFetching}
+                      onClick={() => void changesQuery.refetch()}
+                    >
+                      دریافت دوباره
+                    </button>
+                  </div>
+                )
+              ) : tab === "striking" ? (
                 <StrikingDistanceTable
                   projectId={projectId}
                   rows={report.strikingDistance}
@@ -513,7 +636,10 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                     hasNextPage={hasNextPage}
                     isLoading={tableQuery.isFetching}
                     onPageChange={setPage}
-                    onPageSizeChange={setPageSize}
+                    onPageSizeChange={(size) => {
+                      setPage(1);
+                      setPageSize(size);
+                    }}
                   />
                 </>
               )}

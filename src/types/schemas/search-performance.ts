@@ -47,6 +47,11 @@ export const SEARCH_PERFORMANCE_TABLE_DIMENSIONS = ["query", "page"] as const;
 export type SearchPerformanceTableDimension =
   (typeof SEARCH_PERFORMANCE_TABLE_DIMENSIONS)[number];
 
+export const searchPerformanceComparisonInputSchema = z.object({
+  ...searchPerformanceFilterShape,
+  dimension: z.enum(SEARCH_PERFORMANCE_TABLE_DIMENSIONS),
+});
+
 export const SEARCH_PERFORMANCE_PAGE_SIZES = [25, 50, 100] as const;
 export const SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE = 25;
 

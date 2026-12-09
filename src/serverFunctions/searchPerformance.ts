@@ -9,18 +9,21 @@ import {
   isExpectedGrantFailure,
 } from "@/server/features/gsc/services/GscService";
 import {
-  resolveDateRange,
+  GSC_MAX_ROW_LIMIT,
   type GscPerformanceFilter,
 } from "@/server/features/gsc/searchAnalytics";
 import {
+  buildSearchChanges,
   buildStrikingDistanceRows,
-  previousPeriod,
+  searchPerformancePeriods,
+  SEARCH_CHANGE_GROUP_LIMIT,
   sumSearchTotals,
   toDimensionRows,
 } from "@/server/features/gsc/searchPerformanceReport";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   searchPerformanceInputSchema,
+  searchPerformanceComparisonInputSchema,
   searchPerformanceTableExportInputSchema,
   searchPerformanceTableInputSchema,
   type PageRegexFilter,
@@ -121,43 +124,39 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(searchPerformanceInputSchema)
   .handler(async ({ data, context }) => {
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
-    const prev = previousPeriod(startDate, endDate);
-    const projectId = context.projectId;
+    const { current: range, previous: prev } = searchPerformancePeriods(
+      data.dateRange,
+    );
     const { countryBreakdownFilters, filters } = buildGscFilters(data);
+    const input = {
+      projectId: context.projectId,
+      filters,
+      dataState: "final" as const,
+    };
 
     try {
       const [current, previous, queryPages, countries] = await Promise.all([
         GscService.getPerformance({
-          projectId,
-          startDate,
-          endDate,
+          ...input,
+          ...range,
           dimensions: ["date"],
-          filters,
           rowLimit: DAILY_ROW_LIMIT,
         }),
         GscService.getPerformance({
-          projectId,
-          startDate: prev.startDate,
-          endDate: prev.endDate,
+          ...input,
+          ...prev,
           dimensions: ["date"],
-          filters,
           rowLimit: DAILY_ROW_LIMIT,
         }),
         GscService.getPerformance({
-          projectId,
-          startDate,
-          endDate,
+          ...input,
+          ...range,
           dimensions: ["query", "page"],
-          filters,
           rowLimit: STRIKING_DISTANCE_FETCH_LIMIT,
         }),
         GscService.getPerformance({
-          projectId,
-          startDate,
-          endDate,
+          ...input,
+          ...range,
           dimensions: ["country"],
           filters: countryBreakdownFilters,
           rowLimit: COUNTRY_ROW_LIMIT,
@@ -167,13 +166,14 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
       return {
         connected: true as const,
         range: {
-          startDate,
-          endDate,
+          ...range,
           prevStartDate: prev.startDate,
           prevEndDate: prev.endDate,
         },
         totals: sumSearchTotals(current.rows),
         prevTotals: sumSearchTotals(previous.rows),
+        hasCurrentData: current.rows.length > 0,
+        hasPreviousData: previous.rows.length > 0,
         pageRegex: data.pageRegex,
         strikingDistance: buildStrikingDistanceRows(queryPages.rows),
         countries: toDimensionRows(countries.rows),
@@ -193,6 +193,48 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
     }
   });
 
+export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(searchPerformanceComparisonInputSchema)
+  .handler(async ({ data, context }) => {
+    const periods = searchPerformancePeriods(data.dateRange);
+    const { filters } = buildGscFilters(data);
+    const input = {
+      projectId: context.projectId,
+      filters,
+      dataState: "final" as const,
+      rowLimit: GSC_MAX_ROW_LIMIT,
+    };
+    try {
+      const read = (range: typeof periods.current) =>
+        GscService.getPerformance({
+          ...input,
+          ...range,
+          dimensions: [data.dimension],
+        });
+      const [current, previous] = await Promise.all([
+        read(periods.current),
+        read(periods.previous),
+      ]);
+      if (current.siteUrl !== previous.siteUrl) {
+        throw new AppError("CONFLICT");
+      }
+      return {
+        connected: true as const,
+        dimension: data.dimension,
+        periods,
+        groups: buildSearchChanges(current.rows, previous.rows),
+        rowLimit: GSC_MAX_ROW_LIMIT,
+        groupLimit: SEARCH_CHANGE_GROUP_LIMIT,
+      };
+    } catch (error) {
+      if (isExpectedConnectionFailure(error)) {
+        return { connected: false as const };
+      }
+      throw error;
+    }
+  });
+
 /**
  * One page of the queries or pages table, paginated server-side against GSC via
  * `startRow` so it scales to large properties. GSC returns no total count, so we
@@ -202,17 +244,15 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(searchPerformanceTableInputSchema)
   .handler(async ({ data, context }) => {
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
+    const { current } = searchPerformancePeriods(data.dateRange);
     const { filters } = buildGscFilters(data);
     const offset = (data.page - 1) * data.pageSize;
 
     try {
       const result = await GscService.getPerformance({
         projectId: context.projectId,
-        startDate,
-        endDate,
+        ...current,
+        dataState: "final",
         dimensions: [data.dimension],
         filters,
         // One extra row tells us whether a further page exists.
@@ -248,15 +288,13 @@ export const exportSearchPerformanceTable = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(searchPerformanceTableExportInputSchema)
   .handler(async ({ data, context }) => {
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
+    const { current } = searchPerformancePeriods(data.dateRange);
     const { filters } = buildGscFilters(data);
 
     const result = await GscService.getPerformance({
       projectId: context.projectId,
-      startDate,
-      endDate,
+      ...current,
+      dataState: "final",
       dimensions: [data.dimension],
       filters,
       rowLimit: EXPORT_ROW_LIMIT,

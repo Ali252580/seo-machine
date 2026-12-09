@@ -4,9 +4,15 @@ import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import type {
+  getSearchPerformanceChanges,
   getSearchPerformanceReport,
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
+
+export type SearchChangesReport = Extract<
+  Awaited<ReturnType<typeof getSearchPerformanceChanges>>,
+  { connected: true }
+>;
 
 export type Report = Extract<
   Awaited<ReturnType<typeof getSearchPerformanceReport>>,

@@ -1,5 +1,7 @@
 import { sort } from "remeda";
 import type { GscSearchAnalyticsRow } from "@/server/lib/gscClient";
+import { resolveDateRange } from "@/server/features/gsc/searchAnalytics";
+import type { SearchPerformanceDateRange } from "@/types/schemas/search-performance";
 
 /**
  * Pure shaping helpers for the Search Performance page. Kept separate from the
@@ -76,6 +78,85 @@ export function toDimensionRows(
   return output;
 }
 
+type SearchChangeRow = {
+  key: string;
+  current: SearchPerformanceTotals | null;
+  previous: SearchPerformanceTotals | null;
+  clickChange: number | null;
+  lossSignal?: "impressions" | "ctr";
+};
+
+export const SEARCH_CHANGE_GROUP_LIMIT = 20;
+
+/** Search Console returns top rows. A key absent in one window may still
+ * have impressions, so only rows returned in both windows get a delta. */
+export function buildSearchChanges(
+  currentRows: GscSearchAnalyticsRow[],
+  previousRows: GscSearchAnalyticsRow[],
+) {
+  const currentByKey = new Map(
+    toDimensionRows(currentRows).map(({ key, ...metrics }) => [key, metrics]),
+  );
+  const previousByKey = new Map(
+    toDimensionRows(previousRows).map(({ key, ...metrics }) => [key, metrics]),
+  );
+  const losses: SearchChangeRow[] = [];
+  const gains: SearchChangeRow[] = [];
+  const onePeriod: SearchChangeRow[] = [];
+
+  for (const key of new Set([
+    ...currentByKey.keys(),
+    ...previousByKey.keys(),
+  ])) {
+    const current = currentByKey.get(key) ?? null;
+    const previous = previousByKey.get(key) ?? null;
+    if (!current || !previous) {
+      onePeriod.push({ key, current, previous, clickChange: null });
+      continue;
+    }
+
+    const clickChange = current.clicks - previous.clicks;
+    if (clickChange > 0) gains.push({ key, current, previous, clickChange });
+    if (clickChange < 0) {
+      // Split the loss using the two periods' average CTR and impression count.
+      // The larger negative contribution is a lead to investigate.
+      const averageCtr = (current.ctr + previous.ctr) / 2;
+      const averageImpressions =
+        (current.impressions + previous.impressions) / 2;
+      const impressionsEffect =
+        (current.impressions - previous.impressions) * averageCtr;
+      const ctrEffect = (current.ctr - previous.ctr) * averageImpressions;
+      const difference = impressionsEffect - ctrEffect;
+      losses.push({
+        key,
+        current,
+        previous,
+        clickChange,
+        lossSignal:
+          Math.abs(difference) < 1
+            ? undefined
+            : difference < 0
+              ? "impressions"
+              : "ctr",
+      });
+    }
+  }
+
+  const byClickChange = (a: SearchChangeRow, b: SearchChangeRow) =>
+    (a.clickChange ?? 0) - (b.clickChange ?? 0);
+  const observedClicks = (row: SearchChangeRow) =>
+    row.previous?.clicks ?? row.current?.clicks ?? 0;
+  return {
+    losses: losses.sort(byClickChange).slice(0, SEARCH_CHANGE_GROUP_LIMIT),
+    gains: gains
+      .sort((a, b) => byClickChange(b, a))
+      .slice(0, SEARCH_CHANGE_GROUP_LIMIT),
+    onePeriod: onePeriod
+      .sort((a, b) => observedClicks(b) - observedClicks(a))
+      .slice(0, SEARCH_CHANGE_GROUP_LIMIT),
+  };
+}
+
 /** Reduce `["query","page"]` rows to one striking-distance row per query.
  *
  *  GSC returns a row per page that ranks for a query, so a query fans out across
@@ -137,6 +218,23 @@ export function previousPeriod(
   return {
     startDate: formatUtcDate(prevStart),
     endDate: formatUtcDate(prevEnd),
+  };
+}
+
+export function searchPerformancePeriods(
+  dateRange: SearchPerformanceDateRange,
+  today = new Date(),
+) {
+  const current = resolveDateRange({ dateRange }, today);
+  if (dateRange !== "last_3_months") {
+    const days = dateRange === "last_7_days" ? 7 : 28;
+    const end = Date.parse(`${current.endDate}T00:00:00Z`);
+    // Both endpoints are included in Search Console's date window.
+    current.startDate = formatUtcDate(end - (days - 1) * 86_400_000);
+  }
+  return {
+    current,
+    previous: previousPeriod(current.startDate, current.endDate),
   };
 }
 

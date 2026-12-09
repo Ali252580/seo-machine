@@ -18,6 +18,7 @@ import {
   formatCount,
   formatCtr,
   formatPosition,
+  type SearchChangesReport,
   type Report,
   type SearchPerformanceTableRow,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
@@ -36,7 +37,7 @@ import {
 } from "@/types/schemas/search-performance";
 import { saveKeywords } from "@/serverFunctions/keywords";
 
-export type Tab = "striking" | "queries" | "pages";
+export type Tab = "striking" | "queries" | "pages" | "changes";
 export type ExportTarget = "csv" | "sheets";
 
 type ExportTable = { filename: string; headers: string[]; rows: CsvValue[][] };
@@ -95,6 +96,55 @@ export function exportStriking(report: Report, target: ExportTarget): void {
   runExport(strikingExportTable(report), target);
 }
 
+export function exportSearchChanges(
+  report: SearchChangesReport,
+  target: ExportTarget,
+): void {
+  const { current, previous } = report.periods;
+  const period = (range: typeof current) =>
+    `${range.startDate} تا ${range.endDate}`;
+  const changes = [
+    ...report.groups.losses,
+    ...report.groups.gains,
+    ...report.groups.onePeriod,
+  ];
+  const toPercent = (rate: number) => Math.round(rate * 10_000) / 100;
+  runExport(
+    {
+      filename: `search-performance-${report.dimension}-changes-${current.startDate}-to-${current.endDate}.csv`,
+      headers: [
+        report.dimension === "page" ? "صفحه" : "عبارت",
+        "تغییر کلیک",
+        "کلیک قبل",
+        "کلیک فعلی",
+        "نمایش قبل",
+        "نمایش فعلی",
+        "نرخ کلیک قبل (٪)",
+        "نرخ کلیک فعلی (٪)",
+        "جایگاه قبل",
+        "جایگاه فعلی",
+        "دورهٔ قبل",
+        "دورهٔ فعلی",
+      ],
+      rows: changes.map((row) => [
+        row.key,
+        row.clickChange,
+        row.previous?.clicks,
+        row.current?.clicks,
+        row.previous?.impressions,
+        row.current?.impressions,
+        row.previous?.impressions ? toPercent(row.previous.ctr) : null,
+        row.current?.impressions ? toPercent(row.current.ctr) : null,
+        row.previous?.position || null,
+        row.current?.position || null,
+        period(previous),
+        period(current),
+      ]),
+    },
+    target,
+  );
+}
+
 /** Export the full queries/pages dataset (fetched separately, not the visible
  *  page) so pagination never truncates a download. */
 export function exportDimensionRows(
@@ -149,32 +199,53 @@ function positionDelta(current: number, previous: number): Delta {
 }
 
 export function TotalsCards({ report }: { report: Report }) {
-  const { totals, prevTotals, range } = report;
+  const { totals, prevTotals, range, hasCurrentData, hasPreviousData } = report;
   const deltaTitle = `تغییر نسبت به دورهٔ قبل (${range.prevStartDate} تا ${range.prevEndDate})`;
+  const comparable = hasCurrentData && hasPreviousData;
+  const comparableRates =
+    comparable && totals.impressions > 0 && prevTotals.impressions > 0;
+  const ctrChange = ((totals.ctr - prevTotals.ctr) * 100).toFixed(2);
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <TotalCard
         label="کلیک‌ها"
-        value={formatCount(totals.clicks)}
-        delta={percentDelta(totals.clicks, prevTotals.clicks)}
+        value={hasCurrentData ? formatCount(totals.clicks) : "—"}
+        delta={
+          comparable ? percentDelta(totals.clicks, prevTotals.clicks) : null
+        }
         deltaTitle={deltaTitle}
       />
       <TotalCard
         label="نمایش‌ها"
-        value={formatCount(totals.impressions)}
-        delta={percentDelta(totals.impressions, prevTotals.impressions)}
+        value={hasCurrentData ? formatCount(totals.impressions) : "—"}
+        delta={
+          comparable
+            ? percentDelta(totals.impressions, prevTotals.impressions)
+            : null
+        }
         deltaTitle={deltaTitle}
       />
       <TotalCard
         label="نرخ کلیک"
-        value={formatCtr(totals.ctr)}
-        delta={percentDelta(totals.ctr, prevTotals.ctr)}
-        deltaTitle={deltaTitle}
+        value={totals.impressions > 0 ? formatCtr(totals.ctr) : "—"}
+        delta={
+          comparableRates
+            ? {
+                text: `${Number(ctrChange) > 0 ? "+" : ""}${ctrChange} pp`,
+                improved: Number(ctrChange) >= 0,
+              }
+            : null
+        }
+        deltaTitle={`${deltaTitle} بر حسب واحد درصد`}
       />
       <TotalCard
         label="میانگین رتبه"
-        value={formatPosition(totals.position)}
-        delta={positionDelta(totals.position, prevTotals.position)}
+        value={totals.position > 0 ? formatPosition(totals.position) : "—"}
+        delta={
+          comparableRates
+            ? positionDelta(totals.position, prevTotals.position)
+            : null
+        }
         deltaTitle={deltaTitle}
       />
     </div>
@@ -234,7 +305,8 @@ export function DimensionTable({
       wrapperClassName="overflow-x-auto"
       empty={
         <p className="p-6 text-sm text-base-content/60">
-          هنوز داده‌ای برای این بازه ثبت نشده است. داده‌های سرچ کنسول با چند روز تأخیر می‌رسند.
+          هنوز داده‌ای برای این بازه ثبت نشده است. داده‌های سرچ کنسول با چند روز
+          تأخیر می‌رسند.
         </p>
       }
     />
@@ -308,7 +380,9 @@ export function StrikingDistanceTable({
       setRowSelection({});
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "ذخیرهٔ کلمات کلیدی ناموفق بود"));
+      toast.error(
+        getStandardErrorMessage(error, "ذخیرهٔ کلمات کلیدی ناموفق بود"),
+      );
     },
   });
 
@@ -324,8 +398,8 @@ export function StrikingDistanceTable({
     <>
       <div className="p-4">
         <p className="mb-3 text-sm text-base-content/60">
-          عبارت‌های رتبهٔ ۵ تا ۲۰ بر اساس تعداد نمایش مرتب شده‌اند.
-          صفحهٔ مرتبط هر عبارت را برای بهبود رتبه بررسی کنید.
+          عبارت‌های رتبهٔ ۵ تا ۲۰ بر اساس تعداد نمایش مرتب شده‌اند. صفحهٔ مرتبط
+          هر عبارت را برای بهبود رتبه بررسی کنید.
         </p>
         <AppDataTable
           table={table}

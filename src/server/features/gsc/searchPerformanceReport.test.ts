@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildSearchChanges,
   buildStrikingDistanceRows,
   previousPeriod,
+  searchPerformancePeriods,
   sumSearchTotals,
   toDimensionRows,
 } from "@/server/features/gsc/searchPerformanceReport";
@@ -137,4 +139,57 @@ describe("previousPeriod", () => {
       endDate: "2026-06-09",
     });
   });
+});
+
+it("uses complete 7- and 28-day periods so weekday mixes are comparable", () => {
+  const now = new Date("2026-07-01T12:00:00Z");
+  expect(searchPerformancePeriods("last_7_days", now)).toEqual({
+    current: { startDate: "2026-06-22", endDate: "2026-06-28" },
+    previous: { startDate: "2026-06-15", endDate: "2026-06-21" },
+  });
+  expect(searchPerformancePeriods("last_28_days", now)).toEqual({
+    current: { startDate: "2026-06-01", endDate: "2026-06-28" },
+    previous: { startDate: "2026-05-04", endDate: "2026-05-31" },
+  });
+});
+
+it("ranks losses by actual click change and preserves unreported rows as missing", () => {
+  const metric = (key: string, clicks: number, impressions: number) => ({
+    keys: [key],
+    clicks,
+    impressions,
+    ctr: clicks / impressions,
+    position: 4,
+  });
+  const result = buildSearchChanges(
+    [
+      metric("/rate", 0, 100),
+      metric("/visibility", 10, 100),
+      metric("/mixed", 5, 50),
+      metric("/gain", 80, 400),
+      metric("/current-only", 100, 1000),
+    ],
+    [
+      metric("/visibility", 50, 500),
+      metric("/rate", 20, 100),
+      metric("/mixed", 20, 100),
+      metric("/gain", 40, 400),
+      metric("/previous-only", 150, 1000),
+    ],
+  );
+  expect(result.losses).toMatchObject([
+    { key: "/visibility", clickChange: -40, lossSignal: "impressions" },
+    {
+      key: "/rate",
+      clickChange: -20,
+      lossSignal: "ctr",
+      current: { clicks: 0 },
+    },
+    { key: "/mixed", clickChange: -15, lossSignal: undefined },
+  ]);
+  expect(result.gains).toMatchObject([{ key: "/gain", clickChange: 40 }]);
+  expect(result.onePeriod).toMatchObject([
+    { key: "/previous-only", current: null, clickChange: null },
+    { key: "/current-only", previous: null, clickChange: null },
+  ]);
 });
