@@ -1,14 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getLatestRankResults,
   getRankPositionMatrix,
   estimateRankCheckCost,
   getRankProviderSetup,
-  testIranRankConnection,
-  testDataforseoRankConnection,
 } from "@/serverFunctions/rank-tracking";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
@@ -112,16 +110,6 @@ export function RankTrackingDomainDetail({
 
   const runQuery = useRankRunPolling(projectId, config.id);
   const latestRun = runQuery.data;
-  const health = useMutation({
-    mutationFn: () =>
-      testIranRankConnection({ data: { projectId, configId: config.id } }),
-  });
-  const dataforseoHealth = useMutation({
-    mutationFn: () =>
-      testDataforseoRankConnection({
-        data: { projectId, configId: config.id },
-      }),
-  });
   const providerSetup = useQuery({
     queryKey: ["rankProviderSetup", projectId, config.id, config.locationCode],
     queryFn: () =>
@@ -258,8 +246,6 @@ export function RankTrackingDomainDetail({
             <p className="font-semibold">
               اتصال سرویس ردیابی رتبه تنظیم نشده است
             </p>
-            <p className="mt-1 leading-6">{providerSetup.data.issue}</p>
-            <p>کلمات شما در ردیاب می‌مانند.</p>
           </div>
           <button
             type="button"
@@ -305,15 +291,6 @@ export function RankTrackingDomainDetail({
           <AlertTriangle className="size-4" aria-hidden="true" />
           <div className="space-y-1">
             <p>{RANK_PROVIDER_PAYMENT_MESSAGE}</p>
-            {providerSetup.data &&
-              "iranFallback" in providerSetup.data &&
-              typeof providerSetup.data.iranFallback === "boolean" && (
-                <p>
-                  {providerSetup.data.iranFallback
-                    ? "سرویس جایگزین ایران تنظیم شده است. در بررسی بعدی، اگر DataForSEO دوباره پاسخ ۴۰۲ بدهد، درخواست به این سرویس فرستاده می‌شود."
-                    : "سرویس جایگزین ایران تنظیم نشده است. مدیر سایت می‌تواند آن را به‌عنوان مسیر دوم فعال کند."}
-                </p>
-              )}
             <Link
               to="/p/$projectId/search-performance"
               params={{ projectId }}
@@ -338,52 +315,6 @@ export function RankTrackingDomainDetail({
         )}
 
       <FreePlanAlert visible={isFreePlan} />
-      {latestRun?.errorMessage &&
-        !isRunning &&
-        providerSetup.data?.provider === "dataforseo" && (
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={dataforseoHealth.isPending}
-              onClick={() => dataforseoHealth.mutate()}
-            >
-              آزمون اتصال DataForSEO بدون مصرف اعتبار
-            </button>
-            <span role="status">
-              {dataforseoHealth.isPending
-                ? "در حال بررسی اتصال…"
-                : dataforseoHealth.isError
-                  ? "آزمون اتصال انجام نشد."
-                  : dataforseoHealth.data?.message}
-            </span>
-          </div>
-        )}
-      {latestRun?.errorMessage &&
-        !isRunning &&
-        providerSetup.data?.configured &&
-        (providerSetup.data.provider === "iran-playwright" ||
-          ("iranFallback" in providerSetup.data &&
-            providerSetup.data.iranFallback)) && (
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={health.isPending}
-              onClick={() => health.mutate()}
-            >
-              آزمون اتصال سرویس ایران بدون مصرف اعتبار
-            </button>
-            <span role="status">
-              {health.isPending
-                ? "در حال بررسی اتصال…"
-                : health.isError
-                  ? "آزمون اتصال انجام نشد."
-                  : health.data?.message}
-            </span>
-          </div>
-        )}
-
       {/* Results card */}
       <div className="flex-1 flex flex-col min-w-0 border border-base-300 rounded-xl bg-base-100 overflow-hidden">
         {/* Domain header */}
