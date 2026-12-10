@@ -151,6 +151,7 @@ export function SearchPerformancePage({
     ALL,
   );
   const [country, setCountry] = useState<string>("irn");
+  const [showFilters, setShowFilters] = useState(false);
   const [pageRegex, setPageRegex] = useState<PageRegexFilter>();
   const [focusedPage, setFocusedPage] = useState(() =>
     initialPage ? exactPageFocus(initialPage) : undefined,
@@ -314,248 +315,257 @@ export function SearchPerformancePage({
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <header className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-200/50 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
-          <div>
-            <h1 className="text-2xl leading-relaxed font-bold">
-              عملکرد جست‌وجو
-            </h1>
-            <p className="mt-1 text-sm leading-7 text-base-content/75">
-              کلیک‌ها، نمایش‌ها، نرخ کلیک و میانگین جایگاه سایت را از سرچ کنسول
-              گوگل ببینید.
-            </p>
-          </div>
-          {report?.connected ? (
-            <Link
-              to="/p/$projectId/settings/integrations"
-              params={{ projectId }}
-              className="btn btn-outline btn-primary min-h-11 shrink-0 self-start gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 sm:mt-1"
-            >
-              <Settings2 className="size-4" aria-hidden="true" />
-              تغییر سایت متصل
-            </Link>
-          ) : null}
-        </header>
-
-        <section
-          aria-label="فیلترهای گزارش"
-          className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 sm:flex-row sm:flex-wrap sm:items-end"
-        >
-          <label className="grid gap-1 text-sm">
-            دستگاه
-            <select
-              className="select select-bordered select-sm min-h-10 w-full sm:w-40"
-              value={device}
-              onChange={(event) => {
-                setPage(1);
-                setDevice(
-                  isDevice(event.target.value) ? event.target.value : ALL,
-                );
-              }}
-              aria-label="فیلتر دستگاه"
-            >
-              <option value={ALL}>همه دستگاه‌ها</option>
-              {DEVICE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm">
-            کشور
-            <select
-              className="select select-bordered select-sm min-h-10 w-full sm:w-40"
-              value={country}
-              onChange={(event) => {
-                setPage(1);
-                setCountry(event.target.value);
-              }}
-              aria-label="فیلتر کشور"
-            >
-              <option value={ALL}>همه کشورها</option>
-              <option value="irn">ایران</option>
-              {country !== ALL &&
-                country !== "irn" &&
-                !countries.some((row) => row.key === country) && (
-                  <option value={country}>{country.toUpperCase()}</option>
-                )}
-              {countries
-                .filter((row) => row.key !== "irn")
-                .map((row) => (
-                  <option key={row.key} value={row.key}>
-                    {row.key.toUpperCase()}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm">
-            بازه زمانی
-            <select
-              className="select select-bordered select-sm min-h-10 w-full sm:w-40"
-              value={range}
-              onChange={(event) => {
-                if (isDateRange(event.target.value)) {
-                  setPage(1);
-                  setRange(event.target.value);
-                }
-              }}
-              aria-label="بازه زمانی"
-            >
-              {RANGE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {hasActiveFilters && (
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-xl font-bold sm:text-2xl">عملکرد جست‌وجو</h1>
+          <div className="flex items-center gap-1">
             <button
               type="button"
-              className="btn btn-ghost btn-sm min-h-10"
-              onClick={resetFilters}
+              className="btn btn-outline btn-sm min-h-11 md:hidden"
+              aria-expanded={showFilters}
+              aria-controls="search-performance-filters"
+              onClick={() => setShowFilters((visible) => !visible)}
             >
-              بازنشانی همهٔ فیلترها
+              {showFilters ? "بستن فیلترها" : hasActiveFilters ? "فیلترها · فعال" : "فیلترها"}
             </button>
-          )}
-          {reportQuery.isFetching && (
-            <span role="status" className="text-sm text-base-content/70">
-              در حال به‌روزرسانی گزارش…
-            </span>
-          )}
-        </section>
-
-        <form
-          aria-label="تحلیل گروه صفحات با Regex"
-          className="space-y-3 rounded-box border border-base-300 bg-base-100 p-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const expression = regexDraft.expression.trim();
-            if (!expression) return;
-            applyPageRegex({ ...regexDraft, expression });
-          }}
-        >
-          {suggestions.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">
-                مسیرهای پیشنهادی از سرچ کنسول این سایت
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {suggestions.map(({ label, expression }) => (
-                  <button
-                    key={expression}
-                    type="button"
-                    className="btn btn-outline btn-sm h-auto min-h-8 max-w-full"
-                    aria-pressed={
-                      pageRegex?.expression === expression &&
-                      pageRegex.operator === "includingRegex" &&
-                      !focusedPage
-                    }
-                    onClick={() =>
-                      applyPageRegex({ operator: "includingRegex", expression })
-                    }
-                  >
-                    <bdi dir="ltr" className="wrap-anywhere">
-                      {label}
-                    </bdi>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {suggestionsQuery.data?.connected && suggestions.length === 0 && (
-            <p className="text-sm text-base-content/70">
-              در داده‌های فعلی، گروهی از صفحه‌ها با مسیر مشترک پیدا نشد.
-            </p>
-          )}
-          <div className="grid items-end gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-            <label className="grid gap-1 text-sm">
-              نوع تطبیق
-              <select
-                className="select select-bordered w-full"
-                value={regexDraft.operator}
-                onChange={(event) =>
-                  setRegexDraft({
-                    ...regexDraft,
-                    operator:
-                      event.target.value === "excludingRegex"
-                        ? "excludingRegex"
-                        : "includingRegex",
-                  })
-                }
+            {report?.connected && (
+              <Link
+                to="/p/$projectId/settings/integrations"
+                params={{ projectId }}
+                aria-label="تغییر سایت متصل"
+                className="btn btn-ghost btn-sm min-h-11"
               >
-                <option value="includingRegex">فقط URLهای مطابق الگو</option>
-                <option value="excludingRegex">حذف URLهای مطابق الگو</option>
+                <Settings2 className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">تغییر سایت متصل</span>
+              </Link>
+            )}
+          </div>
+        </header>
+
+        <div
+          id="search-performance-filters"
+          className={showFilters ? "space-y-4" : "hidden space-y-4 md:block"}
+        >
+          <section
+            aria-label="فیلترهای گزارش"
+            className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 sm:flex-row sm:flex-wrap sm:items-end"
+          >
+            <label className="grid gap-1 text-sm">
+              دستگاه
+              <select
+                className="select select-bordered select-sm min-h-10 w-full sm:w-40"
+                value={device}
+                onChange={(event) => {
+                  setPage(1);
+                  setDevice(
+                    isDevice(event.target.value) ? event.target.value : ALL,
+                  );
+                }}
+                aria-label="فیلتر دستگاه"
+              >
+                <option value={ALL}>همه دستگاه‌ها</option>
+                {DEVICE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </label>
-            <label className="grid min-w-0 gap-1 text-sm">
-              الگوی Regex نشانی صفحات
-              <input
-                dir="ltr"
-                className="input input-bordered w-full font-mono"
-                maxLength={PAGE_REGEX_MAX_LENGTH}
-                value={regexDraft.expression}
-                onChange={(event) =>
-                  setRegexDraft({
-                    ...regexDraft,
-                    expression: event.target.value,
-                  })
-                }
-                aria-describedby="page-regex-help"
-                spellCheck={false}
-                autoComplete="off"
-              />
+            <label className="grid gap-1 text-sm">
+              کشور
+              <select
+                className="select select-bordered select-sm min-h-10 w-full sm:w-40"
+                value={country}
+                onChange={(event) => {
+                  setPage(1);
+                  setCountry(event.target.value);
+                }}
+                aria-label="فیلتر کشور"
+              >
+                <option value={ALL}>همه کشورها</option>
+                <option value="irn">ایران</option>
+                {country !== ALL &&
+                  country !== "irn" &&
+                  !countries.some((row) => row.key === country) && (
+                    <option value={country}>{country.toUpperCase()}</option>
+                  )}
+                {countries
+                  .filter((row) => row.key !== "irn")
+                  .map((row) => (
+                    <option key={row.key} value={row.key}>
+                      {row.key.toUpperCase()}
+                    </option>
+                  ))}
+              </select>
             </label>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={!regexDraft.expression.trim()}
-            >
-              اعمال فیلتر
-            </button>
-          </div>
-          <p
-            id="page-regex-help"
-            className="text-xs leading-6 text-base-content/70"
-          >
-            الگو روی نشانی کامل صفحه با قواعد RE2 گوگل اعمال می‌شود.
-          </p>
-          {pageRegex && !focusedPage && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-base-200 p-2 text-sm">
-              <span>
-                {pageRegex.operator === "includingRegex"
-                  ? "فقط نشانی‌های مطابق"
-                  : "با حذف نشانی‌های مطابق"}
-              </span>
-              <code dir="ltr" className="min-w-0 wrap-anywhere">
-                {pageRegex.expression}
-              </code>
+            <label className="grid gap-1 text-sm">
+              بازه زمانی
+              <select
+                className="select select-bordered select-sm min-h-10 w-full sm:w-40"
+                value={range}
+                onChange={(event) => {
+                  if (isDateRange(event.target.value)) {
+                    setPage(1);
+                    setRange(event.target.value);
+                  }
+                }}
+                aria-label="بازه زمانی"
+              >
+                {RANGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {hasActiveFilters && (
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={clearPageFilter}
+                className="btn btn-ghost btn-sm min-h-10"
+                onClick={resetFilters}
               >
-                پاک کردن فیلتر
+                بازنشانی همهٔ فیلترها
               </button>
-              {tab === "pages" && (
-                <span role="status">
-                  {reportQuery.isPending ||
-                  (report?.connected && tableQuery.isPending) ? (
-                    "در حال دریافت صفحه‌ها…"
-                  ) : tableData?.connected && tableRows.length > 0 ? (
-                    <a
-                      className="link link-primary"
-                      href="#search-performance-results"
+            )}
+            {reportQuery.isFetching && (
+              <span role="status" className="text-sm text-base-content/70">
+                در حال به‌روزرسانی گزارش…
+              </span>
+            )}
+          </section>
+
+          <form
+            aria-label="تحلیل گروه صفحات با Regex"
+            className="space-y-3 rounded-box border border-base-300 bg-base-100 p-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const expression = regexDraft.expression.trim();
+              if (!expression) return;
+              applyPageRegex({ ...regexDraft, expression });
+            }}
+          >
+            {suggestions.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">
+                  مسیرهای پیشنهادی از سرچ کنسول این سایت
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map(({ label, expression }) => (
+                    <button
+                      key={expression}
+                      type="button"
+                      className="btn btn-outline btn-sm h-auto min-h-8 max-w-full"
+                      aria-pressed={
+                        pageRegex?.expression === expression &&
+                        pageRegex.operator === "includingRegex" &&
+                        !focusedPage
+                      }
+                      onClick={() =>
+                        applyPageRegex({ operator: "includingRegex", expression })
+                      }
                     >
-                      دیدن صفحه‌های فیلترشده
-                    </a>
-                  ) : tableData?.connected ? (
-                    "هیچ صفحه‌ای با این الگو و فیلترهای فعلی پیدا نشد."
-                  ) : null}
-                </span>
-              )}
+                      <bdi dir="ltr" className="wrap-anywhere">
+                        {label}
+                      </bdi>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {suggestionsQuery.data?.connected && suggestions.length === 0 && (
+              <p className="text-sm text-base-content/70">
+                در داده‌های فعلی، گروهی از صفحه‌ها با مسیر مشترک پیدا نشد.
+              </p>
+            )}
+            <div className="grid items-end gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+              <label className="grid gap-1 text-sm">
+                نوع تطبیق
+                <select
+                  className="select select-bordered w-full"
+                  value={regexDraft.operator}
+                  onChange={(event) =>
+                    setRegexDraft({
+                      ...regexDraft,
+                      operator:
+                        event.target.value === "excludingRegex"
+                          ? "excludingRegex"
+                          : "includingRegex",
+                    })
+                  }
+                >
+                  <option value="includingRegex">فقط URLهای مطابق الگو</option>
+                  <option value="excludingRegex">حذف URLهای مطابق الگو</option>
+                </select>
+              </label>
+              <label className="grid min-w-0 gap-1 text-sm">
+                الگوی Regex نشانی صفحات
+                <input
+                  dir="ltr"
+                  className="input input-bordered w-full font-mono"
+                  maxLength={PAGE_REGEX_MAX_LENGTH}
+                  value={regexDraft.expression}
+                  onChange={(event) =>
+                    setRegexDraft({
+                      ...regexDraft,
+                      expression: event.target.value,
+                    })
+                  }
+                  aria-describedby="page-regex-help"
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </label>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={!regexDraft.expression.trim()}
+              >
+                اعمال فیلتر
+              </button>
             </div>
-          )}
-        </form>
+            <p
+              id="page-regex-help"
+              className="text-xs leading-6 text-base-content/70"
+            >
+              الگو روی نشانی کامل صفحه با قواعد RE2 گوگل اعمال می‌شود.
+            </p>
+            {pageRegex && !focusedPage && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-base-200 p-2 text-sm">
+                <span>
+                  {pageRegex.operator === "includingRegex"
+                    ? "فقط نشانی‌های مطابق"
+                    : "با حذف نشانی‌های مطابق"}
+                </span>
+                <code dir="ltr" className="min-w-0 wrap-anywhere">
+                  {pageRegex.expression}
+                </code>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={clearPageFilter}
+                >
+                  پاک کردن فیلتر
+                </button>
+                {tab === "pages" && (
+                  <span role="status">
+                    {reportQuery.isPending ||
+                    (report?.connected && tableQuery.isPending) ? (
+                      "در حال دریافت صفحه‌ها…"
+                    ) : tableData?.connected && tableRows.length > 0 ? (
+                      <a
+                        className="link link-primary"
+                        href="#search-performance-results"
+                      >
+                        دیدن صفحه‌های فیلترشده
+                      </a>
+                    ) : tableData?.connected ? (
+                      "هیچ صفحه‌ای با این الگو و فیلترهای فعلی پیدا نشد."
+                    ) : null}
+                  </span>
+                )}
+              </div>
+            )}
+          </form>
+        </div>
 
         {focusedPage && (
           <div
