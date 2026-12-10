@@ -1,3 +1,4 @@
+import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -163,6 +164,7 @@ function AdminBillingPage() {
       className="mx-auto w-full max-w-7xl space-y-6 p-4 py-8 md:p-6"
       dir="rtl"
     >
+      <AdminSeoSkills />
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">مدیریت OpenSEO</h1>

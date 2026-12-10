@@ -5,6 +5,14 @@ import { getLastProjectId } from "@/client/lib/active-project";
 import { getProjects } from "@/serverFunctions/projects";
 
 const SKILLS = [
+  [
+    "technical-indexability",
+    "موانع ایندکس و نشانی‌های canonical را بررسی می‌کند.",
+  ],
+  [
+    "internal-link-architecture",
+    "برای پیلار و کلاستر، لینک داخلی مستند پیشنهاد می‌دهد.",
+  ],
   ["seo-coach", "وضعیت سایت و گام بعدی را توضیح می‌دهد."],
   ["seo-project-setup", "هدف‌ها، رقبا و صفحات مهم پروژه را ثبت می‌کند."],
   ["seo-audit", "سایت را بررسی و مشکلات مهم را مشخص می‌کند."],

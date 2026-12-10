@@ -15,6 +15,7 @@ describe("buildSamSkillSource", () => {
     expect(names).toEqual([
       "competitive-landscape",
       "competitor-analysis",
+      "internal-link-architecture",
       "keyword-clustering",
       "keyword-research",
       "link-prospecting",
@@ -22,6 +23,7 @@ describe("buildSamSkillSource", () => {
       "seo-audit",
       "seo-coach",
       "seo-project-setup",
+      "technical-indexability",
     ]);
 
     const loaded = await source.load("seo-project-setup");
