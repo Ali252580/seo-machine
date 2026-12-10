@@ -20,7 +20,7 @@ function SeoApiStatusBanners({
             <div className="alert alert-warning">
               <AlertTriangle className="size-4 shrink-0" />
               <span className="text-sm">
-                برای استفاده از امکانات OpenSEO، کلید API سرویس DataForSEO را
+                برای استفاده از امکانات SEO Machine، کلید API سرویس DataForSEO را
                 اضافه کنید. مراحل کوتاه راه‌اندازی را در{" "}
                 <Link
                   {...dataforseoHelpLinkOptions}
@@ -151,7 +151,7 @@ function MissingSeoSetupModal({
             id="dataforseo-setup-description"
             className="text-sm text-base-content/75"
           >
-            برای شروع استفاده از OpenSEO، کلید API سرویس DataForSEO را اضافه
+            برای شروع استفاده از SEO Machine، کلید API سرویس DataForSEO را اضافه
             کنید.
           </p>
         </div>

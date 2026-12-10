@@ -19,11 +19,11 @@ export function LegalPage({
             className="inline-flex min-h-11 items-center gap-2 text-lg font-bold"
           >
             <img
-              src="/transparent-logo.png"
+              src="/seo-machine-logo.svg"
               alt=""
               className="size-7 rounded-lg"
             />
-            <span dir="ltr">OpenSEO</span>
+            <span dir="ltr">SEO Machine</span>
           </Link>
           <Link to="/" className="btn btn-ghost min-h-11">
             بازگشت به برنامه

@@ -154,11 +154,11 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
           className="inline-flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-base-content"
         >
           <img
-            src="/transparent-logo.png"
+            src="/seo-machine-logo.svg"
             alt=""
             className="size-7 rounded-lg"
           />
-          <span dir="ltr">OpenSEO</span>
+          <span dir="ltr">SEO Machine</span>
         </Link>
         {onClose ? (
           <button

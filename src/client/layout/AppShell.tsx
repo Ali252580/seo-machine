@@ -186,7 +186,7 @@ function MobileTopBar({
         <Menu className="h-5 w-5" />
       </button>
       <Link to="/" className="shrink-0 font-bold text-base-content" dir="ltr">
-        OpenSEO
+        SEO Machine
       </Link>
       {projectName ? (
         <div className="ms-auto min-w-0 ps-2 text-end">

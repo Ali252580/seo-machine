@@ -85,9 +85,9 @@ const questions = [
 
 function Brand() {
   return (
-    <a className="seo-brand" href="/" aria-label="OpenSEO، صفحهٔ اصلی">
-      <img src="/transparent-logo.png" alt="" width="32" height="32" />
-      <span dir="ltr">OpenSEO</span>
+    <a className="seo-brand" href="/" aria-label="SEO Machine، صفحهٔ اصلی">
+      <img src="/seo-machine-logo.svg" alt="" width="32" height="32" />
+      <span dir="ltr">SEO Machine</span>
     </a>
   );
 }
@@ -333,7 +333,7 @@ export function PublicHomePage() {
         </h2>
         <p>پروژه‌ات را بساز و ابزارهای موردنیازت را کنار هم قرار بده.</p>
         <a className="seo-button" href="/sign-up">
-          ساخت حساب OpenSEO <ArrowLeft size={18} />
+          ساخت حساب SEO Machine <ArrowLeft size={18} />
         </a>
         <a className="seo-cta-login" href="/sign-in">
           حساب دارید؟ وارد شوید
@@ -351,7 +351,7 @@ export function PublicHomePage() {
               </p>
             </div>
             <nav aria-label="ابزارهای صفحه">
-              <strong>آشنایی با OpenSEO</strong>
+              <strong>آشنایی با SEO Machine</strong>
               <a href="#features">امکانات سئو</a>
               <a href="#ai">دستیار هوشمند</a>
               <a href="#integrations">اتصال‌های گوگل</a>
@@ -365,7 +365,7 @@ export function PublicHomePage() {
             </nav>
           </div>
           <div className="seo-footer-bottom">
-            <span>OpenSEO · پلتفرم تحلیل و مدیریت سئو</span>
+            <span>SEO Machine · پلتفرم تحلیل و مدیریت سئو</span>
             <span>نام‌های Google و محصولات آن متعلق به Google هستند.</span>
           </div>
         </div>

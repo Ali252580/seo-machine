@@ -38,8 +38,8 @@ export function SignupPreviewLayout({
   );
   const brand = (
     <div className="flex items-center gap-2 text-sm font-semibold">
-      <img src="/transparent-logo.png" alt="" className="size-7" />
-      OpenSEO
+      <img src="/seo-machine-logo.svg" alt="" className="size-7" />
+      SEO Machine
     </div>
   );
   const milestones = (

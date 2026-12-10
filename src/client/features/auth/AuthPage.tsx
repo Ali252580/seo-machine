@@ -103,8 +103,8 @@ export function AuthPageCard({
     <div className="public-page-card w-full max-w-md space-y-6 rounded-box border border-base-300 bg-base-100 p-5 sm:p-8">
       <div className="space-y-4 text-center">
         <img
-          src="/transparent-logo.png"
-          alt="OpenSEO"
+          src="/seo-machine-logo.svg"
+          alt="SEO Machine"
           className="mx-auto size-12 rounded-lg"
         />
         <div>
