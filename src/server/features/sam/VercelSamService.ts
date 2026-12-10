@@ -10,7 +10,10 @@ import { SamMessageRepository } from "./SamMessageRepository";
 import { SamSessionRepository } from "./SamSessionRepository";
 import { buildSamMcpTools } from "./samChatTools";
 import { buildSamSystemPrompt } from "./samSystemPrompt";
-import { articleWritingInstructions, buildSamSkillSource } from "./samSkills";
+import {
+  articleWritingInstructions,
+  getActiveSamSkillSource,
+} from "./samSkills";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import {
   createWordPressDraft,
@@ -119,7 +122,7 @@ export async function sendVercelSamMessage(
     };
     // Vercel does not run Think's built-in skill registry. Expose the same
     // bundled public skills on demand so the model can follow their steps here.
-    const skillSource = buildSamSkillSource();
+    const skillSource = await getActiveSamSkillSource();
     const skills = article ? [] : await skillSource.list();
     let remaining = balance.monthlyRemaining;
     const writing = article

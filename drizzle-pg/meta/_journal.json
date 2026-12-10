@@ -232,6 +232,13 @@
       "when": 1796310230192,
       "tag": "0032_account_project_preference",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796410230192,
+      "tag": "0033_seo_skill_updates",
+      "breakpoints": true
     }
   ]
 }

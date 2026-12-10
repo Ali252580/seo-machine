@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   checkAdminSeoSkillUpdates,
   getAdminSeoSkills,
+  saveAdminSeoSkill,
+  previewAdminSeoSkill,
 } from "@/serverFunctions/admin-billing";
 
 export function AdminSeoSkills() {
@@ -14,6 +17,18 @@ export function AdminSeoSkills() {
     mutationFn: () => checkAdminSeoSkillUpdates(),
   });
   const comparison = updates.data;
+  const [draft, setDraft] = useState({ name: "", description: "", body: "" });
+  const [sourceUrl, setSourceUrl] = useState("");
+  const preview = useMutation({
+    mutationFn: (source: { url: string } | { text: string }) =>
+      previewAdminSeoSkill({ data: source }),
+    onSuccess: setDraft,
+  });
+  const save = useMutation({
+    mutationFn: (skill: { name: string; description: string; body: string }) =>
+      saveAdminSeoSkill({ data: skill }),
+    onSuccess: () => skills.refetch(),
+  });
 
   return (
     <details className="rounded-xl border border-base-300 p-4">
@@ -37,6 +52,123 @@ export function AdminSeoSkills() {
             ))}
           </ul>
         )}
+        <div className="space-y-2 border-t border-base-300 pt-3">
+          <label className="grid gap-1 text-sm">
+            لینک فایل SKILL.md در GitHub
+            <input
+              type="url"
+              dir="ltr"
+              className="input w-full"
+              value={sourceUrl}
+              onChange={(event) => setSourceUrl(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={!sourceUrl.trim() || preview.isPending}
+            onClick={() => preview.mutate({ url: sourceUrl.trim() })}
+          >
+            دریافت از GitHub
+          </button>
+          <label className="grid gap-1 text-sm">
+            یا فایل SKILL.md را انتخاب کنید
+            <input
+              type="file"
+              accept=".md,text/markdown"
+              className="file-input"
+              disabled={preview.isPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file)
+                  void file
+                    .slice(0, 12001)
+                    .text()
+                    .then((text) => preview.mutate({ text }));
+              }}
+            />
+          </label>
+          {preview.isPending && <p role="status">در حال خواندن مهارت…</p>}
+          {preview.isError && (
+            <p role="alert">فایل دریافت نشد یا قالب و اندازهٔ آن معتبر نیست.</p>
+          )}
+        </div>
+        <form
+          className="space-y-2 border-t border-base-300 pt-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            save.mutate({
+              name: String(fields.get("name") ?? "").trim(),
+              description: String(fields.get("description") ?? ""),
+              body: String(fields.get("body") ?? ""),
+            });
+          }}
+        >
+          <h3 className="font-medium">افزودن یا به‌روزرسانی مهارت</h3>
+          <p className="text-sm">
+            برای به‌روزرسانی، شناسهٔ مهارت موجود را وارد کنید. ذخیره، دستورالعمل
+            را برای عامل سئو فعال می‌کند.
+          </p>
+          <label className="grid gap-1 text-sm">
+            شناسه
+            <input
+              className="input w-full"
+              dir="ltr"
+              name="name"
+              value={draft.name}
+              onChange={(event) =>
+                setDraft({ ...draft, name: event.target.value })
+              }
+              list="seo-skill-names"
+              required
+            />
+          </label>
+          <datalist id="seo-skill-names">
+            {skills.data?.map(({ name }) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          <label className="grid gap-1 text-sm">
+            شرح کاربرد
+            <input
+              className="input w-full"
+              name="description"
+              value={draft.description}
+              onChange={(event) =>
+                setDraft({ ...draft, description: event.target.value })
+              }
+              required
+              minLength={10}
+              maxLength={500}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            دستورالعمل مهارت
+            <textarea
+              className="textarea w-full"
+              dir="auto"
+              name="body"
+              value={draft.body}
+              onChange={(event) =>
+                setDraft({ ...draft, body: event.target.value })
+              }
+              required
+              rows={6}
+              minLength={30}
+              maxLength={8000}
+            />
+          </label>
+          <button
+            type="submit"
+            className="btn btn-primary btn-sm"
+            disabled={save.isPending}
+          >
+            {save.isPending ? "در حال ذخیره…" : "ذخیره و فعال‌سازی"}
+          </button>
+          {save.isSuccess && <p role="status">مهارت فعال شد.</p>}
+          {save.isError && <p role="alert">ذخیرهٔ مهارت انجام نشد.</p>}
+        </form>
         <button
           type="button"
           className="btn btn-outline btn-sm"

@@ -31,7 +31,7 @@ import {
 import { readPages } from "@/server/lib/scrape";
 import { getTextModel } from "@/server/lib/text-model";
 import { textModelCostUsd } from "@/server/lib/openrouter-cost";
-import { buildSamSkillSource } from "./samSkills";
+import { getActiveSamSkillSource } from "./samSkills";
 import { ProjectContextService } from "@/server/features/project-context/services/ProjectContextService";
 import {
   actionPlanSchema,
@@ -273,11 +273,14 @@ async function buildAutomaticActionPlans(
     ProjectContextService.getProjectContext(projectId),
     readPages(projectPageUrls(owner.domain, candidates), 3),
     getAutomaticSkillRuns(projectId).catch((error) => {
-      console.error("[periodic-recommendations] skill reports unavailable", error);
+      console.error(
+        "[periodic-recommendations] skill reports unavailable",
+        error,
+      );
       return [];
     }),
   ]);
-  const skills = buildSamSkillSource();
+  const skills = await getActiveSamSkillSource();
   const instructions = await Promise.all(
     ["seo-coach", "keyword-research", "seo-audit"].map((name) =>
       skills.load(name),

@@ -17,7 +17,7 @@ import { getTextModel } from "@/server/lib/text-model";
 import { textModelCostUsd } from "@/server/lib/openrouter-cost";
 import { ProjectContextService } from "@/server/features/project-context/services/ProjectContextService";
 import { MCP_SCOPE } from "@/lib/oauth-resource";
-import { buildSamSkillSource } from "./samSkills";
+import { getActiveSamSkillSource } from "./samSkills";
 import { buildSamMcpTools } from "./samChatTools";
 import { automaticSkillTools } from "./automaticSkillTools";
 import { capToolOutput } from "./samToolOutput";
@@ -63,10 +63,10 @@ export async function runAutomaticSkill(
   const isEnabled = async () =>
     requested !== undefined ||
     (await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY));
-  if (!(await isEnabled()))
-    return false;
+  if (!(await isEnabled())) return false;
   const name =
-    requested ?? nextAutomaticSkill(await getAutomaticSkillRuns(projectId))?.name;
+    requested ??
+    nextAutomaticSkill(await getAutomaticSkillRuns(projectId))?.name;
   const now = new Date().toISOString();
   const due = lt(
     projectContextSections.updatedAt,
@@ -130,8 +130,7 @@ export async function runAutomaticSkill(
       projectId,
     };
     const beforeCall = async () => {
-      if (!(await isEnabled()))
-        throw new Error("Automation disabled");
+      if (!(await isEnabled())) throw new Error("Automation disabled");
       if ((await checkUsageCreditsDepleted(customer)).depleted)
         throw new Error("Insufficient credits");
     };
@@ -150,8 +149,7 @@ export async function runAutomaticSkill(
           {
             tools: used,
             beforeCall: async () => {
-              if (!(await isEnabled()))
-                throw new Error("Automation disabled");
+              if (!(await isEnabled())) throw new Error("Automation disabled");
             },
           },
         ),
@@ -182,7 +180,7 @@ export async function runAutomaticSkill(
       };
     } else {
       const context = await ProjectContextService.getProjectContext(projectId);
-      const instructions = await buildSamSkillSource().load(name);
+      const instructions = await (await getActiveSamSkillSource()).load(name);
       if (!instructions) throw new Error("Skill unavailable");
       const tools = automaticSkillTools(
         buildSamMcpTools(

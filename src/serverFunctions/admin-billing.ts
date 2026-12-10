@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { AppError } from "@/server/lib/errors";
@@ -33,9 +35,9 @@ export const getAdminSeoSkills = createServerFn({ method: "GET" })
     setResponseHeader("Cache-Control", "private, no-store");
     if (!(await canAccessAdminBilling(context)))
       throw new AppError("FORBIDDEN");
-    const { buildSamSkillSource } =
+    const { getActiveSamSkillSource } =
       await import("@/server/features/sam/samSkills");
-    const skills = await buildSamSkillSource().list();
+    const skills = await (await getActiveSamSkillSource()).list();
     return skills.map(({ name, description }) => ({ name, description }));
   });
 
@@ -56,4 +58,82 @@ export const checkAdminSeoSkillUpdates = createServerFn({ method: "POST" })
     if (!sha || !/^[a-f0-9]{40}$/.test(sha))
       throw new Error("نسخهٔ منبع معتبر نیست.");
     return { sha, reference: "e3c5fbbd53ff1d45fd9e868025a78f23064383e3" };
+  });
+
+const seoSkillInput = z.object({
+  name: z.string().regex(/^[a-z][a-z0-9-]{2,59}$/),
+  description: z.string().trim().min(10).max(500),
+  body: z.string().trim().min(30).max(8000),
+});
+
+export const previewAdminSeoSkill = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    z.union([
+      z.object({ text: z.string().max(12000) }),
+      z.object({ url: z.string().url().max(500) }),
+    ]),
+  )
+  .handler(async ({ context, data }) => {
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    let raw: string;
+    if ("text" in data) {
+      raw = data.text;
+    } else {
+      const url = new URL(data.url);
+      const match =
+        /^\/([\w.-]+)\/([\w.-]+)\/blob\/([\w.-]+)\/((?:[\w.-]+\/)*SKILL\.md)$/.exec(
+          url.pathname,
+        );
+      if (url.origin !== "https://github.com" || !match)
+        throw new AppError(
+          "VALIDATION_ERROR",
+          "نشانی مستقیم فایل SKILL.md در GitHub را وارد کنید.",
+        );
+      const [, owner, repo, ref, path] = match;
+      const response = await fetch(
+        `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${path}`,
+        {
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
+        },
+      );
+      if (
+        !response.ok ||
+        Number(response.headers.get("content-length")) > 12000
+      )
+        throw new AppError(
+          "VALIDATION_ERROR",
+          "فایل GitHub در دسترس نیست یا بیش از حد بزرگ است.",
+        );
+      raw = await response.text();
+    }
+    const parts = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]+)$/.exec(raw);
+    if (!parts || raw.length > 12000)
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "فایل باید سربرگ و متن معتبر SKILL.md داشته باشد.",
+      );
+    const { parse } = await import("yaml");
+    const header = z
+      .object({ name: z.string(), description: z.string() })
+      .parse(parse(parts[1]));
+    return seoSkillInput.parse({ ...header, body: parts[2] });
+  });
+
+export const saveAdminSeoSkill = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(seoSkillInput)
+  .handler(async ({ context, data }) => {
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    if (process.env.VERCEL !== "1")
+      throw new Error("Vercel deployment required");
+    const { pgDb } = await import("@/db/pg/client");
+    await pgDb.execute(sql`
+      INSERT INTO seo_skill_updates (name, description, body)
+      VALUES (${data.name}, ${data.description}, ${data.body})
+      ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description, body = EXCLUDED.body
+    `);
   });

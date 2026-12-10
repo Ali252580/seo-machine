@@ -142,3 +142,36 @@ export function buildSamSkillSource(): SkillSource {
       Promise.resolve(skills.find((skill) => skill.name === name) ?? null),
   });
 }
+
+export async function getActiveSamSkillSource(): Promise<SkillSource> {
+  const bundled = buildSamSkillSource();
+  if (process.env.VERCEL !== "1") return bundled;
+  try {
+    const [{ pgDb }, { sql }] = await Promise.all([
+      import("@/db/pg/client"),
+      import("drizzle-orm"),
+    ]);
+    const updates = await pgDb.execute<SamSkill>(
+      sql`SELECT name, description, body FROM seo_skill_updates ORDER BY name`,
+    );
+    if (!updates.length) return bundled;
+    const overrides = new Map(updates.map((skill) => [skill.name, skill]));
+    return {
+      ...bundled,
+      fingerprint: fingerprint(updates) + bundled.fingerprint,
+      list: async () => [
+        ...(await bundled.list()).filter(({ name }) => !overrides.has(name)),
+        ...updates.map(({ name, description }) => ({ name, description })),
+      ],
+      load: async (name) => {
+        const updated = overrides.get(name);
+        return updated
+          ? { ...updated, body: SAM_SURFACE_NOTE + "\n\n" + updated.body }
+          : bundled.load(name);
+      },
+    };
+  } catch (error) {
+    console.error("[seo-skills] Could not load updates", error);
+    return bundled;
+  }
+}

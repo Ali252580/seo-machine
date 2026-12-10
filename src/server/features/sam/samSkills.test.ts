@@ -15,6 +15,7 @@ describe("buildSamSkillSource", () => {
     expect(names).toEqual([
       "competitive-landscape",
       "competitor-analysis",
+      "ga4-seo-measurement",
       "internal-link-architecture",
       "keyword-clustering",
       "keyword-research",
