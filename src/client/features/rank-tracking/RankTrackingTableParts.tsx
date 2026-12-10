@@ -1,6 +1,7 @@
 import { ExternalLink, Sparkles } from "lucide-react";
 import {
   formatUrlForDisplay,
+  shortPageLabel,
   resolveUrlHref,
 } from "@/client/components/table/url";
 import { recommendationPage } from "@/client/features/dashboard/recommendationPage";
@@ -140,7 +141,7 @@ export function DeviceUrlCell({
         target="_blank"
         rel="noopener noreferrer"
         className="flex items-start gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-        title={formatUrlForDisplay(page.href)}
+        title={shortPageLabel(page.href)}
       >
         <span className="line-clamp-2 break-words" dir="auto">
           {page.title}
@@ -158,7 +159,7 @@ export function DeviceUrlCell({
           className="mt-1 select-text whitespace-normal break-all rounded bg-base-200 p-2 leading-6"
           dir="ltr"
         >
-          {formatUrlForDisplay(page.href)}
+          {shortPageLabel(page.href)}
         </p>
       </details>
     </div>

@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getSearchPerformanceChanges } from "@/serverFunctions/searchPerformance";
@@ -6,7 +7,6 @@ import {
   formatCount,
   formatCtr,
   formatPosition,
-  formatSearchPageUrl,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
 
 const comparison = { dateRange: "last_28_days", country: "irn" } as const;
@@ -96,9 +96,7 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
               >
                 <h3 className="text-sm font-semibold">
                   افت {formatCount(-clickChange)} کلیک در{" "}
-                  <bdi dir="ltr" className="wrap-anywhere">
-                    {formatSearchPageUrl(key)}
-                  </bdi>
+                  <ExternalUrlCell value={key} />
                 </h3>
                 <p className="text-sm leading-7 text-base-content/75">
                   کلیک از {formatCount(previous.clicks)} به{" "}

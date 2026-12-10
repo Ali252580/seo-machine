@@ -1,10 +1,10 @@
+import { ExternalUrlCell, shortPageLabel } from "@/client/components/table/url";
 import { useState } from "react";
 import { formatPersianDate } from "@/shared/format";
 import {
   formatCount,
   formatCtr,
   formatPosition,
-  formatSearchPageUrl,
   type SearchChangesReport,
 } from "./SearchPerformanceColumns";
 
@@ -160,13 +160,13 @@ export function SearchPerformanceChanges({
                         dir={isPage ? "ltr" : "auto"}
                         className="block wrap-anywhere text-xs font-medium"
                       >
-                        {isPage ? formatSearchPageUrl(key) : key}
+                        {isPage ? <ExternalUrlCell value={key} /> : key}
                       </bdi>
                       {onInspectPage && isPage && (
                         <button
                           type="button"
                           className="link link-primary mt-2 py-1 text-xs"
-                          aria-label={`دیدن تغییرات عبارت‌های صفحهٔ ${formatSearchPageUrl(key)}`}
+                          aria-label={`دیدن تغییرات عبارت‌های صفحهٔ ${shortPageLabel(key)}`}
                           onClick={() => onInspectPage(key)}
                         >
                           تغییرات عبارت‌های این صفحه

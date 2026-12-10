@@ -15,6 +15,23 @@ export function formatUrlForDisplay(value: string): string {
   }
 }
 
+export function shortPageLabel(value: string): string {
+  let label = value;
+  try {
+    const url = new URL(value);
+    const segment = url.pathname.split("/").filter(Boolean).at(-1);
+    label = segment
+      ? decodeURIComponent(segment).replace(/[-_]+/g, " ")
+      : url.hostname;
+  } catch {
+    // Keep malformed labels readable without changing the original link.
+  }
+  const characters = Array.from(label);
+  return characters.length > 55
+    ? characters.slice(0, 54).join("") + "…"
+    : label;
+}
+
 export function resolveUrlHref(
   value: string | null | undefined,
   baseDomain?: string,
@@ -49,9 +66,15 @@ export function ExternalUrlCell({
     return <span className="text-base-content/40">{empty}</span>;
   }
 
-  const visibleLabel = label ?? getUrlDisplayLabel(value, display);
+  const visibleLabel = label?.trim() || getUrlDisplayLabel(value, display);
   return (
-    <a className={className} href={href} target="_blank" rel="noreferrer">
+    <a
+      className={className}
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      title={formatUrlForDisplay(href)}
+    >
       <span className="truncate">{visibleLabel}</span>
       <ExternalLink className="size-3 shrink-0" />
     </a>
@@ -70,7 +93,7 @@ function getUrlDisplayLabel(
       return value;
     }
   }
-  return formatUrlForDisplay(value);
+  return shortPageLabel(value);
 }
 
 export function getSafeExternalUrl(value: string) {

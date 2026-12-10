@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { getSerpAnalysis } from "@/serverFunctions/keywords";
@@ -160,14 +161,7 @@ function ComparePair({
               <ul className="space-y-1">
                 {result.shared.map((url) => (
                   <li key={url}>
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="link break-all"
-                    >
-                      <bdi>{url}</bdi>
-                    </a>
+                    <ExternalUrlCell value={url} />
                   </li>
                 ))}
               </ul>

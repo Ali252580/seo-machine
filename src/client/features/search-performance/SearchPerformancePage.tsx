@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +10,6 @@ import { TablePagination } from "@/client/components/table/TablePagination";
 import { SearchConsoleConnectionCard } from "@/client/features/gsc/SearchConsoleConnectionCard";
 import { SearchPerformanceLoadingState } from "@/client/features/search-performance/SearchPerformanceLoadingState";
 import { SearchPerformanceChanges } from "@/client/features/search-performance/SearchPerformanceChanges";
-import { formatSearchPageUrl } from "./SearchPerformanceColumns";
 import {
   DimensionTable,
   exportDimensionRows,
@@ -325,7 +325,11 @@ export function SearchPerformancePage({
               aria-controls="search-performance-filters"
               onClick={() => setShowFilters((visible) => !visible)}
             >
-              {showFilters ? "بستن فیلترها" : hasActiveFilters ? "فیلترها · فعال" : "فیلترها"}
+              {showFilters
+                ? "بستن فیلترها"
+                : hasActiveFilters
+                  ? "فیلترها · فعال"
+                  : "فیلترها"}
             </button>
             {report?.connected && (
               <Link
@@ -460,7 +464,10 @@ export function SearchPerformancePage({
                         !focusedPage
                       }
                       onClick={() =>
-                        applyPageRegex({ operator: "includingRegex", expression })
+                        applyPageRegex({
+                          operator: "includingRegex",
+                          expression,
+                        })
                       }
                     >
                       <bdi dir="ltr" className="wrap-anywhere">
@@ -573,9 +580,7 @@ export function SearchPerformancePage({
             role="status"
           >
             <span className="font-medium">عبارت‌های یک صفحه</span>
-            <bdi dir="ltr" className="min-w-0 wrap-anywhere">
-              {formatSearchPageUrl(focusedPage.url)}
-            </bdi>
+            <ExternalUrlCell value={focusedPage.url} />
             <button
               type="button"
               className="btn btn-ghost btn-sm"

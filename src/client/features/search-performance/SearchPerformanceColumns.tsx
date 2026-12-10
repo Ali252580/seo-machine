@@ -1,3 +1,4 @@
+import { ExternalUrlCell, shortPageLabel } from "@/client/components/table/url";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import type { MutableRefObject } from "react";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
@@ -63,12 +64,11 @@ export function buildDimensionColumns(
       header: () => keyLabel,
       cell: ({ getValue }) => {
         const value = getValue();
-        const label = /^https?:\/\//.test(value)
-          ? formatSearchPageUrl(value)
-          : value;
-        return (
-          <bdi className="block max-w-xl truncate" title={label}>
-            {label}
+        return /^https?:\/\//.test(value) ? (
+          <ExternalUrlCell value={value} />
+        ) : (
+          <bdi className="block max-w-xl truncate" title={value}>
+            {value}
           </bdi>
         );
       },
@@ -134,7 +134,7 @@ export function buildStrikingColumns(
             className="link link-hover block max-w-sm truncate"
             title={formatSearchPageUrl(getValue())}
           >
-            <bdi dir="ltr">{formatSearchPageUrl(getValue())}</bdi>
+            <bdi dir="ltr">{shortPageLabel(getValue())}</bdi>
           </a>
         ) : (
           <span className="block max-w-sm truncate" title={getValue()}>

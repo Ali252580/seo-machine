@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { formatPersianDate } from "@/shared/format";
 import type { researchContentTarget } from "@/serverFunctions/contentResearch";
 import { Liveline } from "liveline";
@@ -125,7 +126,7 @@ export function ArticleResearchSummary({
                   .slice(0, 4)
                   .map(([url, row]) => (
                     <li key={url} className="flex flex-wrap gap-2 text-xs">
-                      <bdi className="break-all">{url}</bdi>
+                      <ExternalUrlCell value={url} />
                       <span>
                         {row.impressions.toLocaleString("fa-IR")} نمایش
                       </span>
