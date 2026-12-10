@@ -35,7 +35,9 @@ export const billingPayments = sqliteTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
-    provider: text("provider", { enum: ["nextpay", "usdt_trc20"] }).notNull(),
+    provider: text("provider", {
+      enum: ["nextpay", "zarinpal", "usdt_trc20"],
+    }).notNull(),
     status: text("status", {
       enum: ["pending", "verified", "credited", "failed"],
     })

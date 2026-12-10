@@ -8,6 +8,7 @@ import { CREDIT_PACKAGES_USD } from "@/shared/billing";
 import {
   confirmUsdtTopup,
   createNextPayCheckout,
+  createZarinpalCheckout,
 } from "@/serverFunctions/billing";
 
 const PACKAGES = CREDIT_PACKAGES_USD;
@@ -31,10 +32,16 @@ function BillingPage() {
     return <div className="p-8">در حال دریافت اطلاعات کیف پول…</div>;
   }
 
-  async function payWithNextPay() {
+  const zarinpalEnabled = account.data.zarinpalEnabled;
+  const rialEnabled = zarinpalEnabled || account.data.nextPayEnabled;
+
+  async function payInRials() {
     setBusy(true);
     try {
-      const result = await createNextPayCheckout({
+      const createCheckout = zarinpalEnabled
+        ? createZarinpalCheckout
+        : createNextPayCheckout;
+      const result = await createCheckout({
         data: { amountUsd: amount },
       });
       window.location.assign(result.url);
@@ -111,17 +118,19 @@ function BillingPage() {
           <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-5">
             <h2 className="font-semibold">پرداخت ریالی</h2>
             <p className="text-sm text-base-content/60">
-              پرداخت با کارت بانکی از طریق NextPay.
+              {zarinpalEnabled
+                ? "پرداخت با زرین‌پال. قیمت بسته در زمان سفارش با نرخ تتر محاسبه می‌شود."
+                : "پرداخت با کارت بانکی."}
             </p>
             <button
               type="button"
               className="btn btn-primary w-full"
-              disabled={busy || !account.data.nextPayEnabled}
-              onClick={() => void payWithNextPay()}
+              disabled={busy || !rialEnabled}
+              onClick={() => void payInRials()}
             >
               پرداخت ریالی
             </button>
-            {!account.data.nextPayEnabled ? (
+            {!rialEnabled ? (
               <p className="text-xs text-warning">
                 پرداخت ریالی فعلاً در دسترس نیست.
               </p>

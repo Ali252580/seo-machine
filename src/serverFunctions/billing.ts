@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import {
   createNextPayTopup,
+  createZarinpalTopup,
   getBillingSummary,
   verifyUsdtTopup,
 } from "@/server/billing/payments";
@@ -41,6 +42,25 @@ export const createNextPayCheckout = createServerFn({ method: "POST" })
     ).toString();
     return {
       url: await createNextPayTopup({
+        organizationId: context.organizationId,
+        amountUsd: data.amountUsd,
+        callbackUrl,
+      }),
+    };
+  });
+
+export const createZarinpalCheckout = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(packageSchema)
+  .handler(async ({ data, context }) => {
+    requireOrgPermission(context, { billing: ["manage"] });
+    await getOrCreateOrganizationCustomer(context);
+    const callbackUrl = new URL(
+      "/api/billing/nextpay/callback?provider=zarinpal",
+      getPublicOrigin(getRequest()),
+    ).toString();
+    return {
+      url: await createZarinpalTopup({
         organizationId: context.organizationId,
         amountUsd: data.amountUsd,
         callbackUrl,

@@ -38,6 +38,7 @@ export async function getBillingSummary(organizationId: string) {
     credits: status?.balance ?? 0,
     balanceUsd: (status?.balance ?? 0) / AUTUMN_SEO_DATA_CREDITS_PER_USD,
     isPaying: (status?.balance ?? 0) > 0,
+    zarinpalEnabled: Boolean(await getOptionalEnvValue("ZARINPAL_MERCHANT_ID")),
     nextPayEnabled:
       Boolean(await getOptionalEnvValue("NEXTPAY_API_KEY")) &&
       Boolean(await getOptionalEnvValue("BILLING_IRT_PER_USD")),
@@ -175,6 +176,161 @@ export async function verifyNextPayTopup(transId: string) {
     .where(eq(billingPayments.id, payment.id));
   await creditVerifiedPayment(payment.id, payment.organizationId);
   return true;
+}
+
+const ZARINPAL_AUTHORITY = /^[a-zA-Z0-9]{36}$/;
+
+async function zarinpalRequest(
+  action: "request" | "verify",
+  payload: Record<string, string | number>,
+) {
+  const response = await fetch(
+    `https://api.zarinpal.com/pg/v4/payment/${action}.json`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        ...payload,
+        merchant_id: await getRequiredEnvValue("ZARINPAL_MERCHANT_ID"),
+      }),
+      signal: AbortSignal.timeout(10000),
+    },
+  );
+  if (!response.ok)
+    throw new AppError("UPSTREAM_UNAVAILABLE", "Zarinpal request failed");
+  const result = (await response.json()) as {
+    data?: { code?: number; authority?: string };
+  };
+  return result.data;
+}
+
+async function currentUsdtRateRials() {
+  const response = await fetch(
+    "https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls",
+    {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    },
+  );
+  if (!response.ok)
+    throw new AppError("UPSTREAM_UNAVAILABLE", "USDT rate unavailable");
+  const result = (await response.json()) as {
+    status?: string;
+    stats?: { "usdt-rls"?: { latest?: string; isClosed?: boolean } };
+  };
+  const market = result.stats?.["usdt-rls"];
+  const rate = Number(market?.latest);
+  if (
+    result.status !== "ok" ||
+    market?.isClosed !== false ||
+    !Number.isSafeInteger(rate) ||
+    rate <= 0
+  ) {
+    throw new AppError("UPSTREAM_UNAVAILABLE", "USDT rate unavailable");
+  }
+  return rate;
+}
+
+export async function createZarinpalTopup(args: {
+  organizationId: string;
+  amountUsd: number;
+  callbackUrl: string;
+}) {
+  const pack = parseCreditPackage(args.amountUsd);
+  await getRequiredEnvValue("ZARINPAL_MERCHANT_ID");
+  const rate = await currentUsdtRateRials();
+  const amountIrt = Math.round((pack.amountUsd * rate) / 10);
+  if (
+    !Number.isSafeInteger(amountIrt) ||
+    amountIrt < 1 ||
+    amountIrt > 2147483647
+  ) {
+    throw new AppError("VALIDATION_ERROR", "Invalid Zarinpal amount");
+  }
+  const id = crypto.randomUUID();
+  await db.insert(billingPayments).values({
+    id,
+    organizationId: args.organizationId,
+    provider: "zarinpal",
+    amountCredits: pack.amountCredits,
+    amountIrt,
+  });
+  try {
+    const result = await zarinpalRequest("request", {
+      amount: amountIrt * 10,
+      currency: "IRR",
+      callback_url: args.callbackUrl,
+      description: "شارژ اعتبار SEO Machine",
+    });
+    if (
+      result?.code !== 100 ||
+      !result.authority ||
+      !ZARINPAL_AUTHORITY.test(result.authority)
+    ) {
+      throw new AppError(
+        "UPSTREAM_UNAVAILABLE",
+        "Zarinpal authority unavailable",
+      );
+    }
+    await db
+      .update(billingPayments)
+      .set({
+        providerRef: result.authority,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(billingPayments.id, id));
+    return `https://www.zarinpal.com/pg/StartPay/${result.authority}`;
+  } catch (error) {
+    await db
+      .update(billingPayments)
+      .set({ status: "failed", updatedAt: new Date().toISOString() })
+      .where(eq(billingPayments.id, id));
+    throw error;
+  }
+}
+
+export async function verifyZarinpalTopup(authority: string) {
+  if (!ZARINPAL_AUTHORITY.test(authority)) return false;
+  const [payment] = await db
+    .select()
+    .from(billingPayments)
+    .where(
+      and(
+        eq(billingPayments.provider, "zarinpal"),
+        eq(billingPayments.providerRef, authority),
+      ),
+    )
+    .limit(1);
+  if (!payment || !payment.amountIrt) return false;
+  if (payment.status === "credited") return true;
+  if (payment.status === "pending") {
+    const result = await zarinpalRequest("verify", {
+      authority,
+      amount: payment.amountIrt * 10,
+    });
+    if (result?.code !== 100 && result?.code !== 101) return false;
+    await db
+      .update(billingPayments)
+      .set({ status: "verified", updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(billingPayments.id, payment.id),
+          eq(billingPayments.status, "pending"),
+        ),
+      );
+  } else if (payment.status !== "verified") {
+    return false;
+  }
+  await creditVerifiedPayment(payment.id, payment.organizationId);
+  const [updated] = await db
+    .select({ status: billingPayments.status })
+    .from(billingPayments)
+    .where(eq(billingPayments.id, payment.id))
+    .limit(1);
+  return updated?.status === "credited";
 }
 
 type TronTransfer = {
