@@ -33,7 +33,7 @@ function RecommendationsPage() {
               className="btn btn-ghost btn-sm min-h-10"
               href="#seo-skill-results"
             >
-              گزارش مهارت‌ها
+              اجرا و گزارش مهارت‌ها
             </a>
           </nav>
         </header>

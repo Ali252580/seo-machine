@@ -6,6 +6,7 @@ import {
   nextAutomaticSkill,
   skillReportSchema,
   skillRunsSchema,
+  type AutomaticSkill,
   type SkillRun,
 } from "@/shared/automaticSkills";
 import {
@@ -35,6 +36,7 @@ import {
 const KEY = "system:automatic-skill-results";
 // Allow cron jitter without skipping the next daily tick.
 const DAY = 23 * 60 * 60 * 1000;
+const MANUAL_COOLDOWN = 2 * 60 * 1000;
 const match = (projectId: string) =>
   and(
     eq(projectContextSections.projectId, projectId),
@@ -54,20 +56,30 @@ export async function getAutomaticSkillRuns(
   return skillRunsSchema.parse(JSON.parse(row.content));
 }
 
-export async function runAutomaticSkill(projectId: string) {
-  if (!(await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY)))
+export async function runAutomaticSkill(
+  projectId: string,
+  requested?: AutomaticSkill,
+) {
+  const isEnabled = async () =>
+    requested !== undefined ||
+    (await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY));
+  if (!(await isEnabled()))
     return false;
-  const previous = await getAutomaticSkillRuns(projectId);
-  const skill = nextAutomaticSkill(previous);
-  if (!skill) {
+  const name =
+    requested ?? nextAutomaticSkill(await getAutomaticSkillRuns(projectId))?.name;
+  const now = new Date().toISOString();
+  const due = lt(
+    projectContextSections.updatedAt,
+    new Date(Date.now() - (requested ? MANUAL_COOLDOWN : DAY)).toISOString(),
+  );
+  if (!name) {
     // Rotate idle projects out of the batch so they cannot starve other sites.
     await db
       .update(projectContextSections)
-      .set({ updatedAt: new Date().toISOString() })
-      .where(match(projectId));
+      .set({ updatedAt: now })
+      .where(and(match(projectId), due));
     return false;
   }
-  const now = new Date().toISOString();
   const inserted = await db
     .insert(projectContextSections)
     .values({
@@ -83,18 +95,11 @@ export async function runAutomaticSkill(projectId: string) {
     const claimed = await db
       .update(projectContextSections)
       .set({ updatedAt: now })
-      .where(
-        and(
-          match(projectId),
-          lt(
-            projectContextSections.updatedAt,
-            new Date(Date.now() - DAY).toISOString(),
-          ),
-        ),
-      )
+      .where(and(match(projectId), due))
       .returning({ id: projectContextSections.projectId });
     if (!claimed.length) return false;
   }
+  const previous = await getAutomaticSkillRuns(projectId);
   const used: string[] = [];
   let report: Pick<
     SkillRun,
@@ -125,13 +130,13 @@ export async function runAutomaticSkill(projectId: string) {
       projectId,
     };
     const beforeCall = async () => {
-      if (!(await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY)))
+      if (!(await isEnabled()))
         throw new Error("Automation disabled");
       if ((await checkUsageCreditsDepleted(customer)).depleted)
         throw new Error("Insufficient credits");
     };
     await beforeCall();
-    if (skill.name === "keyword-research") {
+    if (name === "keyword-research") {
       const topic = writingTopicSchema.parse(
         await researchWritingTopic(
           {
@@ -145,9 +150,7 @@ export async function runAutomaticSkill(projectId: string) {
           {
             tools: used,
             beforeCall: async () => {
-              if (
-                !(await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY))
-              )
+              if (!(await isEnabled()))
                 throw new Error("Automation disabled");
             },
           },
@@ -179,7 +182,7 @@ export async function runAutomaticSkill(projectId: string) {
       };
     } else {
       const context = await ProjectContextService.getProjectContext(projectId);
-      const instructions = await buildSamSkillSource().load(skill.name);
+      const instructions = await buildSamSkillSource().load(name);
       if (!instructions) throw new Error("Skill unavailable");
       const tools = automaticSkillTools(
         buildSamMcpTools(
@@ -198,7 +201,7 @@ export async function runAutomaticSkill(projectId: string) {
           { id: projectId, domain: owner.domain },
           crypto.randomUUID(),
         ),
-        skill.name,
+        name,
         beforeCall,
         used,
       );
@@ -242,7 +245,7 @@ export async function runAutomaticSkill(projectId: string) {
             properties: {
               provider: textModel.provider,
               operation: "automatic_skill",
-              skill: skill.name,
+              skill: name,
             },
           });
           await beforeCall();
@@ -254,14 +257,14 @@ export async function runAutomaticSkill(projectId: string) {
       if (
         !used.length &&
         report.status === "reviewed" &&
-        !["seo-coach", "seo-project-setup"].includes(skill.name)
+        !["seo-coach", "seo-project-setup"].includes(name)
       )
         report.status = "partial";
     }
   } catch (error) {
     console.error("[automatic-skills] run failed", {
       projectId,
-      skill: skill.name,
+      skill: name,
       error,
     });
     report = {
@@ -272,20 +275,21 @@ export async function runAutomaticSkill(projectId: string) {
   }
   const run: SkillRun = {
     ...report,
-    name: skill.name,
+    name,
     updatedAt: new Date().toISOString(),
     tools: used,
   };
-  await db
+  const saved = await db
     .update(projectContextSections)
     .set({
       content: JSON.stringify([
-        ...previous.filter((item) => item.name !== skill.name),
+        ...previous.filter((item) => item.name !== name),
         run,
       ]),
     })
-    .where(and(match(projectId), eq(projectContextSections.updatedAt, now)));
-  return true;
+    .where(and(match(projectId), eq(projectContextSections.updatedAt, now)))
+    .returning({ id: projectContextSections.projectId });
+  return saved.length > 0;
 }
 
 export async function runDueAutomaticSkills(limit = 3) {

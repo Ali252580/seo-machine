@@ -1,8 +1,12 @@
 import { formatPersianDate } from "@/shared/format";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { automaticSkills } from "@/shared/automaticSkills";
-import { getProjectSkillRuns } from "@/serverFunctions/automation";
+import { automaticSkills, type AutomaticSkill } from "@/shared/automaticSkills";
+import {
+  getProjectAutomation,
+  getProjectSkillRuns,
+  runProjectSkill,
+} from "@/serverFunctions/automation";
 import { Markdown } from "@/client/components/Markdown";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
@@ -13,18 +17,34 @@ const labels = {
   error: "تکمیل نشد",
 };
 export function AutomaticSkillReports({ projectId }: { projectId: string }) {
+  const queryClient = useQueryClient();
+  const settings = useQuery({
+    queryKey: ["projectAutomation", projectId],
+    queryFn: () => getProjectAutomation({ data: { projectId } }),
+  });
   const query = useQuery({
     queryKey: ["automaticSkillRuns", projectId],
     queryFn: () => getProjectSkillRuns({ data: { projectId } }),
     refetchInterval: 60000,
   });
+  const execution = useMutation({
+    mutationFn: (skill: AutomaticSkill) =>
+      runProjectSkill({ data: { projectId, skill } }),
+    onSuccess: async () => {
+      await Promise.all([
+        query.refetch(),
+        queryClient.invalidateQueries({
+          queryKey: ["scheduledWritingTopic", projectId],
+        }),
+      ]);
+    },
+  });
   return (
     <section className="space-y-4 rounded-xl border border-base-300 p-4">
-      <h2 className="text-xl font-bold">نتیجهٔ مهارت‌های خودکار</h2>
+      <h2 className="text-xl font-bold">اجرا و گزارش مهارت‌های سئو</h2>
       <p className="text-sm leading-7">
-        هر مهارت گزارش مستقل دارد. «بررسی ثبت شد» به معنی ثبت تحلیل است؛ انجام
-        کامل تمام مراحل یا تغییر سایت را نشان نمی‌دهد. محدودیت‌ها و داده‌های
-        استفاده‌شده در گزارش آمده‌اند.
+        مهارت را باز کنید و «اجرا» را بزنید. نتیجه و اقدام بعدی برای همین پروژه
+        ثبت می‌شود. اجرای ابزارها ممکن است از اعتبار سازمان کسر کند.
       </p>
       <Link
         className="link text-sm"
@@ -55,9 +75,27 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
                 {run ? labels[run.status] : "هنوز اجرا نشده"}
               </span>
             </summary>
-            <p className="my-2 text-xs text-base-content/60" dir="ltr">
-              {skill.name}
-            </p>
+            {settings.data?.canManage && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline my-2"
+                disabled={execution.isPending}
+                onClick={() => execution.mutate(skill.name)}
+              >
+                {execution.isPending && execution.variables === skill.name
+                  ? "در حال اجرا…"
+                  : run ? "اجرای دوباره" : "اجرا"}
+              </button>
+            )}
+            {execution.variables === skill.name && execution.error && (
+              <p role="alert">{getStandardErrorMessage(execution.error)}</p>
+            )}
+            {execution.variables === skill.name && execution.data === false && (
+              <p role="status">
+                بین دو اجرا برای همین پروژه دو دقیقه فاصله بگذارید و دوباره
+                تلاش کنید.
+              </p>
+            )}
             {run ? (
               <>
                 <p className="mb-3 text-xs">
@@ -82,8 +120,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
               </>
             ) : (
               <p className="text-sm">
-                پس از فعال‌سازی اجرای مهارت‌ها، نتیجه در نوبت این مهارت ثبت
-                می‌شود.
+                گزارش این مهارت هنوز ثبت نشده است.
               </p>
             )}
           </details>

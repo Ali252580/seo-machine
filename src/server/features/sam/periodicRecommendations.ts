@@ -44,6 +44,7 @@ import {
   collectRecommendationEvidence,
   type RecommendationCandidate,
 } from "./periodicRecommendationEvidence";
+import { getAutomaticSkillRuns } from "./automaticSkills";
 
 const SECTION_KEY = "custom:periodic-seo-recommendations";
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -268,9 +269,13 @@ async function buildAutomaticActionPlans(
   };
   const balance = await checkUsageCreditsDepleted(customer);
   if (balance.depleted) return null;
-  const [context, pageRead] = await Promise.all([
+  const [context, pageRead, skillRuns] = await Promise.all([
     ProjectContextService.getProjectContext(projectId),
     readPages(projectPageUrls(owner.domain, candidates), 3),
+    getAutomaticSkillRuns(projectId).catch((error) => {
+      console.error("[periodic-recommendations] skill reports unavailable", error);
+      return [];
+    }),
   ]);
   const skills = buildSamSkillSource();
   const instructions = await Promise.all(
@@ -285,6 +290,20 @@ async function buildAutomaticActionPlans(
       planningRequirements:
         "For every plan include planning: {priority: high|medium|low, priorityReason: Persian string <=500 chars, effort: small|medium|large, dependencies: up to 5 Persian strings <=300 chars, reviewAfterDays: integer 7-90}. These are estimates, not measured outcomes. Prioritize using supplied evidence and the project's business goal; explain the tradeoff and uncertainty. Never invent a baseline or expected uplift. Define successMeasure using an available metric, its observed baseline if supplied, and a comparable source/device/time window after implementation. Dependencies must name missing access, evidence or prerequisite work. For keep, propose monitoring, not edits. Do not claim follow-up has been scheduled. Treat this as an evidence-led phased SEO plan: resolve prerequisites, improve existing pages, then measure before expanding.",
       candidates,
+      skillReportUsage:
+        "Use recent skill reports only when they support a supplied candidate. Tie any suggested step to evidence for that page or query. Use partial reports to identify checks or prerequisites and preserve their stated limits. If a report conflicts with current measurements, prefer the current measurements.",
+      skillReports: skillRuns
+        .filter(
+          (run) =>
+            (run.status === "reviewed" || run.status === "partial") &&
+            Date.now() - Date.parse(run.updatedAt) < 30 * 86400000,
+        )
+        .map(({ name, status, updatedAt, report }) => ({
+          name,
+          status,
+          updatedAt,
+          report: report.slice(0, 1500),
+        })),
       projectContext: ProjectContextService.renderProjectContextMarkdown(
         context,
       ).slice(0, 8000),

@@ -13,7 +13,10 @@ const SKILLS = [
   ["competitive-landscape", "رقبای بازار را بررسی می‌کند."],
   ["competitor-analysis", "محتوا و بک‌لینک‌های یک رقیب را بررسی می‌کند."],
   ["link-prospecting", "فرصت‌های دریافت لینک را پیدا می‌کند."],
-  ["local-seo", "نمایش محلی کسب‌وکار را بررسی می‌کند."],
+  [
+    "local-seo",
+    "سئوی محلی: بررسی پروفایل کسب‌وکار و جایگاه آن در نقشهٔ گوگل برای یک خدمت و محدودهٔ مشخص.",
+  ],
 ] as const;
 
 export const Route = createFileRoute("/_app/ai")({
@@ -124,6 +127,18 @@ function AiPage() {
               </li>
             ))}
           </ul>
+          <div className="mt-5 rounded-lg bg-base-200 p-4 text-sm leading-7">
+            <h3 className="font-semibold">نمونهٔ درخواست برای سئوی محلی</h3>
+            <p className="mt-1 text-base-content/70">
+              پروژه را انتخاب کنید، «شروع گفت‌وگو» را بزنید و این درخواست را
+              با نام کسب‌وکار، خدمت و شهر خودتان بنویسید.
+            </p>
+            <p className="mt-2">
+              «بررسی کن چکادبام برای عبارت اجرای روف گاردن در تهران در نقشهٔ
+              گوگل چطور دیده می‌شود. رقبای نزدیک را نشان بده و سه اقدام
+              مشخص برای بهبود پیشنهاد کن.»
+            </p>
+          </div>
         </section>
       </div>
     </main>

@@ -8,7 +8,11 @@ import {
   setAutomationEnabled,
   SKILL_AUTOMATION_KEY,
 } from "@/server/features/sam/automationSettings";
-import { getAutomaticSkillRuns } from "@/server/features/sam/automaticSkills";
+import {
+  getAutomaticSkillRuns,
+  runAutomaticSkill,
+} from "@/server/features/sam/automaticSkills";
+import { skillRunSchema } from "@/shared/automaticSkills";
 
 const input = z.object({ projectId: z.string().min(1) });
 export const getProjectAutomation = createServerFn({ method: "POST" })
@@ -35,6 +39,14 @@ export const getProjectSkillRuns = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)
   .handler(({ context }) => getAutomaticSkillRuns(context.projectId));
+
+export const runProjectSkill = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input.extend({ skill: skillRunSchema.shape.name }))
+  .handler(({ context, data }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    return runAutomaticSkill(context.projectId, data.skill);
+  });
 
 export const getArticleTopicAutomation = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
