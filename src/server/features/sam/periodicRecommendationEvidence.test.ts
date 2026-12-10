@@ -10,6 +10,11 @@ vi.mock("@/server/features/ga4/repositories/Ga4ConnectionRepository", () => ({
 vi.mock("@/server/features/ga4/services/SearchOpportunityService", () => ({
   SearchOpportunityService: {},
 }));
+vi.mock("@/server/features/ga4/services/Ga4ReportingService", () => ({
+  Ga4ReportingService: {},
+}));
+vi.mock("@/db", () => ({ db: {} }));
+vi.mock("@/db/schema", () => ({ projects: {} }));
 vi.mock(
   "@/server/features/rank-tracking/repositories/RankTrackingRepository",
   () => ({ RankTrackingRepository: {} }),
@@ -35,6 +40,33 @@ function evidence(
 }
 
 describe("periodic recommendation evidence", () => {
+  it("uses a measured organic key-event rate drop without Search Console", () => {
+    const row = {
+      page: "https://example.com/services",
+      sessions: 95,
+      previousSessions: 100,
+      engagementRate: 0.6,
+      previousEngagementRate: 0.65,
+      keyEventRate: 0.03,
+      previousKeyEventRate: 0.1,
+      previousKeyEvents: 10,
+      ranges: "2026-10-01 تا 2026-10-28 / 2026-09-03 تا 2026-09-30",
+    };
+    const input = evidence({
+      sources: { gsc: "not_connected", ga4: "connected", rank: "empty" },
+      organicLandingPages: [row],
+    });
+    const [suggestion] = buildRecommendationCandidates(input);
+    expect(suggestion?.action).toContain("ثبت رویدادهای کلیدی");
+    expect(suggestion?.evidence).toContain("3.0٪ در برابر 10.0٪");
+    expect(
+      buildRecommendationCandidates({
+        ...input,
+        organicLandingPages: [{ ...row, previousKeyEvents: 2 }],
+      }),
+    ).toEqual([]);
+  });
+
   it("does not propose work without observed demand or a rank drop", () => {
     expect(
       buildRecommendationCandidates(

@@ -5,6 +5,15 @@ import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4C
 import { SearchOpportunityService } from "@/server/features/ga4/services/SearchOpportunityService";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { getLatestResults } from "@/server/features/rank-tracking/services/rankTrackingResults";
+import { Ga4ReportingService } from "@/server/features/ga4/services/Ga4ReportingService";
+import { previousPeriod } from "@/server/features/ga4/services/Ga4ReportEnhancements";
+import {
+  ga4DateInTimeZone,
+  shiftGa4Date,
+} from "@/server/features/ga4/services/Ga4Dates";
+import { db } from "@/db";
+import { projects } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 export type RecommendationCandidate = {
   id: string;
@@ -41,11 +50,24 @@ type RankRow = {
   previous: number | null;
 };
 
+type OrganicLandingPage = {
+  page: string;
+  sessions: number;
+  previousSessions: number;
+  engagementRate: number;
+  previousEngagementRate: number;
+  keyEventRate: number;
+  previousKeyEventRate: number;
+  previousKeyEvents: number;
+  ranges: string;
+};
+
 export type RecommendationEvidence = {
   sources: { gsc: string; ga4: string; rank: string };
   gscRows: GscRow[];
   joinedRows: JoinedRow[];
   rankRows: RankRow[];
+  organicLandingPages?: OrganicLandingPage[];
 };
 
 function normalizedPage(page: string): string {
@@ -64,6 +86,34 @@ export function buildRecommendationCandidates(
   const candidates: RecommendationCandidate[] = [];
   const coveredPages = new Set<string>();
 
+  for (const row of evidence.organicLandingPages ?? []) {
+    const lostKeyEvents =
+      row.sessions >= 50 &&
+      row.previousSessions >= 50 &&
+      row.previousKeyEvents >= 5 &&
+      row.previousKeyEventRate > 0 &&
+      row.keyEventRate <= row.previousKeyEventRate * 0.6;
+    const lostTraffic =
+      row.previousSessions >= 50 && row.sessions <= row.previousSessions * 0.7;
+    if (!lostKeyEvents && !lostTraffic) continue;
+    const page = normalizedPage(row.page);
+    if (coveredPages.has(page)) continue;
+    coveredPages.add(page);
+    candidates.push({
+      id: `ga4:${page}`,
+      skill: "seo-audit",
+      title: lostKeyEvents
+        ? "بررسی افت نرخ رویداد کلیدی صفحه"
+        : "بررسی افت ورودی ارگانیک صفحه",
+      action: lostKeyEvents
+        ? "ابتدا ثبت رویدادهای کلیدی این صفحه را آزمایش کنید. سپس دکمهٔ تماس، فرم و مسیر انجام اقدام را بررسی کنید."
+        : "افت نشست را با کلیک و نمایش همین صفحه در سرچ کنسول مقایسه کنید و تغییرات صفحه و اندازه‌گیری را بررسی کنید.",
+      evidence: `GA4، جست‌وجوی ارگانیک، دورهٔ جاری و قبلی (${row.ranges}): نشست ${row.sessions} در برابر ${row.previousSessions}، نرخ تعامل ${(row.engagementRate * 100).toFixed(1)}٪ در برابر ${(row.previousEngagementRate * 100).toFixed(1)}٪، نرخ نشست دارای رویداد کلیدی ${(row.keyEventRate * 100).toFixed(1)}٪ در برابر ${(row.previousKeyEventRate * 100).toFixed(1)}٪.`,
+      page: row.page,
+    });
+    if (candidates.length === 2) break;
+  }
+
   for (const row of sort(
     evidence.joinedRows.filter(
       (item) => item.score !== null && item.impressions >= 30,
@@ -71,6 +121,7 @@ export function buildRecommendationCandidates(
     (a, b) => (b.score ?? 0) - (a.score ?? 0),
   ).slice(0, 4)) {
     const page = normalizedPage(row.page);
+    if (coveredPages.has(page)) continue;
     coveredPages.add(page);
     candidates.push({
       id: `joined:${page}`,
@@ -129,6 +180,86 @@ export function buildRecommendationCandidates(
   return candidates.slice(0, 10);
 }
 
+async function getOrganicLandingPages(projectId: string, timeZone: string) {
+  const [project] = await db
+    .select({ domain: projects.domain })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .limit(1);
+  if (!project?.domain) return { status: "empty", rows: [] };
+  const hostKey = (host: string) => host.toLowerCase().replace(/^www\./, "");
+  const domain = hostKey(
+    new URL(
+      project.domain.includes("://")
+        ? project.domain
+        : `https://${project.domain}`,
+    ).hostname,
+  );
+  const input = {
+    projectId,
+    kind: "landing_pages",
+    channel: "organic_search",
+    limit: 250,
+  } as const;
+  const endDate = shiftGa4Date(ga4DateInTimeZone(new Date(), timeZone), -3);
+  const currentRange = { startDate: shiftGa4Date(endDate, -27), endDate };
+  const pastRange = previousPeriod(currentRange);
+  const [current, previous] = await Promise.all([
+    Ga4ReportingService.runReport({ ...input, ...currentRange }),
+    Ga4ReportingService.runReport({ ...input, ...pastRange }),
+  ]);
+  if (
+    current.reportMetadata.hasLimitedData ||
+    previous.reportMetadata.hasLimitedData
+  ) {
+    return { status: "limited", rows: [] };
+  }
+  const pageOf = (row: (typeof current.rows)[number]) => {
+    const host = row.hostName;
+    const path = row.landingPage;
+    return typeof host === "string" &&
+      hostKey(host) === domain &&
+      typeof path === "string" &&
+      path.startsWith("/") &&
+      !path.startsWith("//")
+      ? `https://${host}${path}`
+      : null;
+  };
+  const previousByPage = new Map(
+    previous.rows.map((row) => [pageOf(row), row] as const),
+  );
+  const rows = current.rows.flatMap((row): OrganicLandingPage[] => {
+    const page = pageOf(row);
+    if (!page) return [];
+    const prior = previousByPage.get(page);
+    if (
+      !prior ||
+      typeof row.sessions !== "number" ||
+      typeof prior.sessions !== "number" ||
+      typeof row.engagementRate !== "number" ||
+      typeof prior.engagementRate !== "number" ||
+      typeof row.sessionKeyEventRate !== "number" ||
+      typeof prior.sessionKeyEventRate !== "number" ||
+      typeof prior.keyEvents !== "number"
+    )
+      return [];
+    return [
+      {
+        page,
+        sessions: row.sessions,
+        previousSessions: prior.sessions,
+        engagementRate: row.engagementRate,
+        previousEngagementRate: prior.engagementRate,
+        keyEventRate: row.sessionKeyEventRate,
+        previousKeyEventRate: prior.sessionKeyEventRate,
+        previousKeyEvents: prior.keyEvents,
+        ranges: `${currentRange.startDate} تا ${currentRange.endDate} / ${pastRange.startDate} تا ${pastRange.endDate}`,
+      },
+    ];
+  });
+  return { status: rows.length ? "connected" : "empty", rows };
+}
+
 export async function collectRecommendationEvidence(
   projectId: string,
 ): Promise<RecommendationEvidence> {
@@ -145,14 +276,14 @@ export async function collectRecommendationEvidence(
     RankTrackingRepository.getConfigsForProject(projectId),
   ]);
   const ga4Connected = ga4.status === "fulfilled" && ga4.value !== null;
-  const joinedResult =
+  const [joinedResult, organicReport] = await Promise.allSettled([
     gsc.status === "fulfilled" && ga4Connected
-      ? (
-          await Promise.allSettled([
-            SearchOpportunityService.getOpportunities({ projectId, limit: 20 }),
-          ])
-        )[0]
-      : null;
+      ? SearchOpportunityService.getOpportunities({ projectId, limit: 20 })
+      : null,
+    ga4.status === "fulfilled" && ga4.value
+      ? getOrganicLandingPages(projectId, ga4.value.propertyTimeZone)
+      : null,
+  ]);
   const rankConfigs = configs.status === "fulfilled" ? configs.value : [];
   const rankResults = await Promise.allSettled(
     rankConfigs
@@ -193,9 +324,14 @@ export async function collectRecommendationEvidence(
           ? "unavailable"
           : !ga4Connected
             ? "not_connected"
-            : joinedResult?.status === "fulfilled"
+            : (organicReport.status === "fulfilled" &&
+                  organicReport.value?.status === "connected") ||
+                (joinedResult.status === "fulfilled" &&
+                  joinedResult.value?.rows.some((row) => row.ga4))
               ? "connected"
-              : "unavailable",
+              : organicReport.status === "fulfilled"
+                ? (organicReport.value?.status ?? "empty")
+                : "unavailable",
       rank:
         configs.status === "rejected"
           ? "unavailable"
@@ -217,7 +353,7 @@ export async function collectRecommendationEvidence(
           }))
         : [],
     joinedRows:
-      joinedResult?.status === "fulfilled"
+      joinedResult.status === "fulfilled" && joinedResult.value
         ? joinedResult.value.rows.map((row) => ({
             page: row.page,
             impressions: row.impressions,
@@ -229,5 +365,9 @@ export async function collectRecommendationEvidence(
           }))
         : [],
     rankRows: recentRankRows,
+    organicLandingPages:
+      organicReport.status === "fulfilled"
+        ? organicReport.value?.rows
+        : undefined,
   };
 }

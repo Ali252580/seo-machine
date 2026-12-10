@@ -64,6 +64,7 @@ function ActionPlanning({
 const sourceLabels: Record<string, string> = {
   connected: "داده دریافت شد",
   empty: "داده‌ای ثبت نشده",
+  limited: "داده برای مقایسه محدود است",
   unavailable: "موقتاً در دسترس نیست",
   not_connected: "متصل نشده",
   not_configured: "تنظیم نشده",
@@ -183,6 +184,12 @@ export function PeriodicRecommendationsCard({
                   className="rounded-lg border border-base-300 bg-base-100 px-4 py-3"
                 >
                   <p className="text-sm font-medium">{label}</p>
+                  {label === "گوگل آنالیتیکس" && (
+                    <p className="mt-1 text-xs text-base-content/60">
+                      نشست و نرخ رویداد کلیدی صفحات فرود ارگانیک در دو دورهٔ ۲۸
+                      روزه
+                    </p>
+                  )}
                   <p
                     className={`mt-2 text-xs ${status === "connected" && data.updatedAt ? "text-success" : "text-base-content/60"}`}
                   >
