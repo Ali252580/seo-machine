@@ -23,6 +23,11 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
     "دریافت اطلاعات این صفحه انجام نشد. دوباره تلاش کنید.",
   );
   const errorCode = getErrorCode(error);
+  const moduleLoadFailed =
+    error instanceof Error &&
+    /failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|loading chunk .* failed/i.test(
+      error.message,
+    );
 
   React.useEffect(() => {
     if (!shouldCaptureAppErrorCode(errorCode)) {
@@ -68,16 +73,22 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
     <div className="min-w-0 flex-1 p-4 flex flex-col items-center justify-center gap-6">
       <h1 className="text-lg font-semibold">این صفحه بارگذاری نشد</h1>
       <p role="alert" className="max-w-xl break-words text-center text-error">
-        {message}
+        {moduleLoadFailed
+          ? "بارگذاری کامل نشد. صفحه را تازه‌سازی کنید."
+          : message}
       </p>
       <div className="flex gap-2 items-center flex-wrap">
         <button
           onClick={() => {
+            if (moduleLoadFailed) {
+              window.location.reload();
+              return;
+            }
             void router.invalidate();
           }}
           className="btn btn-primary btn-sm"
         >
-          تلاش دوباره
+          {moduleLoadFailed ? "تازه‌سازی صفحه" : "تلاش دوباره"}
         </button>
         {isRoot ? (
           <Link to="/" className="btn btn-sm">
