@@ -67,8 +67,11 @@ export function SamVercelConversation({
 
   return (
     <div dir="rtl" className="flex min-w-0 flex-1 flex-col">
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
-        <div className="mx-auto max-w-2xl space-y-4">
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-y-auto bg-base-200/40 px-3 py-5 sm:px-5"
+      >
+        <div className="mx-auto max-w-2xl space-y-5">
           {messagesQuery.isPending && (
             <div className="flex justify-center" role="status">
               <Loader2 className="size-5 animate-spin" />
@@ -88,10 +91,13 @@ export function SamVercelConversation({
               key={message.id}
               className={
                 message.role === "user"
-                  ? "mr-auto max-w-[85%] rounded-2xl bg-primary p-3 text-primary-content"
-                  : "max-w-full rounded-2xl bg-base-200 p-4 text-base-content"
+                  ? "ms-auto max-w-[85%] min-w-0 wrap-anywhere rounded-2xl bg-primary p-3 leading-7 text-primary-content"
+                  : "min-w-0 wrap-anywhere rounded-2xl border border-base-300 bg-base-100 p-4 leading-7 text-base-content"
               }
             >
+              <p className="mb-1 text-xs font-semibold opacity-80">
+                {message.role === "user" ? "شما" : "عامل سئو"}
+              </p>
               {message.role === "user" ? (
                 articleRequestSummary(message.content) ? (
                   <ArticleRequest text={message.content} />
@@ -112,7 +118,7 @@ export function SamVercelConversation({
           ))}
           {pendingText && (
             <div className="space-y-3" role="status">
-              <div className="mr-auto max-w-[85%] rounded-2xl bg-primary p-3 text-sm text-primary-content">
+              <div className="ms-auto max-w-[85%] min-w-0 wrap-anywhere rounded-2xl bg-primary p-3 leading-7 text-sm text-primary-content">
                 {articleRequestSummary(pendingText) ? (
                   <ArticleRequest text={pendingText} />
                 ) : (
@@ -135,7 +141,7 @@ export function SamVercelConversation({
           )}
         </div>
       </div>
-      <div className="shrink-0 border-t border-base-300 px-5 py-3">
+      <div className="shrink-0 border-t border-base-300 bg-base-100 px-3 py-3 sm:px-5">
         <div className="mx-auto max-w-2xl">
           <ChatComposer
             busy={send.isPending}

@@ -44,27 +44,17 @@ function AiPage() {
   return (
     <main
       dir="rtl"
-      className="h-full overflow-auto bg-base-100 px-4 py-12 pb-24 md:px-6 md:py-16 md:pb-12"
+      className="h-full overflow-auto bg-base-100 px-4 py-6 pb-24 md:px-6 md:py-10"
     >
       <div className="mx-auto max-w-2xl space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             عامل هوشمند و مهارت‌ها
           </h1>
-          <p className="mt-3 text-sm leading-7 text-base-content/70">
-            SAM و مهارت‌های سئو داخل سایت آماده‌اند. پس از شارژ اعتبار، پروژهٔ
-            خود را باز کنید و درخواستتان را بنویسید. هزینهٔ عامل و ابزارها از
-            اعتبار مشترک سازمان کسر می‌شود؛ نیازی به کلید API یا نصب جداگانه
-            برای هر کاربر نیست.
-          </p>
         </div>
 
-        <section className="rounded-xl border border-base-300 p-5 sm:p-6">
-          <h2 className="font-semibold">شروع کار با SAM</h2>
-          <p className="mt-2 text-sm leading-7 text-base-content/70">
-            پروژه را انتخاب کنید و گفت‌وگو را مستقیم در SAM شروع کنید. مهارت
-            مناسب درخواست شما به‌صورت خودکار فعال می‌شود.
-          </p>
+        <section className="rounded-xl border border-primary/30 bg-base-200/50 p-4 sm:p-6">
+          <h2 className="font-semibold">گفت‌وگو با عامل سئو</h2>
           {projectsQuery.isLoading ? (
             <p className="mt-4 text-sm" role="status">
               در حال دریافت پروژه‌ها…
@@ -130,13 +120,13 @@ function AiPage() {
           <div className="mt-5 rounded-lg bg-base-200 p-4 text-sm leading-7">
             <h3 className="font-semibold">نمونهٔ درخواست برای سئوی محلی</h3>
             <p className="mt-1 text-base-content/70">
-              پروژه را انتخاب کنید، «شروع گفت‌وگو» را بزنید و این درخواست را
-              با نام کسب‌وکار، خدمت و شهر خودتان بنویسید.
+              پروژه را انتخاب کنید، «شروع گفت‌وگو» را بزنید و این درخواست را با
+              نام کسب‌وکار، خدمت و شهر خودتان بنویسید.
             </p>
             <p className="mt-2">
               «بررسی کن چکادبام برای عبارت اجرای روف گاردن در تهران در نقشهٔ
-              گوگل چطور دیده می‌شود. رقبای نزدیک را نشان بده و سه اقدام
-              مشخص برای بهبود پیشنهاد کن.»
+              گوگل چطور دیده می‌شود. رقبای نزدیک را نشان بده و سه اقدام مشخص
+              برای بهبود پیشنهاد کن.»
             </p>
           </div>
         </section>
