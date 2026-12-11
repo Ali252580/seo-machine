@@ -3,6 +3,7 @@ import { ArrowUp, ArrowDown } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
+import { formatPersianDate } from "@/shared/format";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import {
   CpcCell,
@@ -168,10 +169,12 @@ function makeDeviceColumn(
         {row.original[device].checkedAt && (
           <div
             className="text-[10px] text-base-content/50"
-            dir="ltr"
-            title="زمان ثبت همین نتیجه (UTC)"
+            title="زمان ثبت نتیجه به وقت تهران"
           >
-            {row.original[device].checkedAt} UTC
+            {formatPersianDate(row.original[device].checkedAt, {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}
           </div>
         )}
       </div>
