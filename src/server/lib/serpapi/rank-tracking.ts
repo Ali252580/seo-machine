@@ -694,6 +694,7 @@ export function createSerpApiRankClient(customer: BillingCustomerContext) {
       const billingCustomer = await getOrCreateOrganizationCustomer(customer);
       const { monthlyRemaining } = await assertUsageCreditsAvailable(
         billingCustomer.id,
+        customer,
       );
 
       try {

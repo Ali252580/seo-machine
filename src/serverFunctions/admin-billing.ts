@@ -137,3 +137,21 @@ export const saveAdminSeoSkill = createServerFn({ method: "POST" })
       ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description, body = EXCLUDED.body
     `);
   });
+
+export const addAdminWalletCredit = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    z.object({
+      id: z.uuid(),
+      organizationId: z.string().min(1),
+      amount: z.number().positive().max(10_000_000_000),
+      currency: z.enum(["USD", "IRR"]),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    const { grantAdminWalletCredit } =
+      await import("@/server/billing/payments");
+    await grantAdminWalletCredit({ ...data, adminId: context.userId });
+  });

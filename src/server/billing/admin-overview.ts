@@ -1,3 +1,4 @@
+import { getWalletRialsPerDollar } from "./wallet-exchange-rate";
 import { and, desc, eq, gte, lt, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -275,7 +276,9 @@ export async function getAdminBillingOverview(
       projectCount: projectCountByOrganization.get(row.id) ?? 0,
       balanceUsd: balanceCredits / AUTUMN_SEO_DATA_CREDITS_PER_USD,
       topupsUsd: topupCredits / AUTUMN_SEO_DATA_CREDITS_PER_USD,
-      successfulPayments: credited.length,
+      successfulPayments: credited.filter(
+        ({ provider }) => provider !== "admin_credit",
+      ).length,
       usageUsd: usageByOrganization.get(row.id)?.chargedUsd ?? 0,
       createdAt: row.createdAt.toISOString(),
     };
@@ -293,6 +296,7 @@ export async function getAdminBillingOverview(
   const activeProjects = projectRows.filter((row) => !row.archivedAt);
 
   return {
+    walletRialsPerDollar: await getWalletRialsPerDollar(),
     summary: {
       users: users.length,
       organizations: organizations.length,
@@ -302,8 +306,9 @@ export async function getAdminBillingOverview(
       ).length,
       totalBalanceUsd,
       totalTopupsUsd,
-      successfulPayments: payments.filter((row) => row.status === "credited")
-        .length,
+      successfulPayments: payments.filter(
+        (row) => row.status === "credited" && row.provider !== "admin_credit",
+      ).length,
     },
     report,
     range: data,

@@ -8,7 +8,10 @@ import {
   getBillingSummary,
   verifyUsdtTopup,
 } from "@/server/billing/payments";
-import { getOrCreateOrganizationCustomer } from "@/server/billing/subscription";
+import {
+  getOrCreateOrganizationCustomer,
+  hasUnlimitedAdminWallet,
+} from "@/server/billing/subscription";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 import { CREDIT_PACKAGES_USD } from "@/shared/billing";
@@ -27,7 +30,9 @@ export const getBillingAccount = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) => {
     await getOrCreateOrganizationCustomer(context);
-    return getBillingSummary(context.organizationId);
+    const summary = await getBillingSummary(context.organizationId);
+    const unlimited = await hasUnlimitedAdminWallet(context);
+    return { ...summary, unlimited, isPaying: unlimited || summary.isPaying };
   });
 
 export const createNextPayCheckout = createServerFn({ method: "POST" })

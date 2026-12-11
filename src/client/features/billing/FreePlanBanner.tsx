@@ -3,7 +3,7 @@ import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
 
 export function FreePlanBanner() {
   const account = useBillingAccount();
-  if (!account.data) return null;
+  if (!account.data || account.data.unlimited) return null;
   if (account.data.balanceUsd > 0.25 && account.data.isPaying) return null;
 
   return (

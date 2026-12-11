@@ -133,6 +133,7 @@ describe("SerpApi rank tracking", () => {
     expect(result.position).toBe(1);
     expect(mocks.assertUsageCreditsAvailable).toHaveBeenCalledWith(
       "customer-1",
+      expect.objectContaining({ userId: "user-1" }),
     );
     expect(mocks.trackUsageCreditSpend).toHaveBeenCalledWith(
       expect.objectContaining({ customerId: "customer-1", costUsd: 0.025 }),

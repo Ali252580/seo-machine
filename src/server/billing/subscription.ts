@@ -1,6 +1,8 @@
+import { isVerifiedPlatformAdmin } from "./platform-admin";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { billingCustomerStatus, billingUsage } from "@/db/schema";
+import { billingCustomerStatus, billingUsage, user } from "@/db/schema";
 import { runBatch } from "@/db/runBatch";
 import { calculateUsageCharge } from "./usage-cost";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
@@ -53,9 +55,38 @@ export async function getCreditBalance(customerId: string): Promise<number> {
   return (await getStatus(customerId))?.creditBalance ?? 0;
 }
 
+export async function hasUnlimitedAdminWallet(
+  customer: BillingCustomerContext,
+) {
+  const [configured, designated] = await Promise.all([
+    getOptionalEnvValue("PLATFORM_ADMIN_EMAILS"),
+    getOptionalEnvValue("PLATFORM_ADMIN_ADDITIONAL_EMAILS"),
+  ]);
+  if (
+    !isVerifiedPlatformAdmin(
+      { userEmail: customer.userEmail, emailVerified: true },
+      configured,
+      designated,
+    )
+  )
+    return false;
+  const [actor] = await db
+    .select({ userEmail: user.email, emailVerified: user.emailVerified })
+    .from(user)
+    .where(eq(user.id, customer.userId))
+    .limit(1);
+  return (
+    !!actor &&
+    actor.userEmail.toLowerCase() === customer.userEmail.toLowerCase() &&
+    isVerifiedPlatformAdmin(actor, configured, designated)
+  );
+}
+
 export async function checkUsageCreditsDepleted(
   customer: BillingCustomerContext,
 ): Promise<{ depleted: boolean; monthlyRemaining: number }> {
+  if (await hasUnlimitedAdminWallet(customer))
+    return { depleted: false, monthlyRemaining: Number.MAX_SAFE_INTEGER };
   const balance = await getCreditBalance(customer.organizationId);
   const depleted = balance <= 0;
   if (depleted) {
@@ -77,7 +108,13 @@ export async function checkUsageCreditsDepleted(
 
 export async function assertUsageCreditsAvailable(
   customerId: string,
+  customer?: BillingCustomerContext,
 ): Promise<{ monthlyRemaining: number }> {
+  if (
+    customer?.organizationId === customerId &&
+    (await hasUnlimitedAdminWallet(customer))
+  )
+    return { monthlyRemaining: Number.MAX_SAFE_INTEGER };
   const balance = await getCreditBalance(customerId);
   if (balance <= 0) throw new AppError("INSUFFICIENT_CREDITS");
   return { monthlyRemaining: balance };
@@ -93,6 +130,8 @@ export async function trackUsageCreditSpend(args: {
 }): Promise<{ monthlyCredits: number; topupCredits: number }> {
   if (args.customerId !== args.customer.organizationId)
     throw new AppError("FORBIDDEN");
+  if (await hasUnlimitedAdminWallet(args.customer))
+    return { monthlyCredits: 0, topupCredits: 0 };
   const { credits, rawCostMicros } = calculateUsageCharge(args.costUsd);
   const totalCostUsd = credits / AUTUMN_SEO_DATA_CREDITS_PER_USD;
   if (credits <= 0) return { monthlyCredits: 0, topupCredits: 0 };

@@ -163,6 +163,7 @@ async function meterDataforseoCall<T>(
 
   const { monthlyRemaining } = await assertUsageCreditsAvailable(
     billingCustomer.id,
+    customer,
   );
 
   let result: DataforseoApiResponse<T>;

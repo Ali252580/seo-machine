@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import {
   customerHasPaidPlan,
+  hasUnlimitedAdminWallet,
   type BillingCustomerContext,
 } from "@/server/billing/subscription";
 import {
@@ -222,7 +223,10 @@ async function triggerCheck(input: {
 }): Promise<RankCheckTriggerResult> {
   const config = await getValidatedConfig(input.configId, input.projectId);
 
-  await requireRankCheckAccess(input.billingCustomer.organizationId);
+  await requireRankCheckAccess(
+    input.billingCustomer.organizationId,
+    input.billingCustomer,
+  );
 
   const keywords = await RankTrackingRepository.getKeywordsForConfig(config.id);
   if (keywords.length === 0) {
@@ -331,7 +335,7 @@ async function refreshKeywordMetrics(
     );
   }
   const config = await getValidatedConfig(configId, projectId);
-  await requireRankCheckAccess(billingCustomer.organizationId);
+  await requireRankCheckAccess(billingCustomer.organizationId, billingCustomer);
   const keywords = await RankTrackingRepository.getKeywordsForConfig(configId);
   if (keywords.length === 0) return { updated: 0 };
 
@@ -393,7 +397,11 @@ async function getTracker(configId: string, projectId: string) {
   return { config, results };
 }
 
-async function requireRankCheckAccess(organizationId: string) {
+async function requireRankCheckAccess(
+  organizationId: string,
+  customer?: BillingCustomerContext,
+) {
+  if (customer && (await hasUnlimitedAdminWallet(customer))) return;
   if (!(await isHostedServerAuthMode())) return;
   if (await customerHasPaidPlan(organizationId)) return;
   throw new AppError(

@@ -1,3 +1,4 @@
+import { getWalletRialsPerDollar } from "./wallet-exchange-rate";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { billingCustomerStatus, billingPayments } from "@/db/schema";
@@ -36,6 +37,7 @@ export async function getBillingSummary(organizationId: string) {
     .limit(1);
   return {
     credits: status?.balance ?? 0,
+    walletRialsPerDollar: await getWalletRialsPerDollar(),
     balanceUsd: (status?.balance ?? 0) / AUTUMN_SEO_DATA_CREDITS_PER_USD,
     isPaying: (status?.balance ?? 0) > 0,
     zarinpalEnabled: Boolean(await getOptionalEnvValue("ZARINPAL_MERCHANT_ID")),
@@ -93,6 +95,70 @@ async function creditVerifiedPayment(
         ),
       ),
   ]);
+}
+
+export async function grantAdminWalletCredit(args: {
+  id: string;
+  organizationId: string;
+  adminId: string;
+  amount: number;
+  currency: "USD" | "IRR";
+}) {
+  const rate = args.currency === "IRR" ? await getWalletRialsPerDollar() : null;
+  if (args.currency === "IRR" && (!rate || !Number.isSafeInteger(args.amount)))
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "نرخ ریال تنظیم نشده یا مبلغ ریالی معتبر نیست.",
+    );
+  const amountUsd = rate ? args.amount / rate : args.amount;
+  const amountCredits = Math.round(amountUsd * AUTUMN_SEO_DATA_CREDITS_PER_USD);
+  if (
+    !Number.isSafeInteger(amountCredits) ||
+    amountCredits < 1 ||
+    amountCredits > 10_000_000
+  )
+    throw new AppError("VALIDATION_ERROR", "مبلغ شارژ خارج از محدوده است.");
+  const providerRef = `${args.adminId}:${args.id}`;
+  await runBatch((tx) => [
+    tx
+      .insert(billingCustomerStatus)
+      .values({
+        organizationId: args.organizationId,
+        creditBalance: 0,
+        customerJson: "{}",
+        syncedAt: new Date().toISOString(),
+      })
+      .onConflictDoNothing(),
+    tx
+      .insert(billingPayments)
+      .values({
+        id: args.id,
+        organizationId: args.organizationId,
+        provider: "admin_credit",
+        providerRef,
+        status: "verified",
+        amountCredits,
+      })
+      .onConflictDoNothing(),
+  ]);
+  const [payment] = await db
+    .select()
+    .from(billingPayments)
+    .where(
+      and(
+        eq(billingPayments.id, args.id),
+        eq(billingPayments.organizationId, args.organizationId),
+        eq(billingPayments.provider, "admin_credit"),
+        eq(billingPayments.providerRef, providerRef),
+      ),
+    )
+    .limit(1);
+  if (!payment || payment.amountCredits !== amountCredits)
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "شناسهٔ شارژ قبلاً استفاده شده است.",
+    );
+  await creditVerifiedPayment(payment.id, args.organizationId);
 }
 
 export async function createNextPayTopup(args: {

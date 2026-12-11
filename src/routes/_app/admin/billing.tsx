@@ -1,7 +1,8 @@
+import { addAdminWalletCredit } from "@/serverFunctions/admin-billing";
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { getAdminBillingOverview } from "@/client/features/billing/admin-queries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -346,7 +347,7 @@ function AdminBillingPage() {
             <th>مالک</th>
             <th>اعضا</th>
             <th>پروژهٔ فعال</th>
-            <th>موجودی</th>
+            <th>موجودی و شارژ دستی</th>
             <th>شارژ در بازه</th>
             <th>پرداخت موفق</th>
             <th>مصرف در بازه</th>
@@ -366,7 +367,25 @@ function AdminBillingPage() {
               <td dir="ltr">{row.ownerEmail ?? "—"}</td>
               <td>{row.memberCount.toLocaleString("fa-IR")}</td>
               <td>{row.projectCount.toLocaleString("fa-IR")}</td>
-              <td dir="ltr">{usd(row.balanceUsd)}</td>
+              <td>
+                <div dir="ltr">{usd(row.balanceUsd)}</div>
+                {data.walletRialsPerDollar ? (
+                  <div>
+                    {Math.round(
+                      row.balanceUsd * data.walletRialsPerDollar,
+                    ).toLocaleString("fa-IR")}{" "}
+                    ریال
+                  </div>
+                ) : null}
+                <WalletCreditForm
+                  organizationId={row.id}
+                  organizationName={row.name}
+                  rate={data.walletRialsPerDollar}
+                  onSaved={() => {
+                    void query.refetch();
+                  }}
+                />
+              </td>
               <td dir="ltr">{usd(row.topupsUsd)}</td>
               <td>{row.successfulPayments.toLocaleString("fa-IR")}</td>
               <td dir="ltr">{usd(row.usageUsd)}</td>
@@ -563,7 +582,16 @@ function AdminBillingPage() {
           {visiblePayments.map((row) => (
             <tr key={row.id}>
               <td>{row.organizationName}</td>
-              <td>{row.provider === "nextpay" ? "نکست‌پی" : "تتر TRC20"}</td>
+              <td>
+                {
+                  {
+                    nextpay: "نکست‌پی",
+                    zarinpal: "زرین‌پال",
+                    usdt_trc20: "تتر TRC20",
+                    admin_credit: "شارژ دستی ادمین",
+                  }[row.provider]
+                }
+              </td>
               <td>{paymentStatus(row.status)}</td>
               <td dir="ltr">{usd(row.amountUsd)}</td>
               <td>
@@ -676,5 +704,102 @@ function paymentStatus(status: string) {
         failed: "ناموفق",
       } as Record<string, string>
     )[status] ?? status
+  );
+}
+
+function WalletCreditForm({
+  organizationId,
+  organizationName,
+  rate,
+  onSaved,
+}: {
+  organizationId: string;
+  organizationName: string;
+  rate?: number | null;
+  onSaved: () => void;
+}) {
+  const [id, setId] = useState("");
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState<"USD" | "IRR">("USD");
+  const save = useMutation({
+    mutationFn: (operationId: string) =>
+      addAdminWalletCredit({
+        data: {
+          id: operationId,
+          organizationId,
+          amount: Number(amount),
+          currency,
+        },
+      }),
+    onSuccess: () => {
+      setAmount("");
+      setId("");
+      onSaved();
+    },
+  });
+  return (
+    <details className="mt-1 min-w-44">
+      <summary className="link cursor-pointer">افزایش موجودی</summary>
+      <form
+        className="mt-2 grid gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (save.isPending) return;
+          const operationId = id || crypto.randomUUID();
+          setId(operationId);
+          save.mutate(operationId);
+        }}
+      >
+        <span className="text-xs">کیف پول {organizationName}</span>
+        <select
+          className="select select-sm"
+          aria-label="واحد مبلغ"
+          value={currency}
+          disabled={save.isPending}
+          onChange={(event) => {
+            setCurrency(event.target.value === "IRR" ? "IRR" : "USD");
+            setId("");
+            save.reset();
+          }}
+        >
+          <option value="USD">دلار</option>
+          <option value="IRR" disabled={!rate}>
+            ریال
+          </option>
+        </select>
+        <p className="text-xs">
+          {rate
+            ? `هر دلار ${rate.toLocaleString("fa-IR")} ریال`
+            : "نرخ ریال در تنظیمات سرور ثبت نشده است."}
+        </p>
+        <input
+          className="input input-sm w-full"
+          aria-label="مبلغ افزایش"
+          type="number"
+          dir="ltr"
+          min={currency === "IRR" ? 1 : 0.001}
+          step={currency === "IRR" ? 1 : 0.001}
+          required
+          value={amount}
+          disabled={save.isPending}
+          onChange={(event) => {
+            setAmount(event.target.value);
+            setId("");
+            save.reset();
+          }}
+        />
+        <button
+          className="btn btn-primary btn-sm"
+          type="submit"
+          disabled={save.isPending}
+        >
+          ثبت افزایش اعتبار
+        </button>
+        {save.isSuccess && <p role="status">اعتبار اضافه شد.</p>}
+        {save.isError && (
+          <p role="alert">{getStandardErrorMessage(save.error)}</p>
+        )}
+      </form>
+    </details>
   );
 }
