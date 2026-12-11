@@ -1,4 +1,7 @@
-import { addAdminWalletCredit } from "@/serverFunctions/admin-billing";
+import {
+  addAdminWalletCredit,
+  getAdminApiBalances,
+} from "@/serverFunctions/admin-billing";
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute } from "@tanstack/react-router";
@@ -315,6 +318,7 @@ function AdminBillingPage() {
           ))}
         </tbody>
       </AdminTable>
+      <AdminApiBalances accountId={accountId} />
       <AdminTable title="مصرف به تفکیک ابزار و ارائه‌دهنده">
         <thead>
           <tr>
@@ -607,6 +611,73 @@ function AdminBillingPage() {
         </tbody>
       </AdminTable>
     </main>
+  );
+}
+
+function AdminApiBalances({ accountId }: { accountId?: string }) {
+  const query = useQuery({
+    queryKey: ["admin-api-balances", accountId],
+    queryFn: () => getAdminApiBalances(),
+    staleTime: 60_000,
+    gcTime: 0,
+    retry: false,
+  });
+  const statusLabel = {
+    available: "دریافت شد",
+    unconfigured: "تنظیم نشده",
+    unsupported: "اطلاعات مانده در دسترس نیست",
+    unavailable: "دریافت ناموفق",
+  };
+  const unitLabel = { usd: "دلار", search: "جست‌وجو", credit: "اعتبار" };
+
+  return (
+    <AdminTable title="مصرف و ماندهٔ حساب سرویس‌ها">
+      <thead>
+        <tr>
+          <th>سرویس</th>
+          <th>مبنای گزارش</th>
+          <th>مصرف</th>
+          <th>مانده</th>
+          <th>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => void query.refetch()}
+              disabled={query.isFetching}
+            >
+              به‌روزرسانی
+            </button>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {query.isPending && (
+          <EmptyRow columns={5}>در حال دریافت مانده…</EmptyRow>
+        )}
+        {query.isError && (
+          <EmptyRow columns={5}>ماندهٔ سرویس‌ها دریافت نشد.</EmptyRow>
+        )}
+        {query.data?.map((row) => {
+          const format = (value: number | undefined) =>
+            value == null
+              ? "—"
+              : `${value.toLocaleString("fa-IR", { maximumFractionDigits: 6 })} ${unitLabel[row.unit]}`;
+          return (
+            <tr key={row.name}>
+              <td>{row.name}</td>
+              <td>{row.scope}</td>
+              <td>
+                {format(row.status === "available" ? row.used : undefined)}
+              </td>
+              <td>
+                {format(row.status === "available" ? row.remaining : undefined)}
+              </td>
+              <td>{statusLabel[row.status]}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </AdminTable>
   );
 }
 

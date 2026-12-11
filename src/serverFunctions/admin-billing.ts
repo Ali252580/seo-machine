@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { AppError } from "@/server/lib/errors";
+import { getProviderBalances } from "@/server/billing/provider-balances";
 import {
   canAccessAdminBilling,
   getAdminBillingOverview as loadOverview,
@@ -27,6 +28,15 @@ export const getAdminBillingOverview = createServerFn({ method: "POST" })
     if (!(await canAccessAdminBilling(context)))
       throw new AppError("FORBIDDEN");
     return loadOverview(data);
+  });
+
+export const getAdminApiBalances = createServerFn({ method: "GET" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async ({ context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    return getProviderBalances();
   });
 
 export const getAdminSeoSkills = createServerFn({ method: "GET" })
