@@ -91,7 +91,7 @@ export function RankTrackingDomainDetail({
         : "7d",
   );
   const [activeDevice, setActiveDevice] = useState<"desktop" | "mobile">(
-    config.devices === "mobile" ? "mobile" : "desktop",
+    config.devices === "desktop" ? "desktop" : "mobile",
   );
   const [viewMode, setViewMode] = useState<"table" | "history">("table");
 
