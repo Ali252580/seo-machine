@@ -25,7 +25,7 @@ it("shows a readable Persian page name while preserving the navigation URL", () 
   expect(html).toContain(
     'href="https://example.com/services/%D8%AA%D8%B3%D8%AA-page?q=1"',
   );
-  expect(html).toContain("نشانی کامل");
+  expect(html).not.toContain("نشانی کامل");
   expect(html).toContain("example.com");
 });
 

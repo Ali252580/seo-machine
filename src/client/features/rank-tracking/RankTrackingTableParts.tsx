@@ -151,17 +151,6 @@ export function DeviceUrlCell({
       <div className="truncate text-xs text-base-content/60" dir="ltr">
         {page.host}
       </div>
-      <details className="text-xs text-base-content/60">
-        <summary className="cursor-pointer py-1 focus-visible:outline-2 focus-visible:outline-primary">
-          نشانی کامل
-        </summary>
-        <p
-          className="mt-1 select-text whitespace-normal break-all rounded bg-base-200 p-2 leading-6"
-          dir="ltr"
-        >
-          {shortPageLabel(page.href)}
-        </p>
-      </details>
     </div>
   );
 }
