@@ -1,7 +1,6 @@
 import { ExternalLink, Sparkles } from "lucide-react";
 import {
   formatUrlForDisplay,
-  shortPageLabel,
   resolveUrlHref,
 } from "@/client/components/table/url";
 import { recommendationPage } from "@/client/features/dashboard/recommendationPage";
@@ -135,22 +134,19 @@ export function DeviceUrlCell({
     return <span className="text-base-content/40 text-xs">نشانی ثبت نشده</span>;
   }
   return (
-    <div className="w-56 max-w-full space-y-1.5 text-start" dir="rtl">
+    <div className="w-56 max-w-full text-start" dir="rtl">
       <a
         href={page.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-start gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-        title={shortPageLabel(page.href)}
+        className="flex min-w-0 items-center gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+        title={page.title}
       >
-        <span className="line-clamp-2 break-words" dir="auto">
+        <span className="min-w-0 truncate" dir="auto">
           {page.title}
         </span>
-        <ExternalLink className="mt-1 size-3 shrink-0" aria-hidden="true" />
+        <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
       </a>
-      <div className="truncate text-xs text-base-content/60" dir="ltr">
-        {page.host}
-      </div>
     </div>
   );
 }

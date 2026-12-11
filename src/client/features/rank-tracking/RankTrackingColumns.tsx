@@ -164,7 +164,7 @@ function makeDeviceColumn(
     size: 120,
     maxSize: 140,
     cell: ({ row }) => (
-      <div className="space-y-1">
+      <div className="flex items-center gap-2 whitespace-nowrap">
         <DeviceRankCell result={row.original[device]} />
         {row.original[device].checkedAt && (
           <div
