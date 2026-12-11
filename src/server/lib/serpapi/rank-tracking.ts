@@ -294,19 +294,25 @@ async function fetchPage(
   url.searchParams.set("hl", input.languageCode);
   url.searchParams.set("gl", getIsoCountryCode(input.locationCode));
   url.searchParams.set("google_domain", "google.com");
-  url.searchParams.set("num", String(PAGE_SIZE));
+  const isIran = getIsoCountryCode(input.locationCode) === "ir";
+  if (!isIran) {
+    url.searchParams.set("num", String(PAGE_SIZE));
+    url.searchParams.set("nfpr", "1");
+  }
   url.searchParams.set("no_cache", "true");
-  url.searchParams.set("nfpr", "1");
-  const normalizedLocationName = input.locationName?.trim().toLowerCase();
+  const locationName = input.locationName?.trim();
+  const normalizedLocationName = locationName?.toLowerCase();
   const targetsTehran =
-    !normalizedLocationName ||
-    normalizedLocationName.includes("tehran") ||
-    normalizedLocationName.includes("تهران");
-  if (input.locationCode === IRAN_LOCATION_CODE && targetsTehran) {
+    normalizedLocationName?.includes("tehran") ||
+    normalizedLocationName?.includes("تهران");
+  if (isIran && targetsTehran) {
     url.searchParams.set("lat", TEHRAN_COORDINATES.lat);
     url.searchParams.set("lon", TEHRAN_COORDINATES.lon);
-  } else if (input.locationName) {
-    url.searchParams.set("location", input.locationName);
+  } else if (
+    locationName &&
+    !(isIran && /^(iran(?:, islamic republic of)?|ایران)$/i.test(locationName))
+  ) {
+    url.searchParams.set("location", locationName);
   }
   if (start > 0) url.searchParams.set("start", String(start));
 

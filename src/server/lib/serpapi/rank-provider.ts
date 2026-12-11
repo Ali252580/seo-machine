@@ -5,8 +5,12 @@ import { resolveIranRankProvider } from "./iran-playwright-client";
 
 /** Server-only. Callers reporting setup to the client must return only the provider name. */
 export async function resolveVercelRankProvider(locationCode: number) {
-  if (getIsoCountryCode(locationCode) === "ir")
-    return resolveIranRankProvider();
+  if (getIsoCountryCode(locationCode) === "ir") {
+    const key = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
+    return key
+      ? ({ provider: "serpapi", key } as const)
+      : resolveIranRankProvider();
+  }
   const dog = (await getOptionalEnvValue("SCRAPINGDOG_API_KEY"))?.trim();
   if (dog) return { provider: "scrapingdog", key: dog } as const;
   const serp = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();

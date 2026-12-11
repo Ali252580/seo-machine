@@ -359,9 +359,7 @@ describe("SerpApi rank tracking", () => {
 
   it("shows a provider billing failure without substituting a different country's results", async () => {
     mocks.getOptionalEnvValue.mockImplementation(async (name: string) =>
-      ["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"].includes(name)
-        ? "test"
-        : undefined,
+      name === "DATAFORSEO_API_KEY" ? "test" : undefined,
     );
     mocks.isHostedServerAuthMode.mockResolvedValue(false);
     const fetchMock = vi
@@ -478,7 +476,7 @@ describe("SerpApi rank tracking", () => {
     expect(url.searchParams.get("no_cache")).toBe("true");
   });
 
-  it("targets Tehran coordinates for Iran rank checks", async () => {
+  it("uses country-level targeting for Iran rank checks", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(organicPage(["https://example.com/result"]));
@@ -494,9 +492,9 @@ describe("SerpApi rank tracking", () => {
     const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
     expect(url.searchParams.get("gl")).toBe("ir");
     expect(url.searchParams.get("hl")).toBe("fa");
-    expect(url.searchParams.get("lat")).toBe("35.69439");
-    expect(url.searchParams.get("lon")).toBe("51.42151");
-    expect(url.searchParams.get("nfpr")).toBe("1");
+    expect(url.searchParams.has("lat")).toBe(false);
+    expect(url.searchParams.has("lon")).toBe(false);
+    expect(url.searchParams.has("nfpr")).toBe(false);
     expect(url.searchParams.has("location")).toBe(false);
   });
 
