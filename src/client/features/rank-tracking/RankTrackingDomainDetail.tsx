@@ -48,22 +48,6 @@ import { useMetricsRefresh } from "./useMetricsRefresh";
 import { useRankCheckTrigger } from "./useRankCheckTrigger";
 import { useRankRunPolling } from "./useRankRunPolling";
 
-function deviceVisibility(
-  devices: RankTrackingConfig["devices"],
-  activeDevice: "desktop" | "mobile",
-): { showDesktop: boolean; showMobile: boolean } {
-  if (devices === "both") {
-    return {
-      showDesktop: activeDevice === "desktop",
-      showMobile: activeDevice === "mobile",
-    };
-  }
-  return {
-    showDesktop: devices !== "mobile",
-    showMobile: devices !== "desktop",
-  };
-}
-
 export function RankTrackingDomainDetail({
   config,
   projectId,
@@ -184,16 +168,14 @@ export function RankTrackingDomainDetail({
   const run = resultsData?.run;
   const checkKeywordCount = costEstimate?.keywordCount ?? rows?.length ?? 0;
   const hasBothDevices = config.devices === "both";
-  const { showDesktop, showMobile } = deviceVisibility(
-    config.devices,
-    activeDevice,
-  );
+  const showDesktop = config.devices !== "mobile";
+  const showMobile = config.devices !== "desktop";
   const filtered = useMemo(
     () => applyFilters(rows ?? [], filters),
     [rows, filters],
   );
   const activeFilterCount = countActiveFilters(filters);
-  const defaultSortId = showDesktop ? "desktopPosition" : "mobilePosition";
+  const defaultSortId = showMobile ? "mobilePosition" : "desktopPosition";
   // Fall back to the table if history disappears (e.g. device switch).
   const effectiveViewMode = historyAvailable ? viewMode : "table";
 
@@ -309,7 +291,7 @@ export function RankTrackingDomainDetail({
         <RankTrackingDetailHeader
           config={config}
           run={run}
-          hasBothDevices={hasBothDevices}
+          hasBothDevices={hasBothDevices && effectiveViewMode === "history"}
           activeDevice={activeDevice}
           onActiveDeviceChange={setActiveDevice}
           comparePeriod={comparePeriod}

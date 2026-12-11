@@ -25,6 +25,8 @@ export function isRankProviderPaymentMessage(message?: string | null) {
 }
 
 export function rankRunFailureMessage(message?: string | null): string {
+  if (/^(?:Error:\s*)?INSUFFICIENT_CREDITS\b/i.test(message?.trim() ?? ""))
+    return "اعتبار کیف پول برای بررسی رتبه کافی نیست.";
   if (message === "Iran rank tracking requires IRAN_SERP_API_URL.")
     return "نشانی سرویس ردیابی گوگل ایران در تنظیمات سرور ثبت نشده است.";
   if (

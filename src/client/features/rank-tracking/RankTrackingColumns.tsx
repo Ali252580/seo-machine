@@ -253,14 +253,10 @@ export function useRankTrackingColumns(options: {
       makeSelectionColumn<RankTrackingRow>(selectAnchorRef),
       makeKeywordColumn(onKeywordClick),
     ];
-    if (showDesktop) {
-      cols.push(makeDeviceColumn("desktop"));
-      cols.push(makeUrlColumn("desktop", domain));
-    }
-    if (showMobile) {
-      cols.push(makeDeviceColumn("mobile"));
-      cols.push(makeUrlColumn("mobile", domain));
-    }
+    if (showMobile) cols.push(makeDeviceColumn("mobile"));
+    if (showDesktop) cols.push(makeDeviceColumn("desktop"));
+    if (showMobile) cols.push(makeUrlColumn("mobile", domain));
+    if (showDesktop) cols.push(makeUrlColumn("desktop", domain));
     cols.push(makeVolumeColumn(locationLabel), kdColumn, cpcColumn);
     if (showDesktop) {
       cols.push(makeSerpColumn("desktop"));
