@@ -1,20 +1,9 @@
 import { toast } from "sonner";
 
-export function notifyKeywordsAdded(result: {
-  added: number;
-  checkTriggered: boolean;
-  checkIssue: string | null;
-}) {
+export function notifyKeywordsAdded(result: { added: number }) {
   if (!result.added) {
-    toast.info("کلمهٔ تازه‌ای اضافه نشد. فهرست کلمات ردیاب را بررسی کنید.");
+    toast.info("کلمهٔ تازه‌ای اضافه نشد.");
     return;
   }
-  const saved = `${result.added.toLocaleString("fa-IR")} کلمه برای ردیابی ذخیره شد.`;
-  if (result.checkTriggered)
-    toast.success(saved, { description: "اولین بررسی رتبه آغاز شد." });
-  else
-    toast.warning(saved, {
-      description: result.checkIssue ?? "برای دریافت رتبه، بررسی را شروع کنید.",
-      duration: 9000,
-    });
+  toast.success(`${result.added.toLocaleString("fa-IR")} کلمه ذخیره شد.`);
 }

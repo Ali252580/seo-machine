@@ -15,7 +15,7 @@ export function AddKeywordsPanel({
 }: {
   configId: string;
   projectId: string;
-  onSuccess: (result: { added: number; checkTriggered: boolean }) => void;
+  onSuccess: (result: { added: number }) => void;
   onCancel: () => void;
 }) {
   const [keywordInput, setKeywordInput] = useState("");

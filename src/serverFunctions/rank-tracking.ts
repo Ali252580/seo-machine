@@ -3,7 +3,7 @@ import { waitUntil } from "cloudflare:workers";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import { getLatestResults } from "@/server/features/rank-tracking/services/rankTrackingResults";
-import { AppError, asAppError } from "@/server/lib/errors";
+import { AppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { resolveVercelRankProvider } from "@/server/lib/serpapi/rank-provider";
@@ -226,76 +226,17 @@ export const estimateRankCheckCost = createServerFn({ method: "POST" })
     return RankTrackingService.estimateCost(data.configId, context.projectId);
   });
 
-function logAutoActionFailure(action: string, err: unknown) {
-  const appErr = asAppError(err);
-  if (appErr?.code === "PAYMENT_REQUIRED") {
-    console.info(`[rank-tracking] ${action} skipped: paid plan required`);
-  } else if (appErr?.code === "INSUFFICIENT_CREDITS") {
-    console.info(`[rank-tracking] ${action} skipped: insufficient credits`);
-  } else {
-    console.error(`[rank-tracking] ${action} failed:`, err);
-  }
-}
-
 export const addTrackingKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(addKeywordsSchema)
   .handler(async ({ data, context }) => {
-    const result = await RankTrackingService.addKeywords(
+    return RankTrackingService.addKeywords(
       data.configId,
       context.projectId,
       data.keywords,
       { kind: "direct_user_action" },
       data.matchCase,
     );
-
-    let checkTriggered = false;
-    let checkIssue: string | null = null;
-    if (result.addedIds.length > 0) {
-      try {
-        const triggerResult = await RankTrackingService.triggerCheck({
-          configId: data.configId,
-          projectId: context.projectId,
-          billingCustomer: context,
-          keywordIds: result.addedIds,
-        });
-        checkTriggered = triggerResult.ok;
-        if (!triggerResult.ok) {
-          checkIssue =
-            "بررسی قبلی هنوز در حال اجراست. پس از پایان آن، بررسی رتبه‌ها را بزنید.";
-          console.info(
-            "[rank-tracking] auto-check skipped: %s",
-            triggerResult.reason,
-          );
-        }
-      } catch (err) {
-        const cause = asAppError(err);
-        checkIssue =
-          cause?.code === "PAYMENT_REQUIRED"
-            ? "برای اجرای بررسی، طرح دارای ردیابی رتبه لازم است."
-            : cause?.code === "INSUFFICIENT_CREDITS"
-              ? "اعتبار کافی برای دریافت رتبه ندارید."
-              : cause?.code === "AUTH_CONFIG_MISSING"
-                ? "اتصال به سرویس رتبه برای بازار انتخابی تنظیم نشده است. تنظیمات سرویس را در سرور بررسی کنید."
-                : "اولین بررسی شروع نشد. در صفحهٔ دامنه «بررسی رتبه‌ها» را بزنید.";
-        logAutoActionFailure("auto-check", err);
-      }
-    }
-
-    // Fetch keyword metrics (awaited so they're in the DB before client re-fetches)
-    if (result.added > 0 && process.env.VERCEL !== "1") {
-      try {
-        await RankTrackingService.refreshKeywordMetrics(
-          data.configId,
-          context.projectId,
-          context,
-        );
-      } catch (err) {
-        logAutoActionFailure("auto-metrics-refresh", err);
-      }
-    }
-
-    return { ...result, checkTriggered, checkIssue };
   });
 
 export const removeTrackingKeywords = createServerFn({ method: "POST" })

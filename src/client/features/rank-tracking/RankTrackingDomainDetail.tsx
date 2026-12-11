@@ -258,18 +258,6 @@ export function RankTrackingDomainDetail({
         </div>
       )}
 
-      {latestRun?.status === "completed" &&
-        latestRun.errorMessage &&
-        !blockedByGoogle && (
-          <div role="status" className="alert alert-warning text-sm">
-            <AlertTriangle className="size-4" aria-hidden="true" />
-            <span>
-              بررسی ناقص بود. نتیجهٔ موجود ذخیره شد، اما برای بعضی کلمات یا
-              دستگاه‌ها نتیجهٔ تازه‌ای نداریم.
-            </span>
-          </div>
-        )}
-
       {blockedByGoogle && !isRunning && (
         <div className="alert alert-warning text-sm py-2" role="status">
           <AlertTriangle className="size-4" aria-hidden="true" />
