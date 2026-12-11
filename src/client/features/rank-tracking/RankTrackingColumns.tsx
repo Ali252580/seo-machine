@@ -126,10 +126,10 @@ function makeKeywordColumn(
       <div className="flex items-center gap-1.5">
         <button
           type="button"
-          className="max-w-64 whitespace-normal break-words text-start font-medium link link-hover decoration-dotted underline-offset-2"
+          className="min-w-0 max-w-64 truncate text-start font-medium link link-hover decoration-dotted underline-offset-2"
           dir="auto"
           onClick={() => onKeywordClick(row.original)}
-          title="مشاهده تاریخچه رتبه"
+          title={row.original.keyword}
         >
           {row.original.keyword}
         </button>
