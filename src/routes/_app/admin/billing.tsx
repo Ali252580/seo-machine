@@ -291,8 +291,8 @@ function AdminBillingPage() {
         <Stat label="اعتبار مصرف‌شده" value={usd(data.report.chargedUsd)} />
         <Stat label="حاشیهٔ مصرف" value={usd(data.report.marginUsd)} />
         <Stat
-          label="پرداخت ثبت‌شده تومان"
-          value={data.report.paidIrt.toLocaleString("fa-IR")}
+          label="پرداخت ثبت‌شده به ریال"
+          value={(data.report.paidIrt * 10).toLocaleString("fa-IR")}
         />
         <Stat
           label="پرداخت ثبت‌شده تتر"
@@ -600,7 +600,7 @@ function AdminBillingPage() {
               <td dir="ltr">{usd(row.amountUsd)}</td>
               <td>
                 {row.amountIrt != null
-                  ? `${row.amountIrt.toLocaleString("fa-IR")} تومان`
+                  ? `${(row.amountIrt * 10).toLocaleString("fa-IR")} ریال`
                   : row.amountUsdtMicros != null
                     ? `${(row.amountUsdtMicros / 1_000_000).toLocaleString("fa-IR", { maximumFractionDigits: 6 })} تتر`
                     : "—"}
