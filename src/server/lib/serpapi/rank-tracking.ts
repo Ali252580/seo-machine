@@ -283,7 +283,10 @@ function classifyHttpError(
 
 async function fetchPage(
   apiKey: string,
-  input: RankCheckInput,
+  input: Pick<
+    RankCheckInput,
+    "keyword" | "device" | "locationCode" | "languageCode" | "locationName"
+  >,
   start: number,
 ): Promise<SerpApiResponse> {
   const url = new URL(SERPAPI_SEARCH_URL);
@@ -361,6 +364,63 @@ function readSerpApiOffset(link: string): number {
   } catch {
     return NaN;
   }
+}
+
+export async function fetchSerpApiOrganicResults(
+  key: string,
+  input: Pick<
+    RankCheckInput,
+    "keyword" | "locationCode" | "languageCode" | "depth"
+  >,
+  recordSearch: () => Promise<void>,
+) {
+  const items = [];
+  let start = 0;
+  for (let page = 0; page < Math.ceil(input.depth / PAGE_SIZE); page++) {
+    const response = await fetchPage(
+      key,
+      { ...input, device: "desktop" },
+      start,
+    );
+    await recordSearch();
+    const organic = response.organic_results ?? [];
+    for (const item of organic) {
+      const rank = start + item.position;
+      if (rank > input.depth || !/^https?:\/\//i.test(item.link)) continue;
+      let domain: string;
+      try {
+        domain = new URL(item.link).hostname;
+      } catch {
+        continue;
+      }
+      items.push({
+        rank,
+        title: item.title ?? "",
+        url: item.link,
+        domain,
+        description: typeof item.snippet === "string" ? item.snippet : "",
+        etv: null,
+        estimatedPaidTrafficCost: null,
+        referringDomains: null,
+        backlinks: null,
+        isNew: false,
+        rankChange: null,
+      });
+    }
+    const next =
+      response.serpapi_pagination?.next ||
+      response.serpapi_pagination?.next_link;
+    if (!next) break;
+    const nextStart = readSerpApiOffset(next);
+    if (
+      !Number.isSafeInteger(nextStart) ||
+      nextStart <= start ||
+      nextStart >= input.depth
+    )
+      break;
+    start = nextStart;
+  }
+  return items;
 }
 
 export async function fetchSerpApiRankCheck(

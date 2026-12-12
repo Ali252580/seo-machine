@@ -5,6 +5,20 @@ const mocks = vi.hoisted(() => ({
   createDataforseoClient: vi.fn(),
   getCached: vi.fn(),
   setCached: vi.fn(async () => {}),
+  fetchSerpApiOrganicResults: vi.fn(),
+}));
+
+vi.mock("@/server/billing/subscription", () => ({
+  assertUsageCreditsAvailable: vi.fn(),
+  getOrCreateOrganizationCustomer: vi.fn(),
+  trackUsageCreditSpend: vi.fn(),
+}));
+vi.mock("@/server/lib/runtime-env", () => ({
+  getOptionalEnvValue: vi.fn(async () => "test-key"),
+  isHostedServerAuthMode: vi.fn(async () => false),
+}));
+vi.mock("@/server/lib/serpapi/rank-tracking", () => ({
+  fetchSerpApiOrganicResults: mocks.fetchSerpApiOrganicResults,
 }));
 
 vi.mock("cloudflare:workers", () => ({ waitUntil: vi.fn() }));
@@ -21,6 +35,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
 }));
 
 import { getSerpAnalysis } from "./serp";
+import { AppError } from "@/server/lib/errors";
 
 const billingCustomer: BillingCustomerContext = {
   organizationId: "org_1",
@@ -119,6 +134,29 @@ describe("getSerpAnalysis cache depth", () => {
       "serp:analysis:key",
       expect.objectContaining({ depth: 100 }),
       expect.any(Number),
+    );
+  });
+
+  it("uses SerpApi when DataForSEO rejects the request for payment", async () => {
+    mocks.getCached.mockResolvedValue(undefined);
+    mocks.createDataforseoClient.mockReturnValue({
+      serp: {
+        live: vi.fn().mockRejectedValue(
+          new AppError("INTERNAL_ERROR", undefined, {
+            providerStatus: "402",
+          }),
+        ),
+      },
+    });
+    const items = cachedSnapshot(20).items;
+    mocks.fetchSerpApiOrganicResults.mockResolvedValue(items);
+    await expect(
+      getSerpAnalysis(input, billingCustomer),
+    ).resolves.toMatchObject({ items });
+    expect(mocks.fetchSerpApiOrganicResults).toHaveBeenCalledWith(
+      "test-key",
+      expect.objectContaining({ locationCode: input.locationCode }),
+      expect.any(Function),
     );
   });
 });

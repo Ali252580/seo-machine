@@ -8,6 +8,18 @@ import type { SerpResultItem } from "@/types/keywords";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
+import { AppError } from "@/server/lib/errors";
+import {
+  getOptionalEnvValue,
+  isHostedServerAuthMode,
+} from "@/server/lib/runtime-env";
+import { fetchSerpApiOrganicResults } from "@/server/lib/serpapi/rank-tracking";
+import { SERPAPI_SEARCH_COST_USD } from "@/shared/rank-tracking";
+import {
+  assertUsageCreditsAvailable,
+  getOrCreateOrganizationCustomer,
+  trackUsageCreditSpend,
+} from "@/server/billing/subscription";
 import { normalizeKeyword } from "./helpers";
 
 const SERP_CACHE_TTL_SECONDS = 12 * 60 * 60;
@@ -95,14 +107,52 @@ async function getSerpLiveAnalysis(
     return cached.data;
   }
 
-  const liveItems = await createDataforseoClient(billingCustomer).serp.live({
-    keyword,
-    locationCode: input.locationCode,
-    languageCode: input.languageCode,
-    depth,
-  });
-
-  const items = mapOrganicSerpItems(liveItems);
+  const search = { ...input, keyword };
+  let items: SerpResultItem[];
+  try {
+    items = mapOrganicSerpItems(
+      await createDataforseoClient(billingCustomer).serp.live(search),
+    );
+  } catch (error) {
+    const canRetry =
+      error instanceof TypeError ||
+      (error instanceof AppError &&
+        (error.details?.providerStatus === "402" ||
+          [
+            "AUTH_CONFIG_MISSING",
+            "DATAFORSEO_AUTH_FAILED",
+            "UPSTREAM_UNAVAILABLE",
+            "RATE_LIMITED",
+          ].includes(error.code))) ||
+      (error instanceof Error &&
+        error.message ===
+          "Missing required environment variable: DATAFORSEO_API_KEY");
+    if (!canRetry) throw error;
+    const key = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
+    if (!key) throw error;
+    const customer = (await isHostedServerAuthMode())
+      ? await getOrCreateOrganizationCustomer(billingCustomer)
+      : null;
+    let monthlyRemaining = 0;
+    if (customer) {
+      ({ monthlyRemaining } = await assertUsageCreditsAvailable(
+        customer.id,
+        billingCustomer,
+      ));
+    }
+    items = await fetchSerpApiOrganicResults(key, search, async () => {
+      if (!customer) return;
+      const charged = await trackUsageCreditSpend({
+        customer: billingCustomer,
+        customerId: customer.id,
+        creditFeature: "keyword_research",
+        costUsd: SERPAPI_SEARCH_COST_USD,
+        monthlyRemaining,
+        properties: { provider: "serpapi", searches: 1 },
+      });
+      monthlyRemaining -= charged.monthlyCredits + charged.topupCredits;
+    });
+  }
   const result: SerpAnalysisResult = {
     requestedKeyword: keyword,
     items,
