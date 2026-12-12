@@ -1,6 +1,7 @@
 import {
   addAdminWalletCredit,
   getAdminApiBalances,
+  inspectAdminWritingModel,
 } from "@/serverFunctions/admin-billing";
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
 import { formatPersianDate } from "@/shared/format";
@@ -318,6 +319,7 @@ function AdminBillingPage() {
           ))}
         </tbody>
       </AdminTable>
+      <AdminWritingModel key={accountId} />
       <AdminApiBalances accountId={accountId} />
       <AdminTable title="مصرف به تفکیک ابزار و ارائه‌دهنده">
         <thead>
@@ -611,6 +613,47 @@ function AdminBillingPage() {
         </tbody>
       </AdminTable>
     </main>
+  );
+}
+
+function AdminWritingModel() {
+  const check = useMutation({ mutationFn: () => inspectAdminWritingModel() });
+  const result = check.data;
+  const labels = {
+    unconfigured: "سرویس نگارش تنظیم نشده است.",
+    selected: "این سرویس برای نگارش انتخاب شده است.",
+    accessible: "OpenAI دسترسی به مدل را تأیید کرد.",
+    rejected: "OpenAI درخواست بررسی مدل را رد کرد.",
+    unreachable: "ارتباط سرور با OpenAI برقرار نشد.",
+  };
+  return (
+    <section className="space-y-2 rounded-lg border border-base-300 p-4">
+      <h2 className="font-semibold">وضعیت سرویس نگارش مقاله</h2>
+      <button
+        type="button"
+        className="btn btn-outline btn-sm"
+        disabled={check.isPending}
+        onClick={() => check.mutate()}
+      >
+        {check.isPending ? "در حال بررسی…" : "بررسی اتصال نویسنده"}
+      </button>
+      {check.isError && <p role="alert">وضعیت سرویس نگارش دریافت نشد.</p>}
+      {result && (
+        <div role="status">
+          {"model" in result && (
+            <p dir="ltr" className="text-right">
+              {result.provider} / {result.model}
+            </p>
+          )}
+          <p>{labels[result.status]}</p>
+          {"httpStatus" in result && result.status === "rejected" && (
+            <p dir="ltr" className="text-right">
+              HTTP {result.httpStatus}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

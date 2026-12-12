@@ -131,3 +131,33 @@ export function getTextModelSync(env: object) {
     getEnvValueSync(env, "OPENAI_API_KEY"),
   );
 }
+
+export async function inspectTextModel() {
+  const config = await getTextModel();
+  if (!config) return { status: "unconfigured" as const };
+  const { provider } = config;
+  const model = config.model("low").modelId;
+  if (provider !== "openai")
+    return { provider, model, status: "selected" as const };
+
+  const key = (await getOptionalEnvValue("OPENAI_API_KEY"))?.trim();
+  if (!key) return { status: "unconfigured" as const };
+  try {
+    const response = await fetch(
+      `https://api.openai.com/v1/models/${encodeURIComponent(model)}`,
+      {
+        headers: { Authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(6000),
+        redirect: "error",
+      },
+    );
+    return {
+      provider,
+      model,
+      status: response.ok ? ("accessible" as const) : ("rejected" as const),
+      httpStatus: response.status,
+    };
+  } catch {
+    return { provider, model, status: "unreachable" as const };
+  }
+}
