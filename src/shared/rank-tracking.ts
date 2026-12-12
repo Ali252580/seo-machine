@@ -25,6 +25,14 @@ export function isRankProviderPaymentMessage(message?: string | null) {
 }
 
 export function rankRunFailureMessage(message?: string | null): string {
+  switch (message?.trim()) {
+    case "SerpApi request failed with HTTP 401":
+      return "SerpApi کلید سرور را نپذیرفت. مدیر سامانه باید SERPAPI_API_KEY را در محیط Production بررسی کند.";
+    case "SerpApi request failed with HTTP 403":
+      return "SerpApi دسترسی این حساب به جست‌وجو را رد کرد. مدیر سامانه باید دسترسی حساب را بررسی کند.";
+    case "SerpApi request failed with HTTP 429":
+      return "SerpApi به محدودیت درخواست یا سقف سهمیهٔ جست‌وجو رسیده است. مدیر سامانه باید سهمیهٔ SerpApi را بررسی کند.";
+  }
   if (/^(?:Error:\s*)?INSUFFICIENT_CREDITS\b/i.test(message?.trim() ?? ""))
     return "اعتبار کیف پول برای بررسی رتبه کافی نیست.";
   if (message === "Iran rank tracking requires IRAN_SERP_API_URL.")

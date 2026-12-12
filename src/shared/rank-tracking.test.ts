@@ -15,6 +15,16 @@ it("keeps an old transport failure distinct from a keyword not found in Google",
   ).toContain("زمان مقرر");
 });
 
+it.each([
+  [401, "کلید"],
+  [403, "دسترسی"],
+  [429, "سهمیه"],
+])("explains a SerpApi HTTP %i failure in Persian", (status, reason) => {
+  expect(
+    rankRunFailureMessage(`SerpApi request failed with HTTP ${status}`),
+  ).toContain(reason);
+});
+
 describe("rank tracking cost estimates", () => {
   it.each([
     {

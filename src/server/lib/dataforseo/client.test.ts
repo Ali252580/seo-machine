@@ -94,7 +94,7 @@ describe("provider calls with the internal wallet", () => {
   it("returns provider data and attributes one charge to the correct wallet and feature", async () => {
     expect(await call()).toEqual({ rank: 42 });
     expect(getOrCreateMock).toHaveBeenCalledWith(billingCustomer);
-    expect(checkMock).toHaveBeenCalledWith("org_123");
+    expect(checkMock).toHaveBeenCalledWith("org_123", billingCustomer);
     expect(trackMock).toHaveBeenCalledExactlyOnceWith({
       customer: billingCustomer,
       customerId: "org_123",

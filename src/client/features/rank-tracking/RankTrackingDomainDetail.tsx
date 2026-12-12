@@ -271,14 +271,26 @@ export function RankTrackingDomainDetail({
           </div>
         </div>
       )}
-      {latestRun?.status === "failed" &&
-        !isRunning &&
+      {!isRunning &&
         !blockedByGoogle &&
-        !providerPaymentIssue && (
-          <div className="alert alert-error text-sm py-2">
-            <AlertTriangle className="size-4" />
+        !providerPaymentIssue &&
+        (latestRun?.status === "failed" ||
+          (latestRun?.status === "completed" && latestRun.errorMessage)) && (
+          <div
+            role={latestRun.status === "failed" ? "alert" : "status"}
+            className={
+              latestRun.status === "failed"
+                ? "alert alert-error py-2 text-sm"
+                : "alert alert-warning py-2 text-sm"
+            }
+          >
+            <AlertTriangle className="size-4" aria-hidden="true" />
             <span>
-              <span className="font-medium">آخرین بررسی ناموفق بود.</span>{" "}
+              <span className="font-medium">
+                {latestRun.status === "failed"
+                  ? "آخرین بررسی ناموفق بود."
+                  : "بررسی ناقص بود. نتیجه‌های دریافتی ذخیره شدند."}
+              </span>{" "}
               {rankRunFailureMessage(latestRun.errorMessage)}
             </span>
           </div>
