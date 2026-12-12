@@ -4,7 +4,37 @@ import { buildChatAgentModel } from "./openrouter";
 import { getEnvValueSync, getOptionalEnvValue } from "./runtime-env";
 
 const APINEX_MODEL = "free/qwen-3.8-max";
+const OPENAI_MODEL = "gpt-5.4-mini";
 const freeUsage = z.object({ usage: z.object({ cost_tokens: z.literal(0) }) });
+const openAIUsage = z.object({
+  usage: z.object({
+    prompt_tokens: z.number().int().nonnegative(),
+    completion_tokens: z.number().int().nonnegative(),
+    prompt_tokens_details: z
+      .object({ cached_tokens: z.number().int().nonnegative() })
+      .nullish(),
+  }),
+});
+
+function openAICost(body: unknown) {
+  const parsed = openAIUsage.safeParse(body);
+  if (!parsed.success) return undefined;
+  const usage = parsed.data.usage;
+  const cached = Math.min(
+    usage.prompt_tokens,
+    usage.prompt_tokens_details?.cached_tokens ?? 0,
+  );
+  // Standard API prices in USD per million tokens for GPT-5.4 mini.
+  return {
+    openai: {
+      costUsd:
+        ((usage.prompt_tokens - cached) * 0.75 +
+          cached * 0.075 +
+          usage.completion_tokens * 4.5) /
+        1_000_000,
+    },
+  };
+}
 
 function reportedFreeUsage(body: unknown) {
   return freeUsage.safeParse(body).success
@@ -16,7 +46,38 @@ function selectModel(
   apinexKey?: string,
   routerKey?: string,
   routerModel?: string,
+  openAIKey?: string,
 ) {
+  if (openAIKey?.trim()) {
+    const openai = createOpenAICompatible({
+      name: "openai",
+      baseURL: "https://api.openai.com/v1",
+      apiKey: openAIKey.trim(),
+      includeUsage: true,
+      supportsStructuredOutputs: true,
+      transformRequestBody: ({ max_tokens, ...body }) => ({
+        ...body,
+        max_completion_tokens: max_tokens,
+      }),
+      metadataExtractor: {
+        extractMetadata: async ({ parsedBody }) => openAICost(parsedBody),
+        createStreamExtractor: () => {
+          let metadata: ReturnType<typeof openAICost>;
+          return {
+            processChunk(chunk) {
+              metadata = openAICost(chunk) ?? metadata;
+            },
+            buildMetadata: () => metadata,
+          };
+        },
+      },
+      fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
+    });
+    return {
+      provider: "openai" as const,
+      model: () => openai.chatModel(OPENAI_MODEL),
+    };
+  }
   if (apinexKey) {
     const apinex = createOpenAICompatible({
       name: "apinex",
@@ -52,12 +113,13 @@ function selectModel(
 }
 
 export async function getTextModel() {
-  const [apinex, router, model] = await Promise.all([
+  const [apinex, router, model, openai] = await Promise.all([
     getOptionalEnvValue("APINEX_API_KEY"),
     getOptionalEnvValue("OPENROUTER_API_KEY"),
     getOptionalEnvValue("OPENROUTER_MODEL"),
+    getOptionalEnvValue("OPENAI_API_KEY"),
   ]);
-  return selectModel(apinex, router, model);
+  return selectModel(apinex, router, model, openai);
 }
 
 export function getTextModelSync(env: object) {
@@ -65,5 +127,6 @@ export function getTextModelSync(env: object) {
     getEnvValueSync(env, "APINEX_API_KEY"),
     getEnvValueSync(env, "OPENROUTER_API_KEY"),
     getEnvValueSync(env, "OPENROUTER_MODEL"),
+    getEnvValueSync(env, "OPENAI_API_KEY"),
   );
 }

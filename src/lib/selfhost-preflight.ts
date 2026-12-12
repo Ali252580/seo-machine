@@ -196,20 +196,25 @@ function checkOptionalFeatures(env: EnvRecord, items: PreflightItem[]): void {
   }
 
   items.push(
-    get(env, "APINEX_API_KEY") || get(env, "OPENROUTER_API_KEY")
+    get(env, "OPENAI_API_KEY") ||
+      get(env, "APINEX_API_KEY") ||
+      get(env, "OPENROUTER_API_KEY")
       ? {
           key: "ai",
           name: "AI features",
           level: "ok",
-          message: get(env, "APINEX_API_KEY")
-            ? "APINEX_API_KEY set"
-            : "OPENROUTER_API_KEY set",
+          message: get(env, "OPENAI_API_KEY")
+            ? "OPENAI_API_KEY set"
+            : get(env, "APINEX_API_KEY")
+              ? "APINEX_API_KEY set"
+              : "OPENROUTER_API_KEY set",
         }
       : {
           key: "ai",
           name: "AI features",
           level: "info",
-          message: "Set APINEX_API_KEY or OPENROUTER_API_KEY to enable SAM.",
+          message:
+            "Set OPENAI_API_KEY, APINEX_API_KEY or OPENROUTER_API_KEY to enable SAM.",
         },
   );
 }

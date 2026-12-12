@@ -19,10 +19,8 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, withPgClient } from "@/db";
 import { user } from "@/db/schema";
-import {
-  openRouterCostUsd,
-  staticAssistantModel,
-} from "@/server/lib/chatAgent";
+import { staticAssistantModel } from "@/server/lib/chatAgent";
+import { textModelCostUsd } from "@/server/lib/openrouter-cost";
 import { SamSessionRepository } from "@/server/features/sam/SamSessionRepository";
 import { ProjectContextService } from "@/server/features/project-context/services/ProjectContextService";
 import { needsContextIntake } from "@/server/features/project-context/services/siteContextDraft";
@@ -231,7 +229,12 @@ export class SamChatAgent extends Think {
       model: this.buildModel("low"),
       prompt,
     });
-    this.recordSpend(openRouterCostUsd(result.providerMetadata));
+    this.recordSpend(
+      textModelCostUsd(
+        getTextModelSync(this.env)?.provider,
+        result.providerMetadata,
+      ) ?? 0,
+    );
     this.telemetry.compaction();
     return result.text;
   }
@@ -385,7 +388,10 @@ export class SamChatAgent extends Think {
   }
 
   onStepFinish(ctx: StepContext): void {
-    const costUsd = openRouterCostUsd(ctx.providerMetadata);
+    const costUsd = textModelCostUsd(
+      getTextModelSync(this.env)?.provider,
+      ctx.providerMetadata,
+    ) ?? 0;
     this.recordSpend(costUsd);
     this.telemetry.step(ctx, costUsd);
   }
