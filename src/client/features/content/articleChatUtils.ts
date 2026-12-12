@@ -1,5 +1,14 @@
 import { validateArticleHtml } from "@/server/features/wordpress/articleHtml";
 
+export function isArticleNetworkError(error: unknown) {
+  return (
+    error instanceof TypeError &&
+    /^(failed to fetch|load failed|networkerror when attempting to fetch resource\.?|network request failed)$/i.test(
+      error.message,
+    )
+  );
+}
+
 /** Keep the evidence-rich prompt in history while showing its human request first. */
 export function articleRequestSummary(text: string) {
   if (!text.includes("شواهد واقعی پیش از نگارش:")) return null;

@@ -19,7 +19,11 @@ import { ArticleMediaPanel } from "@/client/features/content/ArticleMediaPanel";
 import { useArticleDraft } from "@/client/features/content/useArticleDraft";
 import { ContentEditorHeader } from "@/client/features/content/ContentEditorHeader";
 import { buildArticlePrompt } from "@/client/features/content/buildArticlePrompt";
-import { requireGeneratedArticle } from "@/client/features/content/articleChatUtils";
+import {
+  articleHtml,
+  isArticleNetworkError,
+  requireGeneratedArticle,
+} from "@/client/features/content/articleChatUtils";
 import {
   checkTopicCoverage,
   readMergeSource,
@@ -40,7 +44,10 @@ import {
 import { findOwnSearchResults } from "@/shared/articleSearchEvidence";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { createSamSession } from "@/serverFunctions/sam";
-import { sendSamVercelMessage } from "@/serverFunctions/samVercel";
+import {
+  getSamVercelMessages,
+  sendSamVercelMessage,
+} from "@/serverFunctions/samVercel";
 import {
   getWordPressStatus,
   saveWordPressDraft,
@@ -410,6 +417,21 @@ export function ProjectContentEditor({
             reading?.references,
           ),
         },
+      }).catch(async (error: unknown) => {
+        if (!isArticleNetworkError(error)) throw error;
+        // This is a new session for this article. Recover a saved reply
+        // without sending a second generation request.
+        const messages = await getSamVercelMessages({
+          data: { projectId, sessionId: session.id },
+          signal: AbortSignal.timeout(6000),
+        }).catch(() => null);
+        const reply = messages?.find((message) => message.role === "assistant");
+        if (!reply || !articleHtml(reply.content)) throw error;
+        return {
+          assistantMessage: reply,
+          finishReason: undefined,
+          generation: {},
+        };
       });
       return {
         content: requireGeneratedArticle(
@@ -417,7 +439,10 @@ export function ProjectContentEditor({
           result.finishReason,
         ),
         generation: {
-          skills: result.generation.skills,
+          skills:
+            "skills" in result.generation
+              ? result.generation.skills
+              : undefined,
           ...(reading && { reading }),
           ...(secondary &&
             targetPage && { merge: { source: merge, primary: targetPage } }),
@@ -996,9 +1021,7 @@ export function ProjectContentEditor({
             </fieldset>
             {targetPage ? (
               <p className="text-sm text-base-content/70">
-                {
-                  "متن پیشنهادی را بازبینی کنید و در ویرایشگر همان صفحهٔ وردپرس جای‌گذاری کنید. این بخش صفحهٔ تازه‌ای منتشر نمی‌کند."
-                }
+                متن را بازبینی و در ویرایشگر همان صفحهٔ وردپرس جای‌گذاری کنید.
               </p>
             ) : (
               <button

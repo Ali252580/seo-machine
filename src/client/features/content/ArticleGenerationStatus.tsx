@@ -2,6 +2,7 @@ import {
   getErrorCode,
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
+import { isArticleNetworkError } from "./articleChatUtils";
 
 const steps = [
   ["بررسی شواهد", "بررسی موضوع و صفحات مرتبط"],
@@ -88,8 +89,10 @@ export function ArticleGenerationStatus({
       >
         <p className="font-semibold">مقالهٔ جدید آماده نشد</p>
         <p>
-          {guidance[getErrorCode(error) ?? ""] ??
-            getStandardErrorMessage(error)}
+          {isArticleNetworkError(error)
+            ? "ارتباط با سرور هنگام آماده‌سازی مقاله قطع شد. کمی بعد دوباره تلاش کنید."
+            : (guidance[getErrorCode(error) ?? ""] ??
+              getStandardErrorMessage(error))}
         </p>
         <p>
           متن قبلی شما تغییر نکرده است. برای تلاش دوباره، دکمهٔ نگارش را بزنید.

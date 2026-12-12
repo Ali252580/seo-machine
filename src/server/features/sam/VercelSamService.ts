@@ -248,8 +248,10 @@ export async function sendVercelSamMessage(
     });
 
     const answer =
-      result.text.trim() ||
-      "برای این درخواست پاسخی دریافت نشد. لطفاً درخواست کوتاه‌تری بفرستید.";
+      article && result.finishReason === "length"
+        ? "نگارش پیش از تکمیل به سقف پاسخ رسید."
+        : result.text.trim() ||
+          "برای این درخواست پاسخی دریافت نشد. لطفاً درخواست کوتاه‌تری بفرستید.";
     const assistantMessage = await SamMessageRepository.append(
       sessionId,
       "assistant",
@@ -276,7 +278,10 @@ export async function sendVercelSamMessage(
       );
     }
     if (error instanceof Error && error.name === "TimeoutError") {
-      throw new AppError("UPSTREAM_UNAVAILABLE", "مهلت پاسخ سرویس نگارش تمام شد.");
+      throw new AppError(
+        "UPSTREAM_UNAVAILABLE",
+        "مهلت پاسخ سرویس نگارش تمام شد.",
+      );
     }
     throw error;
   } finally {
