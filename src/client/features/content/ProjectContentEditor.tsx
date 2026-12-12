@@ -271,7 +271,8 @@ export function ProjectContentEditor({
         (coverageStatus === "clear" || approved))),
   );
   const generate = useMutation({
-    mutationFn: async (withoutLiveSerp: boolean) => {
+    mutationFn: async () => {
+      setUnavailableSerpTopic(undefined);
       setGenerationStage("بررسی شواهد");
       const { evidence, coverage } = await topicReview.mutateAsync({
         refresh: false,
@@ -303,7 +304,7 @@ export function ProjectContentEditor({
             "بررسی صفحات سایت کامل نشد. پس از برقراری دسترسی، بررسی و نگارش را دوباره اجرا کنید.",
           );
       }
-      if (needsSearch && !withoutLiveSerp) {
+      if (needsSearch) {
         setGenerationStage("بررسی نتایج گوگل");
         try {
           const results =
@@ -315,11 +316,11 @@ export function ProjectContentEditor({
           serp = results.items.filter((item) => /^https?:\/\//i.test(item.url));
           if (!serp.length)
             throw new Error("نتیجهٔ قابل بررسی از گوگل دریافت نشد.");
-          setUnavailableSerpTopic(undefined);
-        } catch (error) {
+        } catch {
           setUnavailableSerpTopic(topicKey);
-          throw error;
         }
+      }
+      if (serp.length > 0) {
         const ownResults = targetPage
           ? []
           : findOwnSearchResults(serp, project?.domain ?? "");
@@ -334,7 +335,7 @@ export function ProjectContentEditor({
       let reading:
         | Awaited<ReturnType<typeof readArticleReferences>>
         | undefined;
-      if (researchWeb) {
+      if (researchWeb && (serp.length > 0 || selectedReferences.length > 0)) {
         setGenerationStage("مطالعهٔ منابع");
         const results = serp
           .filter((r) => r.url.length <= 2048)
@@ -784,8 +785,7 @@ export function ProjectContentEditor({
                   className="btn btn-primary"
                   disabled={!canReviewTopic || controlsBusy}
                   onClick={() => {
-                    if (confirmArticleReplacement(content))
-                      generate.mutate(false);
+                    if (confirmArticleReplacement(content)) generate.mutate();
                   }}
                 >
                   {generate.isPending
@@ -829,32 +829,20 @@ export function ProjectContentEditor({
               success={generate.isSuccess}
               error={generate.error}
               stage={generationStage}
-              serpStep={needsSearch && !generate.variables}
-              referenceStep={researchWeb}
+              serpStep={needsSearch}
+              referenceStep={
+                researchWeb &&
+                (unavailableSerpTopic !== topicKey ||
+                  selectedReferences.length > 0)
+              }
             />
-            {needsSearch &&
-              unavailableSerpTopic === topicKey &&
-              canGenerateFromReview && (
-                <div className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-                  <p>
-                    نتایج زندهٔ گوگل در دسترس نبود. برای ادامه می‌توانید از
-                    شواهد همین پروژه استفاده کنید؛ قصد جست‌وجو در نتایج زنده
-                    هنوز تأیید نشده است.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    disabled={controlsBusy}
-                    onClick={() => {
-                      if (confirmArticleReplacement(content))
-                        generate.mutate(true);
-                    }}
-                  >
-                    نگارش با داده‌های پروژه
-                  </button>
-                </div>
-              )}
-            {needsSearch && (
+            {unavailableSerpTopic === topicKey && (
+              <p role="status" className="text-sm text-base-content/70">
+                نتایج زندهٔ گوگل در دسترس نبود. نگارش بر اساس داده‌های پروژه
+                ادامه یافت.
+              </p>
+            )}
+            {needsSearch && unavailableSerpTopic !== topicKey && (
               <p className="text-xs text-base-content/70">
                 برای نگارش، نتایج گوگل نیز بررسی می‌شود و ممکن است اعتبار مصرف
                 کند.
