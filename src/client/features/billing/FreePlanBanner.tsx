@@ -5,6 +5,10 @@ export function FreePlanBanner() {
   const account = useBillingAccount();
   if (!account.data || account.data.unlimited) return null;
   if (account.data.balanceUsd > 0.25 && account.data.isPaying) return null;
+  const { balanceUsd, walletRialsPerDollar } = account.data;
+  const balanceRials = walletRialsPerDollar
+    ? Math.round(balanceUsd * walletRialsPerDollar)
+    : null;
 
   return (
     <div className="shrink-0 px-4 py-2.5 md:px-6">
@@ -15,7 +19,9 @@ export function FreePlanBanner() {
           <span>
             {account.data.balanceUsd <= 0
               ? "اعتبار شما تمام شده است."
-              : `اعتبار باقی‌مانده: ${account.data.balanceUsd.toLocaleString("fa-IR", { maximumFractionDigits: 3 })} دلار.`}{" "}
+              : balanceRials === null
+                ? "اعتبار حساب رو به پایان است."
+                : `اعتبار باقی‌مانده: ${balanceRials.toLocaleString("fa-IR")} ریال.`}{" "}
             <Link to="/billing" className="link link-primary font-medium">
               شارژ حساب
             </Link>
