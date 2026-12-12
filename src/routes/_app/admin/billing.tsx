@@ -167,26 +167,23 @@ function AdminBillingPage() {
   };
   return (
     <main
-      className="mx-auto w-full max-w-7xl space-y-6 p-4 py-8 md:p-6"
+      className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6"
       dir="rtl"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">مدیریت OpenSEO</h1>
-          <p className="mt-1 text-sm text-base-content/60">
-            حساب‌ها، پروژه‌ها، موجودی و گزارش مصرف همهٔ فضاهای کاری
-          </p>
-        </div>
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="min-w-0 text-lg font-semibold sm:text-2xl">
+          پنل مدیریت
+        </h1>
         <button
-          className="btn btn-outline btn-sm"
+          className="btn btn-outline btn-sm shrink-0"
           onClick={() => void query.refetch()}
         >
           به‌روزرسانی
         </button>
-      </div>
+      </header>
 
       <nav
-        className="flex flex-wrap gap-1 rounded-xl border border-base-300 bg-base-200/50 p-2"
+        className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-base-300 bg-base-200/50 p-1.5 [&>a]:shrink-0 [&>a]:whitespace-nowrap sm:flex-wrap sm:p-2"
         aria-label="بخش‌های پنل مدیریت"
       >
         <a className="btn btn-ghost btn-sm" href="#admin-api">
@@ -218,18 +215,18 @@ function AdminBillingPage() {
       </section>
 
       <form
-        className="flex flex-wrap items-end gap-3"
+        className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           setRange(draft);
         }}
       >
-        <label className="text-sm">
+        <label className="min-w-0 text-sm">
           از تاریخ (UTC)
           <input
             type="date"
             required
-            className="input input-bordered mt-1 block"
+            className="input input-bordered mt-1 block w-full min-w-0"
             value={draft.from}
             max={draft.to}
             onChange={(event) =>
@@ -237,25 +234,25 @@ function AdminBillingPage() {
             }
           />
         </label>
-        <label className="text-sm">
+        <label className="min-w-0 text-sm">
           تا تاریخ (UTC)
           <input
             type="date"
             required
-            className="input input-bordered mt-1 block"
+            className="input input-bordered mt-1 block w-full min-w-0"
             value={draft.to}
             min={draft.from}
             onChange={(event) => setDraft({ ...draft, to: event.target.value })}
           />
         </label>
-        <button className="btn btn-primary" type="submit">
+        <button className="btn btn-primary col-span-2" type="submit">
           اعمال بازه
         </button>
-        <label className="text-sm">
+        <label className="col-span-2 min-w-0 text-sm">
           جست‌وجوی ایمیل، نام یا دامنه
           <input
             type="search"
-            className="input input-bordered mt-1 block"
+            className="input input-bordered mt-1 block w-full min-w-0"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
