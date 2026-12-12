@@ -1,5 +1,6 @@
 import type { researchContentTarget } from "@/serverFunctions/contentResearch";
 import { sort } from "remeda";
+import { MAX_SAM_ARTICLE_PROMPT_LENGTH } from "@/shared/samMessageInput";
 import {
   resolveWritingProfile,
   writingProfiles,
@@ -180,7 +181,11 @@ export function buildArticlePrompt(
   const slot = Math.min(
     650,
     Math.floor(
-      (8000 - core.length - instructions.length - sourceGuide.length - 10) /
+      (MAX_SAM_ARTICLE_PROMPT_LENGTH -
+        core.length -
+        instructions.length -
+        sourceGuide.length -
+        10) /
         Math.max(1, sources.length),
     ),
   );
@@ -198,5 +203,6 @@ export function buildArticlePrompt(
           })
           .join("\n")
       : "";
-  return `${core}${notes}${instructions}`;
+  const evidenceBudget = MAX_SAM_ARTICLE_PROMPT_LENGTH - instructions.length;
+  return `${(core + notes).slice(0, evidenceBudget)}${instructions}`;
 }

@@ -1,11 +1,13 @@
 import { writingProfileNames } from "./writingProfiles";
 import { z } from "zod";
 
+export const MAX_SAM_ARTICLE_PROMPT_LENGTH = 8_000;
+
 export const samMessageInput = z
   .object({
     projectId: z.string().min(1),
     sessionId: z.string().uuid(),
-    text: z.string().trim().min(1).max(8_000),
+    text: z.string().trim().min(1).max(MAX_SAM_ARTICLE_PROMPT_LENGTH),
     article: z.boolean().optional(),
     articleProfile: z.enum(writingProfileNames).optional(),
   })

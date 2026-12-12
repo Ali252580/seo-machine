@@ -1,5 +1,5 @@
 import type { WritingProfile } from "@/shared/writingProfiles";
-import { APICallError, generateText, stepCountIs, tool } from "ai";
+import { APICallError, RetryError, generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import { getTextModel } from "@/server/lib/text-model";
@@ -83,6 +83,7 @@ export async function sendVercelSamMessage(
       "پاسخ قبلی هنوز در حال آماده‌سازی است.",
     );
   }
+  let phase = "prepare";
   try {
     const balance = await checkUsageCreditsDepleted({
       userId: caller.userId,
@@ -128,6 +129,7 @@ export async function sendVercelSamMessage(
     const writing = article
       ? articleWritingInstructions(memory, articleProfile)
       : undefined;
+    phase = "generate";
     const result = await generateText({
       model: textModel.model("low"),
       system:
@@ -226,10 +228,11 @@ export async function sendVercelSamMessage(
         );
         if (cost === null) {
           throw new AppError(
-            "INTERNAL_ERROR",
+            "UPSTREAM_UNAVAILABLE",
             "گزارش مصرف از سرویس مدل دریافت نشد.",
           );
         }
+        phase = "record-usage";
         const charged = await trackUsageCreditSpend({
           customer: {
             userId: caller.userId,
@@ -244,6 +247,7 @@ export async function sendVercelSamMessage(
           properties: { provider: textModel.provider, turn_id: turnId },
         });
         remaining -= charged.monthlyCredits + charged.topupCredits;
+        phase = "generate";
       },
     });
 
@@ -252,6 +256,7 @@ export async function sendVercelSamMessage(
         ? "نگارش پیش از تکمیل به سقف پاسخ رسید."
         : result.text.trim() ||
           "برای این درخواست پاسخی دریافت نشد. لطفاً درخواست کوتاه‌تری بفرستید.";
+    phase = "save";
     const assistantMessage = await SamMessageRepository.append(
       sessionId,
       "assistant",
@@ -267,22 +272,33 @@ export async function sendVercelSamMessage(
       },
     };
   } catch (error) {
-    if (APICallError.isInstance(error)) {
+    const cause = RetryError.isInstance(error) ? error.lastError : error;
+    if (APICallError.isInstance(cause)) {
       console.error("SAM model request failed", {
-        status: error.statusCode,
+        status: cause.statusCode,
+        provider: textModel.provider,
+        turnId,
         article,
       });
       throw new AppError(
-        error.statusCode === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE",
+        cause.statusCode === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE",
         "سرویس نگارش درخواست را نپذیرفت.",
       );
     }
-    if (error instanceof Error && error.name === "TimeoutError") {
+    if (cause instanceof Error && cause.name === "TimeoutError") {
       throw new AppError(
         "UPSTREAM_UNAVAILABLE",
         "مهلت پاسخ سرویس نگارش تمام شد.",
       );
     }
+    console.error("SAM turn failed", {
+      turnId,
+      article,
+      phase,
+      provider: textModel.provider,
+      errorCode: cause instanceof AppError ? cause.code : undefined,
+      errorType: cause instanceof Error ? cause.name : typeof cause,
+    });
     throw error;
   } finally {
     await SamSessionRepository.releaseTurn(sessionId, turnId);
