@@ -52,7 +52,7 @@ const responseSchema = z
     shopping_results: z.array(z.unknown()).optional(),
     serp_features: z.array(z.string()).optional(),
     serpapi_pagination: z
-      .object({ next: z.string().optional() })
+      .object({ next: z.string().nullish(), next_link: z.string().nullish() })
       .passthrough()
       .optional(),
     error: z.string().optional(),
@@ -301,10 +301,8 @@ async function fetchPage(
   }
   url.searchParams.set("no_cache", "true");
   const locationName = input.locationName?.trim();
-  const normalizedLocationName = locationName?.toLowerCase();
-  const targetsTehran =
-    normalizedLocationName?.includes("tehran") ||
-    normalizedLocationName?.includes("تهران");
+  const city = locationName?.split(/[,،]/, 1)[0]?.trim().toLowerCase();
+  const targetsTehran = city === "tehran" || city === "تهران";
   if (isIran && targetsTehran) {
     url.searchParams.set("lat", TEHRAN_COORDINATES.lat);
     url.searchParams.set("lon", TEHRAN_COORDINATES.lon);
@@ -356,6 +354,15 @@ async function fetchPage(
   return parsed.data;
 }
 
+function readSerpApiOffset(link: string): number {
+  try {
+    const offset = new URL(link, SERPAPI_SEARCH_URL).searchParams.get("start");
+    return offset && /^\d+$/.test(offset) ? Number(offset) : NaN;
+  } catch {
+    return NaN;
+  }
+}
+
 export async function fetchSerpApiRankCheck(
   apiKey: string,
   input: RankCheckInput,
@@ -365,13 +372,15 @@ export async function fetchSerpApiRankCheck(
     Math.min(10, Math.ceil(input.depth / PAGE_SIZE)),
   );
   const features = new Set<string>();
+  const seenPages = new Set<string>();
   let searchesUsed = 0;
+  let start = 0;
   let estimatedMetrics = { searchVolume: 10, keywordDifficulty: 10, cpc: 0.05 };
 
   for (let page = 0; page < maxPages; page++) {
     let response: SerpApiResponse;
     try {
-      response = await fetchPage(apiKey, input, page * PAGE_SIZE);
+      response = await fetchPage(apiKey, input, start);
       searchesUsed += 1;
     } catch (error) {
       if (error instanceof AppError) {
@@ -386,16 +395,36 @@ export async function fetchSerpApiRankCheck(
 
     for (const feature of collectSerpFeatures(response)) features.add(feature);
     if (page === 0) estimatedMetrics = estimateSerpMetrics(response, input);
-    const match = response.organic_results?.find((item) =>
-      matchesDomain(canonicalResultUrl(item.link), input.targetDomain),
+    const organic = (response.organic_results ?? []).map(
+      ({ link, position }) => ({
+        url: canonicalResultUrl(link),
+        position: start + position,
+      }),
+    );
+    if (organic.length) {
+      const signature = JSON.stringify(organic.map(({ url }) => url));
+      if (seenPages.has(signature)) {
+        throw new RankProviderRequestError(
+          "UPSTREAM_UNAVAILABLE",
+          "سرویس رتبه‌یابی همان صفحهٔ نتایج را دوباره برگرداند. بررسی تا عمق انتخابی کامل نشد.",
+          searchesUsed,
+        );
+      }
+      seenPages.add(signature);
+    }
+
+    const match = organic.find(
+      (item) =>
+        item.position <= input.depth &&
+        matchesDomain(item.url, input.targetDomain),
     );
     if (match) {
       return {
         data: {
           keywordId: input.keywordId,
           keyword: input.keyword,
-          position: page * PAGE_SIZE + match.position,
-          url: canonicalResultUrl(match.link),
+          position: match.position,
+          url: match.url,
           serpFeatures: [...features],
           estimatedSearchVolume: estimatedMetrics.searchVolume,
           estimatedKeywordDifficulty: estimatedMetrics.keywordDifficulty,
@@ -405,9 +434,28 @@ export async function fetchSerpApiRankCheck(
       };
     }
 
-    const resultCount = response.organic_results?.length ?? 0;
-    if (resultCount === 0) break;
-    if (resultCount < PAGE_SIZE && !response.serpapi_pagination?.next) break;
+    const pagination = response.serpapi_pagination;
+    const next = pagination?.next || pagination?.next_link;
+    if (!next && (pagination || organic.length < PAGE_SIZE)) break;
+
+    // Keep every search parameter and the fixed API host. The next link supplies only the offset.
+    const nextStart = next ? readSerpApiOffset(next) : start + PAGE_SIZE;
+    if (!Number.isSafeInteger(nextStart) || nextStart <= start) {
+      throw new RankProviderRequestError(
+        "UPSTREAM_UNAVAILABLE",
+        "ادامهٔ نتایج گوگل از سرویس رتبه‌یابی دریافت نشد. بررسی تا عمق انتخابی کامل نشد.",
+        searchesUsed,
+      );
+    }
+    if (nextStart >= input.depth) break;
+    if (page + 1 === maxPages) {
+      throw new RankProviderRequestError(
+        "UPSTREAM_UNAVAILABLE",
+        "تعداد درخواست‌های این بررسی برای پوشش عمق انتخابی کافی نبود. رتبهٔ تازه‌ای ثبت نشد.",
+        searchesUsed,
+      );
+    }
+    start = nextStart;
   }
 
   return {

@@ -17,8 +17,10 @@ checks. Keyword volume, difficulty, and CPC enrichment remain separate.
 ## Request behavior
 
 - One Google result page uses one SerpApi search credit.
-- Each keyword/device pair starts at page one and stops when the tracked domain
-  is found or the configured depth is reached.
+- Each keyword/device pair starts at page one and uses SerpApi's next offset to
+  calculate rank within the configured depth. If paging repeats or the request
+  limit is reached before the full depth is checked, the previous result is
+  kept and the run reports an incomplete check.
 - Local targeting sends the selected SerpApi canonical location.
 - Rank checks force fresh results with `no_cache=true`.
 - Location autocomplete uses SerpApi's free Locations API.

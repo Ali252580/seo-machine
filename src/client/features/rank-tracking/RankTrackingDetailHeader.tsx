@@ -12,6 +12,7 @@ import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
 import {
   formatLocationLabel,
   getPersianCountryName,
+  SERP_LANGUAGE_OPTIONS,
 } from "@/shared/keyword-locations";
 import type {
   ComparePeriod,
@@ -55,6 +56,12 @@ export function RankTrackingDetailHeader({
   checkBusy: boolean;
   checkDisabled: boolean;
 }) {
+  const searchLanguage =
+    config.languageCode === "fa"
+      ? "فارسی"
+      : (SERP_LANGUAGE_OPTIONS.find(
+          (option) => option.code === config.languageCode,
+        )?.label ?? config.languageCode);
   return (
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-4 pt-4 pb-3">
       <div className="min-w-0">
@@ -66,8 +73,9 @@ export function RankTrackingDetailHeader({
             ? formatLocationLabel(config.locationName, 2)
             : (getPersianCountryName(config.locationCode) ??
               "موقعیت نامشخص")}{" "}
-          &middot; {devicesLabel(config.devices)} &middot;{" "}
-          {scheduleLabel(config.scheduleInterval)}
+          &middot; زبان {searchLanguage} &middot; {devicesLabel(config.devices)}{" "}
+          &middot; تا {config.serpDepth.toLocaleString("fa-IR")} نتیجهٔ ارگانیک
+          &middot; {scheduleLabel(config.scheduleInterval)}
           {run?.lastCheckedAt && (
             <>
               {" "}
@@ -75,7 +83,7 @@ export function RankTrackingDetailHeader({
               {formatPersianDate(run.lastCheckedAt, {
                 timeZone: "Asia/Tehran",
               })}{" "}
-              (تهران)
+              (به وقت تهران)
             </>
           )}
         </p>

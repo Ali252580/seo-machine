@@ -518,24 +518,27 @@ describe("SerpApi rank tracking", () => {
     expect(url.searchParams.has("location")).toBe(false);
   });
 
-  it("does not override another explicitly selected Iranian city", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(organicPage(["https://example.com/result"]));
-    vi.stubGlobal("fetch", fetchMock);
+  it.each(["Shiraz,Fars Province,Iran", "Rey,Tehran Province,Iran"])(
+    "preserves the selected Iranian city %s",
+    async (locationName) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(organicPage(["https://example.com/result"]));
+      vi.stubGlobal("fetch", fetchMock);
 
-    await fetchSerpApiRankCheck("secret", {
-      ...input,
-      locationCode: 2364,
-      languageCode: "fa",
-      locationName: "Shiraz,Fars Province,Iran",
-    });
+      await fetchSerpApiRankCheck("secret", {
+        ...input,
+        locationCode: 2364,
+        languageCode: "fa",
+        locationName,
+      });
 
-    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
-    expect(url.searchParams.get("location")).toBe("Shiraz,Fars Province,Iran");
-    expect(url.searchParams.has("lat")).toBe(false);
-    expect(url.searchParams.has("lon")).toBe(false);
-  });
+      const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+      expect(url.searchParams.get("location")).toBe(locationName);
+      expect(url.searchParams.has("lat")).toBe(false);
+      expect(url.searchParams.has("lon")).toBe(false);
+    },
+  );
 
   it("paginates and converts page-relative positions to absolute rank", async () => {
     const firstPage = Array.from(
@@ -584,6 +587,94 @@ describe("SerpApi rank tracking", () => {
     expect(result.searchesUsed).toBe(2);
   });
 
+  it.each(["next", "next_link"] as const)(
+    "uses the provider offset from %s without changing the search",
+    async (paginationKey) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          organicPage(
+            Array.from({ length: 8 }, (_, i) => "https://other" + i + ".test"),
+            {
+              serpapi_pagination: {
+                [paginationKey]: "https://serpapi.com/search.json?start=8",
+              },
+            },
+          ),
+        )
+        .mockResolvedValueOnce(organicPage(["https://example.com/result"]));
+      vi.stubGlobal("fetch", fetchMock);
+      const result = await fetchSerpApiRankCheck("secret", {
+        ...input,
+        locationCode: 2364,
+        languageCode: "fa",
+        device: "mobile",
+      });
+      expect(result.data.position).toBe(9);
+      const second = new URL(String(fetchMock.mock.calls[1]?.[0]));
+      expect(Object.fromEntries(second.searchParams)).toMatchObject({
+        start: "8",
+        gl: "ir",
+        hl: "fa",
+        device: "mobile",
+      });
+    },
+  );
+
+  it("does not report a position outside the chosen depth", async () => {
+    const results = Array.from(
+      { length: 10 },
+      (_, i) => "https://other" + i + ".test",
+    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        organicPage([...results, "https://example.com/result"]),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    expect(
+      await fetchSerpApiRankCheck("secret", { ...input, depth: 10 }),
+    ).toMatchObject({
+      searchesUsed: 1,
+      data: { position: null, url: null },
+    });
+  });
+
+  it("keeps an incomplete depth check distinct from an absent domain without extra quota", async () => {
+    const results = Array.from(
+      { length: 8 },
+      (_, i) => "https://other" + i + ".test",
+    );
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      organicPage(results, {
+        serpapi_pagination: { next: "https://serpapi.com/search.json?start=8" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      fetchSerpApiRankCheck("secret", { ...input, depth: 10 }),
+    ).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+      searchesUsed: 1,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a repeated results page before storing an unchecked rank", async () => {
+    const results = Array.from(
+      { length: 10 },
+      (_, i) => "https://other" + i + ".test",
+    );
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() => Promise.resolve(organicPage(results)));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchSerpApiRankCheck("secret", input)).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+      searchesUsed: 2,
+    });
+  });
+
   it("returns a null rank when the result depth is exhausted", async () => {
     const page = Array.from(
       { length: 10 },
@@ -591,7 +682,12 @@ describe("SerpApi rank tracking", () => {
     );
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockImplementation(() => Promise.resolve(organicPage(page))),
+      vi
+        .fn()
+        .mockResolvedValueOnce(organicPage(page))
+        .mockResolvedValueOnce(
+          organicPage(page.map((link) => link.replace(".test", ".example"))),
+        ),
     );
 
     const result = await fetchSerpApiRankCheck("secret", input);
