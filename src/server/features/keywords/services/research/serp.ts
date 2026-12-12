@@ -108,11 +108,36 @@ async function getSerpLiveAnalysis(
   }
 
   const search = { ...input, keyword };
-  let items: SerpResultItem[];
+  const items = mapOrganicSerpItems(
+    await getLiveGoogleResults(search, billingCustomer),
+  );
+  const result: SerpAnalysisResult = {
+    requestedKeyword: keyword,
+    items,
+    depth,
+  };
+  if (items.length === 0) result.reason = "no_organic_results";
+  if (items.length === 0 && cached.success && cached.data.items.length > 0)
+    return result;
+  waitUntil(
+    setCached(cacheKey, result, SERP_CACHE_TTL_SECONDS).catch((error) => {
+      console.error("keywords.serp.cache-write failed:", error);
+    }),
+  );
+  return result;
+}
+
+export async function getLiveGoogleResults(
+  search: {
+    keyword: string;
+    locationCode: number;
+    languageCode: string;
+    depth: number;
+  },
+  billingCustomer: BillingCustomerContext,
+): Promise<SerpLiveItem[]> {
   try {
-    items = mapOrganicSerpItems(
-      await createDataforseoClient(billingCustomer).serp.live(search),
-    );
+    return await createDataforseoClient(billingCustomer).serp.live(search);
   } catch (error) {
     const canRetry =
       error instanceof TypeError ||
@@ -140,7 +165,7 @@ async function getSerpLiveAnalysis(
         billingCustomer,
       ));
     }
-    items = await fetchSerpApiOrganicResults(key, search, async () => {
+    const items = await fetchSerpApiOrganicResults(key, search, async () => {
       if (!customer) return;
       const charged = await trackUsageCreditSpend({
         customer: billingCustomer,
@@ -152,33 +177,16 @@ async function getSerpLiveAnalysis(
       });
       monthlyRemaining -= charged.monthlyCredits + charged.topupCredits;
     });
+    return items.map(({ rank, title, url, domain, description }) => ({
+      type: "organic",
+      rank_group: rank,
+      rank_absolute: rank,
+      title,
+      url,
+      domain,
+      description,
+    }));
   }
-  const result: SerpAnalysisResult = {
-    requestedKeyword: keyword,
-    items,
-    depth,
-  };
-  if (items.length === 0) {
-    result.reason = "no_organic_results";
-  }
-
-  // DataForSEO reports "no results" transiently, and a deeper crawl overwrites
-  // the same key. Without this guard one empty re-crawl would evict a good
-  // snapshot and, being the deeper entry, answer every shallower request with
-  // nothing for the rest of the TTL.
-  if (items.length === 0 && cached.success && cached.data.items.length > 0) {
-    return result;
-  }
-
-  // waitUntil, not void: workerd cancels unregistered pending I/O once the
-  // response is sent, so a fire-and-forget put never persists the cache.
-  waitUntil(
-    setCached(cacheKey, result, SERP_CACHE_TTL_SECONDS).catch((error) => {
-      console.error("keywords.serp.cache-write failed:", error);
-    }),
-  );
-
-  return result;
 }
 
 export const getSerpAnalysis = getSerpLiveAnalysis;

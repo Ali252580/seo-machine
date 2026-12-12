@@ -151,7 +151,7 @@ describe("getSerpAnalysis cache depth", () => {
     const items = cachedSnapshot(20).items;
     mocks.fetchSerpApiOrganicResults.mockResolvedValue(items);
     await expect(
-      getSerpAnalysis(input, billingCustomer),
+      getSerpAnalysis({ ...input, depth: 20 }, billingCustomer),
     ).resolves.toMatchObject({ items });
     expect(mocks.fetchSerpApiOrganicResults).toHaveBeenCalledWith(
       "test-key",

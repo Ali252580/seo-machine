@@ -23,6 +23,8 @@ export async function getProviderBalances() {
   const providers: {
     name: string;
     env: string;
+    requires?: string;
+    uses: string;
     unit: "usd" | "search" | "credit";
     scope: string;
     read?: (key: string, signal: AbortSignal) => Promise<Usage>;
@@ -30,6 +32,7 @@ export async function getProviderBalances() {
     {
       name: "DataForSEO",
       env: "DATAFORSEO_API_KEY",
+      uses: "تحقیق کلمات، نتایج گوگل، بک‌لینک و تحلیل دامنه",
       unit: "usd",
       scope: "کل حساب",
       read: async (_key, signal) => {
@@ -45,6 +48,7 @@ export async function getProviderBalances() {
     {
       name: "SerpApi",
       env: "SERPAPI_API_KEY",
+      uses: "ردیابی رتبه و مسیر جایگزین تحلیل نتایج گوگل",
       unit: "search",
       scope: "مصرف این ماه",
       read: async (key, signal) => {
@@ -61,6 +65,7 @@ export async function getProviderBalances() {
     {
       name: "Scrapingdog",
       env: "SCRAPINGDOG_API_KEY",
+      uses: "ردیابی رتبه در بازارهای پشتیبانی‌شده",
       unit: "credit",
       scope: "دورهٔ اشتراک",
       read: async (key, signal) => {
@@ -83,6 +88,7 @@ export async function getProviderBalances() {
     {
       name: "OpenRouter",
       env: "OPENROUTER_API_KEY",
+      uses: "نگارش و دستیار سئو، تولید تصویر مقاله",
       unit: "usd",
       scope: "مصرف کلید / ماندهٔ سقف کلید",
       read: async (key, signal) => {
@@ -100,23 +106,90 @@ export async function getProviderBalances() {
     {
       name: "APINEX",
       env: "APINEX_API_KEY",
+      uses: "نگارش و دستیار سئو",
       unit: "usd",
       scope: "ماندهٔ حساب در دسترس نیست",
     },
     {
       name: "سرویس ایران",
       env: "IRAN_SERP_API_URL",
+      uses: "ردیابی رتبهٔ گوگل ایران",
+      requires: "IRAN_SERP_API_SECRET",
       unit: "credit",
       scope: "هزینهٔ زیرساخت در صورتحساب سرور",
     },
   ];
 
+  providers.push(
+    {
+      name: "OpenAI",
+      env: "OPENAI_API_KEY",
+      uses: "نگارش مقاله، تحقیق موضوع و دستیار سئو",
+      unit: "usd",
+      scope: "هزینهٔ ثبت‌شده در دفتر مصرف",
+    },
+    {
+      name: "Google OAuth",
+      env: "GOOGLE_CLIENT_ID",
+      requires: "GOOGLE_CLIENT_SECRET",
+      uses: "ورود و اتصال سرچ کنسول و آنالیتیکس",
+      unit: "credit",
+      scope: "اتصال حساب گوگل",
+    },
+    {
+      name: "Zarinpal",
+      env: "ZARINPAL_MERCHANT_ID",
+      uses: "پرداخت ریالی",
+      unit: "credit",
+      scope: "گزارش پرداخت‌ها",
+    },
+    {
+      name: "NextPay",
+      env: "NEXTPAY_API_KEY",
+      requires: "BILLING_IRT_PER_USD",
+      uses: "پرداخت ریالی",
+      unit: "credit",
+      scope: "گزارش پرداخت‌ها",
+    },
+    {
+      name: "TronGrid",
+      env: "TRONGRID_API_KEY",
+      uses: "تأیید پرداخت تتر",
+      unit: "credit",
+      scope: "گزارش پرداخت‌ها",
+    },
+    {
+      name: "Loops",
+      env: "LOOPS_API_KEY",
+      uses: "ایمیل و همگام‌سازی مخاطبان",
+      unit: "credit",
+      scope: "حساب سرویس",
+    },
+    {
+      name: "Dub",
+      env: "DUB_API_KEY",
+      uses: "لینک‌های ارجاع",
+      unit: "credit",
+      scope: "حساب سرویس",
+    },
+  );
+
   return Promise.all(
-    providers.map(async ({ name, env, unit, scope, read }) => {
-      const row = { name, unit, scope };
+    providers.map(async ({ name, env, requires, uses, unit, scope, read }) => {
+      const row = {
+        name,
+        uses,
+        keys: requires ? [env, requires] : [env],
+        unit,
+        scope,
+      };
       try {
         const key = (await getOptionalEnvValue(env))?.trim();
-        if (!key) return { ...row, status: "unconfigured" as const };
+        if (
+          !key ||
+          (requires && !(await getOptionalEnvValue(requires))?.trim())
+        )
+          return { ...row, status: "unconfigured" as const };
         if (!read) return { ...row, status: "unsupported" as const };
         const { used, remaining } = await read(key, AbortSignal.timeout(6000));
         return {

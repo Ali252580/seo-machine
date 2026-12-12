@@ -170,7 +170,6 @@ function AdminBillingPage() {
       className="mx-auto w-full max-w-7xl space-y-6 p-4 py-8 md:p-6"
       dir="rtl"
     >
-      <AdminSeoSkills />
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">مدیریت OpenSEO</h1>
@@ -186,7 +185,13 @@ function AdminBillingPage() {
         </button>
       </div>
 
-      <nav className="flex flex-wrap gap-2" aria-label="بخش‌های پنل مدیریت">
+      <nav
+        className="flex flex-wrap gap-1 rounded-xl border border-base-300 bg-base-200/50 p-2"
+        aria-label="بخش‌های پنل مدیریت"
+      >
+        <a className="btn btn-ghost btn-sm" href="#admin-api">
+          سرویس‌ها و کلیدهای API
+        </a>
         <a className="btn btn-ghost btn-sm" href="#admin-users">
           کاربران
         </a>
@@ -202,7 +207,15 @@ function AdminBillingPage() {
         <a className="btn btn-ghost btn-sm" href="#admin-usage">
           مصرف
         </a>
+        <a className="btn btn-ghost btn-sm" href="#admin-skills">
+          مهارت‌های سئو
+        </a>
       </nav>
+
+      <section id="admin-api" className="space-y-4">
+        <AdminApiBalances accountId={accountId} />
+        <AdminWritingModel key={accountId} accountId={accountId} />
+      </section>
 
       <form
         className="flex flex-wrap items-end gap-3"
@@ -320,8 +333,6 @@ function AdminBillingPage() {
           ))}
         </tbody>
       </AdminTable>
-      <AdminWritingModel key={accountId} accountId={accountId} />
-      <AdminApiBalances accountId={accountId} />
       <AdminTable title="مصرف به تفکیک ابزار و ارائه‌دهنده">
         <thead>
           <tr>
@@ -613,6 +624,9 @@ function AdminBillingPage() {
           ))}
         </tbody>
       </AdminTable>
+      <section id="admin-skills">
+        <AdminSeoSkills />
+      </section>
     </main>
   );
 }
@@ -709,17 +723,17 @@ function AdminApiBalances({ accountId }: { accountId?: string }) {
   const statusLabel = {
     available: "دریافت شد",
     unconfigured: "تنظیم نشده",
-    unsupported: "اطلاعات مانده در دسترس نیست",
-    unavailable: "دریافت ناموفق",
+    unsupported: "تنظیم‌شده · مانده در دسترس نیست",
+    unavailable: "دریافت مانده ناموفق",
   };
   const unitLabel = { usd: "دلار", search: "جست‌وجو", credit: "اعتبار" };
 
   return (
-    <AdminTable title="مصرف و ماندهٔ حساب سرویس‌ها">
+    <AdminTable title="کلیدها، کاربرد و ماندهٔ سرویس‌ها">
       <thead>
         <tr>
           <th>سرویس</th>
-          <th>مبنای گزارش</th>
+          <th>تنظیمات سرور و محل مصرف</th>
           <th>مصرف</th>
           <th>مانده</th>
           <th>
@@ -748,15 +762,27 @@ function AdminApiBalances({ accountId }: { accountId?: string }) {
               : `${value.toLocaleString("fa-IR", { maximumFractionDigits: 6 })} ${unitLabel[row.unit]}`;
           return (
             <tr key={row.name}>
-              <td>{row.name}</td>
-              <td>{row.scope}</td>
+              <td className="font-medium">{row.name}</td>
+              <td className="min-w-52">
+                <p>{row.uses}</p>
+                <ul className="mt-1 text-xs text-base-content/65" dir="ltr">
+                  {row.keys.map((key) => (
+                    <li key={key}>
+                      <code>{key}</code>
+                    </li>
+                  ))}
+                </ul>
+              </td>
               <td>
                 {format(row.status === "available" ? row.used : undefined)}
               </td>
               <td>
                 {format(row.status === "available" ? row.remaining : undefined)}
               </td>
-              <td>{statusLabel[row.status]}</td>
+              <td>
+                <div>{statusLabel[row.status]}</div>
+                <div className="text-xs text-base-content/65">{row.scope}</div>
+              </td>
             </tr>
           );
         })}

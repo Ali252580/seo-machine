@@ -1,8 +1,6 @@
 import { z } from "zod";
-import {
-  createDataforseoClient,
-  SERP_ANALYSIS_DEPTH,
-} from "@/server/lib/dataforseo";
+import { SERP_ANALYSIS_DEPTH } from "@/server/lib/dataforseo";
+import { getLiveGoogleResults } from "@/server/features/keywords/services/research/serp";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
@@ -106,16 +104,18 @@ export const getSerpResultsTool = {
     },
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
-    const client = createDataforseoClient(context.billing);
     const depth = args.depth ?? SERP_ANALYSIS_DEPTH;
     const results = await Promise.all(
       args.queries.map(async (q) => {
         try {
-          const items = await client.serp.live({
-            keyword: q.keyword,
-            ...resolveMarket(q, context.project),
-            depth,
-          });
+          const items = await getLiveGoogleResults(
+            {
+              keyword: q.keyword,
+              ...resolveMarket(q, context.project),
+              depth,
+            },
+            context.billing,
+          );
           // Trim noise — return only essentials per item.
           const trimmed = items.slice(0, depth).map((item) => ({
             type: item.type,
