@@ -473,7 +473,7 @@ export function ProjectContentEditor({
     generate.isPending || topicReview.isPending || save.isPending;
 
   return (
-    <main className="h-full overflow-auto p-4 md:p-7" dir="rtl">
+    <main className="h-full min-w-0 overflow-auto p-3 md:p-7" dir="rtl">
       <div className="mx-auto max-w-6xl space-y-5">
         <ContentEditorHeader
           projectId={projectId}

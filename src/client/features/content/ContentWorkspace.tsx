@@ -107,10 +107,13 @@ export function ContentWorkspace({
       />
     );
   return (
-    <main className="h-full overflow-auto p-4 md:p-7" dir="rtl">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <main className="h-full min-w-0 overflow-auto p-3 md:p-7" dir="rtl">
+      <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
         <ContentEditorHeader projectId={projectId} />
-        <nav aria-label="زیرمنوی محتوا" className="flex flex-wrap gap-2">
+        <nav
+          aria-label="زیرمنوی محتوا"
+          className="flex max-w-full gap-2 overflow-x-auto [&>a]:shrink-0 [&>a]:whitespace-nowrap sm:flex-wrap"
+        >
           <a href="#new-content" className="btn btn-outline btn-sm">
             <FilePenLine size={15} aria-hidden="true" /> محتوای تازه
           </a>

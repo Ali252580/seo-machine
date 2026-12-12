@@ -14,33 +14,41 @@ export function ContentEditorHeader({
   const project = useProjectMarket(projectId);
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-linear-to-l from-primary/10 via-base-100 to-base-100 p-5 sm:p-6">
+      <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-linear-to-l from-primary/10 via-base-100 to-base-100 p-3 sm:gap-4 sm:rounded-2xl sm:p-6">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h1 className="flex items-center gap-3 text-xl font-bold sm:text-2xl">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-content">
-              <Feather size={22} aria-hidden="true" />
+          <h1 className="flex items-center gap-2 text-base font-bold sm:gap-3 sm:text-2xl">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-content sm:size-10">
+              <Feather className="size-4 sm:size-5" aria-hidden="true" />
             </span>
             مقالات و صفحات خدمات
           </h1>
           {project && (
-            <dl className="my-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <dl className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs sm:text-sm">
               <div className="flex min-w-0 items-baseline gap-2">
-                <dt className="shrink-0 text-base-content/60">پروژه:</dt>
-                <dd className="min-w-0 break-words font-medium" dir="auto">
+                <dt className="sr-only">پروژه</dt>
+                <dd
+                  className="min-w-0 truncate font-medium"
+                  dir="auto"
+                  title={project.name}
+                >
                   {project.name || "پروژهٔ جاری"}
                 </dd>
               </div>
               {project.domain && (
                 <div className="flex min-w-0 items-baseline gap-2">
-                  <dt className="shrink-0 text-base-content/60">سایت:</dt>
-                  <dd className="min-w-0 break-all font-medium" dir="ltr">
+                  <dt className="sr-only">سایت</dt>
+                  <dd
+                    className="min-w-0 truncate text-base-content/65"
+                    dir="ltr"
+                    title={project.domain}
+                  >
                     {project.domain}
                   </dd>
                 </div>
               )}
             </dl>
           )}
-          <p className="mt-2 text-sm leading-7 text-base-content/75">
+          <p className="mt-2 hidden text-sm leading-7 text-base-content/75 sm:block">
             {blog
               ? "موضوع مقاله را انتخاب کنید، پیش‌نویس بسازید و آن را بازبینی کنید."
               : targetPage
@@ -48,7 +56,10 @@ export function ContentEditorHeader({
                 : "برای موضوع تازه مقاله یا صفحه بسازید، محتوای فعلی سایت را بهبود دهید یا نگارش یک پیش‌نویس را ادامه دهید."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <nav
+          aria-label="ابزارهای مرتبط با محتوا"
+          className="flex max-w-full gap-2 overflow-x-auto [&>a]:shrink-0 [&>a]:whitespace-nowrap sm:flex-wrap"
+        >
           <Link
             to="/p/$projectId/clusters"
             params={{ projectId }}
@@ -65,13 +76,11 @@ export function ContentEditorHeader({
             <MessagesSquare size={15} aria-hidden="true" />
             گفت‌وگو با SAM
           </Link>
-        </div>
+        </nav>
       </header>
       {targetPage && (
-        <p className="alert alert-info text-sm">
-          این پیشنهاد برای بهبود یک صفحهٔ موجود است. SAM شواهد و متن همان صفحه
-          را بررسی می‌کند و پیش‌نویس ویرایش می‌سازد؛ صفحهٔ تازه در وردپرس ایجاد
-          نمی‌شود.
+        <aside className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-info/25 bg-info/10 px-3 py-2 text-xs sm:text-sm">
+          <span>پیش‌نویس بهبود صفحهٔ موجود</span>
           <a
             href={targetPage}
             target="_blank"
@@ -81,7 +90,7 @@ export function ContentEditorHeader({
           >
             مشاهدهٔ صفحه
           </a>
-        </p>
+        </aside>
       )}
     </>
   );
