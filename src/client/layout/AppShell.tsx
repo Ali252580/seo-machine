@@ -103,14 +103,14 @@ export function AuthenticatedAppLayout({
     !shouldShowMissingSeoApiKeyModal;
 
   return (
-    <div className="app-shell flex h-[100dvh] bg-base-200">
+    <div className="app-shell group/app-shell flex h-[100dvh] bg-base-200">
       <a
         href="#app-content"
         className="sr-only z-50 rounded-lg bg-base-100 px-4 py-3 text-base-content shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:outline-2 focus:outline-primary"
       >
         رفتن به محتوای صفحه
       </a>
-      <div className="hidden shrink-0 md:block">
+      <div className="hidden shrink-0 md:block group-has-[[data-full-screen]]/app-shell:hidden">
         <Sidebar projectId={sidebarProjectId} />
       </div>
 
@@ -122,8 +122,8 @@ export function AuthenticatedAppLayout({
           onOpenDrawer={() => setDrawerOpen(true)}
         />
 
-        <div className="flex min-h-0 flex-1 flex-col md:pe-3 md:py-3">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-box md:border md:border-base-300">
+        <div className="flex min-h-0 flex-1 flex-col md:pe-3 md:py-3 group-has-[[data-full-screen]]/app-shell:p-0">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-box md:border md:border-base-300 group-has-[[data-full-screen]]/app-shell:rounded-none group-has-[[data-full-screen]]/app-shell:border-0">
             <SeoApiStatusBanners
               shouldShowSeoApiWarning={shouldShowSeoApiWarning}
               seoApiKeyStatusError={seoApiKeyStatusError}
@@ -174,7 +174,7 @@ function MobileTopBar({
   onOpenDrawer: () => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-base-300 bg-base-200 px-3 py-2 md:hidden">
+    <div className="flex shrink-0 items-center gap-2 border-b border-base-300 bg-base-200 px-3 py-2 md:hidden group-has-[[data-full-screen]]/app-shell:hidden">
       <button
         type="button"
         className="btn btn-square btn-ghost min-h-11 min-w-11"
