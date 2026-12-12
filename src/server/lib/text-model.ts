@@ -58,6 +58,7 @@ function selectModel(
       transformRequestBody: ({ max_tokens, ...body }) => ({
         ...body,
         max_completion_tokens: max_tokens,
+        reasoning_effort: "none",
       }),
       metadataExtractor: {
         extractMetadata: async ({ parsedBody }) => openAICost(parsedBody),

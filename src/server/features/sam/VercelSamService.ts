@@ -1,5 +1,5 @@
 import type { WritingProfile } from "@/shared/writingProfiles";
-import { generateText, stepCountIs, tool } from "ai";
+import { APICallError, generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import { getTextModel } from "@/server/lib/text-model";
@@ -264,6 +264,21 @@ export async function sendVercelSamMessage(
         ...(writing ? { skills: writing.skills } : {}),
       },
     };
+  } catch (error) {
+    if (APICallError.isInstance(error)) {
+      console.error("SAM model request failed", {
+        status: error.statusCode,
+        article,
+      });
+      throw new AppError(
+        error.statusCode === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE",
+        "سرویس نگارش درخواست را نپذیرفت.",
+      );
+    }
+    if (error instanceof Error && error.name === "TimeoutError") {
+      throw new AppError("UPSTREAM_UNAVAILABLE", "مهلت پاسخ سرویس نگارش تمام شد.");
+    }
+    throw error;
   } finally {
     await SamSessionRepository.releaseTurn(sessionId, turnId);
   }
