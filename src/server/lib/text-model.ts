@@ -1,6 +1,6 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { z } from "zod";
-import { buildChatAgentModel } from "./openrouter";
+import { buildChatAgentModel, DEFAULT_CHAT_AGENT_MODEL } from "./openrouter";
 import { getEnvValueSync, getOptionalEnvValue } from "./runtime-env";
 
 const APINEX_MODEL = "free/qwen-3.8-max";
@@ -113,14 +113,36 @@ function selectModel(
   };
 }
 
-export async function getTextModel() {
-  const [apinex, router, model, openai] = await Promise.all([
+function readTextModelSettings() {
+  return Promise.all([
     getOptionalEnvValue("APINEX_API_KEY"),
     getOptionalEnvValue("OPENROUTER_API_KEY"),
     getOptionalEnvValue("OPENROUTER_MODEL"),
     getOptionalEnvValue("OPENAI_API_KEY"),
   ]);
+}
+
+export async function getTextModel() {
+  const [apinex, router, model, openai] = await readTextModelSettings();
   return selectModel(apinex, router, model, openai);
+}
+
+export async function listTextModels() {
+  const [apinex, router, routerModel, openai] = await readTextModelSettings();
+  const active = selectModel(apinex, router, routerModel, openai)?.provider;
+  return [
+    {
+      provider: "openai",
+      model: OPENAI_MODEL,
+      configured: Boolean(openai?.trim()),
+    },
+    { provider: "apinex", model: APINEX_MODEL, configured: Boolean(apinex) },
+    {
+      provider: "openrouter",
+      model: routerModel ?? DEFAULT_CHAT_AGENT_MODEL,
+      configured: Boolean(router),
+    },
+  ].map((row) => ({ ...row, active: row.provider === active }));
 }
 
 export function getTextModelSync(env: object) {

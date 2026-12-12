@@ -39,6 +39,16 @@ export const getAdminApiBalances = createServerFn({ method: "GET" })
     return getProviderBalances();
   });
 
+export const listAdminWritingModels = createServerFn({ method: "GET" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async ({ context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    const { listTextModels } = await import("@/server/lib/text-model");
+    return listTextModels();
+  });
+
 export const inspectAdminWritingModel = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) => {

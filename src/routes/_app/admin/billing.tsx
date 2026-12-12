@@ -2,6 +2,7 @@ import {
   addAdminWalletCredit,
   getAdminApiBalances,
   inspectAdminWritingModel,
+  listAdminWritingModels,
 } from "@/serverFunctions/admin-billing";
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
 import { formatPersianDate } from "@/shared/format";
@@ -319,7 +320,7 @@ function AdminBillingPage() {
           ))}
         </tbody>
       </AdminTable>
-      <AdminWritingModel key={accountId} />
+      <AdminWritingModel key={accountId} accountId={accountId} />
       <AdminApiBalances accountId={accountId} />
       <AdminTable title="مصرف به تفکیک ابزار و ارائه‌دهنده">
         <thead>
@@ -616,7 +617,13 @@ function AdminBillingPage() {
   );
 }
 
-function AdminWritingModel() {
+function AdminWritingModel({ accountId }: { accountId?: string }) {
+  const models = useQuery({
+    queryKey: ["admin-writing-models", accountId],
+    queryFn: () => listAdminWritingModels(),
+    gcTime: 0,
+    retry: false,
+  });
   const check = useMutation({ mutationFn: () => inspectAdminWritingModel() });
   const result = check.data;
   const labels = {
@@ -629,6 +636,40 @@ function AdminWritingModel() {
   return (
     <section className="space-y-2 rounded-lg border border-base-300 p-4">
       <h2 className="font-semibold">وضعیت سرویس نگارش مقاله</h2>
+      {models.isPending && <p role="status">در حال دریافت مدل‌ها…</p>}
+      {models.isError && <p role="alert">فهرست مدل‌ها دریافت نشد.</p>}
+      {models.data && (
+        <div className="overflow-x-auto">
+          <table className="table table-sm">
+            <thead>
+              <tr>
+                <th>سرویس</th>
+                <th>مدل</th>
+                <th>وضعیت</th>
+              </tr>
+            </thead>
+            <tbody>
+              {models.data.map((row) => (
+                <tr key={row.provider}>
+                  <td>{row.provider}</td>
+                  <td>
+                    <bdi>{row.model}</bdi>
+                  </td>
+                  <td>
+                    {row.active ? (
+                      <span className="badge badge-success">فعال</span>
+                    ) : row.configured ? (
+                      "تنظیم‌شده"
+                    ) : (
+                      "تنظیم نشده"
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <button
         type="button"
         className="btn btn-outline btn-sm"

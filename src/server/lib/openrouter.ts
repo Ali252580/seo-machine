@@ -5,7 +5,7 @@ import {
 
 // OpenRouter model slug used for the SAM in-app chat agent. Override with
 // OPENROUTER_MODEL to swap models without a code change.
-const DEFAULT_CHAT_AGENT_MODEL = "openrouter/free";
+export const DEFAULT_CHAT_AGENT_MODEL = "openrouter/free";
 
 // Previous default; kept reachable via OPENROUTER_MODEL for rollback. Its
 // routing needs the ZDR/provider tuning below.
