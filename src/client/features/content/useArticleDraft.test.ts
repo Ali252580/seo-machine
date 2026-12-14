@@ -58,6 +58,29 @@ it("uses the researched keyword for a new draft without overwriting a saved draf
   ).toBe("saved");
 });
 
+it("defaults a recognized service page to service writing and keeps a saved choice", () => {
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) =>
+      key === "saved"
+        ? JSON.stringify({
+            profile: "reference",
+            keyword: "لوله‌کشی",
+            title: "لوله‌کشی",
+            slug: "plumbing",
+            content: "متن ذخیره‌شده",
+          })
+        : null,
+  });
+  const servicePage = "https://example.com/services/plumbing/";
+  expect(loadArticleDraft("new", servicePage).draft.profile).toBe("service");
+  expect(loadArticleDraft("saved", servicePage).draft.profile).toBe(
+    "reference",
+  );
+  expect(
+    loadArticleDraft("new", "https://example.com/خدمات/تعمیر/").draft.profile,
+  ).toBe("service");
+});
+
 it("loads an empty draft for another project without carrying content or images", () => {
   vi.stubGlobal("localStorage", {
     getItem: (key: string) =>

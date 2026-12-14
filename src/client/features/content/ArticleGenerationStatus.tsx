@@ -6,10 +6,10 @@ import { isArticleNetworkError } from "./articleChatUtils";
 
 const steps = [
   ["بررسی شواهد", "بررسی موضوع و صفحات مرتبط"],
-  ["بررسی نتایج گوگل", "بررسی نتایج جست‌وجو برای نگارش"],
+  ["جست‌وجوی منابع وب", "جست‌وجوی منابع وب برای نگارش"],
   ["مطالعهٔ منابع", "خواندن صفحات مرجع و انتخاب گزیده‌های مرتبط"],
   ["ساخت نشست SAM", "آماده‌سازی نویسنده"],
-  ["نگارش با SAM", "نوشتن مقاله و لینک‌های داخلی"],
+  ["نگارش با SAM", "نوشتن مقاله و لینک‌های داخلی با مهارت‌های سئو"],
 ];
 const guidance: Record<string, string> = {
   INTERNAL_ERROR:
@@ -42,7 +42,7 @@ export function ArticleGenerationStatus({
 }) {
   const visibleSteps = steps.filter(
     ([key]) =>
-      (serpStep || key !== "بررسی نتایج گوگل") &&
+      (serpStep || key !== "جست‌وجوی منابع وب") &&
       (referenceStep || key !== "مطالعهٔ منابع"),
   );
   const active = visibleSteps.findIndex(([key]) => key === stage);

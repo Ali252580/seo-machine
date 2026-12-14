@@ -32,30 +32,38 @@ describe("buildSamSkillSource", () => {
   });
 });
 
-it("includes the complete editorial references and the project's context in the article prompt", async () => {
-  const { system: prompt, skills } = articleWritingInstructions(
-    "باغبانی روی بام",
-    "service",
-  );
+it("keeps editorial guidance, project evidence, and article output instructions together", () => {
+  const {
+    system: prompt,
+    planningSystem,
+    skills,
+  } = articleWritingInstructions("باغبانی روی بام", "service");
   expect(skills).toEqual([
     "keyword-research",
     "keyword-clustering",
     "seo-audit",
     "seo-content",
+    "internal-link-architecture",
   ]);
   expect(prompt).toContain('<skill name="seo-content">');
   expect(prompt).toContain("first-hand experience");
   expect(prompt).toContain("Selected writing profile: service");
+  expect(prompt).toContain("1100–1500 word body");
   expect(articleWritingInstructions("", "guide").system).toContain(
     "Selected writing profile: guide",
   );
   expect(prompt).toContain("باغبانی روی بام");
-  for (const name of ["seo-audit", "keyword-research", "keyword-clustering"]) {
-    const skill = await buildSamSkillSource().load(name);
-    const body = skill?.body.match(/^# OpenSEO [\s\S]+/m)?.[0];
-    expect(body).toBeTruthy();
-    expect(prompt).toContain(`<skill name="${name}">\n${body}\n</skill>`);
-  }
+  expect(prompt).toContain(
+    '<skill name="keyword-research">\nChoose the reader',
+  );
+  expect(prompt).toContain(
+    '<skill name="keyword-clustering">\nGive each section',
+  );
+  expect(prompt).toContain('<skill name="seo-audit">\nCheck facts');
+  expect(prompt).toContain("نام محله‌ها، خدمات و مراحل کار");
+  expect(planningSystem).toContain("باغبانی روی بام");
+  expect(planningSystem).toContain("فقط یک شیء JSON");
+  expect(prompt).toContain('<skill name="internal-link-architecture">');
   expect(prompt).not.toContain("Surface note: you are SAM");
   expect(prompt).toContain("ONLY the requested article body in Persian HTML");
 });

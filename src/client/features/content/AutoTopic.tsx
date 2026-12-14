@@ -50,12 +50,11 @@ export function AutoTopic({
             className="flex items-center gap-2 font-semibold"
           >
             <Search size={18} aria-hidden="true" />
-            کشف موضوع از جست‌وجوهای گوگل
+            پیشنهاد موضوع برای سایت
           </h3>
           <p className="text-sm leading-7 text-base-content/75">
-            بر اساس فعالیت سایت، تقاضای کلمات و صفحات رقیب یک موضوع پیدا می‌شود.
-            پیش از پیشنهاد، موضوع با محتوای سایت تطبیق داده می‌شود. برای شروع به
-            مقالهٔ قبلی یا کلمهٔ ذخیره‌شده نیاز ندارید.
+            موضوع بر اساس اطلاعات پروژه و شواهد در دسترس پیشنهاد می‌شود. پیش از
+            پیشنهاد، موضوع با محتوای سایت تطبیق داده می‌شود.
           </p>
         </div>
         <button
@@ -90,7 +89,7 @@ export function AutoTopic({
       </p>
       {generate.isPending && (
         <p role="status" className="text-sm">
-          کلمات مرتبط، نتایج گوگل و تداخل با صفحات موجود بررسی می‌شوند…
+          موضوع‌های مرتبط و تداخل با صفحات موجود بررسی می‌شوند…
         </p>
       )}
       {generate.isError && (
@@ -158,23 +157,26 @@ export function AutoTopic({
                   ]
                     .filter(Boolean)
                     .join("، ")}{" "}
-                  صفحهٔ مشابهی پیدا نشد. نمونه‌هایی از نتایج گوگل برای کلمهٔ هدف
-                  در ادامه آمده است.
+                  صفحهٔ مشابهی پیدا نشد.{" "}
+                  {topic.results.length > 0 &&
+                    "نمونه‌های نتایج گوگل در ادامه آمده است."}
                 </p>
-                <ul className="space-y-1 py-2">
-                  {topic.results.map((item) => (
-                    <li key={item.url}>
-                      <a
-                        href={item.url}
-                        className="link break-words"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {item.title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                {topic.results.length > 0 && (
+                  <ul className="space-y-1 py-2">
+                    {topic.results.map((item) => (
+                      <li key={item.url}>
+                        <a
+                          href={item.url}
+                          className="link break-words"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {item.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </details>
               <button
                 className="btn btn-sm btn-primary"

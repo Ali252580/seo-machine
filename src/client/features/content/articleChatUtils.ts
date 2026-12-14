@@ -1,4 +1,6 @@
 import { validateArticleHtml } from "@/server/features/wordpress/articleHtml";
+import { clusterLinkUrlKey } from "@/shared/contentClusters";
+import { inspectArticleDraft } from "@/shared/articleDraft";
 
 export function isArticleNetworkError(error: unknown) {
   return (
@@ -38,7 +40,11 @@ export function articleHtml(text: string) {
   }
 }
 
-export function requireGeneratedArticle(text: string, finishReason?: string) {
+export function requireGeneratedArticle(
+  text: string,
+  finishReason?: string,
+  verifiedLinks?: readonly string[],
+) {
   if (finishReason === "length") {
     throw new Error(
       "مدل پیش از تکمیل متن به سقف پاسخ رسید. موضوع را محدودتر کنید و دوباره بنویسید.",
@@ -49,5 +55,27 @@ export function requireGeneratedArticle(text: string, finishReason?: string) {
     throw new Error(
       "مدل مقالهٔ قابل نمایش تولید نکرد؛ پاسخ خالی، توضیحی یا دارای قالب نامعتبر بود. پیش‌نویس قبلی حفظ شده است. دوباره تلاش کنید یا مدل را تغییر دهید.",
     );
-  return html;
+  const { editorNotes, repeatedParagraphs } = inspectArticleDraft(html);
+  if (editorNotes || repeatedParagraphs) {
+    throw new Error(
+      "پاسخ شامل یادداشت نگارش یا پاراگراف تکراری بود. پیش‌نویس قبلی حفظ شده است.",
+    );
+  }
+  if (!verifiedLinks) return html;
+  const allowed = new Map(
+    verifiedLinks.flatMap((link) => {
+      const key = clusterLinkUrlKey(link);
+      return key ? [[key, new URL(link).href] as const] : [];
+    }),
+  );
+  return html.replace(
+    /<a href="([^"]+)">([\s\S]*?)<\/a>/gi,
+    (_match, href: string, label: string) => {
+      const key = clusterLinkUrlKey(href.replace(/&amp;/gi, "&"));
+      const destination = key ? allowed.get(key) : undefined;
+      if (!key || !destination) return label;
+      allowed.delete(key);
+      return `<a href="${destination.replace(/&/g, "&amp;")}">${label}</a>`;
+    },
+  );
 }

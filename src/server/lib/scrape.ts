@@ -6,9 +6,11 @@
 // same interface later.
 
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
+import { DomUtils, parseDocument } from "htmlparser2";
 
 const MAX_PAGES = 5;
 const PER_PAGE_CHAR_LIMIT = 4000;
+const ARTICLE_PAGE_CHAR_LIMIT = 6500;
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 2_000_000;
 const USER_AGENT = "OpenSEO-Onboarding/1.0 (+https://openseo.so)";
@@ -151,14 +153,52 @@ function decodeEntities(value: string): string {
     .replace(/&nbsp;/g, " ");
 }
 
+/** Use the page's actual sections as evidence for a rewrite. */
+function articleBodyText(html: string) {
+  const document = parseDocument(html);
+  const main = DomUtils.findOne(
+    (tag) => tag.name === "main" || tag.attribs.role === "main",
+    document.children,
+  );
+  const body =
+    main ??
+    DomUtils.findOne((tag) => tag.name === "article", document.children) ??
+    DomUtils.findOne((tag) => tag.name === "body", document.children);
+  const nodes = body?.children ?? document.children;
+  for (const tag of DomUtils.findAll(
+    (node) =>
+      /^(?:nav|header|footer|aside|script|style|noscript|form)$/.test(
+        node.name,
+      ),
+    nodes,
+  )) {
+    DomUtils.removeElement(tag);
+  }
+  const lines = DomUtils.findAll(
+    (tag) => /^(?:h[1-3]|p|li|tr)$/.test(tag.name),
+    body?.children ?? document.children,
+  )
+    .map((tag) => DomUtils.textContent(tag).replace(/\s+/gu, " ").trim())
+    .filter(Boolean);
+  const text = [...new Set(lines)].join("\n");
+  if (!text) return htmlToText(html).slice(0, ARTICLE_PAGE_CHAR_LIMIT);
+  if (text.length <= ARTICLE_PAGE_CHAR_LIMIT) return text;
+  return text.slice(0, 4_000) + "\n…\n" + text.slice(-2_400);
+}
+
 /** Fetches one (already-validated) URL and shapes it as a page, or null if it
  * couldn't be read or yielded no text. */
-async function scrapePage(url: string): Promise<ScrapedPage | null> {
+async function scrapePage(
+  url: string,
+  articleBody = false,
+): Promise<ScrapedPage | null> {
   const html = await fetchText(url);
   if (!html) {
     return null;
   }
-  const text = htmlToText(html).slice(0, PER_PAGE_CHAR_LIMIT);
+  const text = articleBody
+    ? articleBodyText(html)
+    : htmlToText(html).slice(0, PER_PAGE_CHAR_LIMIT);
   if (text.length === 0) {
     return null;
   }
@@ -176,6 +216,7 @@ async function scrapePage(url: string): Promise<ScrapedPage | null> {
 export async function readPages(
   urls: string[],
   maxPages: number = MAX_PAGES,
+  options: { articleBody?: boolean } = {},
 ): Promise<SiteReadResult> {
   const pages: ScrapedPage[] = [];
   for (const rawUrl of urls.slice(0, maxPages)) {
@@ -186,7 +227,7 @@ export async function readPages(
     } catch {
       continue; // blocked or unparseable URL
     }
-    const page = await scrapePage(url);
+    const page = await scrapePage(url, options.articleBody);
     if (page) {
       pages.push(page);
     }

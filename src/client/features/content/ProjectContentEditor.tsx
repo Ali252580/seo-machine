@@ -1,4 +1,4 @@
-import { writingSkillLabels } from "@/shared/writingProfiles";
+import { writingDepth, writingSkillLabels } from "@/shared/writingProfiles";
 import {
   writingProfiles,
   resolveWritingProfile,
@@ -29,8 +29,8 @@ import {
   readMergeSource,
   readArticleReferences,
   researchContentTarget,
+  searchArticleEvidence,
 } from "@/serverFunctions/contentResearch";
-import { getSerpAnalysis } from "@/serverFunctions/keywords";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { ArticleCompetitionPanel } from "./ArticleCompetitionPanel";
 import { competingDrafts, reservationKey } from "./contentWorkspaceData";
@@ -42,6 +42,7 @@ import {
   suggestArticleSlug,
 } from "@/shared/articleDraft";
 import { findOwnSearchResults } from "@/shared/articleSearchEvidence";
+import { clusterLinkUrlKey } from "@/shared/contentClusters";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { createSamSession } from "@/serverFunctions/sam";
 import {
@@ -52,6 +53,10 @@ import {
   getWordPressStatus,
   saveWordPressDraft,
 } from "@/serverFunctions/wordpress";
+
+type ArticleSearchItem = Awaited<
+  ReturnType<typeof searchArticleEvidence>
+>["items"][number];
 
 export function ProjectContentEditor({
   projectId,
@@ -107,6 +112,9 @@ export function ProjectContentEditor({
     suggestedBrief,
   );
   const kind = blog ? "post" : savedKind;
+  const draftStructure = useMemo(() => inspectArticleDraft(content), [content]);
+  const activeWritingProfile =
+    writingProfiles[resolveWritingProfile(kind, profile)];
   useEffect(() => {
     if (blog) return;
     const key = `openseo-article-import-${projectId}`;
@@ -187,7 +195,8 @@ export function ProjectContentEditor({
   const [serpOverlap, setSerpOverlap] = useState<{
     key: string;
     pages: { title: string; url: string }[];
-    results: Awaited<ReturnType<typeof getSerpAnalysis>>["items"];
+    results: ArticleSearchItem[];
+    source: "google" | "web";
   }>();
   const [unavailableSerpTopic, setUnavailableSerpTopic] = useState<string>();
   const domain = project?.domain ?? "";
@@ -285,7 +294,8 @@ export function ProjectContentEditor({
         refresh: false,
         key: topicKey,
       });
-      let serp: Awaited<ReturnType<typeof getSerpAnalysis>>["items"] = [];
+      let serp: ArticleSearchItem[] = [];
+      let searchSource: "google" | "web" | undefined;
       if (researchWeb && badReferences)
         throw new Error(
           "حداکثر سه نشانی کامل و عمومی وارد کنید، هر نشانی در یک خط.",
@@ -312,30 +322,35 @@ export function ProjectContentEditor({
           );
       }
       if (needsSearch) {
-        setGenerationStage("بررسی نتایج گوگل");
+        setGenerationStage("جست‌وجوی منابع وب");
         try {
           const results =
             serpOverlap?.key === topicKey
-              ? { items: serpOverlap.results }
-              : await getSerpAnalysis({
-                  data: { projectId, keyword: topic.keyword, depth: 20 },
+              ? { items: serpOverlap.results, source: serpOverlap.source }
+              : await searchArticleEvidence({
+                  data: { projectId, keyword: topic.keyword },
                 });
+          searchSource = results.source;
           serp = results.items.filter((item) => /^https?:\/\//i.test(item.url));
-          if (!serp.length)
-            throw new Error("نتیجهٔ قابل بررسی از گوگل دریافت نشد.");
+          if (!serp.length) setUnavailableSerpTopic(topicKey);
         } catch {
           setUnavailableSerpTopic(topicKey);
         }
       }
-      if (serp.length > 0) {
+      if (searchSource && serp.length > 0) {
         const ownResults = targetPage
           ? []
           : findOwnSearchResults(serp, project?.domain ?? "");
-        setSerpOverlap({ key: topicKey, pages: ownResults, results: serp });
+        setSerpOverlap({
+          key: topicKey,
+          pages: ownResults,
+          results: serp,
+          source: searchSource,
+        });
         reviewedPages = pageList(coverage, evidence.pages, ownResults);
         if (ownResults.length && !cleared(reviewedPages)) {
           throw new Error(
-            "این سایت برای کلمهٔ هدف در نتایج گوگل دیده شد؛ ابتدا صفحهٔ موجود را بررسی کنید.",
+            "در جست‌وجوی این موضوع صفحه‌ای از سایت پیدا شد. ابتدا همان صفحه را بررسی کنید.",
           );
         }
       }
@@ -351,8 +366,9 @@ export function ProjectContentEditor({
             url: r.url,
             title: r.title.slice(0, 200),
             referringDomains: r.referringDomains ?? null,
-            rank: r.rank,
-            description: (r.description ?? "").slice(0, 400),
+            rank: "rank" in r ? r.rank : undefined,
+            description:
+              "description" in r ? (r.description ?? "").slice(0, 400) : "",
           }));
         reading = await queryClient.fetchQuery({
           queryKey: [
@@ -396,7 +412,11 @@ export function ProjectContentEditor({
             kind,
             profile,
             brief,
-            serp,
+            serp.map((item) => ({
+              title: item.title,
+              description:
+                "description" in item ? (item.description ?? "") : "",
+            })),
             secondary
               ? {
                   type: "merge",
@@ -415,6 +435,8 @@ export function ProjectContentEditor({
                   }
                 : undefined,
             reading?.references,
+            searchSource,
+            draftStructure.outline,
           ),
         },
       }).catch(async (error: unknown) => {
@@ -433,10 +455,17 @@ export function ProjectContentEditor({
           generation: {},
         };
       });
+      const excludedLinks = new Set(
+        [targetPage, merge].map((url) => url && clusterLinkUrlKey(url)),
+      );
+      const verifiedLinks = (evidence.internalLinks ?? [])
+        .map(({ url }) => url)
+        .filter((url) => !excludedLinks.has(clusterLinkUrlKey(url)));
       return {
         content: requireGeneratedArticle(
           result.assistantMessage.content,
           result.finishReason,
+          verifiedLinks,
         ),
         generation: {
           skills:
@@ -488,7 +517,6 @@ export function ProjectContentEditor({
     research?.wordpressChecked &&
     !drafts.some((d) => d.exact) &&
     (coverageStatus === "clear" || approved);
-  const draftStructure = useMemo(() => inspectArticleDraft(content), [content]);
   const draftMeetsMinimum =
     draftStructure.supportedHtml &&
     draftStructure.wordCount >= ARTICLE_MIN_WORDS &&
@@ -656,7 +684,7 @@ export function ProjectContentEditor({
                 </select>
               </label>
               <p className="text-sm leading-7 text-base-content/70">
-                {writingProfiles[resolveWritingProfile(kind, profile)].prompt}
+                {activeWritingProfile.prompt}
               </p>
               <label className="grid gap-1 text-sm">
                 مخاطب، هدف و شواهد اختصاصی مقاله
@@ -863,14 +891,13 @@ export function ProjectContentEditor({
             />
             {unavailableSerpTopic === topicKey && (
               <p role="status" className="text-sm text-base-content/70">
-                نتایج زندهٔ گوگل در دسترس نبود. نگارش بر اساس داده‌های پروژه
-                ادامه یافت.
+                جست‌وجوی وب نتیجهٔ قابل استفاده‌ای نداشت. نگارش بر اساس داده‌های
+                پروژه ادامه یافت.
               </p>
             )}
             {needsSearch && unavailableSerpTopic !== topicKey && (
               <p className="text-xs text-base-content/70">
-                برای نگارش، نتایج گوگل نیز بررسی می‌شود و ممکن است اعتبار مصرف
-                کند.
+                جست‌وجوی منابع وب برای نگارش ممکن است اعتبار مصرف کند.
               </p>
             )}
             {review && (
@@ -917,6 +944,15 @@ export function ProjectContentEditor({
               value={content}
               onChange={setContent}
               disabled={generate.isPending || save.isPending}
+              guidance={{
+                keyword,
+                profile: activeWritingProfile.label,
+                brief,
+                template: activeWritingProfile.outline,
+                targetWords: writingDepth[kind].minWords,
+                structure: draftStructure,
+                links: research?.internalLinks ?? [],
+              }}
             />
             {storageError && (
               <p
@@ -939,6 +975,11 @@ export function ProjectContentEditor({
               structure={draftStructure}
               domain={project?.domain ?? undefined}
               verifiedLinks={research?.internalLinks.map(({ url }) => url)}
+              targetWords={
+                generation?.skills?.length
+                  ? writingDepth[kind].minWords
+                  : undefined
+              }
               generating={generate.isPending}
               generationFailed={generate.isError}
             />

@@ -26,6 +26,39 @@ it("rejects a truncated response even if it contains valid article markup", () =
   ).toThrow("سقف پاسخ");
 });
 
+it.each([
+  "<h2>این صفحه برای چه جست‌وجویی ساخته شده است؟</h2><p>آرامکس در غرب تهران خدمات لوله‌کشی ارائه می‌کند.</p>",
+  "<p>به همین دلیل، این صفحه باید هم مفهوم خدمت را روشن کند.</p>",
+  "<h2>برای تماس چه اطلاعاتی آماده باشد؟</h2><p>آماده‌سازی برای تماس.</p>",
+  "<h2>محدودهٔ ارائه در غرب تهران</h2><p>در این پروژه، خدمت به‌صورت محلی برای غرب تهران تعریف شده است. اگر مشکل شما در همین محدوده است، این صفحه برای همان نیاز نوشته شده است.</p>",
+  "<p>اگر بعد از خواندن این صفحه هنوز مطمئن نیستید مشکل شما در کدام بخش لوله‌کشی قرار می‌گیرد، بهترین قدم این است که نشانه‌ها را دقیق‌تر توصیف کنید تا بررسی تخصصی بر همان پایه انجام شود.</p>",
+])("keeps editorial notes out of the saved draft (%s)", (fragment) => {
+  expect(() =>
+    requireGeneratedArticle(`<h2>خدمات لوله‌کشی</h2>${fragment}`),
+  ).toThrow("پیش‌نویس قبلی حفظ شده");
+});
+
+it("accepts a reader-facing service area and specific repair information", () => {
+  const draft =
+    "<h2>خدمات لوله‌کشی در غرب تهران</h2><p>آرامکس در صادقیه، پونک و جنت‌آباد خدمات لوله‌کشی ارائه می‌کند.</p><h2>علت افت فشار آب</h2><p>وقتی فقط یک شیر افت فشار دارد، بررسی از همان شیر و مسیر متصل به آن شروع می‌شود.</p>";
+  expect(requireGeneratedArticle(draft)).toBe(draft);
+});
+
+it("accepts search intent as the actual subject of an article", () => {
+  const draft =
+    "<h2>هدف جست‌وجو چیست؟</h2><p>هدف جست‌وجو نتیجه‌ای است که خواننده انتظار دارد پیدا کند.</p>";
+  expect(requireGeneratedArticle(draft)).toBe(draft);
+});
+
+it("keeps canonical verified internal links and preserves the words of other links", () => {
+  const verified = "https://site.test/%D8%A2%D8%A8/";
+  const draft =
+    '<h2>آب</h2><p><a href="https://site.test/%d8%a2%d8%a8">راهنمای آب</a> و <a href="https://site.test/%D8%A2%D8%A8/">تکرار</a> و <a href="https://other.test/source">منبع ناشناخته</a></p>';
+  expect(requireGeneratedArticle(draft, "stop", [verified])).toBe(
+    `<h2>آب</h2><p><a href="${verified}">راهنمای آب</a> و تکرار و منبع ناشناخته</p>`,
+  );
+});
+
 it("summarizes an article request without exposing its long evidence URL", () => {
   expect(
     articleRequestSummary(

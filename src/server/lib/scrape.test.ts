@@ -55,4 +55,27 @@ describe("readPages SSRF guard", () => {
     expect(result.pages).toEqual([]);
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it("keeps article sections and omits page navigation when collecting writing evidence", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(`
+      <html><body>
+        <nav>منوی سراسری</nav>
+        <main>
+          <h1>خدمات لوله‌کشی</h1>
+          <h2>محله‌های تحت پوشش</h2><ul><li>صادقیه و پونک</li></ul>
+          <aside><p>مطالب نامرتبط</p></aside>
+          <h2>هزینه</h2><p>هزینه پس از بازدید اعلام می‌شود.</p>
+        </main>
+        <footer>پیوندهای فوتر</footer>
+      </body></html>
+    `),
+    );
+    const result = await readPages(["https://8.8.8.8/services/"], 1, {
+      articleBody: true,
+    });
+    expect(result.pages[0]?.text).toBe(
+      "خدمات لوله‌کشی\nمحله‌های تحت پوشش\nصادقیه و پونک\nهزینه\nهزینه پس از بازدید اعلام می‌شود.",
+    );
+  });
 });

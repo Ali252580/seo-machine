@@ -134,7 +134,9 @@ describe("content research before writing", () => {
       ...input,
       targetPage,
     });
-    expect(mocks.readPages).toHaveBeenCalledWith([targetPage], 1);
+    expect(mocks.readPages).toHaveBeenCalledWith([targetPage], 1, {
+      articleBody: true,
+    });
     expect(mocks.getPerformance).toHaveBeenCalledWith(
       expect.objectContaining({
         filters: [

@@ -101,6 +101,7 @@ export async function researchWritingTopic(
   const textModel = await getTextModel();
   if (!textModel) throw new AppError("INTERNAL_ERROR");
   const model = textModel.model("low");
+  const useProjectIdeas = textModel.provider === "openai";
   const beforeCall = async () => {
     await options.beforeCall?.();
     const balance = await checkUsageCreditsDepleted(customer);
@@ -148,50 +149,67 @@ export async function researchWritingTopic(
       ),
     );
   };
-  const { seed } = await ask(
-    z.object({ seed: z.string().trim().min(2).max(100).nullable() }),
-    'Choose one relevant non-branded research seed from the business, audience, or services. A new site need not have pages or saved keywords. If the evidence is insufficient return {"seed":null}, otherwise {"seed":"..."}',
+  const { seed, ideas } = await ask(
+    z.object({
+      seed: z.string().trim().min(2).max(100).nullable(),
+      ideas: z.array(z.string().trim().min(2).max(100)).max(3).default([]),
+    }),
+    'Choose one relevant non-branded research seed from the business, audience, or services. A new site need not have pages or saved keywords. If the evidence is insufficient return {"seed":null}.' +
+      (useProjectIdeas
+        ? ' Otherwise return {"seed":"...","ideas":["specific reader query", "..."]}. Propose up to three distinct queries in order of fit, using concrete project evidence. Skip questions already addressed on mapped pages. These are editorial ideas, not measured search demand.'
+        : ' Otherwise return {"seed":"..."}.'),
     null,
   );
   if (!seed) return { status: "no_context" };
-  await beforeCall();
-  options.tools?.push("research_keywords");
-  const research = await KeywordResearchService.research(
-    {
-      projectId,
-      locationCode,
-      languageCode,
-      keywords: [seed],
-      resultLimit: 150,
-      mode: "auto",
-      clickstream: false,
-    },
-    customer,
-    "agent",
-  );
-  const candidates = autoTopicCandidates(
-    research.rows,
-    blog,
-    seed,
-    research.source,
-  );
-  if (!candidates.length) return { status: "no_demand" };
-  const { indices } = await ask(
-    selectionSchema,
-    'Choose up to three distinct, relevant search intents for the requested content type. Skip existing mapped topics and competitor brand searches. Favor usefulness and achievable difficulty. Return {"indices":[zero-based indices in preference order]}. An empty list is valid.',
-    candidates.map(
-      ({ keyword, intent, searchVolume, keywordDifficulty }, index) => ({
-        index,
-        keyword,
-        intent,
-        searchVolume,
-        keywordDifficulty,
-      }),
-    ),
-  );
-  const shortlist = [...new Set(indices)].filter(
-    (index) => index < candidates.length,
-  );
+  let research:
+    | Awaited<ReturnType<typeof KeywordResearchService.research>>
+    | undefined;
+  let shortlist: { keyword: string; searchVolume: number | null }[];
+  if (useProjectIdeas) {
+    shortlist = [...new Set(ideas)].map((keyword) => ({
+      keyword,
+      searchVolume: null,
+    }));
+  } else {
+    await beforeCall();
+    options.tools?.push("research_keywords");
+    research = await KeywordResearchService.research(
+      {
+        projectId,
+        locationCode,
+        languageCode,
+        keywords: [seed],
+        resultLimit: 150,
+        mode: "auto",
+        clickstream: false,
+      },
+      customer,
+      "agent",
+    );
+    const candidates = autoTopicCandidates(
+      research.rows,
+      blog,
+      seed,
+      research.source,
+    );
+    if (!candidates.length) return { status: "no_demand" };
+    const { indices } = await ask(
+      selectionSchema,
+      'Choose up to three distinct, relevant search intents for the requested content type. Skip existing mapped topics and competitor brand searches. Favor usefulness and achievable difficulty. Return {"indices":[zero-based indices in preference order]}. An empty list is valid.',
+      candidates.map(
+        ({ keyword, intent, searchVolume, keywordDifficulty }, index) => ({
+          index,
+          keyword,
+          intent,
+          searchVolume,
+          keywordDifficulty,
+        }),
+      ),
+    );
+    shortlist = [...new Set(indices)].flatMap((index) =>
+      candidates[index] ? [candidates[index]] : [],
+    );
+  }
   if (!shortlist.length) return { status: "no_fit" };
   const checkCoverage = await loadSiteTopicCoverage(project);
   const matches = new Map<string, { title: string; url: string }>();
@@ -200,8 +218,7 @@ export async function researchWritingTopic(
       if (/^https?:\/\//i.test(page.url)) matches.set(page.url, page);
   };
   let incomplete = false;
-  for (const index of shortlist) {
-    const row = candidates[index];
+  for (const row of shortlist) {
     const coverage = await checkCoverage(row.keyword);
     if (coverage.pages.length) {
       remember(coverage.pages);
@@ -211,31 +228,37 @@ export async function researchWritingTopic(
       incomplete = true;
       continue;
     }
-    await beforeCall();
-    options.tools?.push("get_serp_results");
-    const serp = await KeywordResearchService.getSerpAnalysis(
-      {
-        projectId,
-        locationCode,
-        languageCode,
-        keyword: row.keyword,
-        depth: 10,
-      },
-      customer,
-    );
-    const organic = serp.items.filter((item) => /^https?:\/\//i.test(item.url));
-    if (!organic.length) {
-      incomplete = true;
-      continue;
-    }
-    const own = findOwnSearchResults(organic, project.domain);
-    if (own.length) {
-      remember(own);
-      continue;
+    let organic: { url: string; title: string; description: string }[] = [];
+    if (research) {
+      await beforeCall();
+      options.tools?.push("get_serp_results");
+      const serp = await KeywordResearchService.getSerpAnalysis(
+        {
+          projectId,
+          locationCode,
+          languageCode,
+          keyword: row.keyword,
+          depth: 10,
+        },
+        customer,
+      );
+      organic = serp.items.filter((item) => /^https?:\/\//i.test(item.url));
+      if (!organic.length) {
+        incomplete = true;
+        continue;
+      }
+      const own = findOwnSearchResults(organic, project.domain);
+      if (own.length) {
+        remember(own);
+        continue;
+      }
     }
     const { proposal, existingIndex } = await ask(
       headlineSchema,
-      'Read the organic results and compare their intent with nearby pages from this site. If an existing page satisfies the same reader need, return its zero-based index as {"existingIndex":0,"proposal":null}. Related topics may answer distinct questions. If the intent suits the content type and business, return {"existingIndex":null,"proposal":{"title":"original title targeting the keyword","angle":"one specific sentence for the reader"}}. Otherwise return both values as null.',
+      (research
+        ? "Compare the intent of the organic results with nearby pages from this site."
+        : "Infer the reader's intent from the query and project evidence. Compare it with nearby pages from this site. Do not claim that anyone measured demand or checked Google's results.") +
+        ' If an existing page satisfies the same reader need, return its zero-based index as {"existingIndex":0,"proposal":null}. Related topics may answer distinct questions. If the intent suits the content type and business, return {"existingIndex":null,"proposal":{"title":"original title targeting the keyword","angle":"one specific sentence for the reader"}}. Otherwise return both values as null.',
       {
         keyword: row.keyword,
         nearby: coverage.nearby,
@@ -269,8 +292,9 @@ export async function researchWritingTopic(
       seed,
       keyword: row.keyword,
       ...proposal,
-      demand:
-        row.searchVolume !== null && row.searchVolume > 0
+      demand: !research
+        ? { source: "project_context" }
+        : row.searchVolume !== null && row.searchVolume > 0
           ? {
               source: "monthly_volume",
               volume: row.searchVolume,

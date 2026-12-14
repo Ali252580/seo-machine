@@ -4,7 +4,7 @@ import { buildChatAgentModel, DEFAULT_CHAT_AGENT_MODEL } from "./openrouter";
 import { getEnvValueSync, getOptionalEnvValue } from "./runtime-env";
 
 const APINEX_MODEL = "free/qwen-3.8-max";
-const OPENAI_MODEL = "gpt-5.4-mini";
+export const OPENAI_TEXT_MODEL = "gpt-5.4-mini";
 const freeUsage = z.object({ usage: z.object({ cost_tokens: z.literal(0) }) });
 const openAIUsage = z.object({
   usage: z.object({
@@ -16,22 +16,27 @@ const openAIUsage = z.object({
   }),
 });
 
+export function openAITextCostUsd(
+  input: number,
+  output: number,
+  cachedInput: number,
+) {
+  const cached = Math.min(input, cachedInput);
+  // Standard API prices in USD per million tokens for GPT-5.4 mini.
+  return ((input - cached) * 0.75 + cached * 0.075 + output * 4.5) / 1_000_000;
+}
+
 function openAICost(body: unknown) {
   const parsed = openAIUsage.safeParse(body);
   if (!parsed.success) return undefined;
   const usage = parsed.data.usage;
-  const cached = Math.min(
-    usage.prompt_tokens,
-    usage.prompt_tokens_details?.cached_tokens ?? 0,
-  );
-  // Standard API prices in USD per million tokens for GPT-5.4 mini.
   return {
     openai: {
-      costUsd:
-        ((usage.prompt_tokens - cached) * 0.75 +
-          cached * 0.075 +
-          usage.completion_tokens * 4.5) /
-        1_000_000,
+      costUsd: openAITextCostUsd(
+        usage.prompt_tokens,
+        usage.completion_tokens,
+        usage.prompt_tokens_details?.cached_tokens ?? 0,
+      ),
     },
   };
 }
@@ -47,6 +52,7 @@ function selectModel(
   routerKey?: string,
   routerModel?: string,
   openAIKey?: string,
+  openAIReasoning: "none" | "low" = "none",
 ) {
   if (openAIKey?.trim()) {
     const openai = createOpenAICompatible({
@@ -58,7 +64,7 @@ function selectModel(
       transformRequestBody: ({ max_tokens, ...body }) => ({
         ...body,
         max_completion_tokens: max_tokens,
-        reasoning_effort: "none",
+        reasoning_effort: openAIReasoning,
       }),
       metadataExtractor: {
         extractMetadata: async ({ parsedBody }) => openAICost(parsedBody),
@@ -76,7 +82,7 @@ function selectModel(
     });
     return {
       provider: "openai" as const,
-      model: () => openai.chatModel(OPENAI_MODEL),
+      model: () => openai.chatModel(OPENAI_TEXT_MODEL),
     };
   }
   if (apinexKey) {
@@ -122,9 +128,9 @@ function readTextModelSettings() {
   ]);
 }
 
-export async function getTextModel() {
+export async function getTextModel({ article = false } = {}) {
   const [apinex, router, model, openai] = await readTextModelSettings();
-  return selectModel(apinex, router, model, openai);
+  return selectModel(apinex, router, model, openai, article ? "low" : "none");
 }
 
 export async function listTextModels() {
@@ -133,7 +139,7 @@ export async function listTextModels() {
   return [
     {
       provider: "openai",
-      model: OPENAI_MODEL,
+      model: OPENAI_TEXT_MODEL,
       configured: Boolean(openai?.trim()),
     },
     { provider: "apinex", model: APINEX_MODEL, configured: Boolean(apinex) },

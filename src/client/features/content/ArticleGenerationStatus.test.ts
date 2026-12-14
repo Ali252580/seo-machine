@@ -3,21 +3,21 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
 
-it("shows the Google research step only when a search is requested", () => {
+it("shows the web research step only when a search is requested", () => {
   const props = {
     pending: true,
     success: false,
     error: null,
-    stage: "بررسی نتایج گوگل",
+    stage: "جست‌وجوی منابع وب",
   };
   expect(
     renderToStaticMarkup(
       createElement(ArticleGenerationStatus, { ...props, serpStep: true }),
     ),
-  ).toContain("بررسی نتایج جست‌وجو برای نگارش");
+  ).toContain("جست‌وجوی منابع وب برای نگارش");
   expect(
     renderToStaticMarkup(createElement(ArticleGenerationStatus, props)),
-  ).not.toContain("بررسی نتایج جست‌وجو برای نگارش");
+  ).not.toContain("جست‌وجوی منابع وب برای نگارش");
 });
 
 it("announces the active writing step", () => {

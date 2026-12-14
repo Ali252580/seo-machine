@@ -50,7 +50,9 @@ async function research(input: Input) {
         "صفحهٔ هدف باید متعلق به همین پروژه باشد.",
       );
     }
-    existingPage = (await readPages([targetPage], 1)).pages[0] ?? null;
+    existingPage =
+      (await readPages([targetPage], 1, { articleBody: true })).pages[0] ??
+      null;
     if (!existingPage) {
       throw new AppError(
         "VALIDATION_ERROR",

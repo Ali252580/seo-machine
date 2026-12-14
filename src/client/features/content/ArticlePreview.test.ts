@@ -58,6 +58,25 @@ it("keeps generated markup sandboxed and wraps long text on small screens", () =
   expect(html).toContain('sandbox=""');
   expect(html).toContain("overflow-wrap:anywhere");
   expect(html).toContain("width=device-width");
+  expect(html).toContain('referrerPolicy="no-referrer"');
+  expect(html).toContain('href="#article-editor"');
+  expect(html).toContain("دسکتاپ");
+  expect(html).toContain("موبایل");
+  expect(html).toContain("نمای خواندن");
+});
+
+it("renders the title as text and avoids repeating the first identical heading", () => {
+  const content = "<h2>راهنمای بام</h2><p>متن مقاله</p>";
+  const structure = inspectArticleDraft(content);
+  const base = { content, keyword: "", structure };
+  const distinct = renderToStaticMarkup(
+    createElement(ArticlePreview, { ...base, title: "بام <نمونه>" }),
+  );
+  expect(distinct).toContain("&lt;h1&gt;بام &amp;lt;نمونه&amp;gt;&lt;/h1&gt;");
+  const repeated = renderToStaticMarkup(
+    createElement(ArticlePreview, { ...base, title: "راهنمای بام" }),
+  );
+  expect(repeated).not.toContain("&lt;h1&gt;");
 });
 
 it("distinguishes verified internal targets from external or unchecked links", () => {

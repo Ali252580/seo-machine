@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import type { WritingProfile } from "@/shared/writingProfiles";
+import {
+  resolveWritingProfile,
+  type WritingProfile,
+} from "@/shared/writingProfiles";
 import { recommendationPage } from "@/client/features/dashboard/recommendationPage";
 import type { ArticleImage } from "./ArticleMediaPanel";
 
@@ -107,6 +110,7 @@ export function loadArticleDraft(
     ? (recommendationPage(targetPage)?.title ?? "")
     : "";
   const proposed = suggestedTitle?.split(/[|｜]/)[0].trim() || pageName;
+  const kind = blog ? "post" : (data?.kind ?? "page");
   return {
     storageError,
     draft: {
@@ -115,12 +119,12 @@ export function loadArticleDraft(
       brief: data?.brief ?? suggestedBrief ?? "",
       referenceUrls: data?.referenceUrls ?? "",
       researchWeb: data?.researchWeb ?? true,
-      profile: data?.profile ?? (blog ? "guide" : "reference"),
+      profile: resolveWritingProfile(kind, data?.profile, targetPage),
       keyword: data?.keyword ?? (suggestedKeyword || proposed).slice(0, 100),
       title: data?.title ?? (suggestedTitle || pageName).slice(0, 180),
       slug: targetPage ? pageSlug : (data?.slug ?? ""),
       content: data?.content ?? "",
-      kind: blog ? ("post" as const) : (data?.kind ?? ("page" as const)),
+      kind,
       image: data?.image?.url ? data.image : null,
     },
   };
@@ -154,8 +158,8 @@ export function useArticleDraft(
   const [reservedTopic, setReservedTopic] = useState<string>();
   const [generation, setGeneration] =
     useState<z.infer<typeof localDraft>["generation"]>();
-  const [profile, setProfile] = useState<WritingProfile>(
-    blog ? "guide" : "reference",
+  const [profile, setProfile] = useState<WritingProfile>(() =>
+    resolveWritingProfile(blog ? "post" : "page", undefined, targetPage),
   );
   const [keyword, setKeyword] = useState("");
   const [title, setTitle] = useState("");

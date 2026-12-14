@@ -24,6 +24,43 @@ import { GscService } from "@/server/features/gsc/services/GscService";
 import { readPages } from "@/server/lib/scrape";
 import { collectArticleReferences } from "@/server/features/content/articleReferences";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
+import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { searchArticleSources } from "@/server/features/content/searchArticleSources";
+
+export const searchArticleEvidence = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      keyword: z.string().trim().min(2).max(100),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const { projectId, userId, userEmail, organizationId, project } = context;
+    const customer = { projectId, userId, userEmail, organizationId };
+    const key = (await getOptionalEnvValue("OPENAI_API_KEY"))?.trim();
+    if (key) {
+      const items = await searchArticleSources(
+        key,
+        data.keyword,
+        project,
+        customer,
+      );
+      return { source: "web" as const, items };
+    }
+    const { items } = await KeywordResearchService.getSerpAnalysis(
+      {
+        projectId,
+        locationCode: project.locationCode,
+        languageCode: project.languageCode,
+        keyword: data.keyword,
+        depth: 20,
+      },
+      customer,
+    );
+    return { source: "google" as const, items };
+  });
 
 export const readArticleReferences = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

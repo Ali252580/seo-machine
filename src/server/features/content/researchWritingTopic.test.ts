@@ -1,8 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { researchWritingTopic } from "./researchWritingTopic";
+import { writingTopicSchema } from "@/shared/writingTopic";
 
 const mock = vi.hoisted(() => ({
   model: vi.fn(),
+  getTextModel: vi.fn(),
   research: vi.fn(),
   serp: vi.fn(),
   coverage: vi.fn(),
@@ -10,7 +12,7 @@ const mock = vi.hoisted(() => ({
 }));
 vi.mock("ai", () => ({ generateText: mock.model }));
 vi.mock("@/server/lib/text-model", () => ({
-  getTextModel: () => ({ provider: "apinex", model: () => ({}) }),
+  getTextModel: mock.getTextModel,
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: () => "configured",
@@ -68,6 +70,10 @@ const run = () =>
   );
 
 beforeEach(() => {
+  mock.getTextModel.mockResolvedValue({
+    provider: "apinex",
+    model: () => ({}),
+  });
   mock.home.mockResolvedValue({
     pages: [{ title: "باغبانی", text: "نگهداری باغچه" }],
   });
@@ -133,4 +139,38 @@ it("holds back a proposal when inventory is unavailable", async () => {
   mock.coverage.mockResolvedValue({ ...clear, checked: false });
   expect(await run()).toEqual({ status: "unverified" });
   expect(mock.serp).not.toHaveBeenCalled();
+});
+
+it("uses OpenAI and site evidence without buying keyword data or inventing demand", async () => {
+  mock.getTextModel.mockResolvedValue({
+    provider: "openai",
+    model: () => ({}),
+  });
+  mock.model
+    .mockResolvedValueOnce({
+      text: JSON.stringify({ seed: "باغچه", ideas: [keyword] }),
+      providerMetadata: { openai: { costUsd: 0 } },
+    })
+    .mockResolvedValueOnce({
+      text: JSON.stringify({
+        proposal: { title, angle: "آبیاری در تابستان" },
+        existingIndex: null,
+      }),
+      providerMetadata: { openai: { costUsd: 0 } },
+    });
+
+  const topic = writingTopicSchema.parse(await run());
+  expect(topic).toMatchObject({
+    status: "ready",
+    title,
+    keyword,
+    demand: { source: "project_context" },
+    results: [],
+  });
+  expect(mock.research).not.toHaveBeenCalled();
+  expect(mock.serp).not.toHaveBeenCalled();
+  expect(mock.coverage.mock.calls.map(([term]) => term)).toEqual([
+    keyword,
+    title,
+  ]);
 });
