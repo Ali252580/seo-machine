@@ -183,7 +183,29 @@ function articleBodyText(html: string) {
   const text = [...new Set(lines)].join("\n");
   if (!text) return htmlToText(html).slice(0, ARTICLE_PAGE_CHAR_LIMIT);
   if (text.length <= ARTICLE_PAGE_CHAR_LIMIT) return text;
-  return text.slice(0, 4_000) + "\n…\n" + text.slice(-2_400);
+  // Service areas often sit near the middle of the page, outside both excerpts.
+  const coverage = lines.findIndex((line) =>
+    /^(?:مناطق تحت پوشش|محله‌های تحت پوشش|محدوده[ٔ‌ی\s]+(?:خدمات|پوشش)|service areas|areas (?:we serve|covered))(?:\s|$)/iu.test(
+      line,
+    ),
+  );
+  const placeList = lines.find((line) =>
+    /(?:مناطق|محله[‌ ]های) [^()]{1,55}\([^()]{8,260}\)/u.test(line),
+  );
+  const localDetails = [
+    placeList?.slice(0, 400),
+    ...(coverage < 0 ? [] : lines.slice(coverage, coverage + 7)),
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 900);
+  const prioritized = localDetails ? `${localDetails}\n\n` : "";
+  return (
+    prioritized +
+    text.slice(0, 4_000 - prioritized.length) +
+    "\n…\n" +
+    text.slice(-2_400)
+  );
 }
 
 /** Fetches one (already-validated) URL and shapes it as a page, or null if it

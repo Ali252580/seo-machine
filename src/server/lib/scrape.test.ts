@@ -78,4 +78,21 @@ describe("readPages SSRF guard", () => {
       "خدمات لوله‌کشی\nمحله‌های تحت پوشش\nصادقیه و پونک\nهزینه\nهزینه پس از بازدید اعلام می‌شود.",
     );
   });
+
+  it("retains service areas from the middle of a long page in the leading excerpt", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(`<main>
+      <h1>خدمات لوله‌کشی</h1><p>${"توضیح خدمت ".repeat(450)}</p>
+      <h2>مناطق تحت پوشش در غرب تهران</h2><ul><li>صادقیه و پونک</li><li>اکباتان و شهران</li></ul>
+      <h2>مراحل کار</h2><p>${"توضیح مراحل ".repeat(450)}</p>
+    </main>`),
+    );
+    const result = await readPages(["https://8.8.8.8/services/"], 1, {
+      articleBody: true,
+    });
+    expect(result.pages[0]?.text.slice(0, 350)).toContain(
+      "صادقیه و پونک\nاکباتان و شهران",
+    );
+    expect(result.pages[0]?.text.length).toBeLessThan(6_500);
+  });
 });

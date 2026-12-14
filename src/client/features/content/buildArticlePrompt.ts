@@ -88,7 +88,7 @@ export function buildArticlePrompt(
     );
   const intro = `برای کلمهٔ «${keyword.slice(0, 100)}» و عنوان «${title.slice(0, 180)}» یک متن دقیق و قابل ویرایش بنویس. شواهد واقعی پیش از نگارش: `;
   const pageIntro = evidence.existingPage
-    ? `صفحهٔ موجود (${evidence.existingPage.url.slice(0, 400)})، عنوان: ${evidence.existingPage.title?.slice(0, 180) ?? "نامشخص"}، گزیدهٔ متن فعلی: `
+    ? `صفحهٔ موجود (${evidence.existingPage.url.slice(0, 400)})، عنوان: ${evidence.existingPage.title?.slice(0, 180) ?? "نامشخص"}، گزیدهٔ متن فعلی و منبع اصلی جزئیات کسب‌وکار: `
     : "";
   const pageInstruction = evidence.existingPage
     ? "این متن را برای همان صفحه بازنویسی و تکمیل کن؛ صفحه یا مقالهٔ جدید پیشنهاد نده."
@@ -172,7 +172,7 @@ export function buildArticlePrompt(
   const instructions = ` ${editorialBrief} ${writingBrief} ${pageInstruction} از مهارت‌های seo-audit و keyword-research برای سنجش قصد جست‌وجو و کیفیت صفحه استفاده کن. افت رتبه یا نمایش بالا به‌تنهایی دلیل بازنویسی نیست؛ علت را از شواهد بررسی کن. از نمونه‌های کوچک نتیجهٔ قطعی نگیر و عددی را نساز. متن باید به نیاز مشخص کاربر پاسخ بدهد و نسبت به محتوای موجود ارزش تازه داشته باشد؛ از ادعای بی‌منبع، قیمت ساختگی و پاراگراف‌های کلی پرهیز کن. اگر اطلاعات کافی برای متن مفید نیست، فقط یک توضیح کوتاه دربارهٔ اطلاعات لازم بده. فقط HTML ساده بده. فقط از h2، h3، p، ul، ol، li، strong، em و br بدون ویژگی استفاده کن؛ برای لینک تأییدشده، تگ a فقط با href مطلق https یا http نیز مجاز است. کدبلاک و Markdown نده.`;
   // A revision needs more of the original page. Merge requests already supply both excerpts below.
   const coreBudget =
-    evidence.existingPage && decision?.type !== "merge" ? 5_300 : 3_900;
+    evidence.existingPage && decision?.type !== "merge" ? 6_200 : 3_900;
   const available = Math.max(
     0,
     coreBudget -
