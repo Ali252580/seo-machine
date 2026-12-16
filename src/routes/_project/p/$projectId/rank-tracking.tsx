@@ -30,7 +30,7 @@ function RankTrackingLayout() {
   return (
     <div
       data-full-screen={fullScreen || undefined}
-      className="min-w-0 space-y-4 px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8"
+      className="min-w-0 space-y-4 px-4 py-4 pb-24 md:px-6 md:pb-8"
     >
       <div
         className={`flex items-center justify-between gap-2 ${

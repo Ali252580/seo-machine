@@ -55,7 +55,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
 
   if (activationQuery.isError) {
     return (
-      <div className="px-4 py-4 md:px-6 md:py-6">
+      <div className="px-4 py-4 md:px-6">
         <div className="alert alert-error" role="alert">
           {getStandardErrorMessage(activationQuery.error)}
           <button
@@ -77,7 +77,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   if (!activation || overviewQuery.isPending) {
     return (
       <div
-        className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-4 md:px-6 md:py-6"
+        className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4 md:px-6"
         aria-busy
       >
         <div className="skeleton h-24" />
@@ -147,16 +147,16 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   const setupCards = cards.filter((card) => !card.hasData);
 
   return (
-    <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto flex max-w-5xl flex-col gap-5">
-        <header className="grid gap-5 rounded-box border border-base-300 bg-base-200/40 p-5 sm:px-6 lg:grid-cols-[1fr_auto] lg:items-center">
+    <div className="px-4 py-4 pb-24 md:px-6 md:pb-8">
+      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+        <header className="grid gap-3 rounded-box border border-base-300 bg-base-200/40 p-4 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
             <p className="flex items-center gap-2 text-xs font-semibold text-primary">
               <Activity className="size-4" aria-hidden="true" />
               نمای کلی پروژه
             </p>
             <h1 className="mt-1 text-2xl font-bold leading-relaxed">داشبورد</h1>
-            <p className="mt-1 text-sm leading-7 text-base-content/70">
+            <p className="mt-1 text-sm leading-6 text-base-content/70">
               وضعیت اتصال‌ها، سلامت سایت و فرصت‌های بهبود را اینجا دنبال کنید.
             </p>
           </div>
@@ -221,7 +221,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           dir="rtl"
         >
           <h2 className="font-bold">از بررسی تا پیش‌نویس</h2>
-          <p className="mt-1 text-sm leading-7 text-base-content/75">
+          <p className="mt-1 text-sm leading-6 text-base-content/75">
             از داده‌های همین پروژه شروع کنید؛ سپس دربارهٔ تغییر محتوا تصمیم
             بگیرید.
           </p>

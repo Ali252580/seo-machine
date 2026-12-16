@@ -10,7 +10,7 @@ function RecommendationsPage() {
   const { projectId } = Route.useParams();
   return (
     <main className="h-full overflow-auto px-4 py-6 pb-24 md:px-6" dir="rtl">
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-4">
         <header className="space-y-3">
           <h1 className="text-2xl font-bold sm:text-3xl">خودکارسازی سئو</h1>
           <nav aria-label="بخش‌های خودکارسازی" className="flex flex-wrap gap-2">

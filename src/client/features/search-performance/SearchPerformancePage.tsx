@@ -313,7 +313,7 @@ export function SearchPerformancePage({
   };
 
   return (
-    <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
+    <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-bold sm:text-2xl">عملکرد جست‌وجو</h1>

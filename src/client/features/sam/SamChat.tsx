@@ -59,7 +59,7 @@ export function SamChat({
   }
   if (access.showSetupGate) {
     return (
-      <div className="overflow-auto px-4 py-4 md:px-6 md:py-6">
+      <div className="overflow-auto px-4 py-4 md:px-6">
         <div className="mx-auto max-w-3xl">
           <SamSetupGate
             reason={access.reason}

@@ -227,6 +227,29 @@ export async function collectArticleReferences(
             (!c.selected && !(relevance(title) || paragraphs[0].weight))
           )
             return [];
+          const headings = [
+            ...new Set(
+              root
+                .find("h2,h3")
+                .toArray()
+                .map((el) =>
+                  $(el).text().replace(/\s+/g, " ").trim().slice(0, 64),
+                )
+                .filter(Boolean),
+            ),
+          ].slice(0, 5);
+          const formats = [
+            ["ol", "مراحل شماره‌دار"],
+            ["ul", "فهرست"],
+            ["table", "جدول"],
+            ["details", "بخش بازشونده"],
+          ] as const;
+          const structure = {
+            headings,
+            formats: formats
+              .filter(([selector]) => root.find(selector).length > 0)
+              .map(([, label]) => label),
+          };
           const excerpt = paragraphs
             .slice(0, 2)
             .map((p) => p.t.slice(0, 240))
@@ -253,7 +276,14 @@ export async function collectArticleReferences(
                   .join(" · ")
               : c.reason;
           return [
-            { url: c.url, title: title || c.host, reason, commercial, excerpt },
+            {
+              url: c.url,
+              title: title || c.host,
+              reason,
+              commercial,
+              excerpt,
+              structure,
+            },
           ];
         } catch {
           return [];

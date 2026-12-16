@@ -176,6 +176,15 @@ body {
   font-weight: 600;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .app-data-table :where(tbody tr:hover) {
+    background-color: color-mix(in oklch, var(--color-primary) 5%, transparent);
+  }
+  .app-data-table.table:not(.table-xs, .table-sm) :where(th, td):not([class*="py-"]) {
+    padding-block: 0.5rem;
+  }
+}
+
 .app-data-table :where(tbody tr:focus-within) {
   background-color: color-mix(in oklch, var(--color-primary) 7%, transparent);
 }

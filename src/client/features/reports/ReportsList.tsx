@@ -64,7 +64,7 @@ export function ReportsList({
           {visible.map((report) => (
             <li
               key={report.id}
-              className="flex items-start gap-2 p-4 sm:items-center sm:gap-4"
+              className="flex items-start gap-2 px-4 py-3 hover:bg-base-200/50 focus-within:bg-base-200/50 sm:items-center sm:gap-3"
             >
               <span
                 aria-hidden="true"
@@ -76,7 +76,7 @@ export function ReportsList({
                 <Link
                   to="/p/$projectId/reports/$reportId"
                   params={{ projectId, reportId: report.id }}
-                  className="link link-hover rounded font-medium leading-7 wrap-anywhere focus-visible:outline-2 focus-visible:outline-primary"
+                  className="link link-hover rounded font-medium leading-6 wrap-anywhere focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {report.title}
                 </Link>

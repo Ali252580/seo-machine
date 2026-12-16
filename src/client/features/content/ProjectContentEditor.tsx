@@ -13,6 +13,7 @@ import { ArticleResearchSummary } from "@/client/features/content/ArticleResearc
 import { ArticleClusterSummary } from "./ArticleClusterSummary";
 import { WritingPagePicker } from "./WritingPagePicker";
 import { ArticlePreview } from "@/client/features/content/ArticlePreview";
+import { ArticlePreferences } from "./ArticlePreferences";
 import { ArticleTextEditor } from "./ArticleTextEditor";
 import { confirmArticleReplacement } from "./confirmArticleReplacement";
 import { ArticleMediaPanel } from "@/client/features/content/ArticleMediaPanel";
@@ -796,6 +797,15 @@ export function ProjectContentEditor({
                             )}{" "}
                             · {s.reason}
                             <p className="mt-1 leading-6">{s.excerpt}</p>
+                            {s.structure && (s.structure.headings.length > 0 || s.structure.formats.length > 0) && (
+                              <details className="mt-1">
+                                <summary className="cursor-pointer">ساختار این منبع</summary>
+                                <p>{s.structure.formats.join("، ")}</p>
+                                <ul className="list-disc ps-4">
+                                  {s.structure.headings.map(h => <li key={h}>{h}</li>)}
+                                </ul>
+                              </details>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -940,6 +950,7 @@ export function ProjectContentEditor({
                 />
               )}
             </details>
+            <ArticlePreferences key={projectId} projectId={projectId} />
             <ArticleTextEditor
               value={content}
               onChange={setContent}

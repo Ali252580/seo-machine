@@ -262,7 +262,7 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
+    <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:pb-8">
       <div className="mx-auto max-w-6xl space-y-4">
         <SavedKeywordsHeader
           totalCount={totalCount}

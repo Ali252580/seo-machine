@@ -54,14 +54,14 @@ function AiPage() {
       dir="rtl"
       className="h-full overflow-auto bg-base-100 px-4 py-6 pb-24 md:px-6 md:py-10"
     >
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="mx-auto max-w-2xl space-y-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             عامل هوشمند و مهارت‌ها
           </h1>
         </div>
 
-        <section className="rounded-xl border border-primary/30 bg-base-200/50 p-4 sm:p-6">
+        <section className="rounded-xl border border-primary/30 bg-base-200/50 p-4">
           <h2 className="font-semibold">گفت‌وگو با عامل سئو</h2>
           {projectsQuery.isLoading ? (
             <p className="mt-4 text-sm" role="status">
@@ -107,7 +107,7 @@ function AiPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-base-300 p-5 sm:p-6">
+        <section className="rounded-xl border border-base-300 p-4">
           <h2 className="font-semibold">مهارت‌های آماده</h2>
           <p className="mt-2 text-sm text-base-content/60">
             کافی است کار موردنظر را در گفت‌وگو توضیح دهید.

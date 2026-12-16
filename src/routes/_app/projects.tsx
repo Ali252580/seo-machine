@@ -42,8 +42,8 @@ function ProjectsPage() {
   const projects = projectsQuery.data ?? [];
 
   return (
-    <div className="h-full overflow-auto bg-base-100 px-4 py-8 pb-24 md:px-6 md:py-12 md:pb-8">
-      <div className="mx-auto w-full max-w-2xl space-y-6">
+    <div className="h-full overflow-auto bg-base-100 px-4 py-4 pb-24 md:px-6 md:pb-8">
+      <div className="mx-auto w-full max-w-2xl space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">پروژه‌ها</h1>

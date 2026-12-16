@@ -63,6 +63,10 @@ it("keeps editorial guidance, project evidence, and article output instructions 
   expect(prompt).toContain("نام محله‌ها، خدمات و مراحل کار");
   expect(planningSystem).toContain("باغبانی روی بام");
   expect(planningSystem).toContain("فقط یک شیء JSON");
+  for (const stage of [planningSystem, prompt]) {
+    expect(stage).toContain("دعوت به اقدام کوتاه");
+    expect(stage).toContain("کمتر از دو سایت مستقل");
+  }
   expect(prompt).toContain('<skill name="internal-link-architecture">');
   expect(prompt).not.toContain("Surface note: you are SAM");
   expect(prompt).toContain("ONLY the requested article body in Persian HTML");

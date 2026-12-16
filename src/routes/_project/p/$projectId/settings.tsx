@@ -22,7 +22,7 @@ function ProjectSettingsLayout() {
 
   return (
     <div className="h-full overflow-auto bg-base-100">
-      <div className="mx-auto w-full max-w-2xl space-y-8 p-4 py-8 pb-24 sm:p-6 md:py-12 md:pb-12">
+      <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <div className="space-y-4">
           <Link
             to="/projects"

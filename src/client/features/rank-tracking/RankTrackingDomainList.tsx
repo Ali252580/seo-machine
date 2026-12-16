@@ -220,7 +220,7 @@ function DomainRow({
   onArchive: () => void;
 }) {
   return (
-    <div className="relative flex w-full items-center gap-4 px-5 py-3.5 transition-colors hover:bg-base-200/50">
+    <div className="relative flex w-full items-center gap-3 px-3 py-3 sm:px-4 pointer-fine:py-2 transition-colors hover:bg-base-200/50">
       <Link
         to="/p/$projectId/rank-tracking/$configId"
         params={{ projectId, configId: summary.id }}

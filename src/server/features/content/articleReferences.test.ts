@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { collectArticleReferences } from "./articleReferences";
 const page = (title: string, body: string) =>
-  `<title>${title}</title><aside><p>hidden navigation ${"roof ".repeat(20)}</p></aside><main><p>${body}</p></main>`;
+  `<title>${title}</title><aside><p>hidden navigation ${"roof ".repeat(20)}</p></aside><main><h2>Drainage</h2><ol><li>Inspect</li></ol><p>${body}</p></main>`;
 const item = (url: string) => ({
   url,
   title: "Green roof maintenance",
@@ -35,6 +35,10 @@ it("prefers selected and institutional pages, reads distinct external sites, and
     "https://college.edu/a",
     "https://blog.net/a",
   ]);
+  expect(result.references[0].structure).toEqual({
+    headings: ["Drainage"],
+    formats: ["مراحل شماره‌دار"],
+  });
   expect(result.references[0].excerpt).toContain("after storms");
   expect(result.references[0].excerpt).not.toContain("hidden navigation");
 });

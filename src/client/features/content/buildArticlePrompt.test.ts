@@ -420,12 +420,14 @@ it("sends both observed excerpts for a merge and scopes a distinct draft without
       title: "t".repeat(120),
       url: "https://ref" + i + ".org/guide",
       commercial: i === 2,
+      structure: { formats: ["جدول"], headings: ["معیار انتخاب"] },
       excerpt: "EXCERPT" + i + "e".repeat(480),
     })),
   );
   expect(merged).toContain("ref3.org");
   expect(merged).toContain("تجاری · ref2.org");
   expect(merged).toContain("EXCERPT3");
+  expect(merged).toContain("جدول | معیار انتخاب");
   expect(merged).toContain("PRIMARY");
   expect(merged).toContain("SECONDARY");
   expect(merged).toContain("پیش‌نویس ادغام");
