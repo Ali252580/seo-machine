@@ -1,3 +1,7 @@
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -8,6 +12,24 @@ import {
   buildElementorTemplate,
   readElementorTemplate,
 } from "./elementorTemplate";
+
+function imageError(error: unknown) {
+  switch (getErrorCode(error)) {
+    case "INSUFFICIENT_CREDITS":
+      return "اعتبار پکیج کافی نیست. حساب را شارژ کنید یا تصویر خودتان را انتخاب کنید.";
+    case "IMAGE_PROVIDER_CONFIG":
+    case "IMAGE_PROMPT_REJECTED":
+      return getStandardErrorMessage(error);
+    case "RATE_LIMITED":
+      return "تعداد درخواست‌ها زیاد است. چند دقیقهٔ دیگر دوباره امتحان کنید.";
+    case "VALIDATION_ERROR":
+      return "طول توصیف و متن جایگزین را بررسی کنید.";
+    case "UPSTREAM_UNAVAILABLE":
+      return "مدل‌های در دسترس تصویر قابل استفاده‌ای برنگرداندند. بعداً دوباره تلاش کنید یا فایل تصویر را انتخاب کنید.";
+    default:
+      return "ساخت تصویر کامل نشد. دوباره تلاش کنید یا تصویر خودتان را انتخاب کنید.";
+  }
+}
 
 export type ArticleImage = {
   id: number;
@@ -43,7 +65,11 @@ export function ArticleMediaPanel({
   const [prompt, setPrompt] = useState("");
   const [alt, setAlt] = useState("");
   const [exportError, setExportError] = useState("");
+  const [fileError, setFileError] = useState("");
+  const altText = alt.trim() || title.trim();
+  const invalidPrompt = prompt.trim().length > 0 && prompt.trim().length < 20;
   const generate = useMutation({
+    retry: false,
     mutationFn: () =>
       generateArticleImage({
         data: {
@@ -56,7 +82,9 @@ export function ArticleMediaPanel({
       }),
     onSuccess: (result) =>
       onImage({
-        ...result,
+        id: result.id,
+        url: result.url,
+        preview: result.preview,
         mediaType: result.mediaType ?? "image/jpeg",
         alt: alt.trim() || title.trim(),
       }),
@@ -74,6 +102,33 @@ export function ArticleMediaPanel({
       if (image) onImage({ ...image, ...media, preview: media.url });
     },
   });
+
+  async function selectImage(file: File) {
+    generate.reset();
+    setFileError("");
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      !file.size ||
+      file.size > 2_000_000
+    ) {
+      setFileError("فایل JPG، PNG یا WebP تا ۲ مگابایت انتخاب کنید.");
+      return;
+    }
+    try {
+      const reader = new FileReader();
+      const preview = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const test = new Image();
+      test.src = preview;
+      await test.decode();
+      onImage({ id: 0, url: "", preview, mediaType: file.type, alt: altText });
+    } catch {
+      setFileError("فایل تصویر خوانده نشد. فایل دیگری انتخاب کنید.");
+    }
+  }
 
   function exportTemplate() {
     try {
@@ -125,6 +180,7 @@ export function ArticleMediaPanel({
         توصیف تصویر برای هوش مصنوعی
         <textarea
           className="textarea textarea-bordered min-h-20 w-full"
+          maxLength={1200}
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           placeholder={`تصویر حرفه‌ای مرتبط با «${title || "موضوع مقاله"}»، بدون نوشته و لوگو`}
@@ -134,22 +190,59 @@ export function ArticleMediaPanel({
         متن جایگزین تصویر
         <input
           className="input input-bordered w-full"
+          maxLength={250}
           value={alt}
           onChange={(event) => setAlt(event.target.value)}
           placeholder={title || "توصیف دقیق محتوای تصویر"}
         />
       </label>
+      {invalidPrompt && (
+        <p role="alert" className="text-sm text-error">
+          توصیف را دست‌کم در ۲۰ حرف بنویسید یا آن را خالی بگذارید تا از عنوان
+          استفاده شود.
+        </p>
+      )}
+      {altText.length < 5 && (
+        <p className="text-sm text-base-content/70">
+          عنوان یا متن جایگزین باید دست‌کم ۵ حرف داشته باشد.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           className="btn btn-outline"
-          disabled={generate.isPending || title.trim().length < 5}
-          onClick={() => generate.mutate()}
+          disabled={
+            generate.isPending ||
+            upload.isPending ||
+            invalidPrompt ||
+            altText.length < 5 ||
+            (!prompt.trim() && title.trim().length < 5)
+          }
+          onClick={() => {
+            setFileError("");
+            generate.mutate();
+          }}
         >
           {generate.isPending
             ? "در حال ساخت تصویر…"
             : "ساخت تصویر با اعتبار پکیج"}
         </button>
+        <label className="btn btn-outline focus-within:outline-2">
+          انتخاب تصویر از دستگاه
+          <input
+            type="file"
+            className="sr-only"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={
+              generate.isPending || upload.isPending || altText.length < 5
+            }
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void selectImage(file);
+              event.target.value = "";
+            }}
+          />
+        </label>
         <button
           type="button"
           className="btn btn-secondary h-auto min-h-10 max-w-full whitespace-normal py-2"
@@ -171,9 +264,24 @@ export function ArticleMediaPanel({
           />
         </label>
       </div>
+      {fileError && (
+        <p role="alert" className="text-error text-sm">
+          {fileError}
+        </p>
+      )}
+      {generate.isPending && (
+        <p role="status" className="text-sm">
+          اگر مدل اول پاسخ ندهد، مدل‌های جایگزین خودکار امتحان می‌شوند.
+        </p>
+      )}
+      {generate.data && generate.data.attempts > 1 && image && (
+        <p role="status" className="text-sm">
+          تصویر با مدل جایگزین ساخته شد.
+        </p>
+      )}
       {generate.isError && (
         <p role="alert" className="text-error text-sm">
-          ساخت تصویر انجام نشد. اعتبار پکیج و کلید OpenRouter را بررسی کنید.
+          {imageError(generate.error)}
         </p>
       )}
       {upload.isError && (
@@ -210,7 +318,7 @@ export function ArticleMediaPanel({
               <button
                 type="button"
                 className="btn btn-sm btn-outline"
-                disabled={upload.isPending || !canUpload}
+                disabled={upload.isPending || generate.isPending || !canUpload}
                 onClick={() => upload.mutate()}
               >
                 {upload.isPending
