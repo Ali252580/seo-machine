@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "tanstack-start",
-  "buildCommand": "pnpm build:vercel"
+  "buildCommand": "npx --yes pnpm@10.30.1 run build:vercel",
+  "installCommand": "npx --yes pnpm@10.30.1 install --frozen-lockfile"
 }
