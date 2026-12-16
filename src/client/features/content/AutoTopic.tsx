@@ -41,10 +41,10 @@ export function AutoTopic({
     <section
       id="topic-research"
       aria-labelledby="topic-research-title"
-      className="scroll-mt-4 space-y-4 rounded-xl border border-primary/30 bg-base-100 p-4 sm:p-5"
+      className="scroll-mt-4 space-y-1.5 rounded-xl border border-primary/30 bg-base-100 p-3"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 space-y-1 sm:flex-1">
           <h3
             id="topic-research-title"
             className="flex items-center gap-2 font-semibold"
@@ -52,9 +52,9 @@ export function AutoTopic({
             <Search size={18} aria-hidden="true" />
             پیشنهاد موضوع برای سایت
           </h3>
-          <p className="text-sm leading-7 text-base-content/75">
-            موضوع بر اساس اطلاعات پروژه و شواهد در دسترس پیشنهاد می‌شود. پیش از
-            پیشنهاد، موضوع با محتوای سایت تطبیق داده می‌شود.
+          <p className="text-sm leading-5 text-base-content/75">
+            با بررسی اطلاعات پروژه و محتوای سایت،
+            موضوعی برای نوشتن پیشنهاد می‌کنیم.
           </p>
         </div>
         <button
@@ -69,7 +69,7 @@ export function AutoTopic({
               : "پیدا کردن موضوع"}
         </button>
       </div>
-      <p className="text-xs leading-6 text-base-content/70">
+      <p className="text-xs leading-5 text-base-content/70">
         تحقیق تازه از اعتبار پروژه استفاده می‌کند.
         {blog && (
           <>
@@ -129,7 +129,7 @@ export function AutoTopic({
               <h4 className="text-lg font-semibold leading-relaxed">
                 {topic.title}
               </h4>
-              <p className="text-sm leading-7">{topic.angle}</p>
+              <p className="text-sm leading-5">{topic.angle}</p>
               <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
                 <div>
                   <dt className="text-xs text-base-content/70">کلمهٔ هدف</dt>
@@ -205,7 +205,7 @@ function TopicFinding({
 }) {
   return (
     <>
-      <p className="text-sm leading-7">{topicMessages[topic.status]}</p>
+      <p className="text-sm leading-5">{topicMessages[topic.status]}</p>
       {topic.status === "no_context" && (
         <Link
           className="link link-primary text-sm"

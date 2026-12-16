@@ -14,16 +14,16 @@ export function ContentEditorHeader({
   const project = useProjectMarket(projectId);
   return (
     <>
-      <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-linear-to-l from-primary/10 via-base-100 to-base-100 p-3 sm:gap-4 sm:rounded-2xl sm:p-6">
+      <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-linear-to-l from-primary/10 via-base-100 to-base-100 p-3 sm:px-4">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h1 className="flex items-center gap-2 text-base font-bold sm:gap-3 sm:text-2xl">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-content sm:size-10">
+          <h1 className="flex items-center gap-2 text-base font-bold sm:text-xl">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-content">
               <Feather className="size-4 sm:size-5" aria-hidden="true" />
             </span>
             مقالات و صفحات خدمات
           </h1>
           {project && (
-            <dl className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs sm:text-sm">
+            <dl className="mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs sm:text-sm">
               <div className="flex min-w-0 items-baseline gap-2">
                 <dt className="sr-only">پروژه</dt>
                 <dd
@@ -48,12 +48,12 @@ export function ContentEditorHeader({
               )}
             </dl>
           )}
-          <p className="mt-2 hidden text-sm leading-7 text-base-content/75 sm:block">
+          <p className="mt-1 hidden text-sm leading-5 text-base-content/75 sm:block">
             {blog
               ? "موضوع مقاله را انتخاب کنید، پیش‌نویس بسازید و آن را بازبینی کنید."
               : targetPage
                 ? "صفحهٔ موجود را با داده‌های جست‌وجو و مهارت‌های SAM بررسی و پیش‌نویس بهبود را بازبینی کنید."
-                : "برای موضوع تازه مقاله یا صفحه بسازید، محتوای فعلی سایت را بهبود دهید یا نگارش یک پیش‌نویس را ادامه دهید."}
+                : "محتوای تازه بنویسید، صفحات سایت را بهبود دهید یا پیش‌نویس قبلی را ادامه دهید."}
           </p>
         </div>
         <nav

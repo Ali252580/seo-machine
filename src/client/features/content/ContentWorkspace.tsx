@@ -107,8 +107,8 @@ export function ContentWorkspace({
       />
     );
   return (
-    <main className="h-full min-w-0 overflow-auto p-3 md:p-7" dir="rtl">
-      <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
+    <main className="h-full min-w-0 overflow-auto p-3 md:px-6 md:py-4" dir="rtl">
+      <div className="mx-auto max-w-6xl space-y-3">
         <ContentEditorHeader projectId={projectId} />
         <nav
           aria-label="زیرمنوی محتوا"
@@ -127,7 +127,7 @@ export function ContentWorkspace({
         </nav>
         <section
           id="new-content"
-          className="scroll-mt-4 space-y-5 rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-6"
+          className="scroll-mt-4 space-y-3 rounded-xl border border-base-300 bg-base-100 p-3 sm:p-4"
         >
           <fieldset className="space-y-2">
             <legend className="mb-1 text-lg font-bold">
@@ -139,7 +139,7 @@ export function ContentWorkspace({
                   key={value}
                   type="button"
                   aria-pressed={mode === value}
-                  className={`flex min-w-0 items-center gap-3 rounded-xl border p-3 text-start focus-visible:outline-2 focus-visible:outline-primary sm:p-4 ${mode === value ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"}`}
+                  className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary ${mode === value ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"}`}
                   onClick={() =>
                     void navigate({
                       to,
@@ -161,7 +161,7 @@ export function ContentWorkspace({
                         ? "مقالهٔ وبلاگ"
                         : "صفحهٔ خدمات، محصول یا مرجع"}
                     </strong>
-                    <span className="mt-1 block text-xs leading-5 text-base-content/70">
+                    <span className="block text-xs leading-5 text-base-content/70">
                       {value === "article"
                         ? "آموزش، مقایسه یا پاسخ به یک پرسش"
                         : "معرفی خدمت، محصول یا راهنمای مرجع"}
@@ -290,12 +290,12 @@ export function ContentWorkspace({
           id="previous-drafts"
           className="overflow-hidden rounded-xl border border-base-300 bg-base-100"
         >
-          <header className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
+          <header className="flex flex-wrap items-start justify-between gap-3 p-3 sm:p-4">
             <div className="space-y-2">
               <h2 className="text-lg font-bold sm:text-xl">
                 پیش‌نویس‌های قبلی
               </h2>
-              <p className="text-sm leading-7 text-base-content/75">
+              <p className="text-sm leading-6 text-base-content/75">
                 از جایی که متوقف شدید ادامه دهید؛ پیش‌نویس را برای بازبینی و
                 ویرایش باز کنید.
               </p>
@@ -381,7 +381,7 @@ export function ContentWorkspace({
             {visibleDrafts.map((draft, index) => (
               <li key={`${draft.mode}:${draft.page ?? draft.draft}-${index}`}>
                 <Link
-                  className="group flex min-w-0 flex-col gap-3 px-5 py-4 transition-colors hover:bg-base-200/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-5 sm:px-6"
+                  className="group flex min-w-0 flex-col gap-3 px-5 py-2.5 transition-colors hover:bg-base-200/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-5 sm:px-6"
                   to={to}
                   params={{ projectId }}
                   search={{ ...draft, title: draft.title.slice(0, 180) }}
@@ -391,20 +391,20 @@ export function ContentWorkspace({
                     aria-hidden="true"
                     className="hidden shrink-0 text-base-content/60 sm:block"
                   />
-                  <span className="min-w-0 flex-1 space-y-1.5">
-                    <span className="block break-words text-sm font-semibold leading-7">
+                  <span className="min-w-0 flex-1 space-y-0.5">
+                    <span className="block break-words text-sm font-semibold leading-6">
                       {draft.title}
                     </span>
                     {draft.page ? (
                       <span
                         dir="ltr"
                         title={draft.page}
-                        className="block truncate text-right text-xs leading-6 text-base-content/70"
+                        className="block truncate text-right text-xs leading-5 text-base-content/70"
                       >
                         {draft.page}
                       </span>
                     ) : (
-                      <span className="block text-xs leading-6 text-base-content/70">
+                      <span className="block text-xs leading-5 text-base-content/70">
                         {draft.mode === "article"
                           ? "مقالهٔ وبلاگ"
                           : "محتوای بخش صفحات"}{" "}

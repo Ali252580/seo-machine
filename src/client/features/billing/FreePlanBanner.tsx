@@ -11,10 +11,10 @@ export function FreePlanBanner() {
     : null;
 
   return (
-    <div className="shrink-0 px-4 py-2.5 md:px-6">
+    <div className="shrink-0 px-4 py-1.5 md:px-6">
       <div className="mx-auto max-w-7xl">
         <div
-          className={`alert text-sm ${account.data.balanceUsd <= 0 ? "alert-error" : "alert-warning"}`}
+          className={`alert py-2 text-sm ${account.data.balanceUsd <= 0 ? "alert-error" : "alert-warning"}`}
         >
           <span>
             {account.data.balanceUsd <= 0
