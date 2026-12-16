@@ -33,6 +33,7 @@ export function buildArticlePrompt(
   }[] = [],
   searchSource: "google" | "web" = "google",
   draftOutline: readonly { level: 2 | 3; title: string }[] = [],
+  preparedPlan?: ReturnType<typeof planArticle>,
 ) {
   const searchRows =
     evidence.searchConsole.status === "connected"
@@ -103,23 +104,17 @@ export function buildArticlePrompt(
       : "برای صفحهٔ سایت بنویس و هدف و ساختار مفید صفحهٔ موجود را حفظ کن. اگر صفحه خدمات است، به تصمیم مشتری کمک کن: خدمت برای چه کسی مناسب است، دامنه و محدودیت خدمت چیست، فرایند انجام و اقدام بعدی چیست. فقط خدمات، منطقهٔ پوشش، مزیت‌ها، شواهد اعتماد و روش تماس تأییدشده در زمینهٔ همین پروژه را بیاور. قیمت، ضمانت، سابقه و رضایت مشتری نساز. آموزش طولانی وبلاگی را جای معرفی روشن خدمت ننشان. اگر صفحهٔ موجود آموزشی است، همان قصد آموزشی را حفظ کن و آن را به صفحهٔ فروش تبدیل نکن.";
   const resolved = resolveWritingProfile(kind, profile);
   const selected = writingProfiles[resolved];
-  const plan = planArticle(
-    keyword,
-    resolved,
-    references.slice(0, 3),
-    evidence.searchConsole.status === "connected"
-      ? evidence.searchConsole.rows
-      : [],
-  );
-  const guidance = [
-    "اقدام پیشنهادی: " + plan.action,
-    plan.formats.length && "قالب‌های مشترک: " + plan.formats.join("، "),
-    plan.topics.length && "واژه‌های مشترک تیترها: " + plan.topics.join("، "),
-    plan.interest && "عبارت دارای کلیک: " + plan.interest,
-    plan.opportunity && "فرصت احتمالی برای بررسی: " + plan.opportunity,
-  ]
-    .filter(Boolean)
-    .join("؛ ");
+  const plan =
+    preparedPlan ??
+    planArticle(
+      keyword,
+      resolved,
+      references.slice(0, 3),
+      evidence.searchConsole.status === "connected"
+        ? evidence.searchConsole.rows
+        : [],
+    );
+  const guidance = plan.summary.join("؛ ");
   let linkCandidates = "";
   if (kind === "page" || evidence.internalLinks?.length) {
     const linkBudget = decision?.type === "merge" ? 1_500 : 2_400;

@@ -34,3 +34,37 @@ it("separates proven demand, potential questions and sparse data per project", (
   expect(other.opportunity).toBeUndefined();
   expect(other.action).not.toBe(plan.action);
 });
+it("merges reordered queries, rejects weak matches and checks independent headings", () => {
+  const sources = [source("first.org"), source("second.net")];
+  const rows = [
+    { keys: ["آبیاری بام سبز"], clicks: 0, impressions: 12 },
+    { keys: ["بام سبز آبياري"], clicks: 0, impressions: 13 },
+    { keys: ["چای سبز"], clicks: 0, impressions: 9000 },
+    { keys: ["بام سبز"], clicks: 0, impressions: 8000 },
+  ];
+  const plan = planArticle("بام سبز", "guide", sources, rows);
+  expect(plan.gap).toBe("آبیاری بام سبز");
+  expect(plan.summary.join(" ")).toContain("25 نمایش");
+  expect(
+    planArticle("بام سبز", "guide", sources.slice(0, 1), rows).gap,
+  ).toBeUndefined();
+  expect(
+    planArticle("بام سبز", "guide", sources, [
+      { keys: ["زهکشی بام سبز"], clicks: 0, impressions: 25 },
+    ]).gap,
+  ).toBeUndefined();
+});
+
+it("keeps the reason and the method separate, even when both use the same terms", () => {
+  const plan = planArticle(
+    "بام سبز",
+    "guide",
+    [],
+    [
+      { keys: ["چرا آبیاری بام سبز"], clicks: 3, impressions: 40 },
+      { keys: ["چگونه آبیاری بام سبز"], clicks: 0, impressions: 30 },
+    ],
+  );
+  expect(plan.interest).toContain("چرا");
+  expect(plan.opportunity).toContain("چگونه");
+});

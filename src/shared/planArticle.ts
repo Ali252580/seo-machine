@@ -56,6 +56,7 @@ export function planArticle(
   rows: Query[],
 ) {
   const subject = terms(keyword);
+  const headingDomains = new Set<string>();
   const votes = new Map<string, Set<string>>();
   const topics = new Map<string, Set<string>>();
   function vote(map: Map<string, Set<string>>, label: string, domain: string) {
@@ -67,6 +68,7 @@ export function planArticle(
     if (!structure) continue;
     const host = new URL(url).hostname;
     const domain = getDomain(host, { allowPrivateDomains: true }) ?? host;
+    if (structure.headings.some((h) => h.trim())) headingDomains.add(domain);
     for (const format of structure.formats) vote(votes, format, domain);
     for (const heading of structure.headings)
       for (const term of terms(heading))
@@ -81,45 +83,95 @@ export function planArticle(
 
   // Compare queries within the same project and topic. Clicks are signals of
   // observed interest, not evidence that a specific writing style worked.
-  const totals = new Map<string, { impressions: number; clicks: number }>();
+  const totals = new Map<
+    string,
+    {
+      query: string;
+      impressions: number;
+      clicks: number;
+      relevance: number;
+      extra: string[];
+    }
+  >();
   for (const row of rows) {
     const query = normalizeTopicText(row.keys?.[0] ?? "");
+    if (!subject.size || !query || row.impressions <= 0) continue;
     const words = terms(query);
+    const matches = [...subject].filter((term) => words.has(term)).length;
+    const extra = [...words].filter((word) => !subject.has(word));
+    // A single shared word in a multi-word topic is often a different intent.
     if (
-      !query ||
-      query === normalizeTopicText(keyword) ||
-      row.impressions <= 0 ||
-      ![...subject].some((term) => words.has(term))
+      !extra.length ||
+      matches < Math.min(2, subject.size) ||
+      matches / subject.size < 0.5
     )
       continue;
-    const item = totals.get(query) ?? { impressions: 0, clicks: 0 };
+    // Merge spelling and word-order variants without merging distinct questions.
+    const intent =
+      query.match(
+        /(?:^| )(چرا|چطور|چگونه|کدام|چه زمانی|چقدر|چیست)(?: |$)/,
+      )?.[1] ?? "";
+    const key = intent + "|" + [...words].sort().join(" ");
+    const item = totals.get(key) ?? {
+      query,
+      impressions: 0,
+      clicks: 0,
+      relevance: matches / subject.size,
+      extra,
+    };
     item.impressions += row.impressions;
     item.clicks += row.clicks;
-    totals.set(query, item);
+    totals.set(key, item);
   }
-  const queries = [...totals]
-    .map(([query, counts]) => {
-      const words = terms(query);
-      const relevance =
-        [...subject].filter((term) => words.has(term)).length / subject.size;
-      return { query, ...counts, relevance };
-    })
-    .filter((q) => q.relevance >= 0.5);
+  const queries = [...totals.values()];
   const interest = queries
     .filter((q) => q.clicks > 0)
-    .sort((a, b) => b.clicks * b.relevance - a.clicks * a.relevance)[0];
-  const opportunity = queries
-    .filter((q) => q !== interest && q.impressions >= 20)
     .sort(
       (a, b) =>
-        (b.impressions - b.clicks) * b.relevance -
-        (a.impressions - a.clicks) * a.relevance,
+        b.clicks * b.relevance - a.clicks * a.relevance ||
+        b.impressions - a.impressions,
     )[0];
+  const candidates = queries.filter(
+    (q) => q !== interest && q.impressions >= 20 && q.impressions > q.clicks,
+  );
+  const score = (q: (typeof queries)[number]) =>
+    (q.impressions - q.clicks) * q.relevance;
+  candidates.sort(
+    (a, b) => score(b) - score(a) || b.impressions - a.impressions,
+  );
+  const opportunity = candidates[0];
+  const gap =
+    headingDomains.size >= 2
+      ? candidates.find((q) =>
+          q.extra.some(
+            (t) =>
+              t.length >= 3 &&
+              !topics.has(t) &&
+              !["چرا", "چطور", "کدام", "چقدر", "بهترین"].includes(t),
+          ),
+        )
+      : undefined;
+  const formats = recurring(votes);
+  const common = recurring(topics);
+  const action = nextAction[profile];
+  const summary = [
+    interest &&
+      `عبارت پرکلیک «${interest.query.slice(0, 80)}» با ${interest.clicks} کلیک از ${interest.impressions} نمایش`,
+    opportunity &&
+      `فرصت بررسی «${opportunity.query.slice(0, 80)}» با ${opportunity.impressions} نمایش و ${opportunity.clicks} کلیک`,
+    formats.length ? "قالب‌های مشترک در چند سایت: " + formats.join("، ") : "",
+    common.length ? "واژه‌های مشترک تیترها: " + common.join("، ") : "",
+    gap &&
+      `بخشی از عبارت «${gap.query.slice(0, 80)}» در تیترهای نمونهٔ ${headingDomains.size} دامنه دیده نشد. نیاز خواننده را بررسی کن و فقط با شواهد کافی پاسخ بده.`,
+    "اقدام پیشنهادی: " + action,
+  ].filter((line): line is string => Boolean(line));
   return {
-    formats: recurring(votes),
-    topics: recurring(topics),
+    formats,
+    topics: common,
     interest: interest?.query.slice(0, 80),
     opportunity: opportunity?.query.slice(0, 80),
-    action: nextAction[profile],
+    gap: gap?.query.slice(0, 80),
+    action,
+    summary,
   };
 }

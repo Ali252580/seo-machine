@@ -13,6 +13,7 @@ import { ArticleResearchSummary } from "@/client/features/content/ArticleResearc
 import { ArticleClusterSummary } from "./ArticleClusterSummary";
 import { WritingPagePicker } from "./WritingPagePicker";
 import { ArticlePreview } from "@/client/features/content/ArticlePreview";
+import { planArticle } from "@/shared/planArticle";
 import { ArticlePreferences } from "./ArticlePreferences";
 import { ArticleTextEditor } from "./ArticleTextEditor";
 import { confirmArticleReplacement } from "./confirmArticleReplacement";
@@ -399,6 +400,12 @@ export function ProjectContentEditor({
           : null;
       setGenerationStage("ساخت نشست SAM");
       const session = await createSamSession({ data: { projectId } });
+      const plan = planArticle(
+        keyword,
+        resolveWritingProfile(kind, profile),
+        reading?.references ?? [],
+        evidence.searchConsole.status === "connected" ? evidence.searchConsole.rows : [],
+      );
       setGenerationStage("نگارش با SAM");
       const result = await sendSamVercelMessage({
         data: {
@@ -438,6 +445,7 @@ export function ProjectContentEditor({
             reading?.references,
             searchSource,
             draftStructure.outline,
+            plan,
           ),
         },
       }).catch(async (error: unknown) => {
@@ -473,6 +481,7 @@ export function ProjectContentEditor({
             "skills" in result.generation
               ? result.generation.skills
               : undefined,
+          rationale: plan.summary,
           ...(reading && { reading }),
           ...(secondary &&
             targetPage && { merge: { source: merge, primary: targetPage } }),
@@ -756,7 +765,7 @@ export function ProjectContentEditor({
             </p>
             {content &&
             generation &&
-            (generation.skills?.length || generation.reading) ? (
+            (generation.skills?.length || generation.reading || generation.rationale?.length) ? (
               <div className="space-y-1 text-xs text-base-content/70">
                 {generation.skills?.length ? (
                   <p>
@@ -770,6 +779,14 @@ export function ProjectContentEditor({
                       )
                       .join("، ")}
                   </p>
+                ) : null}
+                {generation.rationale?.length ? (
+                  <details className="rounded-lg border border-base-300 p-2 text-sm">
+                    <summary className="cursor-pointer">چرا این پیشنهادها انتخاب شدند؟</summary>
+                    <ul className="mt-2 list-disc space-y-1 ps-5 leading-6">
+                      {generation.rationale.map(line => <li key={line}>{line}</li>)}
+                    </ul>
+                  </details>
                 ) : null}
                 {generation.reading && (
                   <details className="rounded-lg border border-base-300 p-2">

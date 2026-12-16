@@ -10,6 +10,7 @@ import type { ArticleImage } from "./ArticleMediaPanel";
 const localDraft = z.object({
   generation: z
     .object({
+      rationale: z.array(z.string()).optional(),
       skills: z.array(z.string()).optional(),
       reading: z
         .object({
