@@ -62,7 +62,12 @@ it("keeps generated markup sandboxed and wraps long text on small screens", () =
   expect(html).toContain('href="#article-editor"');
   expect(html).toContain("دسکتاپ");
   expect(html).toContain("موبایل");
-  expect(html).toContain("نمای خواندن");
+  expect(html).toContain("نمای خواندن تمام‌صفحه");
+  expect(html).toContain('aria-haspopup="dialog"');
+  expect(html).toContain("بزرگ‌تر کردن متن");
+  expect(html).toContain("کوچک‌تر کردن متن");
+  expect(html).toContain("font-size:19px");
+  expect(html).toContain("82dvh");
 });
 
 it("renders the title as text and avoids repeating the first identical heading", () => {

@@ -547,7 +547,7 @@ export function ProjectContentEditor({
 
   return (
     <main className="h-full min-w-0 overflow-auto p-3 md:p-7" dir="rtl">
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="mx-auto @container max-w-[108rem] space-y-5">
         <ContentEditorHeader
           projectId={projectId}
           targetPage={targetPage}
@@ -617,7 +617,7 @@ export function ProjectContentEditor({
             . نگارش داخل سایت همین حالا قابل استفاده است.
           </p>
         )}
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-4 @min-[62rem]:grid-cols-[minmax(24rem,38fr)_minmax(0,62fr)]">
           <section
             id="article-form"
             className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 p-4"
@@ -1021,7 +1021,7 @@ export function ProjectContentEditor({
           </div>
           <section
             id="article-delivery"
-            className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 bg-base-100 p-4 sm:p-5 lg:col-span-2"
+            className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 bg-base-100 p-4 sm:p-5 col-span-full"
           >
             <h2 className="flex items-center gap-2 text-lg font-bold">
               <PackageOpen

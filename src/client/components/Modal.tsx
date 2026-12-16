@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 export function Modal({
   maxWidth = "max-w-sm",
+  fullScreen = false,
   children,
   onClose,
   labelledBy,
@@ -9,6 +10,7 @@ export function Modal({
   dismissOnBackdrop = false,
 }: {
   maxWidth?: string;
+  fullScreen?: boolean;
   children: ReactNode;
   onClose?: () => void;
   labelledBy?: string;
@@ -34,21 +36,27 @@ export function Modal({
         onClose?.();
       }}
     >
-      <div
-        className="flex h-full items-center justify-center p-4"
-        onClick={(event) => {
-          if (dismissOnBackdrop && event.target === event.currentTarget)
-            onClose?.();
-        }}
-      >
+      {fullScreen ? (
+        <div className="flex h-full min-h-0 flex-col overflow-hidden bg-base-100">
+          {children}
+        </div>
+      ) : (
         <div
-          className={`card min-h-0 min-w-0 max-h-full w-full border border-base-300 bg-base-100 shadow-xl ${maxWidth}`}
+          className="flex h-full items-center justify-center p-4"
+          onClick={(event) => {
+            if (dismissOnBackdrop && event.target === event.currentTarget)
+              onClose?.();
+          }}
         >
-          <div className="card-body min-h-0 gap-4 overflow-y-auto overscroll-contain">
-            {children}
+          <div
+            className={`card min-h-0 min-w-0 max-h-full w-full border border-base-300 bg-base-100 shadow-xl ${maxWidth}`}
+          >
+            <div className="card-body min-h-0 gap-4 overflow-y-auto overscroll-contain">
+              {children}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </dialog>
   );
 }

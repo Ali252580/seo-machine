@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { Maximize2, Monitor, Pencil, Smartphone, X } from "lucide-react";
+import {
+  Maximize2,
+  Minus,
+  Monitor,
+  Pencil,
+  Plus,
+  Smartphone,
+  X,
+} from "lucide-react";
 import { Modal } from "@/client/components/Modal";
 import {
   ARTICLE_MIN_SECTIONS,
@@ -49,17 +57,25 @@ function ViewportPicker({
 function ReadingPane({
   srcDoc,
   viewport,
+  expanded = false,
 }: {
   srcDoc: string;
+  expanded?: boolean;
   viewport: Viewport;
 }) {
   return (
-    <div className="flex justify-center rounded-xl bg-base-200 p-2 sm:p-3">
+    <div
+      className={
+        expanded
+          ? "flex min-h-0 flex-1 justify-center bg-base-200"
+          : "flex justify-center rounded-xl bg-base-200"
+      }
+    >
       <iframe
         title="نمای خواندن مقاله"
         sandbox=""
         referrerPolicy="no-referrer"
-        className={`h-[min(72dvh,52rem)] w-full rounded-lg border border-base-300 bg-white ${viewport === "mobile" ? "max-w-[390px]" : ""}`}
+        className={`${expanded ? "h-full" : "h-[82dvh] rounded-xl border border-base-300"} w-full bg-white ${viewport === "mobile" ? "max-w-[390px]" : ""}`}
         srcDoc={srcDoc}
       />
     </div>
@@ -89,6 +105,43 @@ export function ArticlePreview({
 }) {
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [readerOpen, setReaderOpen] = useState(false);
+  const [fontSize, setFontSize] = useState(19);
+  const sizePicker = (
+    <div
+      role="group"
+      aria-label="اندازهٔ متن"
+      className="join items-center"
+      dir="ltr"
+    >
+      <button
+        type="button"
+        className="join-item btn btn-sm btn-outline"
+        aria-label="کوچک‌تر کردن متن"
+        disabled={fontSize <= 15}
+        onClick={() => setFontSize((size) => size - 2)}
+      >
+        <Minus size={15} />
+      </button>
+      <button
+        type="button"
+        className="join-item btn btn-sm btn-outline min-w-12 tabular-nums"
+        aria-label="بازگشت به اندازهٔ پیش‌فرض"
+        title="اندازهٔ پیش‌فرض"
+        onClick={() => setFontSize(19)}
+      >
+        {fontSize.toLocaleString("fa-IR")}
+      </button>
+      <button
+        type="button"
+        className="join-item btn btn-sm btn-outline"
+        aria-label="بزرگ‌تر کردن متن"
+        disabled={fontSize >= 27}
+        onClick={() => setFontSize((size) => size + 2)}
+      >
+        <Plus size={15} />
+      </button>
+    </div>
+  );
   const { text, wordCount, distinctSections, supportedHtml, links } = structure;
   const internal = domain
     ? links.filter(({ href }) => sameSitePage(href, domain))
@@ -118,16 +171,16 @@ export function ArticlePreview({
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
   const srcDoc = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>
-    body{margin:0;background:#fff;color:#17222f;font:16px/1.95 Tahoma,Arial,sans-serif;overflow-wrap:anywhere}
-    article{max-width:70ch;margin:auto;padding:clamp(16px,5vw,46px)}
-    h1,h2,h3{line-height:1.55;color:#10243a}h1{font-size:clamp(1.45rem,4vw,2.1rem);margin:0 0 1.2em}h2{font-size:1.36rem;margin:1.7em 0 .45em}h3{font-size:1.12rem;margin:1.35em 0 .4em}
+    html{font-size:${fontSize}px}body{margin:0;background:#fff;color:#17222f;font:1rem/1.95 Tahoma,Arial,sans-serif;overflow-wrap:anywhere}
+    article{max-width:48rem;margin:auto;padding:clamp(16px,4vw,48px);padding-bottom:4rem}article>:first-child{margin-top:0}
+    h1,h2,h3{line-height:1.55;color:#10243a;text-wrap:balance}h1{font-size:clamp(1.45rem,4vw,2.1rem);margin:0 0 .75em}h2{font-size:1.36rem;margin:1.45em 0 .45em}h3{font-size:1.12rem;margin:1.35em 0 .4em}
     p{margin:0 0 1em}ul,ol{padding-inline-start:1.5em;margin-block:0 1.15em}li+li{margin-block-start:.35em}a{color:#14549b;text-underline-offset:.2em}
     pre{white-space:pre-wrap}table{display:block;max-width:100%;overflow-x:auto}img{max-width:100%;height:auto}
   </style></head><body><article>${showTitle ? `<h1>${safeTitle}</h1>` : ""}${content}</article></body></html>`;
   return (
-    <section className="min-w-0 space-y-4 rounded-xl border border-base-300 bg-base-100 p-4">
+    <section className="min-w-0 space-y-3 rounded-xl border border-base-300 bg-base-100 p-2 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">پیش‌نمایش مقاله</h2>
+        <h2 className="text-xl font-bold">پیش‌نمایش مقاله</h2>
         <a href="#article-editor" className="btn btn-ghost btn-sm">
           <Pencil size={15} aria-hidden="true" /> ویرایش متن
         </a>
@@ -152,33 +205,33 @@ export function ArticlePreview({
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <ViewportPicker value={viewport} onChange={setViewport} />
+            {sizePicker}
             <button
               type="button"
-              className="btn btn-sm btn-ghost"
+              className="btn btn-sm btn-primary"
+              aria-haspopup="dialog"
               onClick={() => setReaderOpen(true)}
             >
-              <Maximize2 size={15} aria-hidden="true" /> نمای خواندن
+              <Maximize2 size={15} aria-hidden="true" /> نمای خواندن تمام‌صفحه
             </button>
           </div>
-          <dl
-            className={`grid ${domain ? "grid-cols-3" : "grid-cols-2"} gap-2 text-sm`}
-          >
-            <div className="rounded-lg bg-base-200/75 p-2.5">
-              <dt className="text-xs opacity-70">واژه</dt>
-              <dd className="mt-1 font-semibold">
+          <dl className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-sm text-base-content/70">
+            <div className="flex gap-1">
+              <dt>واژه</dt>
+              <dd className="order-first font-semibold text-base-content">
                 {wordCount.toLocaleString("fa-IR")}
               </dd>
             </div>
-            <div className="rounded-lg bg-base-200/75 p-2.5">
-              <dt className="text-xs opacity-70">بخش</dt>
-              <dd className="mt-1 font-semibold">
+            <div className="flex gap-1">
+              <dt>بخش</dt>
+              <dd className="order-first font-semibold text-base-content">
                 {distinctSections.toLocaleString("fa-IR")}
               </dd>
             </div>
             {domain && (
-              <div className="rounded-lg bg-base-200/75 p-2.5">
-                <dt className="text-xs opacity-70">لینک داخلی</dt>
-                <dd className="mt-1 font-semibold">
+              <div className="flex gap-1">
+                <dt>لینک داخلی</dt>
+                <dd className="order-first font-semibold text-base-content">
                   {internal.length.toLocaleString("fa-IR")}
                 </dd>
               </div>
@@ -270,16 +323,23 @@ export function ArticlePreview({
           </details>
           {readerOpen && (
             <Modal
-              maxWidth="max-w-5xl"
+              fullScreen
               labelledBy="article-reader-title"
               onClose={() => setReaderOpen(false)}
               dismissOnBackdrop
             >
-              <header className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="article-reader-title" className="font-semibold">
-                  نمای خواندن مقاله
+              <header
+                dir="rtl"
+                className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2 sm:px-6"
+              >
+                <h2
+                  id="article-reader-title"
+                  className="sr-only sm:not-sr-only sm:max-w-[30vw] sm:truncate sm:font-semibold"
+                >
+                  {title.trim() || "نمای خواندن مقاله"}
                 </h2>
                 <ViewportPicker value={viewport} onChange={setViewport} />
+                {sizePicker}
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
@@ -288,7 +348,7 @@ export function ArticlePreview({
                   <X size={15} aria-hidden="true" /> بستن
                 </button>
               </header>
-              <ReadingPane srcDoc={srcDoc} viewport={viewport} />
+              <ReadingPane expanded srcDoc={srcDoc} viewport={viewport} />
             </Modal>
           )}
         </>
