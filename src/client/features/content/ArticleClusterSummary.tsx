@@ -45,6 +45,11 @@ export function ArticleClusterSummary({
             {evidence.internalLinks.map((page) => (
               <li key={page.url}>
                 {page.title}
+                {page.anchors?.length ? (
+                  <p className="text-xs leading-6">
+                    عبارت‌های پیشنهادی برای لینک‌سازی: {page.anchors.join("، ")}
+                  </p>
+                ) : null}
                 {page.linkScore !== undefined && (
                   <p className="text-xs text-primary">
                     امتیاز: {page.linkScore}/۱۰۰ ·{" "}
@@ -102,7 +107,7 @@ export function ArticleClusterSummary({
             مورد
           </h3>
           <p className="text-sm">
-            حداکثر پنج نامزد منتشرشده، در سقف طول درخواست، به SAM ارسال می‌شوند.
+            حداکثر هشت نامزد منتشرشده، در سقف طول درخواست، به SAM ارسال می‌شوند.
             وجود در این فهرست به معنی مرتبط‌بودن قطعی یا درج لینک در خروجی نیست.
           </p>
           {evidence.pages.length === 0 && (

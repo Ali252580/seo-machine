@@ -131,7 +131,7 @@ it("includes a related site article in the first three even when the map is full
     pages: [article, { url: "https://example.com/car", title: "خودرو" }],
   });
   expect(result.slice(0, 3)).toEqual([mapped[0], mapped[1], article]);
-  expect(result).toHaveLength(6);
+  expect(result).toHaveLength(9);
   expect(result.map((page) => page.url)).not.toContain(
     "https://example.com/car",
   );
@@ -149,4 +149,29 @@ it("selects articles by topic words rather than shared generic title wording", (
       ],
     }),
   ).toEqual([{ url: "https://example.com/roof", title: "آبیاری روف گاردن" }]);
+});
+
+it("checks page queries against live content and tolerates a failed destination", async () => {
+  const url = "https://example.com/a";
+  const candidates = selectArticleLinks({
+    domain: "example.com",
+    topic: "آبیاری باغ",
+    mapped: [],
+    pages: [{ url, title: "تجهیزات باغ" }],
+    queries: [
+      { keys: [url, "آبیاری قطره ای باغ"], impressions: 100 },
+      { keys: [url, "آبیاری باغ بزرگ"], impressions: 20 },
+    ],
+  });
+  read
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({
+      pages: [{ url, title: "تجهیزات باغ", text: "آبیاری قطره‌ای باغ" }],
+    });
+  const result = await verifyArticleLinks([
+    { url: url + "2", title: "باغ" },
+    ...candidates,
+  ]);
+  expect(result).toHaveLength(1);
+  expect(result[0].anchors).toEqual(["آبیاری قطره ای باغ", "تجهیزات باغ"]);
 });

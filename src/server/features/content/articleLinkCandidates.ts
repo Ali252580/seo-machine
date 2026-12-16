@@ -1,5 +1,10 @@
 import { sort } from "remeda";
-import { sameSitePage, titleOverlap } from "@/shared/contentClusters";
+import { linkPhrases } from "@/shared/completeArticleLinks";
+import {
+  normalizeTopicText,
+  sameSitePage,
+  titleOverlap,
+} from "@/shared/contentClusters";
 import { readPages } from "@/server/lib/scrape";
 
 const normalize = (url: string) => {
@@ -11,6 +16,7 @@ type LinkPage = {
   url: string;
   title: string;
   kind?: string;
+  anchors?: string[];
   linkScore?: number;
   position?: number;
   impressions?: number;
@@ -21,6 +27,7 @@ export function selectArticleLinks(input: {
   target?: string;
   pages: LinkPage[];
   mapped: { url: string; title: string }[];
+  queries?: { keys?: string[]; impressions: number }[];
   rankRows?: { keys?: string[]; position: number; impressions: number }[];
 }) {
   const mapped = new Map(input.mapped.map((page, index) => [page.url, index]));
@@ -41,14 +48,39 @@ export function selectArticleLinks(input: {
         : [];
     }),
   );
+  const terms = new Map<string, string[]>();
+  for (const row of input.queries ?? []) {
+    const [url, term] = row.keys ?? [];
+    if (
+      !term ||
+      !url ||
+      row.impressions <= 0 ||
+      !sameSitePage(url, input.domain)
+    )
+      continue;
+    const key = normalize(url);
+    const list = terms.get(key) ?? [];
+    if (list.length < 20 && titleOverlap(input.topic, term) > 0)
+      list.push(term);
+    terms.set(key, list);
+  }
   const unique = new Map<string, LinkPage & { score: number }>();
   for (const page of [...input.mapped, ...input.pages]) {
     if (!sameSitePage(page.url, input.domain)) continue;
     const url = normalize(page.url);
     if (input.target && url === normalize(input.target)) continue;
+    const phrases = terms.get(url) ?? [];
+    const matched = phrases.filter(
+      (t) =>
+        titleOverlap(t, page.title) > 0 || titleOverlap(input.topic, t) >= 2,
+    );
+    const relevance = Math.max(
+      titleOverlap(input.topic, page.title),
+      ...matched.map((t) => titleOverlap(input.topic, t)),
+    );
     let score = mapped.has(page.url)
       ? 100 + input.mapped.length - mapped.get(page.url)!
-      : titleOverlap(input.topic, page.title);
+      : relevance;
     if (score <= 0 || unique.has(url)) continue;
     const article = articles.has(page.url);
     const rank = ranks.get(url);
@@ -61,14 +93,16 @@ export function selectArticleLinks(input: {
       : 0;
     const linkScore = Math.min(
       100,
-      Math.min(40, titleOverlap(input.topic, page.title) * 10) +
+      Math.min(40, relevance * 10) +
         (mapped.has(page.url) ? 20 : 0) +
         (article ? 10 : 0) +
         opportunity,
     );
     if (input.rankRows) score = mapped.get(page.url) === 0 ? 101 : linkScore;
     unique.set(url, {
-      ...page,
+      url: page.url,
+      title: page.title,
+      ...(matched.length ? { anchors: matched } : {}),
       score,
       ...(input.rankRows
         ? {
@@ -88,24 +122,34 @@ export function selectArticleLinks(input: {
     ranked.splice(2, 0, outside);
   }
   return ranked
-    .slice(0, 6)
+    .slice(0, 10)
     .map(({ score: _score, kind: _kind, ...page }) => page);
 }
 
 export async function verifyArticleLinks(candidates: LinkPage[]) {
   const results = await Promise.all(
     candidates.map(async (candidate) => {
-      const result = await readPages([candidate.url], 1);
-      const page = result.pages.find((item) => item.url === candidate.url);
-      return page
-        ? [
-            {
-              ...candidate,
-              title: page.title || candidate.title,
-              excerpt: page.text.slice(0, 600),
-            },
-          ]
-        : [];
+      const result = await readPages([candidate.url], 1, {
+        articleBody: true,
+      }).catch(() => null);
+      const page = result?.pages.find(
+        (item) => normalize(item.url) === normalize(candidate.url),
+      );
+      if (!page?.text.trim()) return [];
+      const { anchors: terms, ...target } = candidate;
+      const title = page.title || candidate.title;
+      const text = " " + normalizeTopicText(title + " " + page.text) + " ";
+      const anchors = linkPhrases(title, terms)
+        .filter((t) => text.includes(" " + t + " "))
+        .slice(0, 3);
+      return [
+        {
+          ...target,
+          title,
+          ...(anchors.length ? { anchors } : {}),
+          excerpt: page.text.slice(0, 600),
+        },
+      ];
     }),
   );
   return results.flat();

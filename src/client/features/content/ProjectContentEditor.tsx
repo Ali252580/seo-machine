@@ -13,6 +13,7 @@ import { ArticleResearchSummary } from "@/client/features/content/ArticleResearc
 import { ArticleClusterSummary } from "./ArticleClusterSummary";
 import { WritingPagePicker } from "./WritingPagePicker";
 import { ArticlePreview } from "@/client/features/content/ArticlePreview";
+import { completeArticleLinks } from "@/shared/completeArticleLinks";
 import { planArticle } from "@/shared/planArticle";
 import { ArticlePreferences } from "./ArticlePreferences";
 import { ArticleTextEditor } from "./ArticleTextEditor";
@@ -481,10 +482,15 @@ export function ProjectContentEditor({
         .map(({ url }) => url)
         .filter((url) => !excludedLinks.has(clusterLinkUrlKey(url)));
       return {
-        content: requireGeneratedArticle(
-          result.assistantMessage.content,
-          result.finishReason,
-          verifiedLinks,
+        content: completeArticleLinks(
+          requireGeneratedArticle(
+            result.assistantMessage.content,
+            result.finishReason,
+            verifiedLinks,
+          ),
+          evidence.internalLinks ?? [],
+          domain,
+          [targetPage ?? "", merge],
         ),
         generation: {
           skills:
@@ -542,6 +548,15 @@ export function ProjectContentEditor({
     draftStructure.wordCount >= ARTICLE_MIN_WORDS &&
     draftStructure.distinctSections >= ARTICLE_MIN_SECTIONS;
   const validSlug = /^[\p{L}\p{N}-]{2,180}$/u.test(draftSlug);
+  const linkedDraft = useMemo(
+    () =>
+      completeArticleLinks(content, research?.internalLinks ?? [], domain, [
+        targetPage ?? "",
+        merge,
+        generation?.merge?.source ?? "",
+      ]),
+    [content, research?.internalLinks, domain, targetPage, merge, generation?.merge?.source],
+  );
   const controlsBusy =
     generate.isPending || topicReview.isPending || save.isPending;
 
@@ -975,6 +990,16 @@ export function ProjectContentEditor({
               )}
             </details>
             <ArticlePreferences key={projectId} projectId={projectId} />
+            {linkedDraft !== content && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={controlsBusy}
+                onClick={() => setContent(linkedDraft)}
+              >
+                تکمیل لینک‌های داخلی
+              </button>
+            )}
             <ArticleTextEditor
               value={content}
               onChange={setContent}

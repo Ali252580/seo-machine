@@ -87,7 +87,7 @@ it("uses verified discovered pages without WordPress for both article kinds", ()
   }));
   const prompt = buildArticlePrompt("موضوع", "عنوان", evidence, "post");
   expect(prompt).toContain("https://site.test/article-4");
-  expect(prompt).not.toContain("https://site.test/article-5");
+  expect(prompt).toContain("https://site.test/article-5");
 });
 
 it("includes verified mapped targets in both article kinds", () => {

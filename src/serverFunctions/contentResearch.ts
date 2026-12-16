@@ -230,8 +230,12 @@ export const researchContentTarget = createServerFn({ method: "POST" })
       target: data.targetPage,
       mapped: clusterPlan?.targets ?? [],
       rankRows: ranking.rows,
+      queries: ranking.queries,
       pages: [
         ...discovered,
+        ...clusters.flatMap(({ pillar, pages }) =>
+          [pillar, ...pages].map(({ url, title }) => ({ url, title })),
+        ),
         ...evidence.pages
           .filter((page) => page.status === "publish")
           .map((page) => ({
