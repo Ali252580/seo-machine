@@ -193,6 +193,9 @@ export function ProjectContentEditor({
     queryFn: () => getWordPressStatus({ data: { projectId } }),
   });
 
+  const [researchProgress, setResearchProgress] = useState<{
+    results: number; read: number; domains: number; action: string;
+  }>();
   const [generationStage, setGenerationStage] = useState("بررسی شواهد");
   const [serpOverlap, setSerpOverlap] = useState<{
     key: string;
@@ -291,6 +294,7 @@ export function ProjectContentEditor({
   const generate = useMutation({
     mutationFn: async () => {
       setUnavailableSerpTopic(undefined);
+      setResearchProgress(undefined);
       setGenerationStage("بررسی شواهد");
       const { evidence, coverage } = await topicReview.mutateAsync({
         refresh: false,
@@ -399,13 +403,19 @@ export function ProjectContentEditor({
             })
           : null;
       setGenerationStage("ساخت نشست SAM");
-      const session = await createSamSession({ data: { projectId } });
       const plan = planArticle(
         keyword,
         resolveWritingProfile(kind, profile),
         reading?.references ?? [],
         evidence.searchConsole.status === "connected" ? evidence.searchConsole.rows : [],
       );
+      setResearchProgress({
+        results: serp.length,
+        read: reading?.references.length ?? 0,
+        domains: plan.headingDomains,
+        action: plan.action,
+      });
+      const session = await createSamSession({ data: { projectId } });
       setGenerationStage("نگارش با SAM");
       const result = await sendSamVercelMessage({
         data: {
@@ -909,14 +919,11 @@ export function ProjectContentEditor({
               success={generate.isSuccess}
               error={generate.error}
               stage={generationStage}
+              research={researchProgress}
               serpStep={needsSearch}
-              referenceStep={
-                researchWeb &&
-                (unavailableSerpTopic !== topicKey ||
-                  selectedReferences.length > 0)
-              }
+              referenceStep={researchWeb}
             />
-            {unavailableSerpTopic === topicKey && (
+            {!generate.isPending && unavailableSerpTopic === topicKey && (
               <p role="status" className="text-sm text-base-content/70">
                 جست‌وجوی وب نتیجهٔ قابل استفاده‌ای نداشت. نگارش بر اساس داده‌های
                 پروژه ادامه یافت.

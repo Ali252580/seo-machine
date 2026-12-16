@@ -166,6 +166,7 @@ export function planArticle(
     "اقدام پیشنهادی: " + action,
   ].filter((line): line is string => Boolean(line));
   return {
+    headingDomains: headingDomains.size,
     formats,
     topics: common,
     interest: interest?.query.slice(0, 80),

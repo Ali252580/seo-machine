@@ -67,3 +67,31 @@ it("links to the preview only after success", () => {
     ),
   ).toBe("");
 });
+it("distinguishes a completed search from successfully reading pages", () => {
+  const props = {
+    pending: true,
+    success: false,
+    error: null,
+    stage: "نگارش با SAM",
+    serpStep: true,
+    referenceStep: true,
+  };
+  const empty = renderToStaticMarkup(
+    createElement(ArticleGenerationStatus, {
+      ...props,
+      research: { results: 0, read: 0, domains: 0, action: "بررسی نتیجه" },
+    }),
+  );
+  expect(empty).toContain("نتیجهٔ قابل استفاده‌ای نداشت");
+  expect(empty).toContain("بدون الگوی مشترک");
+  expect(empty.match(/✓/g)).toHaveLength(2);
+  const read = renderToStaticMarkup(
+    createElement(ArticleGenerationStatus, {
+      ...props,
+      research: { results: 5, read: 3, domains: 2, action: "بررسی نتیجه" },
+    }),
+  );
+  expect(read).toContain("متن ۳ منبع خوانده شد");
+  expect(read).toContain("تیترهای ۲ سایت");
+  expect(read).toContain("بررسی نتیجه");
+});

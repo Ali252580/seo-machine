@@ -8,8 +8,11 @@ const steps = [
   ["بررسی شواهد", "بررسی موضوع و صفحات مرتبط"],
   ["جست‌وجوی منابع وب", "جست‌وجوی منابع وب برای نگارش"],
   ["مطالعهٔ منابع", "خواندن صفحات مرجع و انتخاب گزیده‌های مرتبط"],
-  ["ساخت نشست SAM", "آماده‌سازی نویسنده"],
-  ["نگارش با SAM", "نوشتن مقاله و لینک‌های داخلی با مهارت‌های سئو"],
+  ["ساخت نشست SAM", "آماده‌سازی طرح مقاله با داده‌های پروژه"],
+  [
+    "نگارش با SAM",
+    "نوشتن مقاله و لینک‌های داخلی، تنظیم دعوت به اقدام و بازبینی متن",
+  ],
 ];
 const guidance: Record<string, string> = {
   INTERNAL_ERROR:
@@ -32,6 +35,7 @@ export function ArticleGenerationStatus({
   stage,
   serpStep = false,
   referenceStep = false,
+  research,
 }: {
   pending: boolean;
   success: boolean;
@@ -39,12 +43,28 @@ export function ArticleGenerationStatus({
   stage: string;
   serpStep?: boolean;
   referenceStep?: boolean;
+  research?: { results: number; read: number; domains: number; action: string };
 }) {
   const visibleSteps = steps.filter(
     ([key]) =>
       (serpStep || key !== "جست‌وجوی منابع وب") &&
       (referenceStep || key !== "مطالعهٔ منابع"),
   );
+  const outcomes = new Map<string, [string, boolean]>();
+  if (research) {
+    outcomes.set("جست‌وجوی منابع وب", [
+      research.results
+        ? `${research.results.toLocaleString("fa-IR")} نتیجهٔ جست‌وجو پیدا شد`
+        : "جست‌وجوی وب نتیجهٔ قابل استفاده‌ای نداشت",
+      research.results > 0,
+    ]);
+    outcomes.set("مطالعهٔ منابع", [
+      research.read
+        ? `متن ${research.read.toLocaleString("fa-IR")} منبع خوانده شد`
+        : "متن قابل استفاده‌ای از منابع دریافت نشد",
+      research.read > 0,
+    ]);
+  }
   const active = visibleSteps.findIndex(([key]) => key === stage);
   if (pending)
     return (
@@ -60,7 +80,7 @@ export function ArticleGenerationStatus({
           />
           مقاله در حال آماده‌سازی است
         </p>
-        <ol className="space-y-2 text-sm">
+        <ol className="list-none space-y-1 text-sm leading-6">
           {visibleSteps.map(([key, label], index) => (
             <li
               key={label}
@@ -71,10 +91,31 @@ export function ArticleGenerationStatus({
                   : "text-base-content/65"
               }
             >
-              {index < active ? "✓" : `${index + 1}.`} {label}
+              <span aria-hidden="true" className="inline-block w-5">
+                {index < active
+                  ? outcomes.get(key)?.[1] === false
+                    ? "–"
+                    : "✓"
+                  : index === active
+                    ? "●"
+                    : "○"}
+              </span>
+              {index < active ? (outcomes.get(key)?.[0] ?? label) : label}
             </li>
           ))}
         </ol>
+        {research && (
+          <div className="mt-2 border-t border-primary/15 pt-2 text-xs leading-6">
+            <p>
+              {!referenceStep
+                ? "مطالعهٔ منابع وب برای این نگارش خاموش است."
+                : research.domains >= 2
+                  ? `تیترهای ${research.domains.toLocaleString("fa-IR")} سایت برای یافتن الگوهای مشترک بررسی شد.`
+                  : "برای مقایسهٔ تیترها به دو سایت با تیترهای قابل خواندن نیاز است. نگارش بدون الگوی مشترک ادامه دارد."}
+            </p>
+            <p>دعوت به اقدام پیشنهادی — {research.action}</p>
+          </div>
+        )}
         <p className="mt-3 text-xs leading-6">
           این صفحه را باز نگه دارید. پس از دریافت مقاله، پیش‌نمایش به‌روز می‌شود
           و متن قبلی تا آن زمان حفظ می‌شود.
