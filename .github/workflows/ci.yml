@@ -53,6 +53,30 @@ jobs:
       - name: Build website
         run: pnpm --dir web run build
 
+  website-vercel:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:vercel
+      - name: Check Vercel output
+        run: test -s .vercel/output/config.json && test -s .vercel/output/static/sitemap.xml
+
   docker-build:
     runs-on: ubuntu-latest
 

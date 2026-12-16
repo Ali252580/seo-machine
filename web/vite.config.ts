@@ -1,6 +1,5 @@
 import react from "@vitejs/plugin-react";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import { cloudflare } from "@cloudflare/vite-plugin";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
@@ -17,14 +16,14 @@ if (typeof transformMdx === "function") {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
   const isVercel = mode === "vercel" || process.env.VERCEL === "1";
 
   return {
     server: {
       port: 4322,
     },
-    ssr: {
+    ssr: isVercel ? undefined : {
       resolve: {
         conditions: ["worker", "import", "module", "default"],
       },
@@ -37,7 +36,7 @@ export default defineConfig(({ mode }) => {
       }),
       isVercel
         ? nitro({ preset: "vercel" })
-        : cloudflare({
+        : (await import("@cloudflare/vite-plugin")).cloudflare({
             viteEnvironment: { name: "ssr" },
           }),
       tanstackStart({
