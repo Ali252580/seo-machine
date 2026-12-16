@@ -269,11 +269,6 @@ export function ArticleMediaPanel({
           {fileError}
         </p>
       )}
-      {generate.isPending && (
-        <p role="status" className="text-sm">
-          اگر مدل اول پاسخ ندهد، مدل‌های جایگزین خودکار امتحان می‌شوند.
-        </p>
-      )}
       {generate.data && generate.data.attempts > 1 && image && (
         <p role="status" className="text-sm">
           تصویر با مدل جایگزین ساخته شد.
