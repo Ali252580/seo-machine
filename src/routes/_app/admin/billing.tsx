@@ -1145,7 +1145,7 @@ function WalletCreditForm({
         <p className="text-xs">
           {rate
             ? `هر دلار ${rate.toLocaleString("fa-IR")} ریال`
-            : "نرخ ریال در تنظیمات سرور ثبت نشده است."}
+            : "نرخ ریال در دسترس نیست. از بخش «تنظیم نرخ ریال» نرخ دستی وارد کنید."}
         </p>
         <input
           className="input input-sm w-full"

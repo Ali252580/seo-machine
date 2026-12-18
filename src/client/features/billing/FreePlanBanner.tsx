@@ -25,7 +25,7 @@ export function FreePlanBanner() {
               ? "اعتبار شما تمام شده است."
               : `اعتبار باقی‌ماندهٔ فضای کاری ${remaining}`}{" "}
             <Link to="/billing" className="link link-primary font-medium">
-              شارژ حساب
+              مشاهدهٔ کیف پول
             </Link>
           </span>
         </div>

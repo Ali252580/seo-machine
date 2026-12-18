@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import {
   createNextPayTopup,
@@ -33,7 +34,13 @@ export const getBillingAccount = createServerFn({ method: "GET" })
     await getOrCreateOrganizationCustomer(context);
     const summary = await getBillingSummary(context.organizationId);
     const unlimited = await hasUnlimitedAdminWallet(context);
-    return { ...summary, unlimited, isPaying: unlimited || summary.isPaying };
+    const canManage = hasOrgPermission(context.role, { billing: ["manage"] });
+    return {
+      ...summary,
+      unlimited,
+      canManage,
+      isPaying: unlimited || summary.isPaying,
+    };
   });
 
 export const createNextPayCheckout = createServerFn({ method: "POST" })

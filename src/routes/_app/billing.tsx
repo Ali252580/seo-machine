@@ -3,7 +3,6 @@ import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
-import { useCanManageBilling } from "@/client/features/team/organizationQueries";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { CREDIT_PACKAGES_USD } from "@/shared/billing";
 import {
@@ -24,7 +23,6 @@ export const Route = createFileRoute("/_app/billing")({
 
 function BillingPage() {
   const account = useBillingAccount();
-  const canManage = useCanManageBilling();
   const [amount, setAmount] = useState<PackageAmount>(10);
   const [txId, setTxId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,6 +44,7 @@ function BillingPage() {
   }
 
   const {
+    canManage,
     unlimited,
     balanceUsd,
     credits,
@@ -60,6 +59,7 @@ function BillingPage() {
   const zarinpalEnabled = account.data.zarinpalEnabled;
   const rialEnabled = zarinpalEnabled || account.data.nextPayEnabled;
 
+  const usdtEnabled = account.data.usdtEnabled && !!account.data.usdtWallet;
   async function payInRials() {
     setBusy(true);
     try {
@@ -150,7 +150,19 @@ function BillingPage() {
           </>
         )}
       </section>
-      {!unlimited && (
+      {unlimited ? null : !canManage ? (
+        <p className="text-sm">
+          برای افزایش اعتبار، با مالک فضای کاری تماس بگیرید.
+        </p>
+      ) : !rialEnabled && !usdtEnabled ? (
+        <p
+          role="status"
+          className="rounded-xl border border-base-300 p-4 text-sm leading-7"
+        >
+          شارژ آنلاین فعلاً فعال نیست. برای افزایش اعتبار با مدیر سامانه تماس
+          بگیرید.
+        </p>
+      ) : (
         <>
           <section className="space-y-4 rounded-xl border border-base-300 bg-base-100 p-5">
             <h2 className="font-semibold">انتخاب بسته</h2>
@@ -181,12 +193,12 @@ function BillingPage() {
             )}
           </section>
 
-          {!canManage ? (
-            <div className="alert alert-warning">
-              فقط مالک سازمان می‌تواند حساب را شارژ کند.
-            </div>
-          ) : (
-            <div className="grid gap-5 md:grid-cols-2">
+          <div
+            className={
+              rialEnabled && usdtEnabled ? "grid gap-5 md:grid-cols-2" : ""
+            }
+          >
+            {rialEnabled && (
               <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-5">
                 <h2 className="font-semibold">پرداخت ریالی</h2>
                 <p className="text-sm text-base-content/60">
@@ -197,60 +209,46 @@ function BillingPage() {
                 <button
                   type="button"
                   className="btn btn-primary w-full"
-                  disabled={busy || !rialEnabled}
+                  disabled={busy}
                   onClick={() => void payInRials()}
                 >
                   پرداخت ریالی
                 </button>
-                {!rialEnabled ? (
-                  <p className="text-xs text-warning">
-                    پرداخت ریالی فعلاً در دسترس نیست.
-                  </p>
-                ) : null}
               </section>
-
+            )}
+            {usdtEnabled && (
               <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-5">
                 <h2 className="font-semibold">پرداخت با تتر</h2>
                 <p className="text-sm text-base-content/60">
-                  {account.data.usdtEnabled
-                    ? `برای بستهٔ انتخابی ${amount.toLocaleString("fa-IR")} تتر روی شبکهٔ TRC20 بفرستید و شناسهٔ تراکنش را ثبت کنید.`
-                    : "پرداخت با تتر فعلاً در دسترس نیست."}
+                  {`برای بستهٔ انتخابی ${amount.toLocaleString("fa-IR")} تتر روی شبکهٔ TRC20 بفرستید و شناسهٔ تراکنش را ثبت کنید.`}
                 </p>
-                {account.data.usdtWallet ? (
-                  <code
-                    className="block break-all rounded bg-base-200 p-2 text-xs"
-                    dir="ltr"
-                  >
-                    {account.data.usdtWallet}
-                  </code>
-                ) : null}
-                {account.data.usdtEnabled && (
-                  <>
-                    <input
-                      className="input input-bordered w-full"
-                      dir="ltr"
-                      placeholder="شناسهٔ تراکنش"
-                      aria-label="شناسهٔ تراکنش"
-                      value={txId}
-                      onChange={(event) => setTxId(event.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-primary w-full"
-                      disabled={
-                        busy ||
-                        !account.data.usdtEnabled ||
-                        !/^[a-f0-9]{64}$/i.test(txId.trim())
-                      }
-                      onClick={() => void confirmUsdt()}
-                    >
-                      بررسی و شارژ
-                    </button>
-                  </>
-                )}
+
+                <code
+                  className="block break-all rounded bg-base-200 p-2 text-xs"
+                  dir="ltr"
+                >
+                  {account.data.usdtWallet}
+                </code>
+                <input
+                  className="input input-bordered w-full"
+                  dir="ltr"
+                  placeholder="شناسهٔ تراکنش"
+                  aria-label="شناسهٔ تراکنش"
+                  disabled={busy}
+                  value={txId}
+                  onChange={(event) => setTxId(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary w-full"
+                  disabled={busy || !/^[a-f0-9]{64}$/i.test(txId.trim())}
+                  onClick={() => void confirmUsdt()}
+                >
+                  بررسی و شارژ
+                </button>
               </section>
-            </div>
-          )}
+            )}
+          </div>
         </>
       )}
     </main>
