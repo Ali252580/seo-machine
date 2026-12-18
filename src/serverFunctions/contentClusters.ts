@@ -1,3 +1,5 @@
+import { projectSuggestions } from "@/server/features/keywords/services/research/project-suggestions";
+import { googleContentIdeas, pillarSeed } from "@/shared/googleContentIdeas";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireProjectContext } from "./middleware";
@@ -10,6 +12,7 @@ import {
   readDiscoveredPages,
 } from "@/server/features/content/contentClusters";
 import {
+  mergeDiscoveredPages,
   clusterSearchTopic,
   clusterLinkUrlKey,
   isEditorialPage,
@@ -22,6 +25,48 @@ import { parseClusterUpload } from "@/server/features/content/importClusterPages
 import { clusterLinkEvidence } from "@/server/features/content/clusterLinkEvidence";
 import { readPublicText } from "@/server/lib/scrape";
 const input = z.object({ projectId: z.string().min(1) });
+
+export const getClusterGoogleIdeas = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input.extend({ pillar: z.string().url().max(1000) }))
+  .handler(async ({ context, data }) => {
+    const { projectId, project } = context;
+    const domain = project.domain ?? "";
+    const clusters = await readContentClusters(projectId);
+    const selected = clusters.find((item) => item.pillar.url === data.pillar);
+    if (
+      !selected ||
+      !sameSitePage(data.pillar, domain) ||
+      !isEditorialPage(data.pillar)
+    )
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "صفحهٔ اصلی باید در نقشهٔ همین پروژه ذخیره شده باشد.",
+      );
+    const stored = await readDiscoveredPages(projectId);
+    const known = stored.find(
+      (page) => clusterLinkUrlKey(page.url) === clusterLinkUrlKey(data.pillar),
+    );
+    const seed = pillarSeed({ ...selected.pillar, gsc: known?.gsc });
+    const phrases = await projectSuggestions(
+      {
+        projectId,
+        locationCode: project.locationCode,
+        languageCode: project.languageCode,
+      },
+      seed,
+    );
+    return googleContentIdeas({
+      seed,
+      phrases,
+      domain,
+      target: data.pillar,
+      pages: mergeDiscoveredPages([
+        ...stored,
+        ...clusters.flatMap(({ pillar, pages }) => [pillar, ...pages]),
+      ]),
+    });
+  });
 
 export const inspectClusterLinks = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

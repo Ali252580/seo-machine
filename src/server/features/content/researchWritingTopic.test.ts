@@ -3,6 +3,7 @@ import { researchWritingTopic } from "./researchWritingTopic";
 import { writingTopicSchema } from "@/shared/writingTopic";
 
 const mock = vi.hoisted(() => ({
+  suggest: vi.fn(),
   model: vi.fn(),
   getTextModel: vi.fn(),
   research: vi.fn(),
@@ -10,6 +11,10 @@ const mock = vi.hoisted(() => ({
   coverage: vi.fn(),
   home: vi.fn(),
 }));
+vi.mock(
+  "@/server/features/keywords/services/research/project-suggestions",
+  () => ({ projectSuggestions: mock.suggest }),
+);
 vi.mock("ai", () => ({ generateText: mock.model }));
 vi.mock("@/server/lib/text-model", () => ({
   getTextModel: mock.getTextModel,
@@ -70,6 +75,7 @@ const run = () =>
   );
 
 beforeEach(() => {
+  mock.suggest.mockResolvedValue([]);
   mock.getTextModel.mockResolvedValue({
     provider: "apinex",
     model: () => ({}),
@@ -159,6 +165,7 @@ it("uses OpenAI and site evidence without buying keyword data or inventing deman
       providerMetadata: { openai: { costUsd: 0 } },
     });
 
+  mock.suggest.mockRejectedValueOnce(new Error("offline"));
   const topic = writingTopicSchema.parse(await run());
   expect(topic).toMatchObject({
     status: "ready",
@@ -173,4 +180,39 @@ it("uses OpenAI and site evidence without buying keyword data or inventing deman
     keyword,
     title,
   ]);
+});
+it("automatically checks a relevant autocomplete idea against the project before proposing it with OpenAI", async () => {
+  mock.getTextModel.mockResolvedValue({
+    provider: "openai",
+    model: () => ({}),
+  });
+  mock.suggest.mockResolvedValue([
+    "قیمت باغچه هتل دور",
+    "آموزش باغچه",
+    "روف گاردن",
+  ]);
+  mock.model
+    .mockResolvedValueOnce({
+      text: JSON.stringify({ seed: "باغچه", ideas: [keyword] }),
+      providerMetadata: { openai: { costUsd: 0 } },
+    })
+    .mockResolvedValueOnce({
+      text: JSON.stringify({
+        proposal: { title, angle: "آبیاری" },
+        existingIndex: null,
+      }),
+      providerMetadata: { openai: { costUsd: 0 } },
+    });
+  expect(writingTopicSchema.parse(await run())).toMatchObject({
+    status: "ready",
+    keyword: "آموزش باغچه",
+    demand: { source: "google_suggest" },
+    results: [],
+  });
+  expect(mock.suggest).toHaveBeenCalledWith(
+    { projectId: "garden", locationCode: 2364, languageCode: "fa" },
+    "باغچه",
+  );
+  expect(mock.coverage).toHaveBeenCalledWith("آموزش باغچه");
+  expect(mock.serp).not.toHaveBeenCalled();
 });

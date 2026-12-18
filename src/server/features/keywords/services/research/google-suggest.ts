@@ -9,23 +9,27 @@ export async function fetchGoogleSuggestRows(
   seed: string,
   limit: number,
   fetcher: typeof fetch = fetch,
+  market = { hl: "fa", gl: "ir" },
 ): Promise<EnrichedKeyword[]> {
-  const queries = /\p{Script=Arabic}/u.test(seed)
-    ? [
-        seed,
-        seed + " ",
-        seed + " چ",
-        "قیمت " + seed,
-        "هزینه " + seed,
-        "آموزش " + seed,
-      ]
-    : [seed, seed + " ", "قیمت " + seed];
+  const queries =
+    market.hl !== "fa"
+      ? [seed, seed + " "]
+      : /\p{Script=Arabic}/u.test(seed)
+        ? [
+            seed,
+            seed + " ",
+            seed + " چ",
+            "قیمت " + seed,
+            "هزینه " + seed,
+            "آموزش " + seed,
+          ]
+        : [seed, seed + " ", "قیمت " + seed];
   const requests = queries.map(async (query) => {
     const url = new URL("https://suggestqueries.google.com/complete/search");
     url.search = new URLSearchParams({
       client: "firefox",
-      hl: "fa",
-      gl: "ir",
+      hl: market.hl,
+      gl: market.gl,
       q: query,
     }).toString();
     const response = await fetcher(url, { signal: AbortSignal.timeout(6_000) });

@@ -16,7 +16,15 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/serverFunctions/contentClusters", () => ({
   inspectClusterLinks: vi.fn(),
 }));
-vi.mock("@tanstack/react-query", () => ({ useMutation: () => ({}) }));
+vi.mock("@tanstack/react-query", () => ({
+  useMutation: () => ({}),
+  useQuery: () => ({
+    data: [
+      { phrase: "روف گاردن چیست", action: "section" },
+      { phrase: "آموزش روف گاردن", action: "topic" },
+    ],
+  }),
+}));
 vi.mock("./ClusterGraph", () => ({
   ClusterGraph: () => createElement("p", {}, "graph-view"),
 }));
@@ -50,6 +58,9 @@ it("shows only the active group's pages and writing actions", () => {
   expect(html).toContain("زهکشی");
   expect(html).not.toContain("آبیاری");
   expect(html).toContain("نگارش و بهبود");
+  expect(html).toContain("روف گاردن چیست");
+  expect(html).toContain("بررسی زیرموضوع تازه");
+  expect(html).toContain("بررسی و بهبود صفحه");
 });
 it("finds groups through article titles even if another group was selected", () => {
   state.values = ["آبیاری", clusters[0].pillar.url, "pages"];

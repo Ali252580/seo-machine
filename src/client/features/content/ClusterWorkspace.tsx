@@ -1,3 +1,4 @@
+import { ClusterGoogleIdeas } from "./ClusterGoogleIdeas";
 import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -139,6 +140,9 @@ export function ClusterWorkspace({
                 </button>
               </div>
             </div>
+            {saved && (
+              <ClusterGoogleIdeas projectId={projectId} cluster={active} />
+            )}
             <div
               role="group"
               aria-label="نوع نمایش گروه"

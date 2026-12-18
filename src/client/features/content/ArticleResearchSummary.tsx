@@ -1,3 +1,4 @@
+import { writingQuestions } from "@/shared/googleContentIdeas";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { formatPersianDate } from "@/shared/format";
 import type { researchContentTarget } from "@/serverFunctions/contentResearch";
@@ -12,6 +13,7 @@ export function ArticleResearchSummary({
   evidence: Evidence;
   coverageStatus?: "clear" | "matches" | "incomplete" | "distinct";
 }) {
+  const suggestions = writingQuestions(evidence.googleIdeas);
   const leadingQuery =
     evidence.searchConsole.status === "connected"
       ? [...evidence.searchConsole.rows].sort(
@@ -71,6 +73,26 @@ export function ArticleResearchSummary({
       className="space-y-4 rounded-lg border border-base-300 bg-base-200/50 p-4 text-sm"
       aria-label="دلیل پیشنهاد محتوا"
     >
+      {suggestions.length > 0 && (
+        <div className="space-y-2">
+          <p className="font-medium">
+            {evidence.existingPage
+              ? "پیشنهادهای گوگل برای تکمیل همین صفحه"
+              : "پیشنهادهای گوگل برای طرح مقاله"}
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {suggestions.map((phrase) => (
+              <li
+                key={phrase}
+                className="max-w-full break-words rounded-lg bg-base-100 px-2 py-1"
+                dir="auto"
+              >
+                {phrase}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div>
         <p className="text-xs font-medium text-base-content/60">
           نتیجهٔ بررسی پیش از نگارش

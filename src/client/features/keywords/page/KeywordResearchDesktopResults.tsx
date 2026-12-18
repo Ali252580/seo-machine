@@ -297,13 +297,13 @@ function DesktopFilters({ controller }: Props) {
           form={filtersForm}
           name="include"
           label="عبارت‌های شامل"
-          placeholder="مثلاً سئو، طراحی، تهران"
+          placeholder="واژه‌های موردنظر را با ویرگول جدا کنید"
         />
         <FilterTextInput
           form={filtersForm}
           name="exclude"
           label="عبارت‌های حذف‌شده"
-          placeholder="مثلاً رایگان، آموزش"
+          placeholder="واژه‌های ناخواسته را با ویرگول جدا کنید"
         />
       </div>
 

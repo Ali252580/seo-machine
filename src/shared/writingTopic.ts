@@ -36,7 +36,7 @@ export const writingTopicSchema = z.discriminatedUnion("status", [
       ({ demand, results }) =>
         demand.source === "project_context"
           ? results.length === 0
-          : results.length > 0,
+          : demand.source === "google_suggest" || results.length > 0,
       { path: ["results"] },
     ),
   z.object({

@@ -49,7 +49,7 @@ export function FilterPanel({
           </p>
           <input
             className="input input-bordered input-sm w-full bg-base-100"
-            placeholder="مثلاً سئو، ابزار"
+            placeholder="واژه‌های موردنظر را با ویرگول جدا کنید"
             value={filters.include}
             onChange={(e) => update("include", e.target.value)}
           />
@@ -60,7 +60,7 @@ export function FilterPanel({
           </p>
           <input
             className="input input-bordered input-sm w-full bg-base-100"
-            placeholder="مثلاً رایگان، ارزان"
+            placeholder="واژه‌های ناخواسته را با ویرگول جدا کنید"
             value={filters.exclude}
             onChange={(e) => update("exclude", e.target.value)}
           />

@@ -264,7 +264,7 @@ function MobileFilters({ controller }: Props) {
           {(field) => (
             <input
               className="input input-bordered input-sm bg-base-100"
-              placeholder="عبارت‌های شامل (مثلاً طراحی، تهران)"
+              placeholder="واژه‌هایی که باید در نتایج باشند"
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />
@@ -274,7 +274,7 @@ function MobileFilters({ controller }: Props) {
           {(field) => (
             <input
               className="input input-bordered input-sm bg-base-100"
-              placeholder="عبارت‌های حذف‌شده (مثلاً رایگان)"
+              placeholder="واژه‌هایی که باید حذف شوند"
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />

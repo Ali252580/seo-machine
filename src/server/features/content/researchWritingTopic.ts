@@ -1,3 +1,10 @@
+import { sortBy } from "remeda";
+import { projectSuggestions } from "@/server/features/keywords/services/research/project-suggestions";
+import {
+  googleContentIdeas,
+  writingQuestions,
+} from "@/shared/googleContentIdeas";
+import { phraseKey, iranIntent } from "@/shared/iranKeywordResearch";
 import { z } from "zod";
 import { generateText } from "ai";
 import {
@@ -35,6 +42,53 @@ const headlineSchema = z.object({
     .nullable(),
   existingIndex: z.number().int().nonnegative().nullable(),
 });
+
+function topicDemand(
+  row: { keyword: string; searchVolume: number | null },
+  source: string | undefined,
+  suggested: string[],
+): Extract<WritingTopic, { status: "ready" }>["demand"] {
+  if (!source) {
+    return suggested.some(
+      (phrase) => phraseKey(phrase) === phraseKey(row.keyword),
+    )
+      ? { source: "google_suggest" }
+      : { source: "project_context" };
+  }
+  if (row.searchVolume !== null && row.searchVolume > 0)
+    return {
+      source: "monthly_volume",
+      volume: row.searchVolume,
+      provider: source === "google_ads" ? "google_ads" : "dataforseo_labs",
+    };
+  return { source: "google_suggest" };
+}
+async function topicSuggestions(input: {
+  project: Project;
+  seed: string;
+  blog: boolean;
+  title: string;
+  mappedPages: { url: string; topic?: string | null }[];
+}) {
+  const { project, seed, blog, title, mappedPages } = input;
+  const phrases = await projectSuggestions(
+    {
+      projectId: project.id,
+      locationCode: project.locationCode,
+      languageCode: project.languageCode,
+    },
+    seed,
+  ).catch(() => []);
+  return writingQuestions(
+    googleContentIdeas({
+      domain: project.domain ?? "",
+      seed,
+      phrases,
+      title,
+      pages: mappedPages.map(({ url, topic }) => ({ url, title: topic ?? "" })),
+    }),
+  ).filter((phrase) => !blog || iranIntent(phrase) !== "transactional");
+}
 
 export async function researchWritingTopic(
   project: Project,
@@ -79,9 +133,9 @@ export async function researchWritingTopic(
   )
     return { status: "no_context" };
   const evidence = {
-    opportunities: opportunities?.rows
-      .slice()
-      .sort((a, b) => Number(!!a.page) - Number(!!b.page))
+    opportunities: sortBy(opportunities?.rows ?? [], (item) =>
+      Number(!!item.page),
+    )
       .slice(0, 8)
       .map(({ keyword, reason, page, clicks, impressions, rank }) => ({
         keyword,
@@ -182,11 +236,22 @@ export async function researchWritingTopic(
     | Awaited<ReturnType<typeof KeywordResearchService.research>>
     | undefined;
   let shortlist: { keyword: string; searchVolume: number | null }[];
+  let suggested: string[] = [];
   if (useProjectIdeas) {
-    shortlist = [...new Set(ideas)].map((keyword) => ({
-      keyword,
-      searchVolume: null,
-    }));
+    suggested = await topicSuggestions({
+      project,
+      seed,
+      blog,
+      title: [...evidence.savedKeywords, homepage?.title].join(" "),
+      mappedPages: evidence.mappedPages,
+    });
+    // Reserve room for project-specific ideas, even when Google returns many variants.
+    shortlist = [...new Set([...suggested.slice(0, 1), ...ideas, ...suggested])]
+      .slice(0, 3)
+      .map((keyword) => ({
+        keyword,
+        searchVolume: null,
+      }));
   } else {
     await beforeCall();
     options.tools?.push("research_keywords");
@@ -278,6 +343,9 @@ export async function researchWritingTopic(
         ' If an existing page satisfies the same reader need, return its zero-based index as {"existingIndex":0,"proposal":null}. Related topics may answer distinct questions. If the intent suits the content type and business, return {"existingIndex":null,"proposal":{"title":"original title targeting the keyword","angle":"one specific sentence for the reader"}}. Otherwise return both values as null.',
       {
         keyword: row.keyword,
+        ...(suggested.length
+          ? { autocompleteIdeasWithoutVolume: suggested }
+          : {}),
         nearby: coverage.nearby,
         results: organic.slice(0, 5).map(({ title, description }) => ({
           title: title.slice(0, 180),
@@ -309,18 +377,7 @@ export async function researchWritingTopic(
       seed,
       keyword: row.keyword,
       ...proposal,
-      demand: !research
-        ? { source: "project_context" }
-        : row.searchVolume !== null && row.searchVolume > 0
-          ? {
-              source: "monthly_volume",
-              volume: row.searchVolume,
-              provider:
-                research.source === "google_ads"
-                  ? "google_ads"
-                  : "dataforseo_labs",
-            }
-          : { source: "google_suggest" },
+      demand: topicDemand(row, research?.source, suggested),
       sources: coverage.sources,
       results: organic
         .slice(0, 3)

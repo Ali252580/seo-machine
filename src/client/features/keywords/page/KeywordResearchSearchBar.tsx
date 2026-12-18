@@ -52,7 +52,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                       <textarea
                         className="grow min-w-0 resize-none bg-transparent text-sm leading-6 outline-none placeholder:text-base-content/40"
                         rows={rows}
-                        placeholder="مثلاً هزینه طراحی روف گاردن"
+                        placeholder="موضوع یا عبارت مرتبط با این سایت را وارد کنید"
                         aria-describedby={
                           keywordError ? `${hintId} ${errorId}` : hintId
                         }

@@ -14,7 +14,7 @@ import type { ResolvedResearchKeywordsInput } from "@/types/schemas/keywords";
 import { z } from "zod";
 import { getKeywordDataProvider } from "@/shared/keyword-locations";
 import { type EnrichedKeyword, normalizeKeyword } from "./helpers";
-import { fetchGoogleSuggestRows } from "./google-suggest";
+import { researchSuggestions } from "./project-suggestions";
 import {
   fetchGoogleAdsResearchRows,
   fetchResearchRowsBySource,
@@ -212,7 +212,7 @@ async function fetchGoogleAdsRows(
   // have no trustworthy volume/KD/CPC, so only Ads rows carry those metrics.
   const suggestRequest =
     input.locationCode === 2364
-      ? fetchGoogleSuggestRows(seedKeyword, input.resultLimit)
+      ? researchSuggestions(input, seedKeyword)
       : Promise.resolve([] as EnrichedKeyword[]);
   const [ads, suggestions] = await Promise.allSettled([
     adsRequest,

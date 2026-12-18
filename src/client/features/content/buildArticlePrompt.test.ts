@@ -470,3 +470,38 @@ it("sends both observed excerpts for a merge and scopes a distinct draft without
   expect(merged).toContain("پیش‌نویس ادغام");
   expect(merged.length).toBeLessThanOrEqual(8000);
 });
+it("uses Google suggestions for both drafts and revisions without duplicating other pages", () => {
+  for (const update of [false, true]) {
+    const evidence = {
+      wordpressChecked: false,
+      pages: [],
+      existingPage: update
+        ? { url: "https://site.test/a", text: "متن موجود", title: "عنوان اصلی" }
+        : null,
+      searchConsole: { status: "not_connected" },
+      analytics: { status: "not_connected" },
+      rankTracking: { status: "not_tracked" },
+      clusterPlan: null,
+      internalLinks: [],
+      googleIdeas: [
+        { phrase: "آموزش لوله کشی", action: "topic" },
+        { phrase: "هزینه لوله کشی", action: "related" },
+        { phrase: "خرید لوله کشی", action: "review" },
+      ],
+    } as unknown as Parameters<typeof buildArticlePrompt>[2];
+    const prompt = buildArticlePrompt(
+      "لوله کشی",
+      "آموزش و راهنما",
+      evidence,
+      update ? "page" : "post",
+    );
+    expect(prompt).toContain("آموزش لوله کشی");
+    expect(prompt).not.toContain("هزینه لوله کشی");
+    expect(prompt).not.toContain("خرید لوله کشی");
+    if (update) {
+      expect(prompt).toContain("متن موجود");
+      expect(prompt).toContain("جاافتاده");
+    }
+    expect(prompt.length).toBeLessThanOrEqual(8000);
+  }
+});

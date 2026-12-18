@@ -1,3 +1,5 @@
+import { projectSuggestions } from "@/server/features/keywords/services/research/project-suggestions";
+import { googleContentIdeas } from "@/shared/googleContentIdeas";
 import { projectRivals } from "@/server/features/rank-tracking/services/competitionReport";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -301,7 +303,15 @@ export const researchContentTarget = createServerFn({ method: "POST" })
           ),
         }
       : null;
-    const [stored, fresh, ranking, competition] = await Promise.all([
+    const [phrases, stored, fresh, ranking, competition] = await Promise.all([
+      projectSuggestions(
+        {
+          projectId: context.projectId,
+          locationCode: context.project.locationCode,
+          languageCode: context.project.languageCode,
+        },
+        data.keyword,
+      ).catch(() => []),
       readDiscoveredPages(context.projectId),
       discoverWritingPages({
         id: context.projectId,
@@ -319,6 +329,21 @@ export const researchContentTarget = createServerFn({ method: "POST" })
         .catch(() => []),
     ]);
     const discovered = mergeDiscoveredPages([...stored, ...fresh.pages]);
+    const googleIdeas = googleContentIdeas({
+      seed: data.keyword,
+      phrases,
+      domain: context.project.domain ?? "",
+      target: data.targetPage,
+      title: data.title,
+      text: evidence.existingPage?.text,
+      pages: mergeDiscoveredPages([
+        ...discovered,
+        ...clusters.flatMap(({ pillar, pages }) => [pillar, ...pages]),
+        ...evidence.pages
+          .filter((page) => page.status === "publish")
+          .map((page) => ({ url: page.link, title: page.title.rendered })),
+      ]),
+    });
     const candidates = selectArticleLinks({
       domain: context.project.domain ?? "",
       topic: `${data.keyword} ${data.title}`,
@@ -343,6 +368,7 @@ export const researchContentTarget = createServerFn({ method: "POST" })
     const internalLinks = await verifyArticleLinks(candidates, data.keyword);
     return {
       ...evidence,
+      ...(googleIdeas.length ? { googleIdeas } : {}),
       ...(competition.length ? { competition } : {}),
       clusterPlan,
       internalLinks,

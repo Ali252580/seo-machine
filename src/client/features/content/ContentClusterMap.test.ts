@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   },
   mutate: vi.fn(),
   setQueryData: vi.fn(),
+  invalidateQueries: vi.fn(),
   save: vi.fn(),
   discover: vi.fn(),
   alternatives: [] as { url: string; title: string }[],
@@ -37,7 +38,10 @@ vi.mock("react", async (original) => ({
   useRef: () => ({ current: null }),
 }));
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ setQueryData: mocks.setQueryData }),
+  useQueryClient: () => ({
+    setQueryData: mocks.setQueryData,
+    invalidateQueries: mocks.invalidateQueries,
+  }),
   useQuery: (options: {
     queryKey: string[];
     queryFn: () => Promise<unknown>;
@@ -136,6 +140,9 @@ it("saves the edited group immediately and retains the draft until success", asy
     data: { projectId: "project-a", clusters: [cluster] },
   });
   mocks.options.onSuccess({ clusters: [cluster] });
+  expect(mocks.invalidateQueries).toHaveBeenCalledWith({
+    queryKey: ["clusterGoogleIdeas", "project-a"],
+  });
   expect(mocks.setQueryData).toHaveBeenCalledWith(
     ["contentClusters", "project-a"],
     { domain: "example.com", canManage: true, clusters: [cluster], pages: [] },

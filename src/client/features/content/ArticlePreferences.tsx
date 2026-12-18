@@ -51,7 +51,7 @@ export function ArticlePreferences({ projectId }: { projectId: string }) {
               className="textarea w-full leading-6"
               rows={3}
               maxLength={PROSE_MAX_CHARS}
-              placeholder="مثلاً برای مشتریان تازه‌کار بنویس و در پایان یک تمرین کوتاه پیشنهاد بده."
+              placeholder="مخاطب، لحن و اقدام موردنظر در پایان متن را مشخص کنید."
               disabled={update.isPending}
               value={edit?.text ?? saved}
               onChange={(e) =>

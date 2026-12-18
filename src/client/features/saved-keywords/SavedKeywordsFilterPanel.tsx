@@ -40,14 +40,14 @@ export function SavedKeywordsFilterPanel({
           name="include"
           label="شامل"
           variant="include"
-          placeholder="باید شامل باشد؛ مثلاً ممیزی"
+          placeholder="واژه‌هایی که باید در نتایج باشند"
         />
         <TermsTokenInput
           form={form}
           name="exclude"
           label="حذف عبارت"
           variant="exclude"
-          placeholder="نباید شامل باشد؛ مثلاً استخدام"
+          placeholder="واژه‌هایی که باید حذف شوند"
         />
       </div>
 

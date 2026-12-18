@@ -89,6 +89,9 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
       saveContentClusters({ data: { projectId, clusters: next } }),
     onSuccess: (result) => {
       client.setQueryData(key, { ...query.data, clusters: result.clusters });
+      void client.invalidateQueries({
+        queryKey: ["clusterGoogleIdeas", projectId],
+      });
       setDraft(null);
       closeEditor();
     },

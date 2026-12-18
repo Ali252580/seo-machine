@@ -199,7 +199,7 @@ export function ArticleCompetitionPanel(p: Props) {
                 maxLength={300}
                 disabled={p.busy}
                 onChange={(e) => p.setScope(e.target.value)}
-                placeholder="مثلاً این مقاله دربارهٔ نگهداری پس از اجراست. هزینه و سفارش اجرا در صفحهٔ خدمات پوشش داده شده است."
+                placeholder="کدام بخش را این مقاله پوشش دهد و چه موضوعی برای صفحهٔ دیگر بماند؟"
               />
             </label>
             <button

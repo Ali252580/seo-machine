@@ -1,3 +1,4 @@
+import { googleIdeaBrief, writingQuestions } from "@/shared/googleContentIdeas";
 import { writingDepth, writingSkillLabels } from "@/shared/writingProfiles";
 import {
   writingProfiles,
@@ -479,7 +480,10 @@ export function ProjectContentEditor({
             format: activeWritingProfile.label,
             brief,
             brand,
-            evidence: plan.summary.join("\n").slice(0, 1200),
+            evidence: (
+              googleIdeaBrief(evidence.googleIdeas, !!targetPage) +
+              plan.summary.join("\n")
+            ).slice(0, 1200),
             sources: reading.references.map((r) => ({
               host: new URL(r.url).hostname,
               title: r.title,
@@ -499,6 +503,14 @@ export function ProjectContentEditor({
           [
             "پاسخ کوتاه به نیاز اصلی خواننده دربارهٔ " + topic.keyword,
             ...activeWritingProfile.outline,
+            ...writingQuestions(evidence.googleIdeas)
+              .slice(0, 2)
+              .map(
+                (phrase) =>
+                  (targetPage ? "بررسی و تکمیل پاسخ به «" : "پاسخ به «") +
+                  phrase +
+                  "»",
+              ),
             plan.interest ||
               "موضوع را با یک نمونهٔ واقعی و معیارهای تصمیم‌گیری توضیح بده",
             plan.gap ||

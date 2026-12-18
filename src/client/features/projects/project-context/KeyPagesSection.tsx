@@ -316,7 +316,7 @@ function KeyPageForm({
           onChange={(event) =>
             setDraft({ ...draft, notes: event.target.value })
           }
-          placeholder="مثلاً: صفحهٔ اصلی خدمات ماست؛ هنگام پیشنهاد محتوای مرتبط، این صفحه را در نظر بگیر."
+          placeholder="نقش این صفحه در سایت و ارتباط آن با محتوای دیگر را بنویسید."
           maxLength={500}
           className="textarea textarea-bordered w-full"
           aria-label="یادداشت صفحه"
