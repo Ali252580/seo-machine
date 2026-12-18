@@ -43,6 +43,7 @@ import {
   EMPTY_FILTERS,
   type Filters,
 } from "./RankTrackingFilters";
+import { CompetitionPanel } from "./CompetitionPanel";
 import { CheckConfirmModal } from "./CheckConfirmModal";
 import { useMetricsRefresh } from "./useMetricsRefresh";
 import { useRankCheckTrigger } from "./useRankCheckTrigger";
@@ -330,6 +331,7 @@ export function RankTrackingDomainDetail({
           </div>
         )}
 
+        <CompetitionPanel projectId={projectId} configId={config.id} lastRun={run?.lastCheckedAt} />
         {/* Portfolio overview */}
         {(rows?.length ?? 0) > 0 && (
           <RankTrackingOverview

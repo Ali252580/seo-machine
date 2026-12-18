@@ -197,6 +197,14 @@ export function ArticleResearchSummary({
         وردپرس: {evidence.wordpressChecked ? "بررسی شد" : "متصل نیست"}؛{" "}
         {evidence.pages.length.toLocaleString("fa-IR")} محتوای مرتبط
       </p>
+      {evidence.competition?.length ? (
+        <div className="space-y-1 break-words">
+          <strong>مقایسهٔ رتبه با رقبا برای نگارش</strong>
+          {evidence.competition.map((line, i) => (
+            <p key={i}>{line}</p>
+          ))}
+        </div>
+      ) : null}
       {evidence.existingPage && (
         <p>
           صفحهٔ هدف خوانده شد:{" "}

@@ -57,6 +57,18 @@ export async function saveSearchSnapshot(
         "سایت متصل حین ساخت گزارش تغییر کرد. دوباره تلاش کنید.",
       );
     const doc = buildSearchSnapshot({
+      rankNotes:
+        await import("@/server/features/rank-tracking/services/competitionReport")
+          .then(({ reportRankNotes }) =>
+            reportRankNotes(
+              projectId,
+              current.siteUrl,
+              country === "irn",
+              periods,
+              queryPages.rows,
+            ),
+          )
+          .catch(() => []),
       site: current.siteUrl,
       country,
       periods,

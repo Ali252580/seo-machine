@@ -14,6 +14,11 @@ import {
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import {
+  queryKey,
+  summarizeRival,
+  type CompetitionRow,
+} from "@/server/features/rank-tracking/services/competition";
 
 export type RecommendationCandidate = {
   id: string;
@@ -67,6 +72,7 @@ export type RecommendationEvidence = {
   gscRows: GscRow[];
   joinedRows: JoinedRow[];
   rankRows: RankRow[];
+  rivals?: CompetitionRow[];
   organicLandingPages?: OrganicLandingPage[];
 };
 
@@ -85,6 +91,39 @@ export function buildRecommendationCandidates(
 ): RecommendationCandidate[] {
   const candidates: RecommendationCandidate[] = [];
   const coveredPages = new Set<string>();
+
+  for (const row of evidence.rivals ?? []) {
+    if (!row.ahead || !row.hit) continue;
+    const match = evidence.gscRows.find(
+      (g) =>
+        queryKey(g.query) === queryKey(row.keyword) &&
+        (!row.ownUrl || normalizedPage(g.page) === normalizedPage(row.ownUrl)),
+    );
+    if (!match?.impressions) continue;
+    const page = normalizedPage(match.page);
+    if (coveredPages.has(page)) continue;
+    coveredPages.add(page);
+    candidates.push({
+      id: "competition:" + page,
+      skill: "seo-coach",
+      title:
+        (row.overtook ? "سبقت رقیب برای «" : "فرصت رقابت برای «") +
+        row.keyword +
+        "»",
+      action:
+        "پاسخ ابتدای صفحه و زیرعنوان‌ها را با صفحهٔ رقیب مقایسه کنید. پاسخ جاافتاده را تکمیل و تغییر کلیک و رتبه را بسنجید. علت رشد یا رپورتاژ بدون مدرک مشخص نیست.",
+      evidence:
+        summarizeRival(row) +
+        " · سرچ کنسول صفحه در ۲۸ روز، همهٔ دستگاه‌ها، " +
+        match.clicks +
+        " کلیک و " +
+        match.impressions +
+        " نمایش",
+      page: match.page,
+    });
+    if (candidates.length === 2) break;
+  }
+  const organicLimit = candidates.length + 2;
 
   for (const row of evidence.organicLandingPages ?? []) {
     const lostKeyEvents =
@@ -111,7 +150,7 @@ export function buildRecommendationCandidates(
       evidence: `GA4، جست‌وجوی ارگانیک، دورهٔ جاری و قبلی (${row.ranges}): نشست ${row.sessions} در برابر ${row.previousSessions}، نرخ تعامل ${(row.engagementRate * 100).toFixed(1)}٪ در برابر ${(row.previousEngagementRate * 100).toFixed(1)}٪، نرخ نشست دارای رویداد کلیدی ${(row.keyEventRate * 100).toFixed(1)}٪ در برابر ${(row.previousKeyEventRate * 100).toFixed(1)}٪.`,
       page: row.page,
     });
-    if (candidates.length === 2) break;
+    if (candidates.length >= organicLimit) break;
   }
 
   for (const row of sort(
@@ -276,13 +315,19 @@ export async function collectRecommendationEvidence(
     RankTrackingRepository.getConfigsForProject(projectId),
   ]);
   const ga4Connected = ga4.status === "fulfilled" && ga4.value !== null;
-  const [joinedResult, organicReport] = await Promise.allSettled([
+  const [joinedResult, organicReport, rivals] = await Promise.allSettled([
     gsc.status === "fulfilled" && ga4Connected
       ? SearchOpportunityService.getOpportunities({ projectId, limit: 20 })
       : null,
     ga4.status === "fulfilled" && ga4.value
       ? getOrganicLandingPages(projectId, ga4.value.propertyTimeZone)
       : null,
+    gsc.status === "fulfilled" && gsc.value.siteUrl
+      ? import("@/server/features/rank-tracking/services/competitionReport").then(
+          ({ projectRivals }) =>
+            projectRivals(projectId, { site: gsc.value.siteUrl }),
+        )
+      : [],
   ]);
   const rankConfigs = configs.status === "fulfilled" ? configs.value : [];
   const rankResults = await Promise.allSettled(
@@ -310,6 +355,9 @@ export async function collectRecommendationEvidence(
   });
 
   return {
+    ...(rivals.status === "fulfilled" && rivals.value.length
+      ? { rivals: rivals.value }
+      : {}),
     sources: {
       gsc:
         gsc.status === "fulfilled"

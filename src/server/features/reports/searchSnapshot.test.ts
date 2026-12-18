@@ -12,6 +12,15 @@ const input = {
 };
 
 describe("search snapshot", () => {
+  it("only inserts rival evidence as escaped text", () => {
+    const report = buildSearchSnapshot({
+      ...input,
+      rankNotes: ["example.org <script>alert(1)</script>"],
+    })!;
+    expect(report.html).toContain("ردیابی رتبه و رقبا");
+    expect(report.html).toContain("&lt;script&gt;");
+    expect(report.html).not.toContain("<script>");
+  });
   it("uses adjacent equal inclusive periods across the year boundary", () => {
     expect(periods).toEqual({
       current: { startDate: "2025-12-27", endDate: "2026-01-02" },

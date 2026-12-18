@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { formatPersianDate } from "@/shared/format";
-import { formatLocationLabel } from "@/shared/keyword-locations";
+import { formatLocationLabel, IRAN_LOCATION_CODE } from "@/shared/keyword-locations";
 import {
   CpcCell,
   DeviceRankCell,
@@ -236,6 +236,7 @@ export function useRankTrackingColumns(options: {
   selectAnchorRef: MutableRefObject<SelectionAnchor | null>;
   onKeywordClick: (row: RankTrackingRow) => void;
   locationName?: string | null;
+  locationCode: number;
 }): ColumnDef<RankTrackingRow>[] {
   const {
     showDesktop,
@@ -244,6 +245,7 @@ export function useRankTrackingColumns(options: {
     selectAnchorRef,
     onKeywordClick,
     locationName,
+    locationCode,
   } = options;
   const locationLabel = locationName
     ? formatLocationLabel(locationName, 2)
@@ -257,7 +259,8 @@ export function useRankTrackingColumns(options: {
     if (showDesktop) cols.push(makeDeviceColumn("desktop"));
     if (showMobile) cols.push(makeUrlColumn("mobile", domain));
     if (showDesktop) cols.push(makeUrlColumn("desktop", domain));
-    cols.push(makeVolumeColumn(locationLabel), kdColumn, cpcColumn);
+    if (locationCode !== IRAN_LOCATION_CODE)
+      cols.push(makeVolumeColumn(locationLabel), kdColumn, cpcColumn);
     if (showDesktop) {
       cols.push(makeSerpColumn("desktop"));
     }
@@ -272,5 +275,6 @@ export function useRankTrackingColumns(options: {
     selectAnchorRef,
     onKeywordClick,
     locationLabel,
+    locationCode,
   ]);
 }

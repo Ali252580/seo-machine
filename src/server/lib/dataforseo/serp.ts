@@ -118,6 +118,7 @@ export async function fetchLiveSerp(input: {
 }
 
 export interface RankCheckResult {
+  organic?: import("@/server/features/rank-tracking/services/competitionSnapshot").OrganicHit[];
   keywordId: string;
   keyword: string;
   position: number | null;
@@ -146,6 +147,11 @@ function buildRankCheckResult(
       ? (organicMatch.rank_group ?? organicMatch.rank_absolute ?? null)
       : null,
     url: organicMatch?.url ?? null,
+    organic: items.flatMap((item) =>
+      item.type === "organic" && item.url && item.rank_group
+        ? [{ position: item.rank_group, url: item.url, title: item.title }]
+        : [],
+    ),
     serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
   };
 }

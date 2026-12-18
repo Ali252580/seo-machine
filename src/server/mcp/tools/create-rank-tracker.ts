@@ -51,7 +51,7 @@ const inputSchema = {
     .enum(["manual", "daily", "weekly", "monthly"])
     .optional()
     .describe(
-      "Check schedule. Defaults to manual so creating a tracker cannot cause future credit spend. Scheduled checks may use credits later.",
+      "Defaults to weekly. Scheduled checks may spend credits after adding keywords. Choose manual to disable scheduling.",
     ),
 } as const;
 
@@ -62,7 +62,7 @@ export const createRankTrackerTool = {
   config: {
     title: "Create rank tracker",
     description:
-      "Create a rank tracker for a project. An empty tracker uses no credits and starts no check. Scheduled checks spend credits after keywords are added. Defaults are the project's domain, Tehran in Iran, Persian, mobile, 40 results and a manual schedule. For a national tracker pass locationCode without a city (2364 for all Iran). For another city pass its country code and exact locationName from search_serp_locations. Use estimate_rank_tracker_cost before adding keywords to a scheduled tracker or starting a live run. Call get_rank_tracker first to avoid duplicates.",
+      "Create a rank tracker for a project. An empty tracker uses no credits and starts no check. Scheduled checks spend credits after keywords are added. Defaults are the project's domain, Tehran in Iran, Persian, mobile, 40 results and a weekly schedule. For a national tracker pass locationCode without a city (2364 for all Iran). For another city pass its country code and exact locationName from search_serp_locations. Use estimate_rank_tracker_cost before adding keywords to a scheduled tracker or starting a live run. Call get_rank_tracker first to avoid duplicates.",
     inputSchema,
     outputSchema: z
       .object({
@@ -95,7 +95,7 @@ export const createRankTrackerTool = {
       locationName: args.locationName,
       devices: args.devices ?? "mobile",
       serpDepth: args.serpDepth ?? 40,
-      scheduleInterval: args.scheduleInterval ?? "manual",
+      scheduleInterval: args.scheduleInterval ?? "weekly",
     });
     waitUntil(
       captureServerEvent({

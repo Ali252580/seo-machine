@@ -23,6 +23,15 @@ it("includes search result evidence for a new article without presenting it as v
     [{ title: "راهنمای نگهداری", description: "آبیاری و زهکشی" }],
   );
   expect(prompt).toContain("راهنمای نگهداری");
+  const withRivals = buildArticlePrompt(
+    "بام سبز",
+    "نگهداری بام سبز",
+    { ...evidence, competition: ["رقیب example.org بالاتر است"] },
+    "post",
+  );
+  expect(withRivals).toContain("رقیب example.org بالاتر است");
+  expect(withRivals).toContain("سرچ کنسول");
+  expect(withRivals.length).toBeLessThanOrEqual(MAX_SAM_ARTICLE_PROMPT_LENGTH);
   expect(prompt).toContain("ادعاها نیازمند بررسی مستقل هستند");
   expect(prompt.length).toBeLessThanOrEqual(4000);
   expect(

@@ -108,14 +108,7 @@ describe("Vercel Iran rank runner", () => {
       expect.any(String),
       expect.objectContaining({ status: "completed", keywordsChecked: 1 }),
     );
-    expect(mocks.updateKeywordMetrics).toHaveBeenCalledWith([
-      expect.objectContaining({
-        id: "keyword-1",
-        searchVolume: 500,
-        keywordDifficulty: 42,
-        cpc: 0.85,
-      }),
-    ]);
+    expect(mocks.updateKeywordMetrics).not.toHaveBeenCalled();
   });
 
   const checkInput = {

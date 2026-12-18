@@ -28,6 +28,7 @@ export function buildSearchSnapshot(input: {
   current: GscSearchAnalyticsRow[];
   previous: GscSearchAnalyticsRow[];
   queryPages: GscSearchAnalyticsRow[];
+  rankNotes?: string[];
 }) {
   if (!input.current.length) return null;
   const now = sumSearchTotals(input.current);
@@ -74,7 +75,8 @@ export function buildSearchSnapshot(input: {
   *{box-sizing:border-box}body{max-width:52rem;margin:auto;padding:clamp(1rem,4vw,3rem);color:#172b30;font:1rem/1.85 Tahoma,Arial,sans-serif;overflow-wrap:anywhere}h1{font-size:clamp(1.4rem,4vw,2rem);line-height:1.55}h2{font-size:1.15rem;margin:1.6rem 0 .4rem}p{margin:.4rem 0}header{border-bottom:2px solid #197168;padding-bottom:1rem}header p,footer{color:#425a60}.lead{background:#edf7f4;padding:.8rem 1rem;border-inline-start:4px solid #197168;font-weight:bold}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:.55rem;text-align:start;border-bottom:1px solid #cedbd9}thead{background:#f1f5f4}footer{margin-top:2rem;font-size:.85rem}@media print{body{max-width:none;padding:0}section,table{break-inside:avoid}}</style></head>
   <body><header><p>گزارش عملکرد سایت · <bdi>${esc(input.site)}</bdi> · ${countryLabel}</p><h1>${esc(title)}</h1><p>دورهٔ مقایسه از ${range(input.periods.previous)}</p></header>
   <main><p class="lead">${esc(verdict)}</p><h2>مقایسهٔ شاخص‌ها</h2><table><thead><tr><th>شاخص</th><th>بازهٔ انتخابی</th><th>دورهٔ قبل</th></tr></thead><tbody>${rows}</tbody></table>
+  ${input.rankNotes?.length ? `<section><h2>ردیابی رتبه و رقبا</h2><p>آخرین بررسی ثبت‌شده در هر بازه برای همان عبارت و دستگاه، در کنار دادهٔ سرچ کنسول. ترتیب اعداد از دورهٔ قبل به دورهٔ جاری است. جایگاه میانگین با رتبهٔ یک بررسی تفاوت دارد.</p><ul>${input.rankNotes.map(note=>"<li>"+esc(note)+"</li>").join("")}</ul><p>برای عبارت‌هایی که رقیب جلو افتاده، ابتدا پاسخ ابتدای صفحه و تغییر عنوان را بررسی کنید. تغییر رتبه علت آن را ثابت نمی‌کند.</p></section>` : ""}
   <section><h2>قدم بعدی پیشنهادی</h2>${action}</section></main>
-  <footer>منبع این گزارش داده‌های نهایی جست‌وجوی وب در Google Search Console است. ارقام کل از ردیف‌های روزانه و پیشنهاد از حداکثر ۱۰۰۰ ردیف عبارت و صفحه در بازهٔ انتخابی به دست آمده است. سه روز اخیر کنار گذاشته شده‌اند. خط تیره یعنی دادهٔ کافی برای آن شاخص وجود ندارد.</footer></body></html>`,
+  <footer>منبع کلیک‌ها و نمایش‌ها داده‌های نهایی جست‌وجوی وب در Google Search Console است. ارقام کل از ردیف‌های روزانه و پیشنهاد از حداکثر ۱۰۰۰ ردیف عبارت و صفحه در بازهٔ انتخابی به دست آمده است. سه روز اخیر کنار گذاشته شده‌اند. خط تیره یعنی دادهٔ کافی برای آن شاخص وجود ندارد.</footer></body></html>`,
   };
 }

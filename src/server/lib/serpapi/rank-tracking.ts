@@ -1,4 +1,5 @@
 import { resolveVercelRankProvider } from "./rank-provider";
+import type { OrganicHit } from "@/server/features/rank-tracking/services/competitionSnapshot";
 import { getIranSerpConfig } from "./iran-playwright-client";
 import { RANK_PROVIDER_PAYMENT_MESSAGE } from "@/shared/rank-tracking";
 import { z } from "zod";
@@ -105,6 +106,8 @@ export interface RankCheckResult {
   position: number | null;
   url: string | null;
   serpFeatures: string[];
+  organic?: OrganicHit[];
+  provider?: string;
   estimatedSearchVolume?: number;
   estimatedKeywordDifficulty?: number;
   estimatedCpc?: number;
@@ -361,6 +364,21 @@ async function fetchPage(
           : "UPSTREAM_UNAVAILABLE";
     throw new AppError(code, parsed.data.error);
   }
+  const params = parsed.data.search_parameters;
+  if (
+    (parsed.data.search_metadata?.status &&
+      parsed.data.search_metadata.status !== "Success") ||
+    (params?.gl &&
+      params.gl.toLowerCase() !== getIsoCountryCode(input.locationCode)) ||
+    (params?.hl &&
+      params.hl.toLowerCase() !== input.languageCode.toLowerCase()) ||
+    (params?.device && params.device !== input.device)
+  ) {
+    throw new AppError(
+      "UPSTREAM_UNAVAILABLE",
+      "نتایج طبیعی گوگل قابل تأیید نبود. رتبهٔ تازه‌ای ثبت نشد.",
+    );
+  }
   return parsed.data;
 }
 
@@ -440,6 +458,7 @@ export async function fetchSerpApiRankCheck(
   );
   const features = new Set<string>();
   const seenPages = new Set<string>();
+  const observed: OrganicHit[] = [];
   let searchesUsed = 0;
   let start = 0;
   let estimatedMetrics = { searchVolume: 10, keywordDifficulty: 10, cpc: 0.05 };
@@ -460,15 +479,7 @@ export async function fetchSerpApiRankCheck(
     }
 
     // Missing or mismatched results cannot establish that the domain was absent.
-    const params = response.search_parameters;
     if (
-      (response.search_metadata?.status &&
-        response.search_metadata.status !== "Success") ||
-      (params?.gl &&
-        params.gl.toLowerCase() !== getIsoCountryCode(input.locationCode)) ||
-      (params?.hl &&
-        params.hl.toLowerCase() !== input.languageCode.toLowerCase()) ||
-      (params?.device && params.device !== input.device) ||
       !response.organic_results?.length ||
       response.organic_results.some(
         ({ link }) => !/^https?:\/\//i.test(link) || !normalizedHostname(link),
@@ -483,10 +494,13 @@ export async function fetchSerpApiRankCheck(
     searchesUsed += 1;
     for (const feature of collectSerpFeatures(response)) features.add(feature);
     if (page === 0) estimatedMetrics = estimateSerpMetrics(response, input);
-    const organic = response.organic_results.map(({ link, position }) => ({
-      url: canonicalResultUrl(link),
-      position: start + position,
-    }));
+    const organic = response.organic_results.map(
+      ({ link, position, title }) => ({
+        title,
+        url: canonicalResultUrl(link),
+        position: start + position,
+      }),
+    );
     const signature = JSON.stringify(organic.map(({ url }) => url));
     if (seenPages.has(signature)) {
       throw new RankProviderRequestError(
@@ -496,6 +510,7 @@ export async function fetchSerpApiRankCheck(
       );
     }
     seenPages.add(signature);
+    observed.push(...organic);
 
     const match = organic.find(
       (item) =>
@@ -509,6 +524,8 @@ export async function fetchSerpApiRankCheck(
           keyword: input.keyword,
           position: match.position,
           url: match.url,
+          organic: observed,
+          provider: "serpapi",
           serpFeatures: [...features],
           estimatedSearchVolume: estimatedMetrics.searchVolume,
           estimatedKeywordDifficulty: estimatedMetrics.keywordDifficulty,
@@ -555,6 +572,8 @@ export async function fetchSerpApiRankCheck(
       keyword: input.keyword,
       position: null,
       url: null,
+      organic: observed,
+      provider: "serpapi",
       serpFeatures: [...features],
       estimatedSearchVolume: estimatedMetrics.searchVolume,
       estimatedKeywordDifficulty: estimatedMetrics.keywordDifficulty,
@@ -637,6 +656,7 @@ export async function fetchScrapingDogRankCheck(
     Math.min(10, Math.ceil(input.depth / PAGE_SIZE)),
   );
   const features = new Set<string>();
+  const observed: OrganicHit[] = [];
   let searchesUsed = 0;
   let estimatedMetrics = { searchVolume: 10, keywordDifficulty: 10, cpc: 0.05 };
 
@@ -657,6 +677,13 @@ export async function fetchScrapingDogRankCheck(
     }
 
     const normalized = normalizeScrapingDogResponse(response);
+    for (const hit of normalized.organic_results ?? []) {
+      observed.push({
+        url: canonicalResultUrl(hit.link),
+        position: page * PAGE_SIZE + hit.position,
+        title: hit.title,
+      });
+    }
     for (const feature of collectSerpFeatures(normalized))
       features.add(feature);
     if (page === 0) estimatedMetrics = estimateSerpMetrics(normalized, input);
@@ -669,6 +696,8 @@ export async function fetchScrapingDogRankCheck(
           keywordId: input.keywordId,
           keyword: input.keyword,
           position: page * PAGE_SIZE + match.position,
+          organic: observed,
+          provider: "scrapingdog",
           url: canonicalResultUrl(match.link),
           serpFeatures: [...features],
           estimatedSearchVolume: estimatedMetrics.searchVolume,
@@ -692,6 +721,8 @@ export async function fetchScrapingDogRankCheck(
       keyword: input.keyword,
       position: null,
       url: null,
+      organic: observed,
+      provider: "scrapingdog",
       serpFeatures: [...features],
       estimatedSearchVolume: estimatedMetrics.searchVolume,
       estimatedKeywordDifficulty: estimatedMetrics.keywordDifficulty,
@@ -738,6 +769,12 @@ export async function fetchIranPlaywrightRankCheck(
       position: match?.position ?? null,
       url: match ? canonicalResultUrl(match.link) : null,
       serpFeatures: collectSerpFeatures(response),
+      provider: "iran-playwright",
+      organic: response.organic_results?.map((hit) => ({
+        url: canonicalResultUrl(hit.link),
+        position: hit.position,
+        title: hit.title,
+      })),
       estimatedSearchVolume: metrics.searchVolume,
       estimatedKeywordDifficulty: metrics.keywordDifficulty,
       estimatedCpc: metrics.cpc,

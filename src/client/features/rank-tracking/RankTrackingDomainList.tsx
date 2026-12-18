@@ -1,4 +1,5 @@
 import { formatPersianDate } from "@/shared/format";
+import { CompetitionPanel } from "./CompetitionPanel";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -108,6 +109,7 @@ export function RankTrackingDomainList({
             افزودن دامنه
           </button>
         </div>
+        <CompetitionPanel projectId={projectId} />
         {(allSummaries.length >= FILTER_BAR_MIN_DOMAINS ||
           activeFilterCount > 0) && (
           <DomainListFilterBar

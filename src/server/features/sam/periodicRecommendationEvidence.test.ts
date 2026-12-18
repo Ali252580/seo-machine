@@ -40,6 +40,44 @@ function evidence(
 }
 
 describe("periodic recommendation evidence", () => {
+  it("pairs a real rival lead with the matching query and page only", () => {
+    const rivals: NonNullable<RecommendationEvidence["rivals"]> = [
+      {
+        keyword: "بام سبز",
+        domain: "rival.example",
+        device: "mobile",
+        location: "تهران",
+        source: "serpapi",
+        own: 6,
+        priorOwn: 2,
+        ownUrl: "https://site.test/a",
+        checkedAt: "2026-12-10",
+        priorAt: "2026-11-10",
+        hit: { url: "https://rival.example/a", position: 2, title: "رقیب" },
+        old: { url: "https://rival.example/a", position: 4, title: "رقیب" },
+        ahead: true,
+        overtook: true,
+        signals: [],
+      },
+    ];
+    const gscRows = [
+      {
+        query: "بام سبز",
+        page: "https://site.test/a",
+        clicks: 20,
+        impressions: 100,
+        position: 5,
+        ctr: 0.2,
+      },
+    ];
+    expect(
+      buildRecommendationCandidates(evidence({ rivals, gscRows }))[0]?.evidence,
+    ).toContain("rival.example");
+    expect(
+      buildRecommendationCandidates(evidence({ rivals, gscRows }))[0]?.evidence,
+    ).toContain("20 کلیک");
+    expect(buildRecommendationCandidates(evidence({ rivals }))).toEqual([]);
+  });
   it("uses a measured organic key-event rate drop without Search Console", () => {
     const row = {
       page: "https://example.com/services",

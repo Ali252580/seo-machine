@@ -76,9 +76,8 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
         });
       }
       expect(String(url)).toContain("/serp/google/organic/live/advanced");
-      const [{ device, language_code, location_name, location_code }] = JSON.parse(
-        String(init.body),
-      );
+      const [{ device, language_code, location_name, location_code }] =
+        JSON.parse(String(init.body));
       expect(language_code).toBe("fa");
       expect(location_name).toBe("Tehran,Tehran Province,Iran");
       expect(location_code).toBeUndefined();
@@ -153,6 +152,46 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
       errorMessage: null,
     });
     const tracker = await service.getTracker(config.id, projectId);
+    // A rival added later can still be found in the results already fetched.
+    await sqlite.execute({
+      sql: "INSERT INTO project_competitors(id,project_id,domain,updated_by) VALUES (?,?,'another.example','user')",
+      args: [projectId, projectId],
+    });
+    const { articleRivals, reportRankNotes } =
+      await import("./competitionReport");
+    const notes = await articleRivals(projectId, "روف گاردن", "example.com");
+    expect(notes.join(" ")).toContain("another.example");
+    expect(
+      await articleRivals(projectId, "روف گاردن", "unrelated.test"),
+    ).toEqual([]);
+    const date = new Date().toISOString().slice(0, 10);
+    const saved = await reportRankNotes(
+      projectId,
+      "sc-domain:example.com",
+      true,
+      {
+        current: {
+          startDate: date,
+          endDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+        },
+        previous: {
+          startDate: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+        },
+      },
+      [
+        {
+          keys: ["روف گاردن", "https://example.com/roof"],
+          clicks: 12,
+          impressions: 82,
+          ctr: 0.146,
+          position: 3,
+        },
+      ],
+    );
+    expect(saved).toHaveLength(2);
+    expect(saved.join(" ")).toContain("۱۲ کلیک");
+    expect(saved.join(" ")).toContain("another.example");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(tracker.results.rows).toEqual([
       expect.objectContaining({
         keyword: "روف گاردن",

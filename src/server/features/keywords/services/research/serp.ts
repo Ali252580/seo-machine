@@ -15,6 +15,7 @@ import {
 } from "@/server/lib/runtime-env";
 import { fetchSerpApiOrganicResults } from "@/server/lib/serpapi/rank-tracking";
 import { SERPAPI_SEARCH_COST_USD } from "@/shared/rank-tracking";
+import { IRAN_LOCATION_CODE } from "@/shared/keyword-locations";
 import {
   assertUsageCreditsAvailable,
   getOrCreateOrganizationCustomer,
@@ -90,6 +91,9 @@ async function getSerpLiveAnalysis(
   const { depth } = input;
 
   const cacheKey = await buildCacheKey("serp:analysis", {
+    ...(input.locationCode === IRAN_LOCATION_CODE
+      ? { routing: "iran-v2" }
+      : {}),
     organizationId: billingCustomer.organizationId,
     projectId: input.projectId,
     keyword,
@@ -136,6 +140,10 @@ export async function getLiveGoogleResults(
   },
   billingCustomer: BillingCustomerContext,
 ): Promise<SerpLiveItem[]> {
+  if (search.locationCode === IRAN_LOCATION_CODE) {
+    const key = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
+    if (key) return getSerpApiResults(key, search, billingCustomer);
+  }
   try {
     return await createDataforseoClient(billingCustomer).serp.live(search);
   } catch (error) {
@@ -155,38 +163,46 @@ export async function getLiveGoogleResults(
     if (!canRetry) throw error;
     const key = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
     if (!key) throw error;
-    const customer = (await isHostedServerAuthMode())
-      ? await getOrCreateOrganizationCustomer(billingCustomer)
-      : null;
-    let monthlyRemaining = 0;
-    if (customer) {
-      ({ monthlyRemaining } = await assertUsageCreditsAvailable(
-        customer.id,
-        billingCustomer,
-      ));
-    }
-    const items = await fetchSerpApiOrganicResults(key, search, async () => {
-      if (!customer) return;
-      const charged = await trackUsageCreditSpend({
-        customer: billingCustomer,
-        customerId: customer.id,
-        creditFeature: "keyword_research",
-        costUsd: SERPAPI_SEARCH_COST_USD,
-        monthlyRemaining,
-        properties: { provider: "serpapi", searches: 1 },
-      });
-      monthlyRemaining -= charged.monthlyCredits + charged.topupCredits;
-    });
-    return items.map(({ rank, title, url, domain, description }) => ({
-      type: "organic",
-      rank_group: rank,
-      rank_absolute: rank,
-      title,
-      url,
-      domain,
-      description,
-    }));
+    return getSerpApiResults(key, search, billingCustomer);
   }
+}
+
+async function getSerpApiResults(
+  key: string,
+  search: Parameters<typeof getLiveGoogleResults>[0],
+  billingCustomer: BillingCustomerContext,
+): Promise<SerpLiveItem[]> {
+  const customer = (await isHostedServerAuthMode())
+    ? await getOrCreateOrganizationCustomer(billingCustomer)
+    : null;
+  let monthlyRemaining = 0;
+  if (customer) {
+    ({ monthlyRemaining } = await assertUsageCreditsAvailable(
+      customer.id,
+      billingCustomer,
+    ));
+  }
+  const items = await fetchSerpApiOrganicResults(key, search, async () => {
+    if (!customer) return;
+    const charged = await trackUsageCreditSpend({
+      customer: billingCustomer,
+      customerId: customer.id,
+      creditFeature: "keyword_research",
+      costUsd: SERPAPI_SEARCH_COST_USD,
+      monthlyRemaining,
+      properties: { provider: "serpapi", searches: 1 },
+    });
+    monthlyRemaining -= charged.monthlyCredits + charged.topupCredits;
+  });
+  return items.map(({ rank, title, url, domain, description }) => ({
+    type: "organic",
+    rank_group: rank,
+    rank_absolute: rank,
+    title,
+    url,
+    domain,
+    description,
+  }));
 }
 
 export const getSerpAnalysis = getSerpLiveAnalysis;

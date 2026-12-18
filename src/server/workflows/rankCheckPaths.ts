@@ -1,4 +1,5 @@
 import type { WorkflowStep } from "cloudflare:workers";
+import { encodeRankSnapshot } from "@/server/features/rank-tracking/services/competitionSnapshot";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import {
   fetchRankCheckTaskResult,
@@ -26,18 +27,17 @@ type RankCheckResultWithDevice = RankCheckResult & {
 };
 
 function mapResultsToSnapshotRows(
-  runId: string,
+  ctx: CheckContext,
   results: RankCheckResultWithDevice[],
 ) {
   return results.map((r) => ({
-    runId,
+    runId: ctx.runId,
     trackingKeywordId: r.keywordId,
     keyword: r.keyword,
     device: r.device,
     position: r.position,
     url: r.url,
-    serpFeatures:
-      r.serpFeatures.length > 0 ? JSON.stringify(r.serpFeatures) : null,
+    serpFeatures: encodeRankSnapshot(ctx, r),
   }));
 }
 
@@ -125,7 +125,7 @@ async function checkBatchLive(
   }
   if (results.length > 0) {
     await RankTrackingRepository.insertSnapshots(
-      mapResultsToSnapshotRows(ctx.runId, results),
+      mapResultsToSnapshotRows(ctx, results),
     );
   }
   return results.length;
@@ -254,7 +254,7 @@ async function collectQueuedRound(
   }
   if (completed.length > 0) {
     await RankTrackingRepository.insertSnapshots(
-      mapResultsToSnapshotRows(ctx.runId, completed),
+      mapResultsToSnapshotRows(ctx, completed),
     );
     // Progress for the UI; finalize recounts from the DB anyway.
     const snapshots = await RankTrackingRepository.getSnapshotsForRun(

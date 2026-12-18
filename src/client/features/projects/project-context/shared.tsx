@@ -36,10 +36,10 @@ export function useContextUpdate(projectId: string) {
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     onSuccess: (context) => {
       queryClient.setQueryData(queryKey, context);
-      toast.success("Project context updated");
+      toast.success("اطلاعات پروژه ذخیره شد");
     },
     onError: (error) =>
-      toast.error(getStandardErrorMessage(error, "Couldn't save your changes")),
+      toast.error(getStandardErrorMessage(error, "تغییرات ذخیره نشد")),
     // The page instantiates this mutation per section, so two concurrent
     // patches can settle out of order and the slower (earlier-snapshotted)
     // response can land in the cache last; a settle-time refetch converges
@@ -128,14 +128,14 @@ export function ConfirmDeleteButton({
             onConfirm();
           }}
         >
-          Remove
+          حذف
         </button>
         <button
           type="button"
           className="btn btn-ghost btn-xs"
           onClick={() => setConfirming(false)}
         >
-          Cancel
+          انصراف
         </button>
       </>
     );
@@ -171,14 +171,14 @@ export function FormActions({
         onClick={onCancel}
         disabled={pending}
       >
-        Cancel
+        انصراف
       </button>
       <button
         type="submit"
         className="btn btn-primary btn-xs"
         disabled={disabled || pending}
       >
-        Save
+        ذخیره
       </button>
     </div>
   );

@@ -240,6 +240,7 @@ describe("rank check task queue", () => {
         keyword: "alpha",
         position: 3,
         url: "https://www.example.com/page",
+        organic: [{ position: 3, url: "https://www.example.com/page" }],
         serpFeatures: ["organic"],
       },
     });

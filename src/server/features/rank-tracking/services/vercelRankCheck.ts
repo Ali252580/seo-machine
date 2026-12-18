@@ -1,4 +1,6 @@
 import { waitUntil } from "@vercel/functions";
+import { encodeRankSnapshot } from "./competitionSnapshot";
+import { createPageSampler } from "./competitionPages";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import {
   IranGoogleChallengeError,
@@ -121,6 +123,10 @@ async function runVercelRankCheck(input: {
   try {
     await RankTrackingRepository.updateRun(input.runId, { status: "running" });
     const client = createSerpApiRankClient(input.billingCustomer);
+    const samplePages = await createPageSampler(
+      input.projectId,
+      input.deadline,
+    );
     const devices: Array<"desktop" | "mobile"> =
       input.config.devices === "both"
         ? ["desktop", "mobile"]
@@ -172,6 +178,7 @@ async function runVercelRankCheck(input: {
             targetDomain: input.config.domain,
             depth: input.config.serpDepth,
           });
+          await samplePages(result.organic ?? []);
           return {
             runId: input.runId,
             trackingKeywordId: keyword.id,
@@ -179,9 +186,7 @@ async function runVercelRankCheck(input: {
             device,
             position: result.position,
             url: result.url,
-            serpFeatures: result.serpFeatures.length
-              ? JSON.stringify(result.serpFeatures)
-              : null,
+            serpFeatures: encodeRankSnapshot(input.config, result),
             estimatedSearchVolume: result.estimatedSearchVolume,
             estimatedKeywordDifficulty: result.estimatedKeywordDifficulty,
             estimatedCpc: result.estimatedCpc,
@@ -232,7 +237,9 @@ async function runVercelRankCheck(input: {
             estimatedKeywordDifficulty: keywordDifficulty,
             estimatedCpc: cpc,
           } = snapshot;
+          // A SERP layout is not a measurement of Iranian search demand or ad prices.
           if (
+            input.isIran ||
             searchVolume === undefined ||
             keywordDifficulty === undefined ||
             cpc === undefined

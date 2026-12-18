@@ -77,6 +77,7 @@ export function RankTrackingTable({
     selectAnchorRef,
     onKeywordClick: handleKeywordClick,
     locationName,
+    locationCode,
   });
 
   const table = useAppTable({

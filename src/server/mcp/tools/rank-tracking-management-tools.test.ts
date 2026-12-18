@@ -57,7 +57,7 @@ const createdConfig = {
   locationName: null,
   devices: "mobile" as const,
   serpDepth: 40,
-  scheduleInterval: "manual" as const,
+  scheduleInterval: "weekly" as const,
   isActive: true,
 };
 
@@ -72,7 +72,7 @@ describe("rank tracking management MCP tools", () => {
     mocks.captureServerEvent.mockResolvedValue(undefined);
   });
 
-  it("creates a manual tracker from project defaults without spending credits", async () => {
+  it("defaults to a weekly tracker without starting a check on creation", async () => {
     mocks.createConfig.mockResolvedValue(createdConfig);
 
     const parsed = z.object(createRankTrackerTool.config.inputSchema).parse({
@@ -94,7 +94,7 @@ describe("rank tracking management MCP tools", () => {
       locationName: undefined,
       devices: "mobile",
       serpDepth: 40,
-      scheduleInterval: "manual",
+      scheduleInterval: "weekly",
     });
     expect(textContent(result)).toContain("no check was started");
     expect(result.structuredContent).toMatchObject({
@@ -110,7 +110,7 @@ describe("rank tracking management MCP tools", () => {
         project_id: projectId,
         domain: "openseo.so",
         devices: "mobile",
-        schedule: "manual",
+        schedule: "weekly",
         source: "mcp",
       },
     });

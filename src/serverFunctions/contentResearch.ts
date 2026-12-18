@@ -215,13 +215,22 @@ export const researchContentTarget = createServerFn({ method: "POST" })
           ),
         }
       : null;
-    const [stored, fresh, ranking] = await Promise.all([
+    const [stored, fresh, ranking, competition] = await Promise.all([
       readDiscoveredPages(context.projectId),
       discoverWritingPages({
         id: context.projectId,
         domain: context.project.domain,
       }),
       loadLinkRanking(context.projectId),
+      import("@/server/features/rank-tracking/services/competitionReport")
+        .then(({ articleRivals }) =>
+          articleRivals(
+            context.projectId,
+            data.keyword,
+            context.project.domain ?? undefined,
+          ),
+        )
+        .catch(() => []),
     ]);
     const discovered = mergeDiscoveredPages([...stored, ...fresh.pages]);
     const candidates = selectArticleLinks({
@@ -248,6 +257,7 @@ export const researchContentTarget = createServerFn({ method: "POST" })
     const internalLinks = await verifyArticleLinks(candidates);
     return {
       ...evidence,
+      ...(competition.length ? { competition } : {}),
       clusterPlan,
       internalLinks,
       discoveredPageCount: discovered.length,

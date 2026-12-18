@@ -87,6 +87,25 @@ function mockLiveSerp() {
 }
 
 describe("getSerpAnalysis cache depth", () => {
+  it("uses SerpApi first for Iran even with an active DataForSEO client", async () => {
+    mocks.getCached.mockResolvedValue(undefined);
+    const live = mockLiveSerp();
+    const items = cachedSnapshot(20).items;
+    mocks.fetchSerpApiOrganicResults.mockResolvedValue(items);
+    await expect(
+      getSerpAnalysis(
+        { ...input, locationCode: 2364, languageCode: "fa", depth: 20 },
+        billingCustomer,
+      ),
+    ).resolves.toMatchObject({ items });
+    expect(live).not.toHaveBeenCalled();
+    expect(mocks.fetchSerpApiOrganicResults).toHaveBeenCalledWith(
+      "test-key",
+      expect.objectContaining({ locationCode: 2364, languageCode: "fa" }),
+      expect.any(Function),
+    );
+  });
+
   it("keeps a good snapshot when the deeper crawl comes back empty", async () => {
     mocks.getCached.mockResolvedValue(cachedSnapshot(20));
     mocks.createDataforseoClient.mockReturnValue({

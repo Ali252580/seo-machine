@@ -127,13 +127,13 @@ export function CompetitorsSection({
                   <button
                     type="button"
                     className="btn btn-ghost btn-xs"
-                    aria-label={`Edit ${competitor.domain}`}
+                    aria-label={`ویرایش ${competitor.domain}`}
                     onClick={() => setEditingId(competitor.id)}
                   >
                     <Pencil className="size-3.5" />
                   </button>
                   <ConfirmDeleteButton
-                    label={`Remove ${competitor.domain}`}
+                    label={`حذف ${competitor.domain}`}
                     pending={update.isPending}
                     onConfirm={() =>
                       update.mutate([
@@ -206,7 +206,7 @@ function CompetitorForm({
         type="text"
         value={draft.notes}
         onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
-        placeholder="Why they matter — e.g. wins every comparison keyword (optional)"
+        placeholder="یادداشت دربارهٔ رقیب (اختیاری)"
         maxLength={500}
         className="input input-bordered input-sm w-full"
         aria-label="یادداشت رقیب"

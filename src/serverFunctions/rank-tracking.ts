@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { competitionReport } from "@/server/features/rank-tracking/services/competitionReport";
 import { waitUntil } from "cloudflare:workers";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
@@ -63,6 +65,38 @@ export const getRankTrackingConfigs = createServerFn({ method: "POST" })
   .validator(getConfigsSchema)
   .handler(async ({ context }) => {
     return RankTrackingRepository.getConfigsForProject(context.projectId);
+  });
+
+export const getMonthlyCompetition = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    getLatestRunSchema.extend({
+      offset: z.number().int().min(0).max(11),
+      domain: z.string().max(255),
+      page: z.number().int().min(0).max(10000),
+      onlyAhead: z.boolean(),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const config = await requireConfig(data.configId, context.projectId);
+    const report = await competitionReport(
+      context.projectId,
+      config,
+      data.offset,
+    );
+    const { rows, ...meta } = report;
+    const selected = rows.filter(
+      (row) =>
+        (!data.domain || row.domain === data.domain) &&
+        (!data.onlyAhead || row.ahead),
+    );
+    return {
+      ...meta,
+      total: selected.length,
+      passed: rows.filter((row) => row.overtook).length,
+      ahead: rows.filter((row) => row.ahead).length,
+      rows: selected.slice(data.page * 20, data.page * 20 + 20),
+    };
   });
 
 export const getRankTrackingConfigSummaries = createServerFn({ method: "POST" })
