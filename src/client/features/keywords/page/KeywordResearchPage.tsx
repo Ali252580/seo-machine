@@ -268,7 +268,14 @@ function KeywordResearchContent({
     );
   }
 
-  const term = controller.overviewKeyword?.keyword;
+  const term =
+    controller.iran &&
+    controller.activeFilterCount > 0 &&
+    !controller.filteredRows.some(
+      (row) => row.keyword === controller.overviewKeyword?.keyword,
+    )
+      ? controller.filteredRows[0]?.keyword
+      : controller.overviewKeyword?.keyword;
   return (
     <>
       {term && (

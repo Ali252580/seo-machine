@@ -60,6 +60,16 @@ export async function saveKeywords(input: ResolvedSaveKeywordsInput) {
       normalizedKeywords.map(async (keyword) => {
         const metric = metricByKeyword.get(keyword);
         if (!metric) return;
+        // An idea or a site's impressions cannot replace previously measured market metrics.
+        if (
+          input.locationCode === 2364 &&
+          metric.searchVolume == null &&
+          metric.cpc == null &&
+          metric.competition == null &&
+          metric.keywordDifficulty == null &&
+          !metric.monthlySearches?.length
+        )
+          return;
 
         await KeywordResearchRepository.upsertKeywordMetric({
           projectId: input.projectId,

@@ -1,3 +1,4 @@
+import { ideaSources } from "@/shared/iranKeywordResearch";
 import { useMemo } from "react";
 import {
   createColumnHelper,
@@ -56,6 +57,8 @@ export function KeywordResearchDesktopTable({
       ) as RowSelectionState,
     [selectedRows],
   );
+  const iran = !!filteredRows[0]?.iranResearch;
+  const hasVolume = filteredRows.some((row) => row.searchVolume != null);
   const columns = useMemo<ColumnDef<KeywordResearchRow>[]>(
     () => [
       makeSelectionColumn<KeywordResearchRow>(selectAnchorRef),
@@ -71,98 +74,127 @@ export function KeywordResearchDesktopTable({
           />
         ),
         cell: ({ row }) => (
-          <span
-            className="block min-w-48 whitespace-normal break-words font-medium capitalize md:min-w-0 md:truncate"
-            title={row.original.keyword}
-          >
-            {row.original.keyword}
-          </span>
+          <div className={iran ? "max-w-64 leading-5" : ""}>
+            <span
+              className="block min-w-48 whitespace-normal break-words font-medium capitalize md:min-w-0 md:truncate"
+              title={row.original.keyword}
+            >
+              {row.original.keyword}
+            </span>
+            {row.original.iranResearch && (
+              <div className="text-xs font-normal whitespace-normal leading-5 text-base-content/70">
+                <span>{ideaSources(row.original)}</span>
+                {row.original.siteStats && (
+                  <div className="tabular-nums text-base-content">
+                    {row.original.siteStats.impressions.toLocaleString("fa-IR")}{" "}
+                    نمایش ·{" "}
+                    {row.original.siteStats.clicks.toLocaleString("fa-IR")} کلیک
+                    · میانگین رتبهٔ{" "}
+                    {row.original.siteStats.position.toLocaleString("fa-IR", {
+                      maximumFractionDigits: 1,
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         ),
         meta: {
           headerClassName: "min-w-48 md:min-w-0",
           cellClassName: "min-w-48 md:min-w-0",
         },
       }),
-      keywordColumnHelper.accessor("searchVolume", {
-        header: () => (
-          <SortHeader
-            label="حجم تخمینی"
-            helpText="برآورد تعداد جست‌وجو در ماه برای کشور انتخاب‌شده. خط تیره یعنی داده موجود نیست."
-            field="searchVolume"
-            current={sortField}
-            dir={sortDir}
-            onToggle={toggleSort}
-            className="justify-end"
-          />
-        ),
-        cell: ({ getValue }) => formatNumber(getValue()),
-        meta: {
-          headerClassName: "text-right",
-          cellClassName:
-            "whitespace-nowrap text-right tabular-nums text-base-content/70",
-        },
-      }),
-      keywordColumnHelper.accessor("cpc", {
-        header: () => (
-          <SortHeader
-            label="CPC"
-            helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی، به دلار آمریکا."
-            field="cpc"
-            current={sortField}
-            dir={sortDir}
-            onToggle={toggleSort}
-            className="justify-end"
-          />
-        ),
-        cell: ({ getValue }) => {
-          const value = getValue();
-          return value == null ? "-" : value.toFixed(2);
-        },
-        meta: {
-          headerClassName: "text-right",
-          cellClassName:
-            "whitespace-nowrap text-right tabular-nums text-base-content/70",
-        },
-      }),
-      keywordColumnHelper.accessor("competition", {
-        header: () => (
-          <SortHeader
-            label="رقابت تبلیغاتی"
-            helpText="نمایهٔ رقابت میان تبلیغ‌دهندگان Google Ads از صفر تا یک."
-            field="competition"
-            current={sortField}
-            dir={sortDir}
-            onToggle={toggleSort}
-            className="justify-end"
-          />
-        ),
-        cell: ({ getValue }) => {
-          const value = getValue();
-          return value == null ? "-" : value.toFixed(2);
-        },
-        meta: {
-          headerClassName: "text-right",
-          cellClassName:
-            "whitespace-nowrap text-right tabular-nums text-base-content/70",
-        },
-      }),
-      keywordColumnHelper.accessor("keywordDifficulty", {
-        header: () => (
-          <SortHeader
-            label="سختی ارگانیک"
-            helpText="برآورد اختصاصی ارائه‌دهنده از دشواری رتبه‌گیری در نتایج ارگانیک، از صفر تا صد."
-            field="keywordDifficulty"
-            current={sortField}
-            dir={sortDir}
-            onToggle={toggleSort}
-            className="justify-end"
-          />
-        ),
-        cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-      }),
+      ...(!iran || hasVolume
+        ? [
+            keywordColumnHelper.accessor("searchVolume", {
+              header: () => (
+                <SortHeader
+                  label="حجم تخمینی"
+                  helpText="برآورد تعداد جست‌وجو در ماه برای کشور انتخاب‌شده. خط تیره یعنی داده موجود نیست."
+                  field="searchVolume"
+                  current={sortField}
+                  dir={sortDir}
+                  onToggle={toggleSort}
+                  className="justify-end"
+                />
+              ),
+              cell: ({ getValue }) => formatNumber(getValue()),
+              meta: {
+                headerClassName: "text-right",
+                cellClassName:
+                  "whitespace-nowrap text-right tabular-nums text-base-content/70",
+              },
+            }),
+          ]
+        : []),
+      ...(!iran
+        ? [
+            keywordColumnHelper.accessor("cpc", {
+              header: () => (
+                <SortHeader
+                  label="CPC"
+                  helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی، به دلار آمریکا."
+                  field="cpc"
+                  current={sortField}
+                  dir={sortDir}
+                  onToggle={toggleSort}
+                  className="justify-end"
+                />
+              ),
+              cell: ({ getValue }) => {
+                const value = getValue();
+                return value == null ? "-" : value.toFixed(2);
+              },
+              meta: {
+                headerClassName: "text-right",
+                cellClassName:
+                  "whitespace-nowrap text-right tabular-nums text-base-content/70",
+              },
+            }),
+            keywordColumnHelper.accessor("competition", {
+              header: () => (
+                <SortHeader
+                  label="رقابت تبلیغاتی"
+                  helpText="نمایهٔ رقابت میان تبلیغ‌دهندگان Google Ads از صفر تا یک."
+                  field="competition"
+                  current={sortField}
+                  dir={sortDir}
+                  onToggle={toggleSort}
+                  className="justify-end"
+                />
+              ),
+              cell: ({ getValue }) => {
+                const value = getValue();
+                return value == null ? "-" : value.toFixed(2);
+              },
+              meta: {
+                headerClassName: "text-right",
+                cellClassName:
+                  "whitespace-nowrap text-right tabular-nums text-base-content/70",
+              },
+            }),
+            keywordColumnHelper.accessor("keywordDifficulty", {
+              header: () => (
+                <SortHeader
+                  label="سختی ارگانیک"
+                  helpText="برآورد اختصاصی ارائه‌دهنده از دشواری رتبه‌گیری در نتایج ارگانیک، از صفر تا صد."
+                  field="keywordDifficulty"
+                  current={sortField}
+                  dir={sortDir}
+                  onToggle={toggleSort}
+                  className="justify-end"
+                />
+              ),
+              cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
+              meta: {
+                headerClassName: "text-right",
+                cellClassName: "text-right",
+              },
+            }),
+          ]
+        : []),
       keywordColumnHelper.accessor("intent", {
-        header: "هدف جست‌وجو",
+        header: iran ? "هدف احتمالی" : "هدف جست‌وجو",
         cell: ({ getValue }) => <IntentBadge intent={getValue()} />,
         meta: {
           headerClassName: "text-center",
@@ -170,7 +202,7 @@ export function KeywordResearchDesktopTable({
         },
       }),
     ],
-    [selectAnchorRef, sortDir, sortField, toggleSort],
+    [selectAnchorRef, sortDir, sortField, toggleSort, iran, hasVolume],
   );
   const table = useAppTable({
     data: filteredRows,

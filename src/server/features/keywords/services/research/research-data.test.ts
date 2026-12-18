@@ -83,3 +83,50 @@ it("keeps Persian Ads ideas for an Iran search without changing other countries"
   );
   expect(elsewhere).toHaveLength(2);
 });
+it("rejects foreign metrics and missing monthly data without converting missing values to zero", async () => {
+  vi.mocked(createDataforseoClient).mockReturnValue({
+    keywords: {
+      adsIdeas: vi.fn().mockResolvedValue([
+        { keyword: "قیمت باغ", location_code: 2840, search_volume: 1900 },
+        {
+          keyword: "باغ شمال",
+          location_code: 2364,
+          language_code: "en",
+          search_volume: 1200,
+        },
+        { keyword: "طراحی باغ", search_volume: 900, cpc: 2.5 },
+        { keyword: "طراحی خودرو", location_code: 2364, search_volume: 3000 },
+        {
+          keyword: "هزینه باغ",
+          location_code: 2364,
+          language_code: "fa",
+          search_volume: 50,
+          monthly_searches: [
+            { year: 2026, month: 3, search_volume: 0 },
+            { year: 2026, month: 2, search_volume: null },
+          ],
+        },
+      ]),
+    },
+  } as unknown as ReturnType<typeof createDataforseoClient>);
+  const rows = await fetchGoogleAdsResearchRows(
+    {
+      seedKeyword: "باغ",
+      locationCode: 2364,
+      languageCode: "fa",
+      resultLimit: 150,
+    },
+    {} as BillingCustomerContext,
+  );
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toMatchObject({
+    keyword: "هزینه باغ",
+    searchVolume: 50,
+    trend: [{ searchVolume: 0 }],
+  });
+  expect(rows[1]).toMatchObject({
+    keyword: "طراحی باغ",
+    searchVolume: null,
+    cpc: null,
+  });
+});

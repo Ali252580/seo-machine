@@ -1,3 +1,4 @@
+import { mergeIranIdeas } from "./iran-research";
 import { AppError } from "@/server/lib/errors";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
@@ -52,6 +53,8 @@ type CachedResult = ResearchResult;
 const cachedKeywordRowSchema = z.object({
   keyword: z.string(),
   fromGoogleSuggest: z.boolean().optional(),
+  iranResearch: z.boolean().optional(),
+  fromGoogleAds: z.boolean().optional(),
   searchVolume: z.number().nullable(),
   trend: z.array(
     z.object({
@@ -103,7 +106,7 @@ const cachedResultSchema = z.object({
 
 const CACHE_VERSION = 4;
 // Only Iran needs fresh rows after the Persian-language filter changed.
-const IRAN_CACHE_VERSION = 5;
+const IRAN_CACHE_VERSION = 6;
 
 async function fetchRowsFromSource(
   source: KeywordSource,
@@ -216,37 +219,42 @@ async function fetchGoogleAdsRows(
     suggestRequest,
   ]);
   if (ads.status === "rejected") {
-    // A zero-credit account must stay gated; a free source must not silently
-    // bypass the existing paid-feature refusal.
-    if (
-      ads.reason instanceof AppError &&
-      ads.reason.code === "INSUFFICIENT_CREDITS"
-    ) {
-      throw ads.reason;
-    }
-    if (suggestions.status === "rejected" || suggestions.value.length <= 1) {
-      throw ads.reason;
-    }
+    // Provider credit is separate from the workspace wallet. Keep authorization
+    // and workspace credit checks intact even if Autocomplete succeeded.
+    const error = ads.reason;
+    const providerFailure =
+      error instanceof AppError
+        ? [
+            "UPSTREAM_UNAVAILABLE",
+            "DATAFORSEO_AUTH_FAILED",
+            "RATE_LIMITED",
+            "AUTH_CONFIG_MISSING",
+          ].includes(error.code) ||
+          (error.code === "INTERNAL_ERROR" &&
+            (error.details?.provider === "dataforseo" ||
+              /DataForSEO/i.test(error.message)))
+        : error instanceof TypeError ||
+          (error instanceof Error &&
+            /DATAFORSEO_API_KEY|DataForSEO/i.test(error.message));
+    if (input.locationCode !== 2364 || !providerFailure) throw error;
   }
   const adsRows = ads.status === "fulfilled" ? ads.value : [];
   const suggestRows =
     suggestions.status === "fulfilled" ? suggestions.value : [];
-  const suggested = new Set(
-    suggestRows
-      .filter((row) => row.fromGoogleSuggest)
-      .map((row) => row.keyword),
-  );
-  const seen = new Set<string>();
-  const rows = [...adsRows, ...suggestRows]
-    .filter((row) => {
-      if (seen.has(row.keyword)) return false;
-      seen.add(row.keyword);
-      return true;
-    })
-    .slice(0, input.resultLimit)
-    .map((row) =>
-      suggested.has(row.keyword) ? { ...row, fromGoogleSuggest: true } : row,
-    );
+  const rows =
+    input.locationCode === 2364
+      ? mergeIranIdeas(
+          seedKeyword,
+          [...adsRows, ...suggestRows],
+          null,
+          input.resultLimit,
+        )
+      : adsRows.slice(0, input.resultLimit);
+  if (
+    input.locationCode === 2364 &&
+    !rows.some((row) => row.fromGoogleAds || row.fromGoogleSuggest)
+  )
+    rows.length = 0;
   const source = adsRows.length > 0 ? "google_ads" : "google_suggest";
 
   return {
@@ -427,7 +435,11 @@ export async function research(
             creditFeature,
           );
 
-  await setCached(cacheKey, result, CACHE_TTL.researchResult);
+  if (
+    input.locationCode !== 2364 ||
+    result.rows.some((row) => row.fromGoogleAds || row.fromGoogleSuggest)
+  )
+    await setCached(cacheKey, result, CACHE_TTL.researchResult); // Do not cache a synthetic seed on provider outages.
   persistRows(effectiveInput, result.rows);
 
   return result;

@@ -82,7 +82,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                     className="mt-1.5 text-xs leading-6 text-base-content/70"
                   >
                     تا {MAX_KEYWORDS_PER_SUBMIT.toLocaleString("fa-IR")} عبارت
-                    بنویسید، هر عبارت در یک خط. برای رفتن به خط بعد از{" "}
+                    بنویسید و با «،» یا خط جدید جدا کنید. برای رفتن به خط بعد از{" "}
                     <bdi>Shift + Enter</bdi> استفاده کنید.
                   </p>
                   {keywordError && (
@@ -127,7 +127,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                   >
                     {RESULT_LIMITS.map((limit) => (
                       <option key={limit} value={limit}>
-                        {limit.toLocaleString("fa-IR")} نتیجه
+                        تا {limit.toLocaleString("fa-IR")} نتیجه
                       </option>
                     ))}
                   </select>
@@ -199,6 +199,11 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                   </div>
                 )}
               </controlsForm.Field>
+            ) : locationField.state.value === 2364 ? (
+              <p className="text-xs leading-6 text-base-content/70">
+                پیشنهادهای گوگل با تنظیمات فارسی و ایران دریافت می‌شوند. حجم
+                ماهانه فقط با دادهٔ مخصوص ایران نمایش داده می‌شود.
+              </p>
             ) : (
               <p className="text-xs leading-6 text-base-content/70">
                 در این کشور، پیشنهادها و حجم تخمینی از Google Ads می‌آیند. سختی

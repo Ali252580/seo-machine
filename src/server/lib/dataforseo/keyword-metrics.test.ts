@@ -190,3 +190,29 @@ describe("fetchKeywordMetricsForList", () => {
     });
   });
 });
+it("accepts only scoped estimates when refreshing national Iranian keywords", async () => {
+  const client = fakeClient({
+    adsSearchVolume: vi.fn().mockResolvedValue([
+      { keyword: "باغ", search_volume: 980 },
+      { keyword: "باغ بام", location_code: 2840, search_volume: 123 },
+      {
+        keyword: "بام سبز",
+        location_code: 2364,
+        search_volume: 32,
+        monthly_searches: [{ year: 2026, month: 1, search_volume: null }],
+      },
+    ]),
+  });
+  const result = await fetchKeywordMetricsForList(client, {
+    keywords: ["باغ", "باغ بام", "بام سبز"],
+    locationCode: 2364,
+    languageCode: "fa",
+    creditFeature: "agent",
+  });
+  expect(result).toHaveLength(1);
+  expect(result[0]).toMatchObject({
+    keyword: "بام سبز",
+    searchVolume: 32,
+    monthlySearches: [],
+  });
+});

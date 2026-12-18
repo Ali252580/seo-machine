@@ -283,38 +283,53 @@ function MobileFilters({ controller }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <MobileRangeInput
-          form={filtersForm}
-          name="minVol"
-          placeholder="حداقل حجم"
-        />
-        <MobileRangeInput
-          form={filtersForm}
-          name="maxVol"
-          placeholder="حداکثر حجم"
-        />
-        <MobileRangeInput
-          form={filtersForm}
-          name="minCpc"
-          placeholder="حداقل CPC"
-          step="0.01"
-        />
-        <MobileRangeInput
-          form={filtersForm}
-          name="maxCpc"
-          placeholder="حداکثر CPC"
-          step="0.01"
-        />
-        <MobileRangeInput
-          form={filtersForm}
-          name="minKd"
-          placeholder="حداقل سختی"
-        />
-        <MobileRangeInput
-          form={filtersForm}
-          name="maxKd"
-          placeholder="حداکثر سختی"
-        />
+        {controller.showVolume && (
+          <>
+            {" "}
+            <MobileRangeInput
+              form={filtersForm}
+              name="minVol"
+              placeholder="حداقل حجم"
+            />
+            <MobileRangeInput
+              form={filtersForm}
+              name="maxVol"
+              placeholder="حداکثر حجم"
+            />
+          </>
+        )}
+        {controller.showCpc && (
+          <>
+            {" "}
+            <MobileRangeInput
+              form={filtersForm}
+              name="minCpc"
+              placeholder="حداقل CPC"
+              step="0.01"
+            />
+            <MobileRangeInput
+              form={filtersForm}
+              name="maxCpc"
+              placeholder="حداکثر CPC"
+              step="0.01"
+            />
+          </>
+        )}
+        {controller.showDifficulty && (
+          <>
+            {" "}
+            <MobileRangeInput
+              form={filtersForm}
+              name="minKd"
+              placeholder="حداقل سختی"
+            />
+            <MobileRangeInput
+              form={filtersForm}
+              name="maxKd"
+              placeholder="حداکثر سختی"
+            />
+          </>
+        )}
       </div>
 
       <FilterIntentSelect form={filtersForm} />

@@ -1,4 +1,17 @@
-import { useCallback, useEffect, useRef, type FormEvent } from "react";
+import {
+  frequentTopics,
+  matchesSubtopic,
+  inIranGroup,
+  type IranFilter,
+} from "@/shared/iranKeywordResearch";
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  useRef,
+  type FormEvent,
+} from "react";
 import {
   useKeywordControlsForm,
   type KeywordControlsValues,
@@ -178,13 +191,50 @@ export function useKeywordResearchController(
     setSerpPage,
   ]);
 
-  const { filteredRows, activeFilterCount } = useKeywordFiltering({
-    rows,
-    filters: filterValues,
-    sortField: input.sortField,
-    sortDir: input.sortDir,
-  });
+  const [group, setGroup] = useState<IranFilter>("all");
+  const iran = !!rows[0]?.iranResearch;
+  const [topic, setTopic] = useState("");
+  useEffect(() => {
+    setGroup("all");
+    setTopic("");
+  }, [activeSearchKey]);
+  const showVolume =
+    !iran ||
+    rows.some((row) => row.searchVolume != null) ||
+    !!(filterValues.minVol || filterValues.maxVol);
+  const showCpc =
+    !iran ||
+    rows.some((row) => row.cpc != null) ||
+    !!(filterValues.minCpc || filterValues.maxCpc);
+  const showDifficulty = !iran || !!(filterValues.minKd || filterValues.maxKd);
+  const { filteredRows: baseRows, activeFilterCount: filterCount } =
+    useKeywordFiltering({
+      rows,
+      filters: filterValues,
+      sortField: input.sortField,
+      sortDir: input.sortDir,
+    });
 
+  const topics = useMemo(
+    () => (iran ? frequentTopics(searchedKeyword, rows) : []),
+    [iran, searchedKeyword, rows],
+  );
+  const matches = useMemo(
+    () =>
+      iran && topic
+        ? baseRows.filter((row) => matchesSubtopic(row.keyword, topic))
+        : baseRows,
+    [iran, topic, baseRows],
+  );
+  const filteredRows = useMemo(
+    () =>
+      iran && group !== "all"
+        ? matches.filter((row) => inIranGroup(row, group))
+        : matches,
+    [iran, group, matches],
+  );
+  const activeFilterCount =
+    filterCount + Number(iran && group !== "all") + Number(iran && !!topic);
   const { showApproximateMatchNotice, overviewKeyword } =
     useKeywordOverviewState({
       rows,
@@ -264,7 +314,28 @@ export function useKeywordResearchController(
     researchError,
     researchMutationError,
     retrySearch,
-    resetFilters,
+    iran,
+    group,
+    setGroup,
+    topic,
+    setTopic,
+    topics,
+    matches,
+    showVolume,
+    showCpc,
+    showDifficulty,
+    sample:
+      researchQuery.data && "iranSample" in researchQuery.data
+        ? (researchQuery.data.iranSample as {
+            start: string;
+            end: string;
+          } | null)
+        : null,
+    resetFilters: () => {
+      setGroup("all");
+      setTopic("");
+      resetFilters();
+    },
     retrySerp,
     rows,
     searchedKeyword,

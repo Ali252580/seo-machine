@@ -1,3 +1,4 @@
+import { ideaSources } from "@/shared/iranKeywordResearch";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { buildCsv, type CsvValue, downloadCsv } from "@/client/lib/csv";
@@ -17,8 +18,14 @@ export const KEYWORD_RESEARCH_HEADERS = [
   "Volume",
   "CPC",
   "Competition",
-  "Score",
+  "Organic difficulty",
   "Intent",
+  "Iran sources",
+  "Iran site impressions",
+  "Iran site clicks",
+  "Iran site average position",
+  "Period start",
+  "Period end",
 ];
 
 export function keywordResearchExportRow(row: KeywordResearchRow): CsvValue[] {
@@ -29,6 +36,12 @@ export function keywordResearchExportRow(row: KeywordResearchRow): CsvValue[] {
     row.competition ?? "",
     row.keywordDifficulty ?? "",
     row.intent,
+    row.iranResearch ? ideaSources(row) : "",
+    row.siteStats?.impressions ?? "",
+    row.siteStats?.clicks ?? "",
+    row.siteStats?.position ?? "",
+    row.siteStats?.start ?? "",
+    row.siteStats?.end ?? "",
   ];
 }
 
@@ -49,7 +62,7 @@ type SaveExportActionParams = {
 
 export function parseKeywordInput(value: string) {
   return value
-    .split(/[\n,]/)
+    .split(/[\n,،]/)
     .map((keyword) => keyword.trim())
     .filter(Boolean);
 }
@@ -102,7 +115,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
 
   const handleSaveKeywords = () => {
     if (selectedRows.size === 0) {
-      toast.error("Select at least one keyword first");
+      toast.error("ابتدا یک کلمهٔ کلیدی انتخاب کنید.");
       return;
     }
     setShowSaveDialog(true);
@@ -134,11 +147,15 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
             source_feature: "keyword_research",
             keyword_count: selectedRows.size,
           });
-          toast.success(`Saved ${selectedRows.size} keywords`);
+          toast.success(
+            `${selectedRows.size.toLocaleString("fa-IR")} کلمه ذخیره شد.`,
+          );
           setShowSaveDialog(false);
         },
         onError: (error: unknown) => {
-          toast.error(getStandardErrorMessage(error, "Save failed."));
+          toast.error(
+            getStandardErrorMessage(error, "ذخیرهٔ کلمات انجام نشد."),
+          );
         },
       },
     );
@@ -151,7 +168,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
 
   const exportCsv = () => {
     if (sheetsExportRows.length === 0) {
-      toast.error("No data to export");
+      toast.error("داده‌ای برای خروجی گرفتن وجود ندارد.");
       return;
     }
     downloadKeywordResearchCsv(sheetsExportRows);

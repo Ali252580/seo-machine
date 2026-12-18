@@ -118,7 +118,7 @@ function DesktopKeywordPanel({ controller }: Props) {
           ) : null}
         </div>
       ) : null}
-      {controller.overviewKeyword ? (
+      {controller.overviewKeyword && !controller.iran ? (
         <OverviewStats keyword={controller.overviewKeyword} />
       ) : null}
       <DesktopTableCard controller={controller} />
@@ -308,25 +308,31 @@ function DesktopFilters({ controller }: Props) {
       </div>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
-        <FilterRangeInputs
-          form={filtersForm}
-          title="حجم جست‌وجو"
-          minName="minVol"
-          maxName="maxVol"
-        />
-        <FilterRangeInputs
-          form={filtersForm}
-          title="CPC (دلار)"
-          minName="minCpc"
-          maxName="maxCpc"
-          step="0.01"
-        />
-        <FilterRangeInputs
-          form={filtersForm}
-          title="سختی"
-          minName="minKd"
-          maxName="maxKd"
-        />
+        {controller.showVolume && (
+          <FilterRangeInputs
+            form={filtersForm}
+            title="حجم جست‌وجو"
+            minName="minVol"
+            maxName="maxVol"
+          />
+        )}
+        {controller.showCpc && (
+          <FilterRangeInputs
+            form={filtersForm}
+            title="CPC (دلار)"
+            minName="minCpc"
+            maxName="maxCpc"
+            step="0.01"
+          />
+        )}
+        {controller.showDifficulty && (
+          <FilterRangeInputs
+            form={filtersForm}
+            title="سختی"
+            minName="minKd"
+            maxName="maxKd"
+          />
+        )}
       </div>
 
       <FilterIntentSelect form={filtersForm} />

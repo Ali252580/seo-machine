@@ -1,3 +1,4 @@
+import { matchesIranTopic } from "@/shared/iranKeywordResearch";
 import {
   type AdsKeywordIdeaItem,
   type LabsKeywordDataItem,
@@ -83,11 +84,22 @@ export function mapAdsKeywordItems(
     rows.push({
       keyword: normalized,
       searchVolume: item.search_volume ?? null,
-      trend: (item.monthly_searches ?? []).map((entry) => ({
-        year: entry.year ?? 0,
-        month: entry.month ?? 0,
-        searchVolume: entry.search_volume ?? 0,
-      })),
+      trend: (item.monthly_searches ?? []).flatMap((entry) =>
+        entry.year &&
+        entry.month &&
+        entry.month >= 1 &&
+        entry.month <= 12 &&
+        entry.search_volume != null &&
+        entry.search_volume >= 0
+          ? [
+              {
+                year: entry.year,
+                month: entry.month,
+                searchVolume: entry.search_volume,
+              },
+            ]
+          : [],
+      ),
       cpc: item.cpc ?? null,
       competition:
         item.competition_index != null ? item.competition_index / 100 : null,
@@ -105,18 +117,34 @@ export async function fetchGoogleAdsResearchRows(
   billingCustomer: BillingCustomerContext,
 ): Promise<EnrichedKeyword[]> {
   const dataforseo = createDataforseoClient(billingCustomer);
-  const rows = mapAdsKeywordItems(
-    await dataforseo.keywords.adsIdeas({
-      keyword: params.seedKeyword,
-      locationCode: params.locationCode,
-      languageCode: params.languageCode,
-      limit: params.resultLimit,
-      creditFeature: params.creditFeature,
-    }),
+  const items = await dataforseo.keywords.adsIdeas({
+    keyword: params.seedKeyword,
+    locationCode: params.locationCode,
+    languageCode: params.languageCode,
+    limit:
+      params.locationCode === 2364
+        ? Math.max(1000, params.resultLimit)
+        : params.resultLimit,
+    creditFeature: params.creditFeature,
+  });
+  if (params.locationCode !== 2364) return mapAdsKeywordItems(items);
+  // Persian text alone cannot establish the market of a numeric estimate.
+  const relevant = items.filter(
+    (item) =>
+      item.keyword &&
+      matchesPersianSeed(params.seedKeyword, item.keyword) &&
+      matchesIranTopic(params.seedKeyword, item.keyword) &&
+      (item.location_code == null || item.location_code === 2364) &&
+      (item.language_code == null ||
+        item.language_code === params.languageCode),
   );
-  return params.locationCode === 2364
-    ? rows.filter((row) => matchesPersianSeed(params.seedKeyword, row.keyword))
-    : rows;
+  const scoped = relevant.filter((i) => i.location_code === 2364);
+  const ideas = relevant
+    .filter((i) => i.location_code == null)
+    .map((i) => ({ keyword: i.keyword }));
+  return mapAdsKeywordItems([...scoped, ...ideas])
+    .map((row) => ({ ...row, fromGoogleAds: true }))
+    .slice(0, params.resultLimit);
 }
 
 async function fetchRelatedRows(

@@ -1,3 +1,4 @@
+import { phraseKey } from "@/shared/iranKeywordResearch";
 import { useMemo } from "react";
 import type { KeywordMode } from "@/client/features/keywords/keywordResearchTypes";
 import type { KeywordResearchRow } from "@/types/keywords";
@@ -20,11 +21,9 @@ export function useKeywordOverviewState({
   keywordMode: KeywordMode;
 }) {
   const hasExactMatchInResults = useMemo(() => {
-    const normalizedSeed = searchedKeyword.trim().toLowerCase();
+    const normalizedSeed = phraseKey(searchedKeyword);
     if (!normalizedSeed || rows.length === 0) return false;
-    return rows.some(
-      (row) => row.keyword.trim().toLowerCase() === normalizedSeed,
-    );
+    return rows.some((row) => phraseKey(row.keyword) === normalizedSeed);
   }, [rows, searchedKeyword]);
 
   const showApproximateMatchNotice =
@@ -40,7 +39,7 @@ export function useKeywordOverviewState({
     if (selectedKeyword) return selectedKeyword;
     if (searchedKeyword && rows.length > 0) {
       const seed = rows.find(
-        (row) => row.keyword.toLowerCase() === searchedKeyword.toLowerCase(),
+        (row) => phraseKey(row.keyword) === phraseKey(searchedKeyword),
       );
       if (seed) return seed;
     }

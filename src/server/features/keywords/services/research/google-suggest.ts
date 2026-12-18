@@ -1,22 +1,32 @@
+import { phraseKey, matchesIranTopic } from "@/shared/iranKeywordResearch";
 import type { EnrichedKeyword } from "./helpers";
 import { matchesPersianSeed, normalizeKeyword } from "./helpers";
 
 // Google does not publish search volume or CPC in Autocomplete. This source
 // supplies ideas only; every metric remains null rather than being invented.
-const PREFIXES = ["", " ا", " ب"];
 
 export async function fetchGoogleSuggestRows(
   seed: string,
   limit: number,
   fetcher: typeof fetch = fetch,
 ): Promise<EnrichedKeyword[]> {
-  const requests = PREFIXES.map(async (suffix) => {
+  const queries = /\p{Script=Arabic}/u.test(seed)
+    ? [
+        seed,
+        seed + " ",
+        seed + " چ",
+        "قیمت " + seed,
+        "هزینه " + seed,
+        "آموزش " + seed,
+      ]
+    : [seed, seed + " ", "قیمت " + seed];
+  const requests = queries.map(async (query) => {
     const url = new URL("https://suggestqueries.google.com/complete/search");
     url.search = new URLSearchParams({
       client: "firefox",
       hl: "fa",
       gl: "ir",
-      q: `${seed}${suffix}`,
+      q: query,
     }).toString();
     const response = await fetcher(url, { signal: AbortSignal.timeout(6_000) });
     if (!response.ok) throw new Error(`Google Suggest HTTP ${response.status}`);
@@ -32,6 +42,11 @@ export async function fetchGoogleSuggestRows(
   const settled = await Promise.allSettled(requests);
   const seen = new Set<string>();
   const rows: EnrichedKeyword[] = [];
+  const actual = new Set(
+    settled.flatMap((r) =>
+      r.status === "fulfilled" ? r.value.map(phraseKey) : [],
+    ),
+  );
   for (const keyword of [
     seed,
     ...settled.flatMap((result) =>
@@ -42,13 +57,14 @@ export async function fetchGoogleSuggestRows(
     if (
       !normalized ||
       !matchesPersianSeed(seed, normalized) ||
-      seen.has(normalized)
+      !matchesIranTopic(seed, normalized) ||
+      seen.has(phraseKey(normalized))
     )
       continue;
-    seen.add(normalized);
+    seen.add(phraseKey(normalized));
     rows.push({
       keyword: normalized,
-      ...(normalized !== normalizeKeyword(seed) && { fromGoogleSuggest: true }),
+      ...(actual.has(phraseKey(normalized)) && { fromGoogleSuggest: true }),
       searchVolume: null,
       trend: [],
       cpc: null,

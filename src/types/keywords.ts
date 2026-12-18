@@ -14,6 +14,15 @@ export type MonthlySearch = {
 export type KeywordResearchRow = {
   keyword: string;
   fromGoogleSuggest?: boolean;
+  fromGoogleAds?: boolean;
+  iranResearch?: boolean;
+  siteStats?: {
+    impressions: number;
+    clicks: number;
+    position: number;
+    start: string;
+    end: string;
+  };
   searchVolume: number | null;
   trend: MonthlySearch[];
   keywordDifficulty: number | null;

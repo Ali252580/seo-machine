@@ -37,7 +37,32 @@ export const researchKeywords = createServerFn({ method: "POST" })
       return fixtures.getKeywordResearchFixture(input);
     }
 
-    return KeywordResearchService.research(input, context);
+    if (input.locationCode !== 2364)
+      return KeywordResearchService.research(input, context);
+    // Keep private site evidence out of shared vendor caches and keyword metric storage.
+    const { mergeIranIdeas, readIranSample } =
+      await import("@/server/features/keywords/services/research/iran-research");
+    const seed = input.keywords[0].trim();
+    const [market, sample] = await Promise.all([
+      KeywordResearchService.research(input, context),
+      readIranSample(context.projectId, context.project.domain, seed),
+    ]);
+    const combined = mergeIranIdeas(
+      seed,
+      market.rows,
+      sample,
+      input.resultLimit,
+    );
+    const rows = combined.some(
+      (row) => row.fromGoogleAds || row.fromGoogleSuggest || row.siteStats,
+    )
+      ? combined
+      : [];
+    return {
+      ...market,
+      rows,
+      iranSample: sample ? { start: sample.start, end: sample.end } : null,
+    };
   });
 
 export const saveKeywords = createServerFn({ method: "POST" })

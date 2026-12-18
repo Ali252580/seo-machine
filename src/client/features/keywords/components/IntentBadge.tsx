@@ -10,64 +10,34 @@ const COLORS: Record<KeywordIntent, string> = {
   unknown: "border-base-300 bg-base-200 text-base-content/60",
 };
 
-const SHORT_LABELS: Record<KeywordIntent, string> = {
-  informational: "Info",
-  commercial: "Comm",
-  transactional: "Trans",
-  navigational: "Nav",
-  unknown: "?",
-};
-
-/** Full intent labels, shared with the keyword filters so both stay in sync. */
 export const INTENT_LABELS: Record<KeywordIntent, string> = {
-  informational: "Informational",
-  commercial: "Commercial",
-  transactional: "Transactional",
-  navigational: "Navigational",
-  unknown: "Unknown",
+  informational: "اطلاعاتی",
+  commercial: "بررسی خرید",
+  transactional: "اقدام و خرید",
+  navigational: "یافتن سایت",
+  unknown: "نامشخص",
 };
-
-const DESCRIPTIONS: Record<
-  KeywordIntent,
-  { label: string; description: string }
-> = {
-  informational: {
-    label: INTENT_LABELS.informational,
-    description:
-      "The searcher wants information or answers. Use this for educational content, guides, and comparison-light explainers.",
-  },
-  commercial: {
-    label: INTENT_LABELS.commercial,
-    description:
-      "The searcher is researching options before a purchase. Treat this as buying intent for comparisons, alternatives, and product-led pages.",
-  },
-  transactional: {
-    label: INTENT_LABELS.transactional,
-    description:
-      "The searcher is ready to complete an action, often a purchase. Prioritize clear offers, pricing, trials, or conversion paths.",
-  },
-  navigational: {
-    label: INTENT_LABELS.navigational,
-    description:
-      "The searcher is looking for a specific site, brand, or page. These queries usually reward matching the expected destination.",
-  },
-  unknown: {
-    label: INTENT_LABELS.unknown,
-    description:
-      "Intent was not available for this keyword, so avoid making content strategy decisions from this badge alone.",
-  },
+const SHORT_LABELS = INTENT_LABELS;
+const DESCRIPTIONS: Record<KeywordIntent, string> = {
+  informational: "جست‌وجوی پاسخ یا آموزش",
+  commercial: "مقایسهٔ قیمت و گزینه‌ها پیش از خرید",
+  transactional: "تمایل به سفارش، رزرو یا خرید",
+  navigational: "جست‌وجوی یک سایت یا برند خاص",
+  unknown: "برای تشخیص هدف، نتیجه‌های گوگل را بررسی کنید.",
 };
-
 export function IntentBadge({ intent }: { intent: KeywordIntent }) {
   const tooltip = useFloatingTooltip<HTMLSpanElement>({ delayMs: 0 });
-  const details = DESCRIPTIONS[intent];
+  const details = {
+    label: INTENT_LABELS[intent],
+    description: DESCRIPTIONS[intent],
+  };
 
   return (
     <span
       ref={tooltip.triggerRef}
       className={`inline-flex h-6 min-w-11 cursor-help items-center justify-center rounded-full border px-2 text-xs font-semibold leading-none ${COLORS[intent]}`}
       tabIndex={0}
-      aria-label={`${details.label} search intent`}
+      aria-label={`هدف جست‌وجو · ${details.label}`}
       aria-describedby={tooltip.isOpen ? tooltip.tooltipId : undefined}
       onMouseEnter={tooltip.open}
       onMouseLeave={tooltip.close}

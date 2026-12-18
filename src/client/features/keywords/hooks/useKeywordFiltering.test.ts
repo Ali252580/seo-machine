@@ -59,6 +59,29 @@ describe("parseIntentFilter", () => {
     ]);
   });
 });
+it("distinguishes zero from missing data in ranges and understands Persian separators", () => {
+  const missing = {
+    ...makeRow("لوله‌كشي در تهران", "unknown"),
+    searchVolume: null,
+    keywordDifficulty: null,
+    cpc: null,
+  };
+  const zero = {
+    ...missing,
+    keyword: "هزینه لوله کشی",
+    searchVolume: 0,
+    keywordDifficulty: 0,
+    cpc: 0,
+  };
+  for (const criteria of [{ maxVol: "۰" }, { maxCpc: "1" }, { maxKd: "10" }])
+    expect(filter([missing, zero], criteria)).toEqual([zero]);
+  expect(filter([missing, zero], { include: "لوله کشی، تهران" })).toEqual([
+    missing,
+  ]);
+  expect(filter([missing, zero], { exclude: "هزینه،سفارش" })).toEqual([
+    missing,
+  ]);
+});
 
 describe("toggleIntentFilter", () => {
   it("adds an intent when absent and keeps canonical order", () => {

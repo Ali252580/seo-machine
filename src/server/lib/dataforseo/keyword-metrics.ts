@@ -39,11 +39,22 @@ function toMonthlySearches(
     | null
     | undefined,
 ): MonthlySearch[] {
-  return (entries ?? []).map((entry) => ({
-    year: entry.year ?? 0,
-    month: entry.month ?? 0,
-    searchVolume: entry.search_volume ?? 0,
-  }));
+  return (entries ?? []).flatMap((entry) =>
+    entry.year &&
+    entry.month &&
+    entry.month >= 1 &&
+    entry.month <= 12 &&
+    entry.search_volume != null &&
+    entry.search_volume >= 0
+      ? [
+          {
+            year: entry.year,
+            month: entry.month,
+            searchVolume: entry.search_volume,
+          },
+        ]
+      : [],
+  );
 }
 
 function normalizeKeywordOverview(
@@ -131,6 +142,14 @@ export async function fetchKeywordMetricsForList(
       const covered = new Set<string>();
       for (const item of items) {
         if (!item.keyword) continue;
+        if (
+          params.locationCode === 2364 &&
+          !params.locationName &&
+          (item.location_code !== 2364 ||
+            (item.language_code != null &&
+              item.language_code !== params.languageCode))
+        )
+          continue;
         covered.add(item.keyword.toLowerCase());
         rows.push(normalizeAdsKeyword(item, item.keyword));
       }
