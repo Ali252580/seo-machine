@@ -21,6 +21,11 @@
  */
 export const IRAN_LOCATION_CODE = 2364;
 export const TEHRAN_LOCATION_NAME = "Tehran,Tehran Province,Iran";
+export const DEFAULT_RANK_TARGET = {
+  locationCode: IRAN_LOCATION_CODE,
+  locationName: TEHRAN_LOCATION_NAME,
+  languageCode: "fa",
+} as const;
 export const DEFAULT_LOCATION_CODE = IRAN_LOCATION_CODE;
 
 /**
@@ -33,7 +38,7 @@ export function formatLocationLabel(
   locationName: string,
   maxSegments?: number,
 ): string {
-  if (locationName === TEHRAN_LOCATION_NAME) return "تهران، ایران";
+  if (locationName === TEHRAN_LOCATION_NAME) return "ایران، تهران";
   const parts = locationName.split(",").map((part) => part.trim());
   return (maxSegments ? parts.slice(0, maxSegments) : parts).join(", ");
 }
@@ -62,6 +67,17 @@ export function getPersianCountryName(
 ): string | undefined {
   if (!LOCATIONS[locationCode]) return undefined;
   return persianCountryNames.of(getIsoCountryCode(locationCode).toUpperCase());
+}
+
+export function rankTargetLabel(target: {
+  locationCode: number;
+  locationName?: string | null;
+}): string {
+  if (target.locationCode === IRAN_LOCATION_CODE && !target.locationName)
+    return "کل ایران";
+  return target.locationName
+    ? formatLocationLabel(target.locationName, 2)
+    : (getPersianCountryName(target.locationCode) ?? "موقعیت نامشخص");
 }
 
 type KeywordDataProvider = "labs" | "google_ads";

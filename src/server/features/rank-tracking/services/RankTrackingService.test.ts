@@ -174,7 +174,7 @@ describe("RankTrackingService.createConfig", () => {
     );
   });
 
-  it("uses the project's market when location and language are omitted", async () => {
+  it("defaults a new tracker to Tehran regardless of project market", async () => {
     mocks.getConfigByProjectDomainLocation.mockResolvedValue(null);
     mocks.getConfigsForProject.mockResolvedValue([]);
     mocks.createConfig.mockResolvedValue(undefined);
@@ -187,7 +187,24 @@ describe("RankTrackingService.createConfig", () => {
     });
 
     expect(mocks.createConfig).toHaveBeenCalledWith(
-      expect.objectContaining({ locationCode: 2704, languageCode: "vi" }),
+      expect.objectContaining({
+        locationCode: 2364,
+        languageCode: "fa",
+        locationName: "Tehran,Tehran Province,Iran",
+      }),
+    );
+  });
+
+  it("keeps an explicit country-wide Iran selection separate from Tehran", async () => {
+    mocks.getConfigByProjectDomainLocation.mockResolvedValue(null);
+    mocks.getConfigsForProject.mockResolvedValue([]);
+    await RankTrackingService.createConfig({
+      ...baseInput,
+      locationCode: 2364,
+      languageCode: "fa",
+    });
+    expect(mocks.createConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ locationCode: 2364, locationName: null }),
     );
   });
 

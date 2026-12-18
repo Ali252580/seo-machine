@@ -31,6 +31,7 @@ import {
   rankCheckCostApprovalError,
 } from "@/shared/rank-tracking";
 import {
+  DEFAULT_RANK_TARGET,
   getIsoCountryCode,
   resolveKeywordDataLanguage,
   resolveMarket,
@@ -57,16 +58,20 @@ async function createConfig(input: {
 }) {
   const normalizedDomain = normalizeDomain(input.domain);
 
+  // An explicit country without a city is a national tracker.
+  const useDefaultTarget = input.locationCode === undefined && !input.locationName;
   const { locationCode, languageCode } = resolveMarket(
     input,
-    input.projectMarket,
+    useDefaultTarget ? DEFAULT_RANK_TARGET : input.projectMarket,
   );
   const scheduleInterval = input.scheduleInterval ?? "weekly";
   const nextCheckAt = isScheduledRankTrackingInterval(scheduleInterval)
     ? computeNextCheckAt(scheduleInterval)
     : null;
 
-  const locationName = input.locationName ?? null;
+  const locationName = useDefaultTarget
+    ? DEFAULT_RANK_TARGET.locationName
+    : (input.locationName ?? null);
   // Before the duplicate/limit checks so an unusable location name is the
   // error the caller sees.
   if (locationName) {

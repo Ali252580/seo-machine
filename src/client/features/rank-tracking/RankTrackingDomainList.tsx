@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Archive,
   Globe,
+  MapPin,
   Plus,
   ChevronRight,
   Search,
@@ -16,7 +17,7 @@ import {
   updateRankTrackingConfig,
 } from "@/serverFunctions/rank-tracking";
 import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
-import { formatLocationLabel, getPersianCountryName } from "@/shared/keyword-locations";
+import { DEFAULT_RANK_TARGET, rankTargetLabel } from "@/shared/keyword-locations";
 import { Modal } from "@/client/components/Modal";
 import {
   applyDomainListFilters,
@@ -90,8 +91,15 @@ export function RankTrackingDomainList({
   return (
     <div className="card bg-base-100 border border-base-300">
       <div className="card-body gap-0 p-0">
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
-          <h2 className="text-sm font-semibold">دامنه‌های تحت ردیابی</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
+          <div>
+            <h2 className="text-sm font-semibold">دامنه‌های تحت ردیابی</h2>
+            <p className="mt-1 flex items-center gap-1 text-xs text-base-content/70">
+              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+              پیش‌فرض دامنه‌های جدید
+              <strong>{rankTargetLabel(DEFAULT_RANK_TARGET)}</strong>
+            </p>
+          </div>
           <button
             className="btn btn-primary btn-sm gap-1"
             onClick={onAddDomain}
@@ -225,14 +233,12 @@ function DomainRow({
         to="/p/$projectId/rank-tracking/$configId"
         params={{ projectId, configId: summary.id }}
         className="absolute inset-0 z-0"
-        aria-label={`بازکردن ${summary.domain}`}
+        aria-label={`بازکردن ${summary.domain}، ${rankTargetLabel(summary)}`}
       />
       <div className="min-w-0 flex-1 pointer-events-none">
         <p className="font-medium truncate">{summary.domain}</p>
         <p className="text-xs text-base-content/60">
-          {summary.locationName
-            ? formatLocationLabel(summary.locationName, 2)
-            : (getPersianCountryName(summary.locationCode) ?? "موقعیت نامشخص")}{" "}
+          <strong className="text-base-content/80">{rankTargetLabel(summary)}</strong>{" "}
           &middot; {devicesLabel(summary.devices)} &middot;{" "}
           {scheduleLabel(summary.scheduleInterval)}
           {summary.lastRunCompletedAt && (

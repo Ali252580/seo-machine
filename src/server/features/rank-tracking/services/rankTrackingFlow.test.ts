@@ -59,8 +59,8 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
         );
         expect(request.searchParams.get("gl")).toBe("ir");
         expect(request.searchParams.get("hl")).toBe("fa");
-        expect(request.searchParams.has("lat")).toBe(false);
-        expect(request.searchParams.has("lon")).toBe(false);
+        expect(request.searchParams.get("lat")).toBe("35.69439");
+        expect(request.searchParams.get("lon")).toBe("51.42151");
         expect(request.searchParams.has("location")).toBe(false);
         const device = request.searchParams.get("device");
         return Response.json({
@@ -76,11 +76,12 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
         });
       }
       expect(String(url)).toContain("/serp/google/organic/live/advanced");
-      const [{ device, language_code, location_code }] = JSON.parse(
+      const [{ device, language_code, location_name, location_code }] = JSON.parse(
         String(init.body),
       );
       expect(language_code).toBe("fa");
-      expect(location_code).toBe(2364);
+      expect(location_name).toBe("Tehran,Tehran Province,Iran");
+      expect(location_code).toBeUndefined();
       return Response.json({
         status_code: 20000,
         tasks: [
@@ -119,6 +120,11 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
       devices: "both",
       serpDepth: 10,
       scheduleInterval: "manual",
+    });
+    expect(config).toMatchObject({
+      locationCode: 2364,
+      locationName: "Tehran,Tehran Province,Iran",
+      languageCode: "fa",
     });
     const result = await service.addKeywords(
       config.id,

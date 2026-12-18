@@ -10,7 +10,7 @@ import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getRankKeywordHistory } from "@/serverFunctions/rank-tracking";
 import type { RankKeywordHistoryPoint } from "@/serverFunctions/rank-tracking";
-import { formatLocationLabel, getPersianCountryName } from "@/shared/keyword-locations";
+import { rankTargetLabel } from "@/shared/keyword-locations";
 import { csvChange, DeviceRankCell } from "./RankTrackingTableParts";
 import {
   RankTrendChart,
@@ -157,9 +157,7 @@ export function KeywordTrendModal({
           </h3>
           <p className="text-xs text-base-content/60">
             {domain} &middot;{" "}
-            {locationName
-              ? formatLocationLabel(locationName, 2)
-              : (getPersianCountryName(locationCode) ?? "موقعیت نامشخص")}{" "}
+            {rankTargetLabel({ locationCode, locationName })}{" "}
             &middot; تغییرات رتبه در زمان
           </p>
         </div>

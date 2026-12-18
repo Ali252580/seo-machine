@@ -33,7 +33,7 @@ const inputSchema = {
     .max(200)
     .optional()
     .describe(
-      'Exact DataForSEO location name for local rank tracking, e.g. "Catonsville,Maryland,United States". Must come from search_serp_locations; free-form names like "Catonsville, MD" are rejected.',
+      'Use "Tehran,Tehran Province,Iran" for Tehran or the exact locationName returned by search_serp_locations for another city.',
     ),
   devices: z
     .enum(["desktop", "mobile", "both"])
@@ -62,7 +62,7 @@ export const createRankTrackerTool = {
   config: {
     title: "Create rank tracker",
     description:
-      "Create a rank tracking configuration for a project. Creating an empty tracker uses no credits and starts no check, but daily, weekly, and monthly trackers will spend credits after keywords are added. The domain defaults to the project's domain; market defaults to the project's market; devices default to mobile, search depth to 40, and schedule to manual. Use estimate_rank_tracker_cost before adding keywords to a scheduled tracker or starting a live run. Call get_rank_tracker first to avoid duplicates. For local (city-level) tracking, call search_serp_locations first and pass its locationName verbatim.",
+      "Create a rank tracker for a project. An empty tracker uses no credits and starts no check. Scheduled checks spend credits after keywords are added. Defaults are the project's domain, Tehran in Iran, Persian, mobile, 40 results and a manual schedule. For a national tracker pass locationCode without a city (2364 for all Iran). For another city pass its country code and exact locationName from search_serp_locations. Use estimate_rank_tracker_cost before adding keywords to a scheduled tracker or starting a live run. Call get_rank_tracker first to avoid duplicates.",
     inputSchema,
     outputSchema: z
       .object({

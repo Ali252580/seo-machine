@@ -1,6 +1,7 @@
 import { formatPersianDate } from "@/shared/format";
 import {
   Loader2,
+  MapPin,
   Monitor,
   Play,
   Plus,
@@ -10,8 +11,7 @@ import {
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
 import {
-  formatLocationLabel,
-  getPersianCountryName,
+  rankTargetLabel,
   SERP_LANGUAGE_OPTIONS,
 } from "@/shared/keyword-locations";
 import type {
@@ -65,15 +65,17 @@ export function RankTrackingDetailHeader({
   return (
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-4 pt-4 pb-3">
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold break-all" dir="ltr">
-          {config.domain}
-        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold break-all" dir="ltr">
+            {config.domain}
+          </h2>
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+            {rankTargetLabel(config)}
+          </span>
+        </div>
         <p className="text-xs text-base-content/60">
-          {config.locationName
-            ? formatLocationLabel(config.locationName, 2)
-            : (getPersianCountryName(config.locationCode) ??
-              "موقعیت نامشخص")}{" "}
-          &middot; زبان {searchLanguage} &middot; {devicesLabel(config.devices)}{" "}
+          زبان {searchLanguage} &middot; {devicesLabel(config.devices)}{" "}
           &middot; تا {config.serpDepth.toLocaleString("fa-IR")} نتیجهٔ ارگانیک
           &middot; {scheduleLabel(config.scheduleInterval)}
           {run?.lastCheckedAt && (

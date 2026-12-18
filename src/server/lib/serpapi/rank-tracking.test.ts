@@ -512,7 +512,7 @@ describe("SerpApi rank tracking", () => {
       locationName: TEHRAN_LOCATION_NAME,
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(formatLocationLabel(TEHRAN_LOCATION_NAME)).toBe("تهران، ایران");
+    expect(formatLocationLabel(TEHRAN_LOCATION_NAME)).toBe("ایران، تهران");
     await expect(
       assertSerpApiLocationAccepted({
         countryCode: "us",

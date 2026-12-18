@@ -10,11 +10,11 @@ import {
   isLabsLocationCode,
 } from "@/client/features/keywords/locations";
 import {
+  DEFAULT_RANK_TARGET,
   SERP_LANGUAGE_OPTIONS,
   getIsoCountryCode,
 } from "@/shared/keyword-locations";
 import { LocationSelect } from "@/client/components/LocationSelect";
-import type { ProjectMarket } from "@/client/features/projects/types";
 import { useProjectMarketQuery } from "@/client/features/projects/useProjectMarket";
 import { AddKeywordsPanel } from "./AddKeywordsPanel";
 import { SearchTargetingField } from "./SearchTargetingField";
@@ -80,7 +80,6 @@ export function RankTrackingConfigModal({
     <RankTrackingConfigModalContent
       projectId={projectId}
       existingConfig={existingConfig}
-      initialMarket={existingConfig ?? projectMarket!}
       initialDomain={existingConfig?.domain ?? projectMarket?.domain ?? ""}
       onClose={onClose}
       onSaved={onSaved}
@@ -92,13 +91,13 @@ export function RankTrackingConfigModal({
 function RankTrackingConfigModalContent({
   projectId,
   existingConfig,
-  initialMarket,
   initialDomain,
   onClose,
   onSaved,
   onConfigCreated,
-}: Props & { initialMarket: ProjectMarket; initialDomain: string }) {
+}: Props & { initialDomain: string }) {
   const isEdit = !!existingConfig;
+  const initialTarget = existingConfig ?? DEFAULT_RANK_TARGET;
   const [step, setStep] = useState<"config" | "keywords" | "suggestions">(
     "config",
   );
@@ -106,21 +105,17 @@ function RankTrackingConfigModalContent({
   const [devices, setDevices] = useState<"both" | "desktop" | "mobile">(
     existingConfig?.devices ?? "mobile",
   );
-  const [locationCode, setLocationCode] = useState(
-    existingConfig?.locationCode ?? initialMarket.locationCode,
-  );
-  const [languageCode, setLanguageCode] = useState(
-    existingConfig?.languageCode ?? initialMarket.languageCode,
-  );
+  const [locationCode, setLocationCode] = useState(initialTarget.locationCode);
+  const [languageCode, setLanguageCode] = useState(initialTarget.languageCode);
   const [serpDepth, setSerpDepth] = useState(existingConfig?.serpDepth ?? 40);
   const [schedule, setSchedule] = useState<
     RankTrackingConfig["scheduleInterval"]
   >(existingConfig?.scheduleInterval ?? "weekly");
   const [targetingMode, setTargetingMode] = useState<"national" | "local">(
-    existingConfig?.locationName ? "local" : "national",
+    initialTarget.locationName ? "local" : "national",
   );
   const [locationName, setLocationName] = useState<string | undefined>(
-    existingConfig?.locationName ?? undefined,
+    initialTarget.locationName ?? undefined,
   );
   const [createdConfigId, setCreatedConfigId] = useState<string | null>(null);
 
@@ -273,10 +268,12 @@ function RankTrackingConfigModalContent({
           <LocationSelect
             value={locationCode}
             onChange={(newLocationCode) => {
+              if (newLocationCode === locationCode) return;
               setLocationCode(newLocationCode);
               setLanguageCode(getLanguageCode(newLocationCode));
-              // A picked city belongs to the previous country.
-              setLocationName(undefined);
+              const isIran = newLocationCode === DEFAULT_RANK_TARGET.locationCode;
+              setTargetingMode(isIran ? "local" : "national");
+              setLocationName(isIran ? DEFAULT_RANK_TARGET.locationName : undefined);
             }}
           />
         </div>
