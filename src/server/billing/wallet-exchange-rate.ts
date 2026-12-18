@@ -1,8 +1,104 @@
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
-export async function getWalletRialsPerDollar() {
-  const toman = Number(await getOptionalEnvValue("BILLING_IRT_PER_USD"));
-  return Number.isSafeInteger(toman) && toman > 0 && toman <= 100_000_000
-    ? toman * 10
-    : null;
+import { sql } from "drizzle-orm";
+import { AppError } from "@/server/lib/errors";
+import type { RateSource } from "@/shared/wallet";
+
+type Quote = { rials: number | null; source: RateSource; asOf: string | null };
+const missing: Quote = { rials: null, source: "unavailable", asOf: null };
+function valid(n: number) {
+  return Number.isSafeInteger(n) && n > 0 && n <= 1_000_000_000;
+}
+export function configuredRials(toman?: string) {
+  const n = Number(toman);
+  return Number.isSafeInteger(n) && valid(n * 10) ? n * 10 : null;
+}
+export async function readNobitex(timeout = 8000) {
+  const response = await fetch(
+    "https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls",
+    {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(timeout),
+    },
+  );
+  if (!response.ok) throw new AppError("UPSTREAM_UNAVAILABLE");
+  const result = (await response.json()) as {
+    status?: string;
+    stats?: { "usdt-rls"?: { latest?: string; isClosed?: boolean } };
+  };
+  const market = result.stats?.["usdt-rls"];
+  const rate = Number(market?.latest);
+  if (result.status !== "ok" || market?.isClosed !== false || !valid(rate))
+    throw new AppError("UPSTREAM_UNAVAILABLE");
+  return rate;
+}
+async function readWallex() {
+  const response = await fetch("https://api.wallex.ir/v1/markets", {
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(2200),
+  });
+  if (!response.ok) throw new Error("Market unavailable");
+  const body = (await response.json()) as {
+    success?: boolean;
+    result?: { symbols?: { USDTTMN?: { stats?: { lastPrice?: string } } } };
+  };
+  const rate = Math.round(
+    Number(body.result?.symbols?.USDTTMN?.stats?.lastPrice) * 10,
+  );
+  if (body.success !== true || !valid(rate)) throw new Error("Invalid market");
+  return rate;
+}
+// This is an indicative wallet value. Payment gateways still verify their own prices.
+let cached: Quote | undefined;
+let until = 0;
+let loading: Promise<Quote> | undefined;
+async function market(): Promise<Quote> {
+  if (cached && until > Date.now()) return cached;
+  if (loading) return loading;
+  loading = (async () => {
+    let source: RateSource = "nobitex";
+    let rials = await readNobitex(2200).catch(() => null);
+    if (!rials) {
+      source = "wallex";
+      rials = await readWallex().catch(() => null);
+    }
+    cached = rials
+      ? { source, rials, asOf: new Date().toISOString() }
+      : missing;
+    until = Date.now() + (rials ? 300_000 : 15_000);
+    return cached;
+  })();
+  try {
+    return await loading;
+  } finally {
+    loading = undefined;
+  }
+}
+export async function getWalletQuote(): Promise<Quote> {
+  if (process.env.VERCEL === "1") {
+    try {
+      const { pgDb } = await import("@/db/pg/client");
+      const [row] = await pgDb.execute(
+        sql`SELECT rials FROM wallet_rate WHERE id=1`,
+      );
+      if (row?.rials != null && valid(Number(row.rials)))
+        return { rials: Number(row.rials), source: "manual", asOf: null };
+    } catch {
+      return missing;
+    }
+  }
+  const fixed = configuredRials(
+    await getOptionalEnvValue("BILLING_IRT_PER_USD"),
+  );
+  return fixed ? { rials: fixed, source: "environment", asOf: null } : market();
+}
+
+export async function setWalletRate(rials: number | null, adminId: string) {
+  if (process.env.VERCEL !== "1" || (rials !== null && !valid(rials)))
+    throw new AppError("VALIDATION_ERROR");
+  const { pgDb } = await import("@/db/pg/client");
+  await pgDb.execute(sql`INSERT INTO wallet_rate(id,rials,updated_by) VALUES(1,${rials},${adminId})
+ ON CONFLICT(id) DO UPDATE SET rials=EXCLUDED.rials, updated_by=EXCLUDED.updated_by, updated_at=now()`);
 }

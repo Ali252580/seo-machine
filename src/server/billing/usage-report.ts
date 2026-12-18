@@ -12,6 +12,7 @@ type Usage = {
   chargedCredits: number;
 };
 type Payment = {
+  provider?: string;
   status: string;
   amountCredits: number;
   amountIrt: number | null;
@@ -49,7 +50,9 @@ export function summarizeBilling(usage: Usage[], payments: Payment[]) {
       .map(([id, rows]) => ({ id, ...sum(rows) }))
       .sort((a, b) => b.chargedUsd - a.chargedUsd);
   };
-  const credited = payments.filter((p) => p.status === "credited");
+  const credited = payments.filter(
+    (p) => p.status === "credited" && p.provider !== "admin_credit",
+  );
   return {
     ...sum(usage),
     paidIrt: credited.reduce((n, p) => n + (p.amountIrt ?? 0), 0),

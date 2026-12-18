@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import {
@@ -29,6 +29,7 @@ const billingUsagePropertySchema = z.json();
 export const getBillingAccount = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
     await getOrCreateOrganizationCustomer(context);
     const summary = await getBillingSummary(context.organizationId);
     const unlimited = await hasUnlimitedAdminWallet(context);

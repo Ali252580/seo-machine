@@ -4,12 +4,18 @@ import {
   inspectAdminWritingModel,
   listAdminWritingModels,
 } from "@/serverFunctions/admin-billing";
+import { WalletRateSettings } from "@/client/features/billing/WalletRateSettings";
+import { normalizeAmount, creditAmount, walletLabel } from "@/shared/wallet";
+import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/billing";
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { getAdminBillingOverview } from "@/client/features/billing/admin-queries";
+import {
+  getAdminBillingOverview,
+  getPlatformAdminAccess,
+} from "@/client/features/billing/admin-queries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { billingUsageCsv } from "@/client/features/billing/admin-export";
 import { useSession } from "@/lib/auth-client";
@@ -20,15 +26,32 @@ export const Route = createFileRoute("/_app/admin/billing")({
 });
 
 const usd = (value: number) =>
-  `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`;
+  `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
 const date = (value: string | Date) =>
   formatPersianDate(value, { dateStyle: "medium" });
 
 function AdminBillingPage() {
   const { data: session, isPending: sessionPending } = useSession();
   const accountId = session?.user?.id;
+  const client = useQueryClient();
+  const refreshWallet = () => {
+    void client.invalidateQueries({ queryKey: ["billing-account"] });
+    void client.invalidateQueries({
+      queryKey: ["platform-admin-billing", accountId],
+    });
+  };
   const hosted = isHostedClientAuthMode();
   const hasSession = !hosted || Boolean(accountId);
+  const access = useQuery({
+    queryKey: ["platform-admin-access", accountId],
+    queryFn: ({ signal }) =>
+      getPlatformAdminAccess(
+        AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+      ),
+    enabled: hosted && !!accountId,
+    networkMode: "always",
+    retry: false,
+  });
   const [range, setRange] = useState(() => ({
     from: new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10),
     to: new Date().toISOString().slice(0, 10),
@@ -70,14 +93,17 @@ function AdminBillingPage() {
 
   if (query.isPending || (hosted && sessionPending)) {
     return (
-      <div className="p-8" dir="rtl">
-        در حال دریافت گزارش مدیریتی…
+      <div className="p-4 space-y-4 overflow-auto" dir="rtl">
+        <p role="status">در حال دریافت گزارش مدیریتی…</p>
+        {access.data === true && !access.isError && (
+          <AdminApiBalances accountId={accountId} costs={[]} />
+        )}
       </div>
     );
   }
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
-      <div className="m-6 space-y-3" dir="rtl">
+      <div className="m-6 space-y-3 overflow-auto" dir="rtl">
         <div className="alert alert-error" role="alert">
           {query.error.name === "TimeoutError"
             ? "دریافت گزارش بیش از حد طول کشید. دوباره تلاش کنید."
@@ -96,26 +122,41 @@ function AdminBillingPage() {
               to: new Date().toISOString().slice(0, 10),
             };
             setDraft(reset);
+            if (reset.from === range.from && reset.to === range.to)
+              void query.refetch();
             setRange(reset);
           }}
         >
           بازگشت به بازهٔ ۳۰ روزه
         </button>
+        {access.data === true && !access.isError && (
+          <AdminApiBalances accountId={accountId} costs={[]} />
+        )}
       </div>
     );
   }
 
-  const data = query.data;
+  const data = query.data!;
+  const money = (n: number) =>
+    data.walletRialsPerDollar
+      ? walletLabel(n, data.walletRialsPerDollar) + " · " + usd(n)
+      : usd(n);
   const searchTerm = search.trim().toLowerCase();
   const matches = (...values: (string | null)[]) =>
     values.join(" ").toLowerCase().includes(searchTerm);
   const workspaceById = new Map(data.workspaces.map((row) => [row.id, row]));
   const nameByEmail = new Map(data.users.map((row) => [row.email, row.name]));
+  const projectMatches = new Set(
+    data.projects
+      .filter((p) => matches(p.domain, p.name))
+      .map((p) => p.organizationId),
+  );
   const matchesWorkspace = (id: string) => {
     const workspace = workspaceById.get(id);
     if (!workspace) return false;
     return (
-      matches(workspace.name) ||
+      matches(workspace.name, workspace.ownerEmail) ||
+      projectMatches.has(id) ||
       workspace.memberEmails.some((email) =>
         matches(email, nameByEmail.get(email) ?? null),
       )
@@ -134,12 +175,13 @@ function AdminBillingPage() {
   const visibleWorkspaces = data.workspaces.filter((row) =>
     matchesWorkspace(row.id),
   );
-  const visibleUsers = data.users.filter((row) =>
-    matches(
-      row.name,
-      row.email,
-      ...row.workspaces.map((workspace) => workspace.name),
-    ),
+  const visibleUsers = data.users.filter(
+    (row) =>
+      matches(
+        row.name,
+        row.email,
+        ...row.workspaces.map((workspace) => workspace.name),
+      ) || row.workspaces.some((w) => projectMatches.has(w.id)),
   );
   const visiblePayments = data.payments.filter((row) =>
     matchesWorkspace(row.organizationId),
@@ -167,7 +209,7 @@ function AdminBillingPage() {
   };
   return (
     <main
-      className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6"
+      className="mx-auto h-full overflow-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6"
       dir="rtl"
     >
       <header className="flex items-center justify-between gap-2">
@@ -176,12 +218,26 @@ function AdminBillingPage() {
         </h1>
         <button
           className="btn btn-outline btn-sm shrink-0"
-          onClick={() => void query.refetch()}
+          disabled={query.isFetching}
+          onClick={() => {
+            refreshWallet();
+            void client.invalidateQueries({
+              queryKey: ["admin-api-balances", accountId],
+            });
+            void client.invalidateQueries({
+              queryKey: ["admin-writing-models", accountId],
+            });
+          }}
         >
-          به‌روزرسانی
+          {query.isFetching ? "در حال دریافت…" : "به‌روزرسانی"}
         </button>
       </header>
 
+      {query.isError && (
+        <p role="alert" className="alert alert-warning">
+          به‌روزرسانی انجام نشد. آخرین گزارش دریافتی را می‌بینید.
+        </p>
+      )}
       <nav
         className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-base-300 bg-base-200/50 p-1.5 [&>a]:shrink-0 [&>a]:whitespace-nowrap sm:flex-wrap sm:p-2"
         aria-label="بخش‌های پنل مدیریت"
@@ -194,6 +250,9 @@ function AdminBillingPage() {
         </a>
         <a className="btn btn-ghost btn-sm" href="#admin-accounts">
           فضاهای کاری و موجودی
+        </a>
+        <a className="btn btn-ghost btn-sm" href="#admin-rate">
+          تنظیم نرخ ریال
         </a>
         <a className="btn btn-ghost btn-sm" href="#admin-projects">
           پروژه‌ها و اتصال‌ها
@@ -208,11 +267,6 @@ function AdminBillingPage() {
           مهارت‌های سئو
         </a>
       </nav>
-
-      <section id="admin-api" className="space-y-4">
-        <AdminApiBalances accountId={accountId} />
-        <AdminWritingModel key={accountId} accountId={accountId} />
-      </section>
 
       <form
         className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3"
@@ -258,6 +312,11 @@ function AdminBillingPage() {
           />
         </label>
       </form>
+      <WalletRateSettings
+        enabled={data.canSetRate}
+        quote={data.walletQuote}
+        onSaved={refreshWallet}
+      />
       <p className="text-xs leading-6 text-base-content/60">
         موجودی‌ها مقدار فعلی هستند؛ فروش و مصرف مربوط به بازهٔ انتخاب‌شده‌اند.
         ثبت جزئیات مصرف از نصب این نسخه شروع می‌شود. حاشیهٔ مصرف، سود خالص نیست.
@@ -284,10 +343,17 @@ function AdminBillingPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat label="موجودی کل" value={usd(data.summary.totalBalanceUsd)} />
+        <Stat
+          label="موجودی کل فضاهای کاری"
+          value={money(data.summary.totalBalanceUsd)}
+        />
         <Stat
           label="اعتبار فروخته‌شده در بازه"
-          value={usd(data.summary.totalTopupsUsd)}
+          value={money(data.summary.salesUsd)}
+        />
+        <Stat
+          label="شارژ دستی مدیر"
+          value={money(data.summary.manualCreditsUsd)}
         />
         <Stat
           label="پرداخت‌های موفق"
@@ -312,6 +378,13 @@ function AdminBillingPage() {
         />
       </div>
 
+      <section id="admin-api" className="space-y-4">
+        <AdminApiBalances
+          accountId={accountId}
+          costs={data.report.byProvider}
+        />
+        <AdminWritingModel key={accountId} accountId={accountId} />
+      </section>
       <AdminTable title="فروش بسته‌های شارژ">
         <thead>
           <tr>
@@ -396,9 +469,7 @@ function AdminBillingPage() {
                   organizationId={row.id}
                   organizationName={row.name}
                   rate={data.walletRialsPerDollar}
-                  onSaved={() => {
-                    void query.refetch();
-                  }}
+                  onSaved={refreshWallet}
                 />
               </td>
               <td dir="ltr">{usd(row.topupsUsd)}</td>
@@ -438,7 +509,8 @@ function AdminBillingPage() {
                             className="link link-hover"
                             href={`#workspace-${workspace.id}`}
                           >
-                            {workspace.name}
+                            {workspace.name} ·{" "}
+                            {money(workspaceById.get(workspace.id)!.balanceUsd)}
                           </a>
                         ) : (
                           workspace.name
@@ -709,12 +781,21 @@ function AdminWritingModel({ accountId }: { accountId?: string }) {
   );
 }
 
-function AdminApiBalances({ accountId }: { accountId?: string }) {
+function AdminApiBalances({
+  accountId,
+  costs,
+}: {
+  accountId?: string;
+  costs: { id: string; rawCostUsd: number; calls: number }[];
+}) {
   const query = useQuery({
     queryKey: ["admin-api-balances", accountId],
-    queryFn: () => getAdminApiBalances(),
+    queryFn: ({ signal }) =>
+      getAdminApiBalances({
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      }),
     staleTime: 60_000,
-    gcTime: 0,
+    gcTime: 60_000,
     retry: false,
   });
   const statusLabel = {
@@ -726,65 +807,175 @@ function AdminApiBalances({ accountId }: { accountId?: string }) {
   const unitLabel = { usd: "دلار", search: "جست‌وجو", credit: "اعتبار" };
 
   return (
-    <AdminTable title="کلیدها، کاربرد و ماندهٔ سرویس‌ها">
-      <thead>
-        <tr>
-          <th>سرویس</th>
-          <th>تنظیمات سرور و محل مصرف</th>
-          <th>مصرف</th>
-          <th>مانده</th>
-          <th>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => void query.refetch()}
-              disabled={query.isFetching}
-            >
-              به‌روزرسانی
-            </button>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {query.isPending && (
-          <EmptyRow columns={5}>در حال دریافت مانده…</EmptyRow>
-        )}
-        {query.isError && (
-          <EmptyRow columns={5}>ماندهٔ سرویس‌ها دریافت نشد.</EmptyRow>
-        )}
-        {query.data?.map((row) => {
-          const format = (value: number | undefined) =>
-            value == null
-              ? "—"
-              : `${value.toLocaleString("fa-IR", { maximumFractionDigits: 6 })} ${unitLabel[row.unit]}`;
-          return (
-            <tr key={row.name}>
-              <td className="font-medium">{row.name}</td>
-              <td className="min-w-52">
-                <p>{row.uses}</p>
-                <ul className="mt-1 text-xs text-base-content/65" dir="ltr">
-                  {row.keys.map((key) => (
-                    <li key={key}>
-                      <code>{key}</code>
-                    </li>
-                  ))}
-                </ul>
-              </td>
-              <td>
-                {format(row.status === "available" ? row.used : undefined)}
-              </td>
-              <td>
-                {format(row.status === "available" ? row.remaining : undefined)}
-              </td>
-              <td>
-                <div>{statusLabel[row.status]}</div>
-                <div className="text-xs text-base-content/65">{row.scope}</div>
-              </td>
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">موجودی سرویس‌ها</h2>
+        <button
+          className="btn btn-sm btn-outline"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          {query.isFetching ? "در حال دریافت…" : "بررسی مانده"}
+        </button>
+      </div>
+      {query.isError && <p role="alert">دریافت ماندهٔ سرویس‌ها انجام نشد.</p>}
+      {query.data && !query.isError && (
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {query.data
+            .filter(
+              (row) =>
+                row.status !== "unconfigured" &&
+                (row.status === "available" ||
+                  row.status === "unavailable" ||
+                  row.name === "OpenAI"),
+            )
+            .map((row) => (
+              <div
+                key={row.name}
+                className="rounded-xl border border-base-300 p-3 text-sm"
+              >
+                <div className="flex flex-wrap justify-between gap-2">
+                  <strong>
+                    <bdi>{row.name}</bdi>
+                  </strong>
+                  {row.status === "available" && row.remaining !== undefined ? (
+                    <span
+                      className={
+                        row.remaining <= 0
+                          ? "text-error font-semibold"
+                          : "font-semibold"
+                      }
+                    >
+                      {row.remaining.toLocaleString("fa-IR", {
+                        maximumFractionDigits: 6,
+                      })}{" "}
+                      {unitLabel[row.unit]} باقی‌مانده
+                    </span>
+                  ) : row.name === "OpenAI" ? (
+                    <a
+                      className="link link-primary"
+                      href="https://platform.openai.com/settings/organization/billing/overview"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      مشاهدهٔ مانده در OpenAI
+                    </a>
+                  ) : (
+                    <span>مانده در دسترس نیست</span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs leading-5 text-base-content/70">
+                  {row.uses}
+                </p>
+              </div>
+            ))}
+        </div>
+      )}
+      <details className="rounded-xl border border-base-300 p-3">
+        <summary className="cursor-pointer">
+          جزئیات کلیدها، مصرف و هزینه‌ها
+        </summary>
+        <AdminTable title="کلیدها، کاربرد و ماندهٔ سرویس‌ها">
+          <thead>
+            <tr>
+              <th>سرویس</th>
+              <th>تنظیمات سرور و محل مصرف</th>
+              <th>هزینهٔ ثبت‌شده در بازه</th>
+              <th>مصرف اعلامی سرویس</th>
+              <th>ماندهٔ سرویس</th>
+              <th>وضعیت</th>
             </tr>
-          );
-        })}
-      </tbody>
-    </AdminTable>
+          </thead>
+          <tbody>
+            {query.isPending && (
+              <EmptyRow columns={6}>در حال دریافت مانده…</EmptyRow>
+            )}
+            {query.isError && (
+              <EmptyRow columns={6}>ماندهٔ سرویس‌ها دریافت نشد.</EmptyRow>
+            )}
+            {!query.isError &&
+              query.data?.map((row) => {
+                const local = costs.find(
+                  (c) =>
+                    c.id.toLowerCase() ===
+                    (row.name === "سرویس ایران"
+                      ? "iran-playwright"
+                      : row.name.toLowerCase()),
+                );
+                const format = (value: number | undefined) =>
+                  value == null
+                    ? "—"
+                    : `${value.toLocaleString("fa-IR", { maximumFractionDigits: 6 })} ${unitLabel[row.unit]}`;
+                return (
+                  <tr key={row.name}>
+                    <td className="font-medium">{row.name}</td>
+                    <td className="min-w-52">
+                      <p>{row.uses}</p>
+                      <ul
+                        className="mt-1 text-xs text-base-content/65"
+                        dir="ltr"
+                      >
+                        {row.keys.map((key) => (
+                          <li key={key}>
+                            <code>{key}</code>
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                    <td>
+                      {local ? (
+                        <>
+                          <bdi dir="ltr">{usd(local.rawCostUsd)}</bdi>
+                          <p className="text-xs">
+                            {local.calls.toLocaleString("fa-IR")} ثبت
+                          </p>
+                        </>
+                      ) : row.name.startsWith("SerpApi ·") ? (
+                        "در جمع SerpApi"
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>
+                      {format(
+                        row.status === "available" ? row.used : undefined,
+                      )}
+                    </td>
+                    <td>
+                      {row.status === "available" && row.remaining === 0 ? (
+                        <span className="badge badge-error">تمام شده</span>
+                      ) : (
+                        format(
+                          row.status === "available"
+                            ? row.remaining
+                            : undefined,
+                        )
+                      )}
+                      {row.name === "OpenAI" &&
+                        row.status !== "unconfigured" && (
+                          <a
+                            href="https://platform.openai.com/settings/organization/billing/overview"
+                            className="link link-primary block"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            مشاهده در OpenAI
+                          </a>
+                        )}
+                    </td>
+                    <td>
+                      <div>{statusLabel[row.status]}</div>
+                      <div className="text-xs text-base-content/65">
+                        {row.scope}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </AdminTable>
+      </details>
+    </>
   );
 }
 
@@ -810,7 +1001,10 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-base-300 bg-base-100 p-4">
       <div className="text-sm text-base-content/60">{label}</div>
-      <div className="mt-1 text-2xl font-bold tabular-nums" dir="ltr">
+      <div
+        className="mt-1 break-words text-lg font-bold tabular-nums"
+        dir="auto"
+      >
         {value}
       </div>
     </div>
@@ -898,14 +1092,17 @@ function WalletCreditForm({
 }) {
   const [id, setId] = useState("");
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState<"USD" | "IRR">("USD");
+  const [currency, setCurrency] = useState<"USD" | "IRR">(rate ? "IRR" : "USD");
+  const parsed = normalizeAmount(amount);
+  const credits = creditAmount(parsed, currency, rate);
   const save = useMutation({
     mutationFn: (operationId: string) =>
       addAdminWalletCredit({
         data: {
           id: operationId,
           organizationId,
-          amount: Number(amount),
+          amount: parsed,
+          expectedRate: currency === "IRR" ? (rate ?? undefined) : undefined,
           currency,
         },
       }),
@@ -922,7 +1119,7 @@ function WalletCreditForm({
         className="mt-2 grid gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (save.isPending) return;
+          if (save.isPending || !credits) return;
           const operationId = id || crypto.randomUUID();
           setId(operationId);
           save.mutate(operationId);
@@ -953,10 +1150,9 @@ function WalletCreditForm({
         <input
           className="input input-sm w-full"
           aria-label="مبلغ افزایش"
-          type="number"
+          type="text"
+          inputMode={currency === "IRR" ? "numeric" : "decimal"}
           dir="ltr"
-          min={currency === "IRR" ? 1 : 0.001}
-          step={currency === "IRR" ? 1 : 0.001}
           required
           value={amount}
           disabled={save.isPending}
@@ -966,10 +1162,25 @@ function WalletCreditForm({
             save.reset();
           }}
         />
+        {amount && (
+          <div className="text-xs leading-6">
+            {credits ? (
+              <>
+                {credits.toLocaleString("fa-IR")} اعتبار ·{" "}
+                <bdi>{usd(credits / creditsPerDollar)}</bdi>
+                {rate
+                  ? " · " + walletLabel(credits / creditsPerDollar, rate)
+                  : ""}
+              </>
+            ) : (
+              "مبلغ معتبر و معادل حداقل یک اعتبار وارد کنید."
+            )}
+          </div>
+        )}
         <button
           className="btn btn-primary btn-sm"
           type="submit"
-          disabled={save.isPending}
+          disabled={save.isPending || !credits}
         >
           ثبت افزایش اعتبار
         </button>

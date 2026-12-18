@@ -239,6 +239,13 @@
       "when": 1796410230192,
       "tag": "0033_seo_skill_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797610230192,
+      "tag": "0034_wallet_rate",
+      "breakpoints": true
     }
   ]
 }

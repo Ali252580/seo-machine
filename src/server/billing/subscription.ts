@@ -33,7 +33,7 @@ export async function getOrCreateOrganizationCustomer(
 
 async function getStatus(customerId: string) {
   const [status] = await db
-    .select()
+    .select({ creditBalance: billingCustomerStatus.creditBalance })
     .from(billingCustomerStatus)
     .where(eq(billingCustomerStatus.organizationId, customerId))
     .limit(1);
@@ -130,14 +130,31 @@ export async function trackUsageCreditSpend(args: {
 }): Promise<{ monthlyCredits: number; topupCredits: number }> {
   if (args.customerId !== args.customer.organizationId)
     throw new AppError("FORBIDDEN");
-  if (await hasUnlimitedAdminWallet(args.customer))
-    return { monthlyCredits: 0, topupCredits: 0 };
   const { credits, rawCostMicros } = calculateUsageCharge(args.costUsd);
   const totalCostUsd = credits / AUTUMN_SEO_DATA_CREDITS_PER_USD;
   if (credits <= 0) return { monthlyCredits: 0, topupCredits: 0 };
 
   const chargeId = crypto.randomUUID();
   const now = new Date().toISOString();
+  // Track base cost even when the actor has unlimited personal access.
+  if (await hasUnlimitedAdminWallet(args.customer)) {
+    await db.insert(billingUsage).values({
+      id: chargeId,
+      organizationId: args.customerId,
+      userId: args.customer.userId,
+      projectId: args.customer.projectId ?? null,
+      feature: args.creditFeature,
+      provider:
+        typeof args.properties?.provider === "string"
+          ? args.properties.provider
+          : "unknown",
+      rawCostMicros,
+      chargedCredits: 0,
+      balanceAfter: await getCreditBalance(args.customerId),
+      createdAt: now,
+    });
+    return { monthlyCredits: 0, topupCredits: 0 };
+  }
   // A private marker links the conditional debit to its ledger insert. All
   // three statements are one transaction; the marker is never committed.
   // PostgreSQL holds the wallet row lock; D1 serializes the atomic batch.

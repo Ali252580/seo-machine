@@ -34,6 +34,13 @@ vi.mock("@/middleware/ensure-user/resolve", () => ({
 vi.mock("@/middleware/ensure-user/hosted", () => ({
   requireHostedSession: state.requireHostedSession,
 }));
+vi.mock("./wallet-exchange-rate", () => ({
+  getWalletQuote: async () => ({
+    rials: 1000000,
+    source: "manual",
+    asOf: null,
+  }),
+}));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: async () => true,
   getOptionalEnvValue: (key: string) =>

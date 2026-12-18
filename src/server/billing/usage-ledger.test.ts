@@ -24,7 +24,18 @@ vi.mock("@/db", async () => {
     }),
   };
 });
-vi.mock("@/db/schema", async () => import("@/db/billing.schema"));
+vi.mock("@/db/schema", async () => import("@/db/d1/schema"));
+vi.mock("@/server/lib/runtime-env", () => ({
+  getRequiredEnvValue: () => "test-key",
+  getOptionalEnvValue: (name: string) =>
+    name === "PLATFORM_ADMIN_ADDITIONAL_EMAILS"
+      ? "admin@example.com"
+      : undefined,
+}));
+vi.mock("./wallet-exchange-rate", () => ({
+  getWalletQuote: async () => ({ rials: 1000000 }),
+}));
+import { grantAdminWalletCredit, verifyNextPayTopup } from "./payments";
 vi.mock("@/db/runBatch", async () => {
   const { db } = await import("@/db");
   return {
@@ -66,12 +77,77 @@ describe("atomic usage ledger", () => {
     state.failInsert = false;
     vi.mocked(captureServerEvent).mockResolvedValue(undefined);
     state.sqlite!.exec(`
+      DROP TABLE IF EXISTS user;
+      CREATE TABLE user(id TEXT PRIMARY KEY, email TEXT, email_verified INTEGER);
+      INSERT INTO user VALUES ('admin','admin@example.com',1);
       DROP TABLE IF EXISTS billing_usage;
       DROP TABLE IF EXISTS billing_customer_status;
-      CREATE TABLE billing_customer_status (organization_id TEXT PRIMARY KEY, credit_balance INTEGER, updated_at TEXT);
+      DROP TABLE IF EXISTS billing_payments;
+      CREATE TABLE billing_customer_status (organization_id TEXT PRIMARY KEY, credit_balance INTEGER, updated_at TEXT, is_paying INTEGER,paid_plan_id TEXT,paid_plan_status TEXT,customer_json TEXT,synced_at TEXT,created_at TEXT);
+      CREATE TABLE billing_payments (id TEXT PRIMARY KEY,organization_id TEXT,provider TEXT,status TEXT,amount_credits INTEGER,amount_irt INTEGER,amount_usdt_micros INTEGER,provider_ref TEXT,created_at TEXT,updated_at TEXT);
       CREATE TABLE billing_usage (id TEXT PRIMARY KEY, organization_id TEXT, user_id TEXT, project_id TEXT, feature TEXT, provider TEXT, raw_cost_micros INTEGER, charged_credits INTEGER, balance_after INTEGER, created_at TEXT);
-      INSERT INTO billing_customer_status VALUES ('o', 100, '2026-10-06');
+      INSERT INTO billing_customer_status(organization_id,credit_balance,updated_at) VALUES ('o', 100, '2026-10-06');
     `);
+  });
+  it("logs provider cost without charging the verified administrator's workspace", async () => {
+    await trackUsageCreditSpend({
+      customer: {
+        ...customer,
+        userEmail: "admin@example.com",
+        userId: "admin",
+      },
+      customerId: "o",
+      creditFeature: "agent",
+      costUsd: 0.025,
+      monthlyRemaining: 100,
+      properties: { provider: "openai" },
+    });
+    expect(
+      state.sqlite!.prepare("SELECT * FROM billing_usage").get(),
+    ).toMatchObject({
+      user_id: "admin",
+      provider: "openai",
+      charged_credits: 0,
+      raw_cost_micros: 25000,
+      balance_after: 100,
+    });
+    expect(
+      state
+        .sqlite!.prepare("SELECT credit_balance FROM billing_customer_status")
+        .get(),
+    ).toMatchObject({ credit_balance: 100 });
+  });
+  it("applies a manual top-up only once and refuses a changed exchange rate", async () => {
+    const operation = {
+      id: "operation",
+      adminId: "admin",
+      organizationId: "o",
+      currency: "IRR" as const,
+      amount: 250000,
+      expectedRate: 1000000,
+    };
+    await expect(
+      grantAdminWalletCredit({ ...operation, expectedRate: 999999 }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await grantAdminWalletCredit(operation);
+    await grantAdminWalletCredit(operation);
+    expect(
+      state
+        .sqlite!.prepare("SELECT credit_balance FROM billing_customer_status")
+        .get(),
+    ).toMatchObject({ credit_balance: 350 });
+  });
+  it("resumes a verified callback once without requesting a second payment", async () => {
+    state.sqlite!.exec(
+      "INSERT INTO billing_payments(id,organization_id,provider,status,amount_credits,amount_irt,provider_ref) VALUES ('p','o','nextpay','verified',300,1000,'trans')",
+    );
+    expect(await verifyNextPayTopup("trans")).toBe(true);
+    expect(await verifyNextPayTopup("trans")).toBe(true);
+    expect(
+      state
+        .sqlite!.prepare("SELECT credit_balance FROM billing_customer_status")
+        .get(),
+    ).toMatchObject({ credit_balance: 400 });
   });
   it("debits once and records the actor, provider and resulting balance", async () => {
     await expect(charge()).resolves.toEqual({

@@ -1,14 +1,18 @@
+import { walletLabel } from "@/shared/wallet";
+import { LOW_CREDITS_THRESHOLD_USD } from "@/shared/billing";
 import { Link } from "@tanstack/react-router";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
 
 export function FreePlanBanner() {
   const account = useBillingAccount();
   if (!account.data || account.data.unlimited) return null;
-  if (account.data.balanceUsd > 0.25 && account.data.isPaying) return null;
+  if (
+    account.data.balanceUsd > LOW_CREDITS_THRESHOLD_USD &&
+    account.data.isPaying
+  )
+    return null;
   const { balanceUsd, walletRialsPerDollar } = account.data;
-  const balanceRials = walletRialsPerDollar
-    ? Math.round(balanceUsd * walletRialsPerDollar)
-    : null;
+  const remaining = walletLabel(balanceUsd, walletRialsPerDollar);
 
   return (
     <div className="shrink-0 px-4 py-1.5 md:px-6">
@@ -19,9 +23,7 @@ export function FreePlanBanner() {
           <span>
             {account.data.balanceUsd <= 0
               ? "اعتبار شما تمام شده است."
-              : balanceRials === null
-                ? "اعتبار حساب رو به پایان است."
-                : `اعتبار باقی‌مانده: ${balanceRials.toLocaleString("fa-IR")} ریال.`}{" "}
+              : `اعتبار باقی‌ماندهٔ فضای کاری ${remaining}`}{" "}
             <Link to="/billing" className="link link-primary font-medium">
               شارژ حساب
             </Link>

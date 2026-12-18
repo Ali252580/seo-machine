@@ -1,4 +1,9 @@
-import { getWalletRialsPerDollar } from "./wallet-exchange-rate";
+import { creditAmount } from "@/shared/wallet";
+import {
+  configuredRials,
+  getWalletQuote,
+  readNobitex,
+} from "./wallet-exchange-rate";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { billingCustomerStatus, billingPayments } from "@/db/schema";
@@ -27,6 +32,11 @@ export function parseCreditPackage(amountUsd: number) {
 }
 
 export async function getBillingSummary(organizationId: string) {
+  const [quote, configuredRate] = await Promise.all([
+    getWalletQuote(),
+    getOptionalEnvValue("BILLING_IRT_PER_USD"),
+  ]);
+  const nextPayRate = configuredRials(configuredRate);
   const [status] = await db
     .select({
       balance: billingCustomerStatus.creditBalance,
@@ -37,13 +47,15 @@ export async function getBillingSummary(organizationId: string) {
     .limit(1);
   return {
     credits: status?.balance ?? 0,
-    walletRialsPerDollar: await getWalletRialsPerDollar(),
+    walletRialsPerDollar: quote.rials,
+    walletQuote: quote,
+    nextPayRate,
     balanceUsd: (status?.balance ?? 0) / AUTUMN_SEO_DATA_CREDITS_PER_USD,
     isPaying: (status?.balance ?? 0) > 0,
     zarinpalEnabled: Boolean(await getOptionalEnvValue("ZARINPAL_MERCHANT_ID")),
     nextPayEnabled:
       Boolean(await getOptionalEnvValue("NEXTPAY_API_KEY")) &&
-      Boolean(await getOptionalEnvValue("BILLING_IRT_PER_USD")),
+      Boolean(nextPayRate),
     usdtEnabled: Boolean(
       await getOptionalEnvValue("USDT_TRC20_WALLET_ADDRESS"),
     ),
@@ -103,20 +115,16 @@ export async function grantAdminWalletCredit(args: {
   adminId: string;
   amount: number;
   currency: "USD" | "IRR";
+  expectedRate?: number;
 }) {
-  const rate = args.currency === "IRR" ? await getWalletRialsPerDollar() : null;
-  if (args.currency === "IRR" && (!rate || !Number.isSafeInteger(args.amount)))
+  const rate = args.currency === "IRR" ? (await getWalletQuote()).rials : null;
+  if (args.currency === "IRR" && (!rate || args.expectedRate !== rate))
     throw new AppError(
       "VALIDATION_ERROR",
-      "نرخ ریال تنظیم نشده یا مبلغ ریالی معتبر نیست.",
+      "نرخ تغییر کرده یا در دسترس نیست. گزارش را تازه کنید.",
     );
-  const amountUsd = rate ? args.amount / rate : args.amount;
-  const amountCredits = Math.round(amountUsd * AUTUMN_SEO_DATA_CREDITS_PER_USD);
-  if (
-    !Number.isSafeInteger(amountCredits) ||
-    amountCredits < 1 ||
-    amountCredits > 10_000_000
-  )
+  const amountCredits = creditAmount(args.amount, args.currency, rate);
+  if (!amountCredits)
     throw new AppError("VALIDATION_ERROR", "مبلغ شارژ خارج از محدوده است.");
   const providerRef = `${args.adminId}:${args.id}`;
   await runBatch((tx) => [
@@ -174,6 +182,8 @@ export async function createNextPayTopup(args: {
   }
   const id = crypto.randomUUID();
   const amountIrt = pack.amountUsd * rate;
+  if (!Number.isSafeInteger(amountIrt) || amountIrt > 2147483647)
+    throw new AppError("VALIDATION_ERROR");
   await db.insert(billingPayments).values({
     id,
     organizationId: args.organizationId,
@@ -183,6 +193,8 @@ export async function createNextPayTopup(args: {
   });
 
   const response = await fetch("https://nextpay.org/nx/gateway/token", {
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -225,23 +237,37 @@ export async function verifyNextPayTopup(transId: string) {
   if (!payment || payment.amountIrt == null) return false;
   if (payment.status === "credited") return true;
 
-  const response = await fetch("https://nextpay.org/nx/gateway/verify", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      api_key: await getRequiredEnvValue("NEXTPAY_API_KEY"),
-      trans_id: transId,
-      amount: payment.amountIrt,
-    }),
-  });
-  const result = (await response.json()) as { code?: number };
-  if (!response.ok || result.code !== 0) return false;
-  await db
-    .update(billingPayments)
-    .set({ status: "verified", updatedAt: new Date().toISOString() })
-    .where(eq(billingPayments.id, payment.id));
+  if (payment.status === "pending") {
+    const response = await fetch("https://nextpay.org/nx/gateway/verify", {
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        api_key: await getRequiredEnvValue("NEXTPAY_API_KEY"),
+        trans_id: transId,
+        amount: payment.amountIrt,
+      }),
+    });
+    const result = (await response.json()) as { code?: number };
+    if (!response.ok || result.code !== 0) return false;
+    await db
+      .update(billingPayments)
+      .set({ status: "verified", updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(billingPayments.id, payment.id),
+          eq(billingPayments.status, "pending"),
+        ),
+      );
+  } else if (payment.status !== "verified") return false;
   await creditVerifiedPayment(payment.id, payment.organizationId);
-  return true;
+  const [updated] = await db
+    .select({ status: billingPayments.status })
+    .from(billingPayments)
+    .where(eq(billingPayments.id, payment.id))
+    .limit(1);
+  return updated?.status === "credited";
 }
 
 const ZARINPAL_AUTHORITY = /^[a-zA-Z0-9]{36}$/;
@@ -263,6 +289,7 @@ async function zarinpalRequest(
         merchant_id: await getRequiredEnvValue("ZARINPAL_MERCHANT_ID"),
       }),
       signal: AbortSignal.timeout(10000),
+      redirect: "error",
     },
   );
   if (!response.ok)
@@ -273,33 +300,6 @@ async function zarinpalRequest(
   return result.data;
 }
 
-async function currentUsdtRateRials() {
-  const response = await fetch(
-    "https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls",
-    {
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    },
-  );
-  if (!response.ok)
-    throw new AppError("UPSTREAM_UNAVAILABLE", "USDT rate unavailable");
-  const result = (await response.json()) as {
-    status?: string;
-    stats?: { "usdt-rls"?: { latest?: string; isClosed?: boolean } };
-  };
-  const market = result.stats?.["usdt-rls"];
-  const rate = Number(market?.latest);
-  if (
-    result.status !== "ok" ||
-    market?.isClosed !== false ||
-    !Number.isSafeInteger(rate) ||
-    rate <= 0
-  ) {
-    throw new AppError("UPSTREAM_UNAVAILABLE", "USDT rate unavailable");
-  }
-  return rate;
-}
-
 export async function createZarinpalTopup(args: {
   organizationId: string;
   amountUsd: number;
@@ -307,7 +307,7 @@ export async function createZarinpalTopup(args: {
 }) {
   const pack = parseCreditPackage(args.amountUsd);
   await getRequiredEnvValue("ZARINPAL_MERCHANT_ID");
-  const rate = await currentUsdtRateRials();
+  const rate = await readNobitex();
   const amountIrt = Math.round((pack.amountUsd * rate) / 10);
   if (
     !Number.isSafeInteger(amountIrt) ||
@@ -437,7 +437,11 @@ export async function verifyUsdtTopup(args: {
   const headers = new Headers({ Accept: "application/json" });
   const tronGridKey = await getOptionalEnvValue("TRONGRID_API_KEY");
   if (tronGridKey) headers.set("TRON-PRO-API-KEY", tronGridKey);
-  const response = await fetch(url, { headers });
+  const response = await fetch(url, {
+    headers,
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
   const result = (await response.json()) as { data?: TronTransfer[] };
   const transfer = result.data?.find(
     (item) => item.transaction_id === args.transactionId,

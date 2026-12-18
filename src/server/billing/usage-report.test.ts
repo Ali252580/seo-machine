@@ -41,6 +41,13 @@ describe("billing accounting", () => {
           amountUsdtMicros: null,
         },
         {
+          status: "credited",
+          provider: "admin_credit",
+          amountCredits: 10000,
+          amountIrt: null,
+          amountUsdtMicros: null,
+        },
+        {
           status: "pending",
           amountCredits: 25000,
           amountIrt: null,

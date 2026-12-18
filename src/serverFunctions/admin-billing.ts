@@ -168,6 +168,21 @@ export const saveAdminSeoSkill = createServerFn({ method: "POST" })
     `);
   });
 
+export const updateAdminWalletRate = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    z.object({
+      rials: z.number().int().positive().max(1_000_000_000).nullable(),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    const { setWalletRate } =
+      await import("@/server/billing/wallet-exchange-rate");
+    await setWalletRate(data.rials, context.userId);
+  });
+
 export const addAdminWalletCredit = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(
@@ -176,6 +191,7 @@ export const addAdminWalletCredit = createServerFn({ method: "POST" })
       organizationId: z.string().min(1),
       amount: z.number().positive().max(10_000_000_000),
       currency: z.enum(["USD", "IRR"]),
+      expectedRate: z.number().int().positive().max(1_000_000_000).optional(),
     }),
   )
   .handler(async ({ context, data }) => {

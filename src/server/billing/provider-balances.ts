@@ -1,3 +1,4 @@
+import { serpApiBackups } from "@/server/lib/serpapi/backup-keys";
 import { fetchUserData } from "@/server/lib/dataforseo/appendix";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
@@ -24,6 +25,7 @@ export async function getProviderBalances() {
     name: string;
     env: string;
     requires?: string;
+    backupKey?: string;
     uses: string;
     unit: "usd" | "search" | "credit";
     scope: string;
@@ -124,7 +126,7 @@ export async function getProviderBalances() {
     {
       name: "OpenAI",
       env: "OPENAI_API_KEY",
-      uses: "نگارش مقاله، تحقیق موضوع و دستیار سئو",
+      uses: "نگارش، جست‌وجوی منابع، طرح مقاله و دستیار سئو",
       unit: "usd",
       scope: "هزینهٔ ثبت‌شده در دفتر مصرف",
     },
@@ -174,39 +176,61 @@ export async function getProviderBalances() {
     },
   );
 
+  const primary = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim() ?? "";
+  const backups = await serpApiBackups(primary);
+  const index = providers.findIndex((row) => row.env === "SERPAPI_API_KEY");
+  const serp = providers[index];
+  providers.splice(
+    index + 1,
+    0,
+    ...backups.map((backupKey, i) => ({
+      ...serp,
+      backupKey,
+      name: "SerpApi · پشتیبان " + (i + 1).toLocaleString("fa-IR"),
+      env: "SERPAPI_FALLBACK_KEYS",
+      uses: "فقط پس از پایان سهمیهٔ جست‌وجوی کلید قبلی",
+    })),
+  );
   return Promise.all(
-    providers.map(async ({ name, env, requires, uses, unit, scope, read }) => {
-      const row = {
-        name,
-        uses,
-        keys: requires ? [env, requires] : [env],
-        unit,
-        scope,
-      };
-      try {
-        const key = (await getOptionalEnvValue(env))?.trim();
-        if (
-          !key ||
-          (requires && !(await getOptionalEnvValue(requires))?.trim())
-        )
-          return { ...row, status: "unconfigured" as const };
-        if (!read) return { ...row, status: "unsupported" as const };
-        const { used, remaining } = await read(key, AbortSignal.timeout(6000));
-        return {
-          ...row,
-          status: "available" as const,
-          used:
-            typeof used === "number" && Number.isFinite(used)
-              ? used
-              : undefined,
-          remaining:
-            typeof remaining === "number" && Number.isFinite(remaining)
-              ? remaining
-              : undefined,
+    providers.map(
+      async ({ name, env, requires, uses, unit, scope, read, backupKey }) => {
+        const row = {
+          name,
+          uses,
+          keys: requires ? [env, requires] : [env],
+          unit,
+          scope,
         };
-      } catch {
-        return { ...row, status: "unavailable" as const };
-      }
-    }),
+        try {
+          const key = backupKey ?? (await getOptionalEnvValue(env))?.trim();
+          if (
+            !key ||
+            (requires && !(await getOptionalEnvValue(requires))?.trim())
+          )
+            return { ...row, status: "unconfigured" as const };
+          if (!read) return { ...row, status: "unsupported" as const };
+          const { used, remaining } = await read(
+            key,
+            AbortSignal.timeout(6000),
+          );
+          if (!Number.isFinite(used) && !Number.isFinite(remaining))
+            return { ...row, status: "unavailable" as const };
+          return {
+            ...row,
+            status: "available" as const,
+            used:
+              typeof used === "number" && Number.isFinite(used)
+                ? used
+                : undefined,
+            remaining:
+              typeof remaining === "number" && Number.isFinite(remaining)
+                ? remaining
+                : undefined,
+          };
+        } catch {
+          return { ...row, status: "unavailable" as const };
+        }
+      },
+    ),
   );
 }

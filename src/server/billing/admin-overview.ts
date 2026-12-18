@@ -1,4 +1,4 @@
-import { getWalletRialsPerDollar } from "./wallet-exchange-rate";
+import { getWalletQuote } from "./wallet-exchange-rate";
 import { and, desc, eq, gte, lt, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -119,6 +119,7 @@ export async function getAdminBillingOverview(
     usage,
     projectRows,
     rankRows,
+    walletQuote,
   ] = await Promise.all([
     db
       .select({
@@ -212,6 +213,7 @@ export async function getAdminBillingOverview(
       .from(rankTrackingConfigs)
       .where(eq(rankTrackingConfigs.isActive, true))
       .groupBy(rankTrackingConfigs.projectId),
+    getWalletQuote(),
   ]);
 
   const userById = new Map(users.map((row) => [row.id, row]));
@@ -296,7 +298,9 @@ export async function getAdminBillingOverview(
   const activeProjects = projectRows.filter((row) => !row.archivedAt);
 
   return {
-    walletRialsPerDollar: await getWalletRialsPerDollar(),
+    walletRialsPerDollar: walletQuote.rials,
+    walletQuote,
+    canSetRate: process.env.VERCEL === "1",
     summary: {
       users: users.length,
       organizations: organizations.length,
@@ -306,6 +310,20 @@ export async function getAdminBillingOverview(
       ).length,
       totalBalanceUsd,
       totalTopupsUsd,
+      salesUsd:
+        payments
+          .filter(
+            (p) => p.status === "credited" && p.provider !== "admin_credit",
+          )
+          .reduce((n, p) => n + p.amountCredits, 0) /
+        AUTUMN_SEO_DATA_CREDITS_PER_USD,
+      manualCreditsUsd:
+        payments
+          .filter(
+            (p) => p.status === "credited" && p.provider === "admin_credit",
+          )
+          .reduce((n, p) => n + p.amountCredits, 0) /
+        AUTUMN_SEO_DATA_CREDITS_PER_USD,
       successfulPayments: payments.filter(
         (row) => row.status === "credited" && row.provider !== "admin_credit",
       ).length,

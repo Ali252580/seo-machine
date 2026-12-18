@@ -1,3 +1,4 @@
+import { serpApiBackups } from "./backup-keys";
 import { resolveVercelRankProvider } from "./rank-provider";
 import type { OrganicHit } from "@/server/features/rank-tracking/services/competitionSnapshot";
 import { getIranSerpConfig } from "./iran-playwright-client";
@@ -348,14 +349,7 @@ async function fetchPage(
       response.status === 429 &&
       apiKey === (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim()
     ) {
-      const configured = await getOptionalEnvValue("SERPAPI_FALLBACK_KEYS");
-      const backups = new Set(
-        configured
-          ?.split(/[,\r\n]/)
-          .map((s) => s.trim())
-          .filter((s) => s && s !== apiKey),
-      );
-      for (const key of [...backups].slice(0, 9)) {
+      for (const key of await serpApiBackups(apiKey)) {
         if (response.status !== 429) break;
         const body = z
           .object({ error: z.string() })
