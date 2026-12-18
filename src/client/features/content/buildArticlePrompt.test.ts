@@ -23,6 +23,32 @@ it("includes search result evidence for a new article without presenting it as v
     [{ title: "راهنمای نگهداری", description: "آبیاری و زهکشی" }],
   );
   expect(prompt).toContain("راهنمای نگهداری");
+  const approved = buildArticlePrompt(
+    "بام سبز",
+    "نگهداری بام سبز",
+    evidence,
+    "post",
+    "guide",
+    "",
+    [],
+    undefined,
+    [1, 2, 3, 4, 5].map((i) => ({
+      title: "مرجع",
+      url: "https://site" + i + ".org",
+      excerpt: "OBSERVED" + i + " متن".repeat(300),
+    })),
+    "web",
+    [],
+    undefined,
+    {
+      brand: ["مخاطب طراح سازه است"],
+      outline: "محاسبه بار بام و درخواست بازدید",
+    },
+  );
+  expect(approved).toContain("مخاطب طراح سازه است");
+  expect(approved).toContain("محاسبه بار بام و درخواست بازدید");
+  for (let i = 1; i <= 5; i++) expect(approved).toContain("OBSERVED" + i);
+  expect(approved.length).toBeLessThanOrEqual(MAX_SAM_ARTICLE_PROMPT_LENGTH);
   const withRivals = buildArticlePrompt(
     "بام سبز",
     "نگهداری بام سبز",

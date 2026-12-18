@@ -20,6 +20,20 @@ it("shows the web research step only when a search is requested", () => {
   ).not.toContain("جست‌وجوی منابع وب برای نگارش");
 });
 
+it("separates the editable research plan from the writing stage", () => {
+  const html = renderToStaticMarkup(
+    createElement(ArticleGenerationStatus, {
+      pending: true,
+      preparing: true,
+      referenceStep: true,
+      success: false,
+      error: null,
+      stage: "طراحی مقاله",
+    }),
+  );
+  expect(html).toContain("تحلیل منابع و پیشنهاد ساختار مقاله");
+  expect(html).not.toContain("نوشتن مقاله و لینک‌های داخلی");
+});
 it("announces the active writing step", () => {
   const html = renderToStaticMarkup(
     createElement(ArticleGenerationStatus, {

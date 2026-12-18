@@ -1,3 +1,4 @@
+import { projectRivals } from "@/server/features/rank-tracking/services/competitionReport";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { ContentResearchService } from "@/server/features/content/ContentResearchService";
@@ -39,27 +40,67 @@ export const searchArticleEvidence = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { projectId, userId, userEmail, organizationId, project } = context;
     const customer = { projectId, userId, userEmail, organizationId };
-    const key = (await getOptionalEnvValue("OPENAI_API_KEY"))?.trim();
-    if (key) {
-      const items = await searchArticleSources(
-        key,
-        data.keyword,
-        project,
-        customer,
-      );
-      return { source: "web" as const, items };
-    }
-    const { items } = await KeywordResearchService.getSerpAnalysis(
-      {
-        projectId,
-        locationCode: project.locationCode,
-        languageCode: project.languageCode,
+    const [key, serpKey, rivals, tracked] = await Promise.all([
+      getOptionalEnvValue("OPENAI_API_KEY"),
+      getOptionalEnvValue("SERPAPI_API_KEY"),
+      ProjectContextRepository.listCompetitors(projectId).catch(() => []),
+      projectRivals(projectId, {
         keyword: data.keyword,
-        depth: 20,
-      },
-      customer,
+        site: project.domain ?? undefined,
+      }).catch(() => []),
+    ]);
+    const saved = tracked.flatMap((r) =>
+      r.hit
+        ? [
+            {
+              url: r.hit.url,
+              title: r.hit.title || r.keyword,
+              referringDomains: null,
+            },
+          ]
+        : [],
     );
-    return { source: "google" as const, items };
+    // Keep web citations separate from organic positions, and reuse observed competitor URLs.
+    const organic = async () =>
+      (
+        await KeywordResearchService.getSerpAnalysis(
+          {
+            projectId,
+            locationCode: project.locationCode,
+            languageCode: project.languageCode,
+            keyword: data.keyword,
+            depth: 10,
+          },
+          customer,
+        )
+      ).items;
+    const [local, international] = await Promise.allSettled([
+      serpKey?.trim() || !key?.trim() ? organic() : [],
+      key?.trim()
+        ? searchArticleSources(
+            key.trim(),
+            data.keyword,
+            project,
+            customer,
+            rivals.map((r) => r.domain),
+          )
+        : [],
+    ]);
+    const google = local.status === "fulfilled" ? local.value : [];
+    const web = international.status === "fulfilled" ? international.value : [];
+    const rows = [...saved.slice(0, 4), ...web, ...google.slice(0, 10)];
+    const translation = web.find((row) => row.translatedTopic)?.translatedTopic;
+    const items = [...new Map(rows.map((row) => [row.url, row])).values()]
+      .slice(0, 20)
+      .map((row) => ({ ...row, translatedTopic: translation }));
+    if (!items.length && local.status === "rejected") throw local.reason;
+    if (!items.length && international.status === "rejected")
+      throw international.reason;
+    return {
+      source:
+        web.length || saved.length ? ("web" as const) : ("google" as const),
+      items,
+    };
   });
 
 export const readArticleReferences = createServerFn({ method: "POST" })
@@ -77,6 +118,7 @@ export const readArticleReferences = createServerFn({ method: "POST" })
             referringDomains: z.number().nonnegative().nullable(),
             rank: z.number().int().nonnegative().optional(),
             description: z.string().max(400).optional(),
+            translatedTopic: z.string().max(90).optional(),
           }),
         )
         .max(20),
@@ -88,8 +130,52 @@ export const readArticleReferences = createServerFn({ method: "POST" })
     );
     return collectArticleReferences(context.project.domain ?? "", {
       ...data,
+      deep: true,
       competitors: competitors.map((c) => c.domain),
     });
+  });
+
+export const draftResearchOutline = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      keyword: z.string().trim().min(2).max(100),
+      title: z.string().max(180),
+      format: z.string().max(100),
+      brief: z.string().max(400),
+      brand: z.array(z.string().max(400)).max(4),
+      evidence: z.string().max(1200),
+      sources: z
+        .array(
+          z.object({
+            host: z.string().max(255),
+            title: z.string().max(140),
+            excerpt: z.string().max(1000),
+            commercial: z.boolean(),
+          }),
+        )
+        .min(2)
+        .max(5),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const { projectId, userId, userEmail, organizationId, project } = context;
+    const { outlineResearch } =
+      await import("@/server/features/content/outlineResearch");
+    return outlineResearch(
+      { projectId, userId, userEmail, organizationId },
+      { ...data, language: project.languageCode },
+    );
+  });
+
+export const getKeywordOpportunities = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(z.object({ projectId: z.string().min(1) }))
+  .handler(async ({ context }) => {
+    const { keywordOpportunities } =
+      await import("@/server/features/content/keywordOpportunities");
+    return keywordOpportunities(context.project);
   });
 
 export const generateWritingTopic = createServerFn({ method: "POST" })

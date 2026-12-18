@@ -19,6 +19,7 @@ import { switchOrganization } from "@/serverFunctions/organization";
 import {
   connectNavGroup,
   getProjectNavGroups,
+  menuTerms,
 } from "@/client/navigation/items";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import { SamSidebarPanel } from "@/client/features/sam/SamSidebarPanel";
@@ -100,13 +101,14 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
     : [connectNavGroup];
   const navigate = useNavigate();
   const location = useLocation();
+  const [collapsed, setCollapsed] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
   useEffect(() => setFilter(""), [location.pathname, projectId]);
   const visibleGroups = navGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) =>
-        matchesFilter(filter, item.label, group.label),
+        matchesFilter(filter, item.label, group.label, menuTerms(item.to)),
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -244,21 +246,43 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
             )}
             {visibleGroups.map((group) => (
               <div key={group.label} className="mb-1">
-                <div className="px-3 pb-1 pt-2 text-xs font-semibold text-base-content/60">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between px-3 py-2 text-xs font-semibold text-base-content/70"
+                  disabled={!!filter.trim()}
+                  aria-expanded={
+                    !!filter.trim() || !collapsed.includes(group.label)
+                  }
+                  onClick={() =>
+                    setCollapsed((prev) =>
+                      prev.includes(group.label)
+                        ? prev.filter((g) => g !== group.label)
+                        : [...prev, group.label],
+                    )
+                  }
+                >
                   {group.label}
-                </div>
-                {group.items.map((item) => {
-                  const { icon, label, ...linkProps } = item;
-                  return (
-                    <SidebarNavLink
-                      key={linkProps.to}
-                      icon={icon}
-                      label={label}
-                      onNavigate={onNavigate}
-                      linkProps={linkProps}
-                    />
-                  );
-                })}
+                  <span aria-hidden="true">
+                    {filter.trim()
+                      ? ""
+                      : collapsed.includes(group.label)
+                        ? "+"
+                        : "−"}
+                  </span>
+                </button>
+                {(filter.trim() || !collapsed.includes(group.label)) &&
+                  group.items.map((item) => {
+                    const { icon, label, ...linkProps } = item;
+                    return (
+                      <SidebarNavLink
+                        key={linkProps.to}
+                        icon={icon}
+                        label={label}
+                        onNavigate={onNavigate}
+                        linkProps={linkProps}
+                      />
+                    );
+                  })}
               </div>
             ))}
           </nav>

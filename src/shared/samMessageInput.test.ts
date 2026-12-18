@@ -52,7 +52,7 @@ it("retains chat limits and rejects oversized or blank articles", () => {
       samMessageInput.safeParse({ ...session, text: "x".repeat(4001), article })
         .success,
     ).toBe(false);
-  for (const text of [" ", "x".repeat(8001)])
+  for (const text of [" ", "x".repeat(16001)])
     expect(
       samMessageInput.safeParse({ ...session, text, article: true }).success,
     ).toBe(false);

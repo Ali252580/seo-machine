@@ -44,18 +44,22 @@ export async function researchWritingTopic(
 ): Promise<WritingTopic> {
   if (!project.domain) return { status: "no_context" };
   const { id: projectId, locationCode, languageCode } = project;
-  const [context, saved, keywordSkill, clusterSkill] = await Promise.all([
-    ProjectContextService.getProjectContext(projectId),
-    KeywordResearchService.getSavedKeywords({
-      projectId,
-      page: 1,
-      pageSize: 50,
-      sort: "createdAt",
-      order: "desc",
-    }),
-    buildSamSkillSource().load("keyword-research"),
-    buildSamSkillSource().load("keyword-clustering"),
-  ]);
+  const [context, saved, keywordSkill, clusterSkill, opportunities] =
+    await Promise.all([
+      ProjectContextService.getProjectContext(projectId),
+      KeywordResearchService.getSavedKeywords({
+        projectId,
+        page: 1,
+        pageSize: 50,
+        sort: "createdAt",
+        order: "desc",
+      }),
+      buildSamSkillSource().load("keyword-research"),
+      buildSamSkillSource().load("keyword-clustering"),
+      import("./keywordOpportunities")
+        .then(({ keywordOpportunities }) => keywordOpportunities(project))
+        .catch(() => null),
+    ]);
   if (!keywordSkill || !clusterSkill)
     throw new Error("Missing keyword research skills");
   const sections = context.sections.map(({ key, content }) => ({
@@ -75,6 +79,15 @@ export async function researchWritingTopic(
   )
     return { status: "no_context" };
   const evidence = {
+    opportunities: opportunities?.rows
+      .slice(0, 8)
+      .map(({ keyword, reason, page, clicks, impressions }) => ({
+        keyword,
+        reason,
+        clicks,
+        impressions,
+        hasExistingPage: !!page,
+      })),
     domain: project.domain,
     languageCode,
     locationCode,
@@ -154,7 +167,7 @@ export async function researchWritingTopic(
       seed: z.string().trim().min(2).max(100).nullable(),
       ideas: z.array(z.string().trim().min(2).max(100)).max(3).default([]),
     }),
-    'Choose one relevant non-branded research seed from the business, audience, or services. A new site need not have pages or saved keywords. If the evidence is insufficient return {"seed":null}.' +
+    'Choose one relevant non-branded research seed from the business, audience, or services. Prefer relevant measured opportunities with no mapped page, but never assume lack of coverage from the sample. A new site need not have pages or saved keywords. If the evidence is insufficient return {"seed":null}.' +
       (useProjectIdeas
         ? ' Otherwise return {"seed":"...","ideas":["specific reader query", "..."]}. Propose up to three distinct queries in order of fit, using concrete project evidence. Skip questions already addressed on mapped pages. These are editorial ideas, not measured search demand.'
         : ' Otherwise return {"seed":"..."}.'),

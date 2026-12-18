@@ -18,6 +18,8 @@ import { getSavedKeywords } from "@/serverFunctions/keywords";
 import { ContentEditorHeader } from "./ContentEditorHeader";
 import { WritingPagePicker } from "./WritingPagePicker";
 import { KeywordGap } from "./KeywordGap";
+import { BrandBrain, useBrandBrain } from "./BrandBrain";
+import { KeywordOpportunities } from "./KeywordOpportunities";
 import { AutoTopic } from "./AutoTopic";
 import { ProjectContentEditor } from "./ProjectContentEditor";
 import {
@@ -34,6 +36,7 @@ export function ContentWorkspace({
   search: z.infer<typeof contentWorkspaceSearch>;
 }) {
   const navigate = useNavigate();
+  const brain = useBrandBrain(projectId);
   const mode = search.mode ?? "page";
   const blog = mode === "article";
   const to = "/p/$projectId/content";
@@ -107,9 +110,14 @@ export function ContentWorkspace({
       />
     );
   return (
-    <main className="h-full min-w-0 overflow-auto p-3 md:px-6 md:py-4" dir="rtl">
+    <main
+      className="h-full min-w-0 overflow-auto p-3 md:px-6 md:py-4"
+      dir="rtl"
+    >
       <div className="mx-auto max-w-6xl space-y-3">
         <ContentEditorHeader projectId={projectId} />
+        <BrandBrain key={projectId} projectId={projectId} brain={brain} />
+        <KeywordOpportunities projectId={projectId} />
         <nav
           aria-label="زیرمنوی محتوا"
           className="flex max-w-full gap-2 overflow-x-auto [&>a]:shrink-0 [&>a]:whitespace-nowrap sm:flex-wrap"
@@ -212,7 +220,10 @@ export function ContentWorkspace({
               فرصت‌های رقبا و کلمات کلیدی ذخیره‌شده
             </summary>
             <div className="mt-4 space-y-4">
-              <KeywordGap projectId={projectId} onChoose={start} />
+              <KeywordGap
+                projectId={projectId}
+                onChoose={(term) => start(term, term)}
+              />
               <section className="space-y-3 rounded-lg border border-base-300 bg-base-100 p-4">
                 <h3 className="font-semibold">
                   نگارش از کلمات کلیدی ذخیره‌شده

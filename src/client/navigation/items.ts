@@ -91,12 +91,12 @@ const projectNavItems = [
   },
   {
     to: "/p/$projectId/context" as const,
-    label: "زمینه و اطلاعات پروژه",
+    label: "شناخت‌نامهٔ پروژه",
     icon: Brain,
   },
   {
     to: "/p/$projectId/sam" as const,
-    label: "عامل هوشمند داخل سایت",
+    label: "دستیار سئو",
     icon: Bot,
   },
 ] as const;
@@ -104,7 +104,7 @@ const projectNavItems = [
 // Project-independent entry for the built-in SAM skills and package guide.
 const aiNavItem = linkOptions({
   to: "/ai" as const,
-  label: "مهارت‌های عامل هوشمند",
+  label: "مهارت‌های هوشمند",
   icon: Bot,
 });
 
@@ -124,8 +124,28 @@ function getProjectNavItems(projectId: string) {
   );
 }
 
-// Grouped by scope: "My Site" is the project's own domain (tracked data),
-// "Research" is point-at-anything lookup tools.
+const synonyms: Record<string, string> = {
+  context: "زمینه اطلاعات پروژه برند شناخت مخاطب هدف لحن brain",
+  recommendations: "اقدام پیشنهاد فرصت خودکار اتوماسیون",
+  content: "نوشتن تولید مقاله خدمات محتوا عنوان توضیحات متا تصویر alt CTA",
+  keywords: "جستجو واژه تحقیق کلمه کلیدی",
+  saved: "فهرست علاقه مندی ذخیره",
+  clusters: "لینک داخلی پیلار کلاستر خوشه",
+  "search-performance": "گوگل تحلیل سرچ کنسول GSC کلیک نمایش regex",
+  "rank-tracking": "افت جایگاه رتبه رقبا موبایل دسکتاپ serp",
+  domain: "ترافیک سایت دامنه رقیب",
+  audit:
+    "فنی تکنیکال سرعت موبایل کراول ایندکس اسکیما نقشه سایت canonical robots sitemap schema crawl https core web vitals",
+  backlinks: "لینک خارجی رپورتاژ دامنه ارجاع",
+  "brand-lookup": "اعتبار برند اشاره",
+  reports: "گزارش ماهانه آمار آنالیتیکس GA4",
+  sam: "عامل هوشمند چت گفتگو SAM",
+  "prompt-explorer": "پرامپت دستور prompt",
+  ai: "اسکیل مهارت skills",
+};
+export function menuTerms(path: string) {
+  return synonyms[path.split("/").pop() ?? ""] ?? "";
+}
 export function getProjectNavGroups(projectId: string) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
@@ -133,43 +153,46 @@ export function getProjectNavGroups(projectId: string) {
 
   return [
     {
-      label: "نمای کلی",
-      items: [byPath("/p/$projectId"), byPath("/p/$projectId/context")],
-    },
-    {
-      label: "خودکارسازی",
-      items: [byPath("/p/$projectId/recommendations")],
-    },
-    {
-      label: "پژوهش",
+      label: "پروژه و برنامه",
       items: [
-        byPath("/p/$projectId/keywords"),
-        byPath("/p/$projectId/domain"),
-        byPath("/p/$projectId/backlinks"),
-        byPath("/p/$projectId/brand-lookup"),
-        byPath("/p/$projectId/prompt-explorer"),
-      ],
-    },
-    {
-      label: "سایت من",
-      items: [
-        byPath("/p/$projectId/search-performance"),
-        byPath("/p/$projectId/rank-tracking"),
-        byPath("/p/$projectId/saved"),
-        byPath("/p/$projectId/audit"),
-      ],
-    },
-    {
-      label: "محتوا و بهبود سایت",
-      items: [
-        byPath("/p/$projectId/clusters"),
-        byPath("/p/$projectId/content"),
+        byPath("/p/$projectId"),
+        byPath("/p/$projectId/context"),
+        byPath("/p/$projectId/recommendations"),
         byPath("/p/$projectId/reports"),
       ],
     },
     {
+      label: "کلمات و محتوا",
+      items: [
+        byPath("/p/$projectId/keywords"),
+        byPath("/p/$projectId/saved"),
+        byPath("/p/$projectId/clusters"),
+        byPath("/p/$projectId/content"),
+      ],
+    },
+    {
+      label: "عملکرد و رقبا",
+      items: [
+        byPath("/p/$projectId/search-performance"),
+        byPath("/p/$projectId/rank-tracking"),
+        byPath("/p/$projectId/domain"),
+      ],
+    },
+    {
+      label: "سلامت و اعتبار سایت",
+      items: [
+        byPath("/p/$projectId/audit"),
+        byPath("/p/$projectId/backlinks"),
+        byPath("/p/$projectId/brand-lookup"),
+      ],
+    },
+    {
       label: "هوش مصنوعی",
-      items: [byPath("/p/$projectId/sam"), aiNavItem],
+      items: [
+        byPath("/p/$projectId/sam"),
+        byPath("/p/$projectId/prompt-explorer"),
+        aiNavItem,
+      ],
     },
   ];
 }

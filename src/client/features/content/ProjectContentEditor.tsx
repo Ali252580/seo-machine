@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArticleResearchSummary } from "@/client/features/content/ArticleResearchSummary";
 import { ArticleClusterSummary } from "./ArticleClusterSummary";
 import { WritingPagePicker } from "./WritingPagePicker";
+import { SeoReview } from "./SeoReview";
 import { ArticlePreview } from "@/client/features/content/ArticlePreview";
 import { completeArticleLinks } from "@/shared/completeArticleLinks";
 import { planArticle } from "@/shared/planArticle";
@@ -29,6 +30,7 @@ import {
 } from "@/client/features/content/articleChatUtils";
 import {
   checkTopicCoverage,
+  draftResearchOutline,
   readMergeSource,
   readArticleReferences,
   researchContentTarget,
@@ -46,7 +48,11 @@ import {
 } from "@/shared/articleDraft";
 import { findOwnSearchResults } from "@/shared/articleSearchEvidence";
 import { clusterLinkUrlKey } from "@/shared/contentClusters";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { BrandBrain, brainNotes, useBrandBrain } from "./BrandBrain";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { createSamSession } from "@/serverFunctions/sam";
 import {
   getSamVercelMessages,
@@ -79,6 +85,8 @@ export function ProjectContentEditor({
   draftId?: string;
 }) {
   const project = useProjectMarket(projectId);
+  const brain = useBrandBrain(projectId);
+  const brand = brainNotes(brain.data);
   const queryClient = useQueryClient();
   const {
     referenceUrls,
@@ -195,7 +203,10 @@ export function ProjectContentEditor({
   });
 
   const [researchProgress, setResearchProgress] = useState<{
-    results: number; read: number; domains: number; action: string;
+    results: number;
+    read: number;
+    domains: number;
+    action: string;
   }>();
   const [generationStage, setGenerationStage] = useState("بررسی شواهد");
   const [serpOverlap, setSerpOverlap] = useState<{
@@ -230,9 +241,7 @@ export function ProjectContentEditor({
         return true;
       }
     });
-  const needsSearch =
-    (!targetPage && kind === "post") ||
-    (researchWeb && !selectedReferences.length);
+  const needsSearch = researchWeb;
   const reviewCoverage = review?.coverage;
   function pageList(
     coverage: typeof reviewCoverage,
@@ -292,6 +301,28 @@ export function ProjectContentEditor({
         !drafts.some((d) => d.exact) &&
         (coverageStatus === "clear" || approved))),
   );
+  type Reading = Awaited<ReturnType<typeof readArticleReferences>>;
+  const planKey = JSON.stringify([
+    topicKey,
+    kind,
+    profile,
+    brief,
+    brand,
+    scope,
+    merge,
+    researchWeb,
+    selectedReferences,
+  ]);
+  const [proposal, setProposal] = useState<{
+    key: string;
+    plan: ReturnType<typeof planArticle>;
+    reading?: Reading;
+    outline: string;
+    serp: ArticleSearchItem[];
+    source?: "google" | "web";
+    synthesized: boolean;
+  }>();
+  const ready = proposal?.key === planKey ? proposal : undefined;
   const generate = useMutation({
     mutationFn: async () => {
       setUnavailableSerpTopic(undefined);
@@ -328,7 +359,10 @@ export function ProjectContentEditor({
             "بررسی صفحات سایت کامل نشد. پس از برقراری دسترسی، بررسی و نگارش را دوباره اجرا کنید.",
           );
       }
-      if (needsSearch) {
+      if (ready) {
+        serp = ready.serp;
+        searchSource = ready.source;
+      } else if (needsSearch) {
         setGenerationStage("جست‌وجوی منابع وب");
         try {
           const results =
@@ -340,7 +374,8 @@ export function ProjectContentEditor({
           searchSource = results.source;
           serp = results.items.filter((item) => /^https?:\/\//i.test(item.url));
           if (!serp.length) setUnavailableSerpTopic(topicKey);
-        } catch {
+        } catch (error) {
+          if (getErrorCode(error) === "INSUFFICIENT_CREDITS") throw error;
           setUnavailableSerpTopic(topicKey);
         }
       }
@@ -361,10 +396,12 @@ export function ProjectContentEditor({
           );
         }
       }
-      let reading:
-        | Awaited<ReturnType<typeof readArticleReferences>>
-        | undefined;
-      if (researchWeb && (serp.length > 0 || selectedReferences.length > 0)) {
+      let reading = ready?.reading;
+      if (
+        !ready &&
+        researchWeb &&
+        (serp.length > 0 || selectedReferences.length > 0)
+      ) {
         setGenerationStage("مطالعهٔ منابع");
         const results = serp
           .filter((r) => r.url.length <= 2048)
@@ -374,6 +411,10 @@ export function ProjectContentEditor({
             title: r.title.slice(0, 200),
             referringDomains: r.referringDomains ?? null,
             rank: "rank" in r ? r.rank : undefined,
+            translatedTopic:
+              "translatedTopic" in r && typeof r.translatedTopic === "string"
+                ? r.translatedTopic
+                : undefined,
             description:
               "description" in r ? (r.description ?? "").slice(0, 400) : "",
           }));
@@ -397,25 +438,85 @@ export function ProjectContentEditor({
             }),
         });
       }
+      if (researchWeb && (reading?.references.length ?? 0) < 2)
+        throw new Error(
+          "منبع کافی خوانده نشد. دو نشانی مرتبط از سایت‌های مختلف اضافه کنید یا مطالعهٔ منابع را برای نگارش با داده‌های پروژه خاموش کنید.",
+        );
       const secondary =
-        targetPage && merge
+        ready && targetPage && merge
           ? await readMergeSource({
               data: { projectId, primary: targetPage, source: merge },
             })
           : null;
       setGenerationStage("ساخت نشست SAM");
-      const plan = planArticle(
-        keyword,
-        resolveWritingProfile(kind, profile),
-        reading?.references ?? [],
-        evidence.searchConsole.status === "connected" ? evidence.searchConsole.rows : [],
-      );
+      const plan =
+        ready?.plan ??
+        planArticle(
+          keyword,
+          resolveWritingProfile(kind, profile),
+          reading?.references ?? [],
+          evidence.searchConsole.status === "connected"
+            ? evidence.searchConsole.rows
+            : [],
+        );
       setResearchProgress({
         results: serp.length,
         read: reading?.references.length ?? 0,
         domains: plan.headingDomains,
         action: plan.action,
       });
+      if (!ready) {
+        let synthesis: string | null = null;
+        if (reading && reading.references.length >= 2) {
+          setGenerationStage("طراحی مقاله");
+          const data = {
+            projectId,
+            keyword: topic.keyword,
+            title: topic.title,
+            format: activeWritingProfile.label,
+            brief,
+            brand,
+            evidence: plan.summary.join("\n").slice(0, 1200),
+            sources: reading.references.map((r) => ({
+              host: new URL(r.url).hostname,
+              title: r.title,
+              excerpt: r.excerpt.slice(0, 1000),
+              commercial: !!r.commercial,
+            })),
+          };
+          synthesis = await queryClient.fetchQuery({
+            queryKey: ["editorialOutline", data],
+            staleTime: 15 * 60_000,
+            retry: false,
+            queryFn: () => draftResearchOutline({ data }),
+          });
+        }
+        const outline =
+          synthesis ??
+          [
+            "پاسخ کوتاه به نیاز اصلی خواننده دربارهٔ " + topic.keyword,
+            ...activeWritingProfile.outline,
+            plan.interest ||
+              "موضوع را با یک نمونهٔ واقعی و معیارهای تصمیم‌گیری توضیح بده",
+            plan.gap ||
+              plan.opportunity ||
+              (plan.topics.length
+                ? "پوشش نکات مشترک با تحلیل مستقل دربارهٔ " +
+                  plan.topics.join("، ")
+                : "روش اجرا، محدودیت‌ها و خطاهای رایج"),
+            "اقدام بعدی مخاطب · " + plan.action,
+          ].join("\n");
+        setProposal({
+          key: planKey,
+          reading,
+          plan,
+          outline,
+          serp,
+          source: searchSource,
+          synthesized: !!synthesis,
+        });
+        return null;
+      }
       const session = await createSamSession({ data: { projectId } });
       setGenerationStage("نگارش با SAM");
       const result = await sendSamVercelMessage({
@@ -457,6 +558,7 @@ export function ProjectContentEditor({
             searchSource,
             draftStructure.outline,
             plan,
+            { brand, outline: ready.outline },
           ),
         },
       }).catch(async (error: unknown) => {
@@ -504,7 +606,9 @@ export function ProjectContentEditor({
         },
       };
     },
-    onSuccess: ({ content: generatedContent, generation: generatedBy }) => {
+    onSuccess: (output) => {
+      if (!output) return;
+      const { content: generatedContent, generation: generatedBy } = output;
       setContent(generatedContent);
       setGeneration(generatedBy);
     },
@@ -555,7 +659,14 @@ export function ProjectContentEditor({
         merge,
         generation?.merge?.source ?? "",
       ]),
-    [content, research?.internalLinks, domain, targetPage, merge, generation?.merge?.source],
+    [
+      content,
+      research?.internalLinks,
+      domain,
+      targetPage,
+      merge,
+      generation?.merge?.source,
+    ],
   );
   const controlsBusy =
     generate.isPending || topicReview.isPending || save.isPending;
@@ -577,6 +688,12 @@ export function ProjectContentEditor({
           <ArrowRight size={16} aria-hidden="true" /> بازگشت به مقالات و صفحات
           خدمات
         </Link>
+        <BrandBrain
+          key={projectId}
+          projectId={projectId}
+          brain={brain}
+          busy={controlsBusy}
+        />
         {!blog && (
           <details className="rounded-xl border border-base-300 p-4">
             <summary className="cursor-pointer font-medium">
@@ -637,7 +754,7 @@ export function ProjectContentEditor({
             id="article-form"
             className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 p-4"
           >
-            <h2 className="text-lg font-semibold">موضوع پیش‌نویس</h2>
+            <h2 className="text-lg font-semibold">۲ · موضوع و هدف نوشته</h2>
             <label className="grid gap-1 text-sm">
               کلمهٔ کلیدی هدف
               <input
@@ -746,17 +863,15 @@ export function ProjectContentEditor({
                   disabled={controlsBusy}
                   onChange={(e) => setResearchWeb(e.target.checked)}
                 />
-                مطالعهٔ منابع تخصصی پیش از نگارش
+                تحقیق دربارهٔ رقبا و منابع تخصصی
               </label>
               {researchWeb && (
                 <>
                   <p className="text-xs leading-6">
-                    تا سه صفحه از سایت‌های مختلف خوانده می‌شود. در جست‌وجوی
-                    خودکار، در صورت وجود و ظرفیت، یک مرجع دانشگاهی یا دولتی و یک
-                    سایت تجاری مرتبط از میان نتایج انتخاب می‌شوند. برای معرفی
-                    برندهای حوزهٔ خود، دامنه‌ها را در «زمینهٔ پروژه ← رقبا» ثبت
-                    کنید. منابع دلخواه شما اولویت دارند. اگر صفحه‌ای خوانده
-                    نشود، متن آن در اختیار نویسنده قرار نمی‌گیرد.
+                    گزیده‌های حداکثر پنج سایت مرتبط، از جمله رقبا و مرجع
+                    بین‌المللی در صورت دسترسی، بررسی می‌شوند. جست‌وجوی گوگل،
+                    پژوهش وب و ساخت طرح هوشمند ممکن است جداگانه اعتبار مصرف
+                    کنند. برای نگارش پژوهشی دست‌کم دو منبع خواندنی لازم است.
                   </p>
                   <details>
                     <summary className="cursor-pointer">
@@ -790,7 +905,9 @@ export function ProjectContentEditor({
             </p>
             {content &&
             generation &&
-            (generation.skills?.length || generation.reading || generation.rationale?.length) ? (
+            (generation.skills?.length ||
+              generation.reading ||
+              generation.rationale?.length) ? (
               <div className="space-y-1 text-xs text-base-content/70">
                 {generation.skills?.length ? (
                   <p>
@@ -807,9 +924,13 @@ export function ProjectContentEditor({
                 ) : null}
                 {generation.rationale?.length ? (
                   <details className="rounded-lg border border-base-300 p-2 text-sm">
-                    <summary className="cursor-pointer">چرا این پیشنهادها انتخاب شدند؟</summary>
+                    <summary className="cursor-pointer">
+                      چرا این پیشنهادها انتخاب شدند؟
+                    </summary>
                     <ul className="mt-2 list-disc space-y-1 ps-5 leading-6">
-                      {generation.rationale.map(line => <li key={line}>{line}</li>)}
+                      {generation.rationale.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
                     </ul>
                   </details>
                 ) : null}
@@ -839,15 +960,21 @@ export function ProjectContentEditor({
                             )}{" "}
                             · {s.reason}
                             <p className="mt-1 leading-6">{s.excerpt}</p>
-                            {s.structure && (s.structure.headings.length > 0 || s.structure.formats.length > 0) && (
-                              <details className="mt-1">
-                                <summary className="cursor-pointer">ساختار این منبع</summary>
-                                <p>{s.structure.formats.join("، ")}</p>
-                                <ul className="list-disc ps-4">
-                                  {s.structure.headings.map(h => <li key={h}>{h}</li>)}
-                                </ul>
-                              </details>
-                            )}
+                            {s.structure &&
+                              (s.structure.headings.length > 0 ||
+                                s.structure.formats.length > 0) && (
+                                <details className="mt-1">
+                                  <summary className="cursor-pointer">
+                                    ساختار این منبع
+                                  </summary>
+                                  <p>{s.structure.formats.join("، ")}</p>
+                                  <ul className="list-disc ps-4">
+                                    {s.structure.headings.map((h) => (
+                                      <li key={h}>{h}</li>
+                                    ))}
+                                  </ul>
+                                </details>
+                              )}
                           </li>
                         ))}
                       </ul>
@@ -862,18 +989,70 @@ export function ProjectContentEditor({
               </div>
             ) : null}
 
+            {ready && canGenerateFromReview && (
+              <section className="space-y-3 rounded-xl border border-primary/30 bg-base-200/40 p-3 text-sm leading-6">
+                <strong>
+                  ۴ · بازبینی پژوهش و طرح {activeWritingProfile.label}
+                </strong>
+                {ready.reading && !ready.synthesized && (
+                  <p>
+                    طرح هوشمند آماده نشد. طرح پایه را با توجه به گزیده‌های زیر
+                    اصلاح کنید.
+                  </p>
+                )}
+                {ready.reading?.references.map((r) => (
+                  <details
+                    key={r.url}
+                    className="rounded-lg border border-base-300 p-2"
+                  >
+                    <summary className="cursor-pointer break-words">
+                      {r.title || new URL(r.url).hostname}
+                    </summary>
+                    <a
+                      className="link link-primary"
+                      href={r.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {new URL(r.url).hostname}
+                    </a>
+                    <p>{r.reason}</p>
+                    <p className="break-words">{r.excerpt.slice(0, 420)}</p>
+                  </details>
+                ))}
+                <ul className="list-inside list-disc">
+                  {ready.plan.summary.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <label className="block">
+                  طرح قابل ویرایش و دعوت به اقدام
+                  <textarea
+                    className="textarea mt-1 w-full"
+                    rows={6}
+                    disabled={controlsBusy}
+                    maxLength={900}
+                    value={ready.outline}
+                    onChange={(e) =>
+                      setProposal({ ...ready, outline: e.target.value })
+                    }
+                  />
+                </label>
+              </section>
+            )}
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 className={
                   canGenerateFromReview ? "btn btn-outline" : "btn btn-primary"
                 }
-                disabled={!canReviewTopic || controlsBusy}
+                disabled={!canReviewTopic || controlsBusy || !brain.data}
                 onClick={() => {
                   const competing = refreshDrafts();
                   if (!targetPage && !competing.some((d) => d.exact))
                     setReservedTopic(reservationKey(keyword, title));
                   setApproval("");
+                  setProposal(undefined);
                   setSerpOverlap(undefined);
                   topicReview.mutate({ refresh: true, key: topicKey });
                 }}
@@ -888,20 +1067,26 @@ export function ProjectContentEditor({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={!canReviewTopic || controlsBusy}
+                  disabled={
+                    !canReviewTopic ||
+                    controlsBusy ||
+                    !brain.data ||
+                    (ready && !ready.outline.trim())
+                  }
                   onClick={() => {
-                    if (confirmArticleReplacement(content)) generate.mutate();
+                    if (!ready || confirmArticleReplacement(content))
+                      generate.mutate();
                   }}
                 >
                   {generate.isPending
-                    ? "در حال بررسی و نگارش…"
-                    : merge
-                      ? "ساخت پیش‌نویس ادغام"
-                      : content.trim()
-                        ? "نگارش مجدد با SAM"
-                        : targetPage
-                          ? "نگارش بهبود صفحه با SAM"
-                          : "تولید پیش‌نویس با SAM"}
+                    ? ready
+                      ? "در حال نگارش…"
+                      : "در حال آماده‌سازی طرح…"
+                    : ready
+                      ? "۵ · تأیید طرح و نگارش"
+                      : researchWeb
+                        ? "۳ · تحقیق و ساخت طرح"
+                        : "۳ · ساخت طرح با اطلاعات پروژه"}
                 </button>
               )}
             </div>
@@ -930,8 +1115,9 @@ export function ProjectContentEditor({
                 </p>
               )}
             <ArticleGenerationStatus
+              preparing={!ready}
               pending={generate.isPending}
-              success={generate.isSuccess}
+              success={generate.isSuccess && !!generate.data}
               error={generate.error}
               stage={generationStage}
               research={researchProgress}
@@ -940,13 +1126,8 @@ export function ProjectContentEditor({
             />
             {!generate.isPending && unavailableSerpTopic === topicKey && (
               <p role="status" className="text-sm text-base-content/70">
-                جست‌وجوی وب نتیجهٔ قابل استفاده‌ای نداشت. نگارش بر اساس داده‌های
-                پروژه ادامه یافت.
-              </p>
-            )}
-            {needsSearch && unavailableSerpTopic !== topicKey && (
-              <p className="text-xs text-base-content/70">
-                جست‌وجوی منابع وب برای نگارش ممکن است اعتبار مصرف کند.
+                جست‌وجوی وب نتیجهٔ قابل استفاده‌ای نداشت. منابع دلخواه را بررسی
+                کنید.
               </p>
             )}
             {review && (
@@ -1040,8 +1221,14 @@ export function ProjectContentEditor({
                   ? writingDepth[kind].minWords
                   : undefined
               }
-              generating={generate.isPending}
+              generating={generate.isPending && !!ready}
               generationFailed={generate.isError}
+            />
+            <SeoReview
+              projectId={projectId}
+              title={title}
+              structure={draftStructure}
+              alt={image?.alt}
             />
           </div>
           <section

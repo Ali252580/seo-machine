@@ -1,3 +1,4 @@
+import { contentTopicSearch } from "../content/contentWorkspaceData";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -299,11 +300,7 @@ function Rival({ row: r, projectId }: { row: Row; projectId: string }) {
         className="btn btn-outline btn-sm"
         to="/p/$projectId/content"
         params={{ projectId }}
-        search={{
-          keyword: r.keyword,
-          title: r.keyword,
-          page: r.ownUrl ?? undefined,
-        }}
+        search={contentTopicSearch(r.keyword, r.ownUrl)}
       >
         {r.ownUrl ? "بهبود صفحهٔ خودم" : "بررسی فرصت محتوا"}
       </Link>

@@ -11,7 +11,10 @@ import {
 } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 import { createDataforseoClient } from "@/server/lib/dataforseo/client";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import {
+  getOptionalEnvValue,
+  isHostedServerAuthMode,
+} from "@/server/lib/runtime-env";
 import {
   getIsoCountryCode,
   IRAN_LOCATION_CODE,
@@ -329,15 +332,44 @@ async function fetchPage(
 
   let response: Response;
   try {
-    response = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (error) {
-    throw new AppError(
-      "UPSTREAM_UNAVAILABLE",
-      error instanceof Error ? error.message : "SerpApi request failed",
-    );
+    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const request = (key: string) => {
+      const endpoint = new URL(url);
+      endpoint.searchParams.set("api_key", key);
+      return fetch(endpoint, {
+        headers: { Accept: "application/json" },
+        signal,
+      });
+    };
+    response = await request(apiKey);
+    // Only an explicit empty account permits a backup. Never replay a timeout,
+    // a generic rate limit, or a request made with a project-supplied key.
+    if (
+      response.status === 429 &&
+      apiKey === (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim()
+    ) {
+      const configured = await getOptionalEnvValue("SERPAPI_FALLBACK_KEYS");
+      const backups = new Set(
+        configured
+          ?.split(/[,\r\n]/)
+          .map((s) => s.trim())
+          .filter((s) => s && s !== apiKey),
+      );
+      for (const key of [...backups].slice(0, 9)) {
+        if (response.status !== 429) break;
+        const body = z
+          .object({ error: z.string() })
+          .safeParse(await response.json().catch(() => null)).data;
+        if (
+          typeof body?.error !== "string" ||
+          !/^Your account has run out of searches\b/i.test(body.error)
+        )
+          break;
+        response = await request(key);
+      }
+    }
+  } catch {
+    throw new AppError("UPSTREAM_UNAVAILABLE", "SerpApi request failed");
   }
 
   if (!response.ok) {

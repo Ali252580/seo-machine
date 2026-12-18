@@ -1,7 +1,7 @@
 import { writingProfileNames } from "./writingProfiles";
 import { z } from "zod";
 
-export const MAX_SAM_ARTICLE_PROMPT_LENGTH = 8_000;
+export const MAX_SAM_ARTICLE_PROMPT_LENGTH = 16_000;
 
 export const samMessageInput = z
   .object({

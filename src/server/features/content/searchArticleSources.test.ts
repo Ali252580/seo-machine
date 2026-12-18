@@ -32,6 +32,7 @@ it("charges the search to the project and accepts only public URL citations", as
           content: [
             {
               type: "output_text",
+              text: "EN: garden irrigation\nSources",
               annotations: [
                 {
                   type: "url_citation",
@@ -64,13 +65,14 @@ it("charges the search to the project and accepts only public URL citations", as
       url: "https://example.org/guide",
       title: "Guide",
       referringDomains: null,
+      translatedTopic: "garden irrigation",
     },
   ]);
   const [url, request] = fetchWeb.mock.calls[0];
   expect(url).toBe("https://api.openai.com/v1/responses");
   expect(JSON.parse(request.body)).toMatchObject({
     model: "gpt-5.4-mini",
-    max_tool_calls: 1,
+    max_tool_calls: 2,
     tools: [{ type: "web_search" }],
     store: false,
   });

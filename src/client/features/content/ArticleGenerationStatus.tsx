@@ -8,7 +8,8 @@ const steps = [
   ["بررسی شواهد", "بررسی موضوع و صفحات مرتبط"],
   ["جست‌وجوی منابع وب", "جست‌وجوی منابع وب برای نگارش"],
   ["مطالعهٔ منابع", "خواندن صفحات مرجع و انتخاب گزیده‌های مرتبط"],
-  ["ساخت نشست SAM", "آماده‌سازی طرح مقاله با داده‌های پروژه"],
+  ["طراحی مقاله", "تحلیل منابع و پیشنهاد ساختار مقاله"],
+  ["ساخت نشست SAM", "آماده‌سازی نگارش با طرح تأییدشده"],
   [
     "نگارش با SAM",
     "نوشتن مقاله و لینک‌های داخلی، تنظیم دعوت به اقدام و بازبینی متن",
@@ -30,6 +31,7 @@ const guidance: Record<string, string> = {
 
 export function ArticleGenerationStatus({
   pending,
+  preparing = false,
   success,
   error,
   stage,
@@ -38,6 +40,7 @@ export function ArticleGenerationStatus({
   research,
 }: {
   pending: boolean;
+  preparing?: boolean;
   success: boolean;
   error: Error | null;
   stage: string;
@@ -47,8 +50,10 @@ export function ArticleGenerationStatus({
 }) {
   const visibleSteps = steps.filter(
     ([key]) =>
+      (!preparing || !["ساخت نشست SAM", "نگارش با SAM"].includes(key)) &&
+      (preparing || key !== "طراحی مقاله") &&
       (serpStep || key !== "جست‌وجوی منابع وب") &&
-      (referenceStep || key !== "مطالعهٔ منابع"),
+      (referenceStep || (key !== "مطالعهٔ منابع" && key !== "طراحی مقاله")),
   );
   const outcomes = new Map<string, [string, boolean]>();
   if (research) {
@@ -78,7 +83,9 @@ export function ArticleGenerationStatus({
             className="loading loading-spinner loading-sm"
             aria-hidden="true"
           />
-          مقاله در حال آماده‌سازی است
+          {preparing
+            ? "طرح مقاله در حال آماده‌سازی است"
+            : "مقاله در حال آماده‌سازی است"}
         </p>
         <ol className="list-none space-y-1 text-sm leading-6">
           {visibleSteps.map(([key, label], index) => (
@@ -117,8 +124,9 @@ export function ArticleGenerationStatus({
           </div>
         )}
         <p className="mt-3 text-xs leading-6">
-          این صفحه را باز نگه دارید. پس از دریافت مقاله، پیش‌نمایش به‌روز می‌شود
-          و متن قبلی تا آن زمان حفظ می‌شود.
+          {preparing
+            ? "پس از آماده شدن طرح می‌توانید آن را پیش از نگارش ویرایش کنید."
+            : "این صفحه را باز نگه دارید. متن قبلی تا زمان دریافت مقاله حفظ می‌شود."}
         </p>
       </div>
     );
@@ -128,7 +136,9 @@ export function ArticleGenerationStatus({
         role="alert"
         className="rounded-lg border border-error/30 bg-error/5 p-4 text-sm leading-7"
       >
-        <p className="font-semibold">مقالهٔ جدید آماده نشد</p>
+        <p className="font-semibold">
+          {preparing ? "طرح مقاله آماده نشد" : "مقالهٔ جدید آماده نشد"}
+        </p>
         <p>
           {isArticleNetworkError(error)
             ? "ارتباط با سرور هنگام آماده‌سازی مقاله قطع شد. کمی بعد دوباره تلاش کنید."

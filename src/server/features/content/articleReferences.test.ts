@@ -2,6 +2,65 @@ import { expect, it, vi } from "vitest";
 import { collectArticleReferences } from "./articleReferences";
 const page = (title: string, body: string) =>
   `<title>${title}</title><aside><p>hidden navigation ${"roof ".repeat(20)}</p></aside><main><h2>Drainage</h2><ol><li>Inspect</li></ol><p>${body}</p></main>`;
+it("reads five distinct relevant hosts including two project rivals and an English institution", async () => {
+  const keyword = "روف گاردن";
+  const results = [
+    "college.edu",
+    "first.ir",
+    "second.ir",
+    "blog.net",
+    "docs.net",
+    "blog.net",
+  ].map((host, i) => ({
+    url: "https://" + host + "/guide",
+    title: i ? keyword : "Green roof construction",
+    rank: i + 1,
+    referringDomains: null,
+    translatedTopic: "green roof",
+  }));
+  const result = await collectArticleReferences(
+    "own.ir",
+    {
+      keyword,
+      deep: true,
+      results,
+      competitors: ["first.ir", "second.ir"],
+      selected: [],
+    },
+    async (url) =>
+      url.includes("college")
+        ? page(
+            "Green roof",
+            "Green roof drainage and soil conditions must be checked before construction.",
+          )
+        : page(
+            keyword,
+            "راهنمای اجرای روف گاردن و بررسی وضعیت زهکشی در مراحل آماده‌سازی بام ساختمان",
+          ),
+  );
+  expect(result.references).toHaveLength(5);
+  expect(
+    result.references.filter((r) => r.reason.includes("رقیب ثبت")),
+  ).toHaveLength(2);
+  expect(result.references[0].reason).toContain("انگلیسی");
+});
+it("does not count an unrelated page that shares only one generic word", async () => {
+  const result = await collectArticleReferences(
+    "own.ir",
+    {
+      keyword: "آموزش باغبانی",
+      deep: true,
+      results: [],
+      selected: ["https://manual.org/example"],
+    },
+    async () =>
+      page(
+        "آموزش نقاشی",
+        "آموزش ترکیب رنگ و انتخاب ابزار مناسب برای نقاشی با رنگ روغن روی بوم سفید",
+      ),
+  );
+  expect(result.references).toEqual([]);
+});
 const item = (url: string) => ({
   url,
   title: "Green roof maintenance",

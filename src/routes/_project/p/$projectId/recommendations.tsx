@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PeriodicRecommendationsCard } from "@/client/features/dashboard/PeriodicRecommendationsCard";
 import { ProjectAutomationSettings } from "@/client/features/projects/ProjectAutomationSettings";
 import { AutomaticSkillReports } from "@/client/features/projects/AutomaticSkillReports";
+import { KeywordOpportunities } from "@/client/features/content/KeywordOpportunities";
 import { SearchConsoleActions } from "@/client/features/projects/SearchConsoleActions";
 export const Route = createFileRoute("/_project/p/$projectId/recommendations")({
   component: RecommendationsPage,
@@ -37,6 +38,7 @@ function RecommendationsPage() {
             </a>
           </nav>
         </header>
+        <KeywordOpportunities projectId={projectId} />
         <SearchConsoleActions key={projectId} projectId={projectId} />
         <PeriodicRecommendationsCard key={projectId} projectId={projectId} />
         <div id="seo-schedule" className="scroll-mt-6">

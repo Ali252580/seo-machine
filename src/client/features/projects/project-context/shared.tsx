@@ -49,9 +49,9 @@ export function useContextUpdate(projectId: string) {
 }
 
 const AUTHOR_LABELS: Record<ContextAuthor, string> = {
-  user: "you",
+  user: "شما",
   sam: "SAM",
-  mcp: "your AI client",
+  mcp: "دستیار متصل",
 };
 
 export function Provenance({ by, at }: { by: ContextAuthor; at?: string }) {
@@ -59,7 +59,7 @@ export function Provenance({ by, at }: { by: ContextAuthor; at?: string }) {
     <span className="text-xs text-base-content/40">
       {at
         ? `به‌روزرسانی به‌وسیلهٔ ${AUTHOR_LABELS[by]} · ${formatRelativeTime(at)}`
-        : `Added by ${AUTHOR_LABELS[by]}`}
+        : `افزوده‌شده توسط ${AUTHOR_LABELS[by]}`}
     </span>
   );
 }

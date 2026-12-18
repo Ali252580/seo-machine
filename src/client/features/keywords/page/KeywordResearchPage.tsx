@@ -1,4 +1,5 @@
 import { Modal } from "@/client/components/Modal";
+import { contentTopicSearch } from "@/client/features/content/contentWorkspaceData";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { AlertCircle, ArrowLeft } from "lucide-react";
@@ -267,7 +268,22 @@ function KeywordResearchContent({
     );
   }
 
-  return <KeywordResearchResults controller={controller} />;
+  const term = controller.overviewKeyword?.keyword;
+  return (
+    <>
+      {term && (
+        <Link
+          className="btn btn-sm btn-outline mx-3 my-1 max-w-full self-start"
+          to="/p/$projectId/content"
+          params={{ projectId }}
+          search={contentTopicSearch(term)}
+        >
+          <span className="truncate">بررسی و نگارش برای «{term}»</span>
+        </Link>
+      )}
+      <KeywordResearchResults controller={controller} />
+    </>
+  );
 }
 
 function KeywordSaveDialog({

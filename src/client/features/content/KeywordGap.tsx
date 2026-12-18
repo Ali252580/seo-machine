@@ -31,6 +31,7 @@ export function KeywordGap({
       return { own, rival };
     },
   });
+  if (project?.locationCode === 2364) return null;
   const own = new Map(
     compare.data?.own.keywords.map((row) => [
       row.keyword.trim().toLocaleLowerCase(),

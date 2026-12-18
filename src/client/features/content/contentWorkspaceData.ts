@@ -22,6 +22,16 @@ export function topicDraftKey(keyword: string) {
   const normalized = normalizeTopicText(keyword).slice(0, 100).trimEnd();
   return normalized ? `topic-${normalized}` : undefined;
 }
+export function contentTopicSearch(term: string, page?: string | null) {
+  const keyword = term.trim().slice(0, 100);
+  return {
+    keyword,
+    title: keyword,
+    mode: page ? ("page" as const) : ("article" as const),
+    page: page ?? undefined,
+    draft: page ? undefined : topicDraftKey(keyword),
+  };
+}
 export function reservationKey(keyword: string, title: string) {
   return JSON.stringify([
     normalizeTopicText(keyword),

@@ -109,6 +109,37 @@ describe("SerpApi rank tracking", () => {
     vi.clearAllMocks();
   });
 
+  it.each([
+    ["Your account has run out of searches.", 2],
+    ["Hourly search limit reached", 1],
+  ] as const)(
+    "only retries explicit credit exhaustion (%s)",
+    async (error, count) => {
+      mocks.getOptionalEnvValue.mockImplementation((name: string) =>
+        name === "SERPAPI_API_KEY"
+          ? "first"
+          : name === "SERPAPI_FALLBACK_KEYS"
+            ? "first, second,second"
+            : undefined,
+      );
+      const send = vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ error }, { status: 429 }))
+        .mockResolvedValueOnce(organicPage(["https://example.com/post"]));
+      vi.stubGlobal("fetch", send);
+      const task = fetchSerpApiRankCheck("first", input);
+      if (count === 1) await expect(task).rejects.toThrow();
+      else
+        await expect(task).resolves.toMatchObject({
+          searchesUsed: 1,
+          data: { position: 1 },
+        });
+      expect(
+        send.mock.calls.map(([url]) => url.searchParams.get("api_key")),
+      ).toEqual(["first", "second"].slice(0, count));
+    },
+  );
+
   it("uses the project SerpApi key and records internal usage on Vercel", async () => {
     vi.stubEnv("VERCEL", "1");
     mocks.getOptionalEnvValue.mockImplementation((name: string) =>

@@ -1,0 +1,51 @@
+import { it, expect, vi } from "vitest";
+import { outlineResearch } from "./outlineResearch";
+const mock = vi.hoisted(() => ({
+  generate: vi.fn(),
+  check: vi.fn(),
+  spend: vi.fn(),
+}));
+vi.mock("ai", () => ({ generateText: mock.generate }));
+vi.mock("@/server/lib/text-model", () => ({
+  getTextModel: () => ({ provider: "openai", model: () => "test" }),
+}));
+vi.mock("@/server/lib/openrouter-cost", () => ({
+  textModelCostUsd: () => 0.002,
+}));
+vi.mock("@/server/billing/subscription", () => ({
+  checkUsageCreditsDepleted: mock.check,
+  trackUsageCreditSpend: mock.spend,
+}));
+const customer = {
+  userId: "u",
+  organizationId: "org",
+  userEmail: "a@example.com",
+};
+it("uses the current project's research once, charges it and rejects a cut-off plan", async () => {
+  const text =
+    "مخاطب طراح بام است.\nروش انتخاب گیاهان مقاوم\nنمونهٔ اجرای آبیاری\nبررسی امکان اجرا";
+  mock.check.mockResolvedValue({ depleted: false, monthlyRemaining: 1 });
+  mock.generate
+    .mockResolvedValueOnce({ finishReason: "stop", text })
+    .mockResolvedValueOnce({ finishReason: "length", text });
+  const evidence = { brand: ["garden"], sources: ["A", "B"] };
+  expect(await outlineResearch(customer, evidence)).toEqual(text);
+  expect(mock.generate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      prompt: JSON.stringify(evidence),
+      maxRetries: 0,
+    }),
+  );
+  expect(mock.spend).toHaveBeenCalledWith(
+    expect.objectContaining({ customerId: "org", costUsd: 0.002 }),
+  );
+  expect(await outlineResearch(customer, evidence)).toBeNull();
+});
+it("respects the app wallet before using the model", async () => {
+  mock.check.mockResolvedValue({ depleted: true });
+  mock.generate.mockClear();
+  await expect(outlineResearch(customer, {})).rejects.toMatchObject({
+    code: "INSUFFICIENT_CREDITS",
+  });
+  expect(mock.generate).not.toHaveBeenCalled();
+});
