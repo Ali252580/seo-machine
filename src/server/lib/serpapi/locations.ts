@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
-import { formatLocationLabel } from "@/shared/keyword-locations";
+import {
+  formatLocationLabel,
+  TEHRAN_LOCATION_NAME,
+} from "@/shared/keyword-locations";
 
 const SERPAPI_LOCATIONS_URL = "https://serpapi.com/locations.json";
 const INCLUDED_LOCATION_TYPES = new Set([
@@ -89,6 +92,12 @@ export async function assertSerpApiLocationAccepted(input: {
   locationName: string;
   countryCode: string;
 }): Promise<void> {
+  // Tehran uses GPS, so it does not depend on the provider's named city catalog.
+  if (
+    input.countryCode.toLowerCase() === "ir" &&
+    input.locationName === TEHRAN_LOCATION_NAME
+  )
+    return;
   const locations = await searchSerpApiLocations({
     query: input.locationName,
     countryCode: input.countryCode,
@@ -101,7 +110,7 @@ export async function assertSerpApiLocationAccepted(input: {
   ) {
     throw new AppError(
       "VALIDATION_ERROR",
-      "SerpApi does not recognize this location. Select a location from the search results.",
+      "این موقعیت در فهرست سرویس رتبه‌یابی نیست. یک شهر از نتایج جست‌وجو انتخاب کنید.",
     );
   }
 }

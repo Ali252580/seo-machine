@@ -65,15 +65,14 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
         const device = request.searchParams.get("device");
         return Response.json({
           search_metadata: { status: "Success" },
-          organic_results: [
-            {
-              position: 3,
-              link:
-                device === "mobile"
-                  ? "https://example.com/roof"
-                  : "https://another.example/roof",
-            },
-          ],
+          // A verified absence on desktop requires the full requested depth.
+          organic_results: Array.from({ length: 10 }, (_, index) => ({
+            position: index + 1,
+            link:
+              device === "mobile" && index === 2
+                ? "https://example.com/roof"
+                : "https://another.example/roof/" + index,
+          })),
         });
       }
       expect(String(url)).toContain("/serp/google/organic/live/advanced");
@@ -128,6 +127,7 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
       { kind: "direct_user_action" },
     );
     expect(result.added).toBe(1);
+    expect(fetchMock).not.toHaveBeenCalled();
     const start = await service.triggerCheck({
       configId: config.id,
       projectId,

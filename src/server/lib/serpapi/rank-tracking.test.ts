@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  TEHRAN_LOCATION_NAME,
+  formatLocationLabel,
+} from "@/shared/keyword-locations";
+import { assertSerpApiLocationAccepted } from "./locations";
 
 const mocks = vi.hoisted(() => ({
   assertUsageCreditsAvailable: vi.fn(),
@@ -499,23 +504,105 @@ describe("SerpApi rank tracking", () => {
     expect(url.searchParams.has("location")).toBe(false);
   });
 
-  it("uses Tehran coordinates without sending the conflicting location parameter", async () => {
+  it("validates the Tehran GPS preset only in Iran, independently of the city catalog", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    await assertSerpApiLocationAccepted({
+      countryCode: "ir",
+      locationName: TEHRAN_LOCATION_NAME,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(formatLocationLabel(TEHRAN_LOCATION_NAME)).toBe("تهران، ایران");
+    await expect(
+      assertSerpApiLocationAccepted({
+        countryCode: "us",
+        locationName: TEHRAN_LOCATION_NAME,
+      }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
+  it.each(["desktop", "mobile"] as const)(
+    "uses Tehran coordinates for %s without a conflicting named location",
+    async (device) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(organicPage(["https://example.com/result"]));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await fetchSerpApiRankCheck("secret", {
+        ...input,
+        locationCode: 2364,
+        languageCode: "fa",
+        locationName: TEHRAN_LOCATION_NAME,
+        device,
+      });
+
+      const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+      expect(url.searchParams.get("lat")).toBe("35.69439");
+      expect(url.searchParams.get("lon")).toBe("51.42151");
+      expect(url.searchParams.get("device")).toBe(device);
+      expect(url.searchParams.get("gl")).toBe("ir");
+      expect(url.searchParams.get("hl")).toBe("fa");
+      expect(url.searchParams.has("location")).toBe(false);
+    },
+  );
+
+  it.each([
+    { organic_results: [] },
+    { organic_results: undefined },
+    { organic_results: [{ position: 1, link: "invalid" }] },
+    { search_metadata: { status: "Processing" } },
+    { search_parameters: { gl: "us" } },
+    { search_parameters: { hl: "en" } },
+    { search_parameters: { device: "mobile" } },
+  ])(
+    "rejects unverifiable results instead of storing an Iran rank %j",
+    async (extra) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(organicPage(["https://example.com/"], extra)),
+      );
+      await expect(
+        fetchSerpApiRankCheck("secret", {
+          ...input,
+          locationCode: 2364,
+          languageCode: "fa",
+        }),
+      ).rejects.toMatchObject({
+        code: "UPSTREAM_UNAVAILABLE",
+        searchesUsed: 0,
+      });
+    },
+  );
+
+  it("does not report absence after a truncated page with no continuation", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(organicPage(["https://example.com/result"]));
+      .mockResolvedValue(organicPage(["https://other.test/"]));
     vi.stubGlobal("fetch", fetchMock);
-
-    await fetchSerpApiRankCheck("secret", {
-      ...input,
-      locationCode: 2364,
-      languageCode: "fa",
-      locationName: "Tehran,Tehran Province,Iran",
+    await expect(fetchSerpApiRankCheck("secret", input)).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+      searchesUsed: 1,
     });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 
-    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
-    expect(url.searchParams.get("lat")).toBe("35.69439");
-    expect(url.searchParams.get("lon")).toBe("51.42151");
-    expect(url.searchParams.has("location")).toBe(false);
+  it("does not turn a missing second page into a not-found rank", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          organicPage(
+            Array.from({ length: 10 }, (_, i) => "https://other.test/" + i),
+          ),
+        )
+        .mockResolvedValueOnce(organicPage([])),
+    );
+    await expect(fetchSerpApiRankCheck("secret", input)).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+      searchesUsed: 1,
+    });
   });
 
   it.each(["Shiraz,Fars Province,Iran", "Rey,Tehran Province,Iran"])(

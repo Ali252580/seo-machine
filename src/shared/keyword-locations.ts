@@ -20,6 +20,7 @@
  * product-wide default via DEFAULT_LOCATION_CODE below.
  */
 export const IRAN_LOCATION_CODE = 2364;
+export const TEHRAN_LOCATION_NAME = "Tehran,Tehran Province,Iran";
 export const DEFAULT_LOCATION_CODE = IRAN_LOCATION_CODE;
 
 /**
@@ -32,6 +33,7 @@ export function formatLocationLabel(
   locationName: string,
   maxSegments?: number,
 ): string {
+  if (locationName === TEHRAN_LOCATION_NAME) return "تهران، ایران";
   const parts = locationName.split(",").map((part) => part.trim());
   return (maxSegments ? parts.slice(0, maxSegments) : parts).join(", ");
 }
@@ -55,7 +57,9 @@ export function getIsoCountryCode(locationCode: number): string {
 
 const persianCountryNames = new Intl.DisplayNames("fa-IR", { type: "region" });
 
-export function getPersianCountryName(locationCode: number): string | undefined {
+export function getPersianCountryName(
+  locationCode: number,
+): string | undefined {
   if (!LOCATIONS[locationCode]) return undefined;
   return persianCountryNames.of(getIsoCountryCode(locationCode).toUpperCase());
 }

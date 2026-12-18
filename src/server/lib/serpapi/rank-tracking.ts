@@ -41,6 +41,13 @@ const responseSchema = z
       .object({ status: z.string().optional() })
       .passthrough()
       .optional(),
+    search_parameters: z
+      .object({
+        gl: z.string().optional(),
+        hl: z.string().optional(),
+        device: z.string().optional(),
+      })
+      .optional(),
     search_information: z
       .object({ total_results: z.number().nonnegative().optional() })
       .passthrough()
@@ -441,7 +448,6 @@ export async function fetchSerpApiRankCheck(
     let response: SerpApiResponse;
     try {
       response = await fetchPage(apiKey, input, start);
-      searchesUsed += 1;
     } catch (error) {
       if (error instanceof AppError) {
         throw new RankProviderRequestError(
@@ -453,25 +459,43 @@ export async function fetchSerpApiRankCheck(
       throw error;
     }
 
+    // Missing or mismatched results cannot establish that the domain was absent.
+    const params = response.search_parameters;
+    if (
+      (response.search_metadata?.status &&
+        response.search_metadata.status !== "Success") ||
+      (params?.gl &&
+        params.gl.toLowerCase() !== getIsoCountryCode(input.locationCode)) ||
+      (params?.hl &&
+        params.hl.toLowerCase() !== input.languageCode.toLowerCase()) ||
+      (params?.device && params.device !== input.device) ||
+      !response.organic_results?.length ||
+      response.organic_results.some(
+        ({ link }) => !/^https?:\/\//i.test(link) || !normalizedHostname(link),
+      )
+    ) {
+      throw new RankProviderRequestError(
+        "UPSTREAM_UNAVAILABLE",
+        "نتایج طبیعی گوگل قابل تأیید نبود. رتبهٔ تازه‌ای ثبت نشد.",
+        searchesUsed,
+      );
+    }
+    searchesUsed += 1;
     for (const feature of collectSerpFeatures(response)) features.add(feature);
     if (page === 0) estimatedMetrics = estimateSerpMetrics(response, input);
-    const organic = (response.organic_results ?? []).map(
-      ({ link, position }) => ({
-        url: canonicalResultUrl(link),
-        position: start + position,
-      }),
-    );
-    if (organic.length) {
-      const signature = JSON.stringify(organic.map(({ url }) => url));
-      if (seenPages.has(signature)) {
-        throw new RankProviderRequestError(
-          "UPSTREAM_UNAVAILABLE",
-          "سرویس رتبه‌یابی همان صفحهٔ نتایج را دوباره برگرداند. بررسی تا عمق انتخابی کامل نشد.",
-          searchesUsed,
-        );
-      }
-      seenPages.add(signature);
+    const organic = response.organic_results.map(({ link, position }) => ({
+      url: canonicalResultUrl(link),
+      position: start + position,
+    }));
+    const signature = JSON.stringify(organic.map(({ url }) => url));
+    if (seenPages.has(signature)) {
+      throw new RankProviderRequestError(
+        "UPSTREAM_UNAVAILABLE",
+        "سرویس رتبه‌یابی همان صفحهٔ نتایج را دوباره برگرداند. بررسی تا عمق انتخابی کامل نشد.",
+        searchesUsed,
+      );
     }
+    seenPages.add(signature);
 
     const match = organic.find(
       (item) =>
@@ -496,7 +520,14 @@ export async function fetchSerpApiRankCheck(
 
     const pagination = response.serpapi_pagination;
     const next = pagination?.next || pagination?.next_link;
-    if (!next && (pagination || organic.length < PAGE_SIZE)) break;
+    if (organic.some((item) => item.position >= input.depth)) break;
+    if (!next && (pagination || organic.length < PAGE_SIZE)) {
+      throw new RankProviderRequestError(
+        "UPSTREAM_UNAVAILABLE",
+        "نتایج گوگل تا عمق انتخابی در دسترس نبود. رتبهٔ تازه‌ای ثبت نشد.",
+        searchesUsed,
+      );
+    }
 
     // Keep every search parameter and the fixed API host. The next link supplies only the offset.
     const nextStart = next ? readSerpApiOffset(next) : start + PAGE_SIZE;
