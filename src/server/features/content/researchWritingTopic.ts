@@ -80,12 +80,16 @@ export async function researchWritingTopic(
     return { status: "no_context" };
   const evidence = {
     opportunities: opportunities?.rows
+      .slice()
+      .sort((a, b) => Number(!!a.page) - Number(!!b.page))
       .slice(0, 8)
-      .map(({ keyword, reason, page, clicks, impressions }) => ({
+      .map(({ keyword, reason, page, clicks, impressions, rank }) => ({
         keyword,
         reason,
         clicks,
         impressions,
+        trackedPosition: rank?.position,
+        device: rank?.device,
         hasExistingPage: !!page,
       })),
     domain: project.domain,

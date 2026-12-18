@@ -88,7 +88,10 @@ export function BrandBrain({
       {brain.data && (
         <>
           <p className="mt-2 line-clamp-2 leading-6">
-            {value("business_overview") ||
+            {value("business_overview").replace(
+              /\(inferred\)/gi,
+              "(برداشت اولیه)",
+            ) ||
               "اطلاعات کسب‌وکار و مخاطب را وارد کنید تا طرح مقاله متناسب با سایت شما باشد."}
           </p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs text-base-content/75">

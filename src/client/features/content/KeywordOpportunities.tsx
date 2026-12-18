@@ -25,7 +25,8 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
           "· " + q.data.rows.length.toLocaleString("fa-IR") + " پیشنهاد"}
       </summary>
       <p className="my-2 leading-6">
-        بر اساس کلمات ذخیره‌شده، آخرین رتبه‌ها و نمونهٔ ۲۸ روزهٔ سرچ کنسول. ممکن
+        کلمات ذخیره‌شده، بهترین رتبه از آخرین بررسی هر دستگاه و آمار ۲۸ روزهٔ
+        صفحه‌ای که برای هر عبارت بیشترین نمایش را در نمونهٔ سرچ کنسول دارد. ممکن
         است صفحه‌ای خارج از نمونه وجود داشته باشد.
       </p>
       {q.isPending ? (
@@ -72,6 +73,11 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
                         " نمایش · " +
                         r.clicks?.toLocaleString("fa-IR") +
                         " کلیک"}
+                    {r.position !== null &&
+                      " · میانگین جایگاه " +
+                        r.position.toLocaleString("fa-IR", {
+                          maximumFractionDigits: 1,
+                        })}
                     {r.rank?.position &&
                       " · رتبهٔ " +
                         (r.rank.device === "mobile" ? "موبایل " : "دسکتاپ ") +

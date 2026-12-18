@@ -58,7 +58,7 @@ export function prioritizeTopics(
       entry.rank = rank;
   }
   const inventory = pages.filter((p) => p.title && sameSitePage(p.url, domain));
-  return [...terms.entries()]
+  const sorted = [...terms.entries()]
     .flatMap(([key, { keyword, saved, search, rank }]) => {
       const newlySeen =
         !!search &&
@@ -78,10 +78,15 @@ export function prioritizeTopics(
         rankedUrl ??
         inventory.find((p) => sameTopicTitle(keyword, p.title ?? ""))?.url ??
         null;
+      // The Search Console position is a period average; the tracked rank is
+      // a single-device snapshot. A strong snapshot alone doesn't justify a rewrite.
+      const strongSnapshot = rank?.position != null && rank.position <= 3;
       const reason = newlySeen
         ? "تازه در نمونهٔ سرچ کنسول"
         : weak
-          ? "فرصت بهبود کلیک یا رتبه"
+          ? strongSnapshot
+            ? "ابتدا عنوان و نرخ کلیک را بررسی کنید"
+            : "فرصت بهبود کلیک یا رتبه"
           : low
             ? rank.position === null
               ? "در نتایج بررسی‌شده دیده نشد"
@@ -100,18 +105,27 @@ export function prioritizeTopics(
           position: search?.position ?? null,
           rank: rank ?? null,
           priority:
-            (newlySeen ? 4 : 0) +
+            (newlySeen ? 2 : 0) +
             (weak ? 3 : 0) +
-            (low ? 2 : 0) +
-            (saved ? 1 : 0),
+            (low ? 3 : 0) +
+            (saved ? 2 : 0) +
+            (rank && search && !strongSnapshot ? 4 : 0) -
+            (!key.includes(" ") && !saved && !rank ? 4 : 0),
         },
       ];
     })
     .sort(
       (a, b) =>
         b.priority - a.priority || (b.impressions ?? 0) - (a.impressions ?? 0),
-    )
-    .slice(0, 30);
+    );
+  // Keep the highest-priority rows and reserve space for unmapped topics
+  // even when a large site has hundreds of queries with existing pages.
+  const picks = new Set(sorted.filter((r) => !r.page).slice(0, 5));
+  for (const row of sorted) {
+    if (picks.size >= 30) break;
+    picks.add(row);
+  }
+  return sorted.filter((r) => picks.has(r));
 }
 
 export async function keywordOpportunities(project: {
