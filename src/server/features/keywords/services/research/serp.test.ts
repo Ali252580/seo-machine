@@ -3,19 +3,21 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 
 const mocks = vi.hoisted(() => ({
   createDataforseoClient: vi.fn(),
+  available: vi.fn(),
+  hosted: vi.fn(async () => false),
   getCached: vi.fn(),
   setCached: vi.fn(async () => {}),
   fetchSerpApiOrganicResults: vi.fn(),
 }));
 
 vi.mock("@/server/billing/subscription", () => ({
-  assertUsageCreditsAvailable: vi.fn(),
-  getOrCreateOrganizationCustomer: vi.fn(),
+  assertUsageCreditsAvailable: mocks.available,
+  getOrCreateOrganizationCustomer: vi.fn(async () => ({ id: "org_1" })),
   trackUsageCreditSpend: vi.fn(),
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: vi.fn(async () => "test-key"),
-  isHostedServerAuthMode: vi.fn(async () => false),
+  isHostedServerAuthMode: mocks.hosted,
 }));
 vi.mock("@/server/lib/serpapi/rank-tracking", () => ({
   fetchSerpApiOrganicResults: mocks.fetchSerpApiOrganicResults,
@@ -87,6 +89,27 @@ function mockLiveSerp() {
 }
 
 describe("getSerpAnalysis cache depth", () => {
+  it("keeps a 17-credit workspace from spending an unaffordable live search and still allows cached research", async () => {
+    const query = {
+      ...input,
+      locationCode: 2364,
+      languageCode: "fa",
+      depth: 10,
+    };
+    mocks.hosted.mockResolvedValueOnce(true);
+    mocks.available.mockResolvedValueOnce({ monthlyRemaining: 17 });
+    mocks.getCached.mockResolvedValueOnce(undefined);
+    mocks.fetchSerpApiOrganicResults.mockClear();
+    await expect(getSerpAnalysis(query, billingCustomer)).rejects.toMatchObject(
+      { code: "INSUFFICIENT_CREDITS" },
+    );
+    mocks.getCached.mockResolvedValueOnce(cachedSnapshot(10));
+    await expect(
+      getSerpAnalysis(query, billingCustomer),
+    ).resolves.toMatchObject({ items: cachedSnapshot(10).items });
+    expect(mocks.fetchSerpApiOrganicResults).not.toHaveBeenCalled();
+  });
+
   it("uses SerpApi first for Iran even with an active DataForSEO client", async () => {
     mocks.getCached.mockResolvedValue(undefined);
     const live = mockLiveSerp();

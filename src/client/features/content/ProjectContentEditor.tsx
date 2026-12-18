@@ -324,6 +324,9 @@ export function ProjectContentEditor({
   }>();
   const ready = proposal?.key === planKey ? proposal : undefined;
   const generate = useMutation({
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["billing-account"] });
+    },
     mutationFn: async () => {
       setUnavailableSerpTopic(undefined);
       setResearchProgress(undefined);

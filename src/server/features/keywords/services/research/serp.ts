@@ -14,6 +14,7 @@ import {
   isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
 import { fetchSerpApiOrganicResults } from "@/server/lib/serpapi/rank-tracking";
+import { calculateUsageCharge } from "@/server/billing/usage-cost";
 import { SERPAPI_SEARCH_COST_USD } from "@/shared/rank-tracking";
 import { IRAN_LOCATION_CODE } from "@/shared/keyword-locations";
 import {
@@ -182,6 +183,13 @@ async function getSerpApiResults(
       billingCustomer,
     ));
   }
+  // Charging after a successful response is too late to protect the provider quota.
+  // Cache hits return before this check, so they remain usable at low balance.
+  if (
+    customer &&
+    monthlyRemaining < calculateUsageCharge(SERPAPI_SEARCH_COST_USD).credits
+  )
+    throw new AppError("INSUFFICIENT_CREDITS");
   const items = await fetchSerpApiOrganicResults(key, search, async () => {
     if (!customer) return;
     const charged = await trackUsageCreditSpend({

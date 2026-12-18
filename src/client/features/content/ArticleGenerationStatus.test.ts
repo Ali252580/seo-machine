@@ -60,6 +60,21 @@ it("gives Persian recovery guidance and keeps technical details available", () =
   expect(html).toContain("متن قبلی شما تغییر نکرده");
   expect(html).toContain("<details");
 });
+it("points to the workspace wallet without suggesting a paid retry", () => {
+  const html = renderToStaticMarkup(
+    createElement(ArticleGenerationStatus, {
+      pending: false,
+      preparing: true,
+      success: false,
+      error: new Error("INSUFFICIENT_CREDITS"),
+      stage: "جست‌وجوی منابع وب",
+    }),
+  );
+  expect(html).toContain('href="/billing"');
+  expect(html).toContain("فضای کاری");
+  expect(html).not.toMatch(/run out of credits|دکمهٔ نگارش را بزنید/);
+});
+
 it("links to the preview only after success", () => {
   const html = renderToStaticMarkup(
     createElement(ArticleGenerationStatus, {

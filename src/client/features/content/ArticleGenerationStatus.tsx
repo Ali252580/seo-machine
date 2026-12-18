@@ -21,7 +21,7 @@ const guidance: Record<string, string> = {
   RATE_LIMITED:
     "تعداد درخواست‌ها به سقف مجاز رسیده است. کمی صبر کنید و دوباره تلاش کنید.",
   INSUFFICIENT_CREDITS:
-    "اعتبار حساب برای ادامه کافی نیست. وضعیت اعتبار را در بخش صورتحساب بررسی کنید.",
+    "موجودی کیف پول این فضای کاری برای ادامه کافی نیست. پس از افزایش اعتبار دوباره تلاش کنید.",
   UPSTREAM_UNAVAILABLE:
     "سرویس نویسنده فعلاً پاسخ نمی‌دهد. کمی بعد دوباره تلاش کنید.",
   FORBIDDEN:
@@ -145,9 +145,17 @@ export function ArticleGenerationStatus({
             : (guidance[getErrorCode(error) ?? ""] ??
               getStandardErrorMessage(error))}
         </p>
-        <p>
-          متن قبلی شما تغییر نکرده است. برای تلاش دوباره، دکمهٔ نگارش را بزنید.
-        </p>
+        <p>متن قبلی شما تغییر نکرده است.</p>
+        {getErrorCode(error) === "INSUFFICIENT_CREDITS" && (
+          <a
+            className="link link-primary"
+            href="/billing"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            مشاهدهٔ موجودی کیف پول
+          </a>
+        )}
         <details className="mt-2 text-xs text-base-content/65">
           <summary className="cursor-pointer">جزئیات برای پشتیبانی</summary>
           <p>
