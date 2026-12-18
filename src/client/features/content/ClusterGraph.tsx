@@ -48,7 +48,7 @@ export function ClusterGraph({
 
   return (
     <section
-      aria-label="نمودار ارتباط پیلار و مقاله‌ها"
+      aria-label="نمودار ارتباط پیلار و صفحه‌های پشتیبان"
       className="cluster-diagram overflow-hidden rounded-xl border border-base-300"
     >
       <div className="cluster-canvas">
@@ -102,7 +102,7 @@ export function ClusterGraph({
           <span role="status" className="text-xs">
             {(start * pageSize + 1).toLocaleString("fa-IR")} تا{" "}
             {(start * pageSize + branches.length).toLocaleString("fa-IR")} از{" "}
-            {cluster.pages.length.toLocaleString("fa-IR")} مقاله
+            {cluster.pages.length.toLocaleString("fa-IR")} صفحه
           </span>
           <button
             type="button"
@@ -121,7 +121,7 @@ export function ClusterGraph({
           <p className="text-xs text-base-content/70">
             {selected.url === cluster.pillar.url
               ? "پیلار انتخاب‌شده"
-              : "مقالهٔ انتخاب‌شده"}
+              : "صفحهٔ انتخاب‌شده"}
           </p>
           <p className="my-1 break-words text-sm font-bold">{selected.title}</p>
           <a

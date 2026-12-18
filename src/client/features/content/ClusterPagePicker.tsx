@@ -1,3 +1,8 @@
+import {
+  pageTypeLabel,
+  pageTypeOf,
+  typeLabels,
+} from "@/shared/clusterPageType";
 import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
 import {
@@ -23,6 +28,8 @@ export function ClusterPagePicker({
 }) {
   const pillar = pages.find((page) => page.url === pillarUrl);
   const [search, setSearch] = useState("");
+  const [type, setType] = useState("");
+  const types = new Set<string>(pages.map(pageTypeOf));
   const suggested = pillar ? suggestClusterPages(pillar, pages) : [];
   const recommended = new Set(suggested.map((page) => page.url));
   const pillarKey = clusterLinkUrlKey(pillarUrl);
@@ -32,6 +39,7 @@ export function ClusterPagePicker({
   ].filter(
     (page) =>
       clusterLinkUrlKey(page.url) !== pillarKey &&
+      (!type || !types.has(type) || pageTypeOf(page) === type) &&
       matchesClusterPage(page, search),
   );
   return (
@@ -49,7 +57,7 @@ export function ClusterPagePicker({
           <option value="">انتخاب صفحهٔ مرجع</option>
           {pages.map((page) => (
             <option key={page.url} value={page.url}>
-              {page.title}
+              {page.title} · {pageTypeLabel(page)}
             </option>
           ))}
         </select>
@@ -100,6 +108,21 @@ export function ClusterPagePicker({
         </section>
       )}
       <label className="block space-y-2">
+        <span>نوع صفحهٔ پشتیبان</span>
+        <select
+          className="select select-bordered w-full"
+          value={types.has(type) ? type : ""}
+          onChange={(event) => setType(event.target.value)}
+        >
+          <option value="">همهٔ انواع</option>
+          {[...types].map((key) => (
+            <option key={key} value={key}>
+              {typeLabels[key as keyof typeof typeLabels]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block space-y-2">
         <span>جست‌وجو در صفحات برای جایگزینی</span>
         <input
           className="input input-bordered w-full"
@@ -121,7 +144,7 @@ export function ClusterPagePicker({
       )}
       <fieldset disabled={!pillar} className="max-h-72 space-y-2 overflow-auto">
         <legend className="mb-2 font-medium">
-          مقالات کلاستر · {selected.length.toLocaleString("fa-IR")} از ۲۰ انتخاب
+          صفحات کلاستر · {selected.length.toLocaleString("fa-IR")} از ۲۰ انتخاب
           شده
         </legend>
         {visiblePages.map((page) => (

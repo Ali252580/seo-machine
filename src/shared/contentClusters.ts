@@ -1,7 +1,14 @@
+import {
+  archiveMismatch,
+  isArchive,
+  pageTypeOf,
+  pageTypeSchema,
+} from "./clusterPageType";
 import { z } from "zod";
 import { sort } from "remeda";
 
 export const clusterPageSchema = z.object({
+  pageType: pageTypeSchema.optional(),
   url: z.string().url().max(1000),
   title: z.string().min(1).max(180),
 });
@@ -58,6 +65,9 @@ export function mergeDiscoveredPages(pages: DiscoveredClusterPage[]) {
     merged.set(page.url, {
       ...previous,
       ...page,
+      ...(page.pageType || previous?.pageType
+        ? { pageType: page.pageType ?? previous?.pageType }
+        : {}),
       ...(previous?.sources || page.sources
         ? {
             sources: [
@@ -212,8 +222,13 @@ export function clusterLinkUrlKey(
 ): string | undefined {
   try {
     const url = new URL(value, base);
-    if (!/^https?:$/.test(url.protocol)) return undefined;
-    return `${url.host}${decodeURI(url.pathname.replace(/%[\da-f]{2}/gi, (escape) => escape.toUpperCase())).replace(/\/+$/, "")}${url.search}`;
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password)
+      return undefined;
+    for (const name of [...url.searchParams.keys()]) {
+      if (/^(utm_|gclid$|fbclid$|msclkid$)/i.test(name))
+        url.searchParams.delete(name);
+    }
+    return `${url.host.replace(/^www\./, "")}${decodeURI(url.pathname.replace(/%[\da-f]{2}/gi, (escape) => escape.toUpperCase())).replace(/\/+$/, "")}${url.search}`;
   } catch {
     return undefined;
   }
@@ -233,8 +248,20 @@ export function clusterLinkSources(cluster: ContentCluster) {
 export function clusterLinkTargets(cluster: ContentCluster, sourceUrl: string) {
   const sourceKey = clusterLinkUrlKey(sourceUrl);
   const pillarKey = clusterLinkUrlKey(cluster.pillar.url);
-  if (!sourceKey || !pillarKey) return [];
-  const [, ...pages] = clusterLinkSources(cluster);
+  if (!sourceKey || !pillarKey || !isEditorialPage(cluster.pillar.url))
+    return [];
+  const pages = clusterLinkSources(cluster)
+    .slice(1)
+    .filter(
+      (page) =>
+        isEditorialPage(page.url) &&
+        sameSitePage(page.url, cluster.pillar.url) &&
+        !differentLocales(cluster.pillar, page) &&
+        !archiveMismatch(
+          description(cluster.pillar).type,
+          description(page).type,
+        ),
+    );
   if (sourceKey === pillarKey) return pages;
   const source = pages.find(
     (page) => clusterLinkUrlKey(page.url) === sourceKey,
@@ -242,8 +269,16 @@ export function clusterLinkTargets(cluster: ContentCluster, sourceUrl: string) {
   if (!source) return [];
   const related = sort(
     pages
-      .filter((page) => page !== source)
-      .map((page) => ({ page, score: titleOverlap(source.title, page.title) }))
+      .filter(
+        (page) =>
+          page !== source &&
+          !clusterReviewReason(source, page) &&
+          !differentLocales(source, page),
+      )
+      .map((page) => ({
+        page,
+        score: editorialOverlap(source.title, page.title, true),
+      }))
       .filter(({ score }) => score > 0),
     (a, b) => b.score - a.score,
   )
@@ -262,6 +297,8 @@ const ignoredTerms = new Set([
 function topicTerms(value: string) {
   return new Set(
     normalizeTopicText(value)
+      .replace(/(?:^| )نشتی(?= |$)/g, " نشت")
+      .replace(/(?:^| )(لوله|سیم|کابل) کشی(?= |$)/g, " $1کشی")
       .split(" ")
       .filter(
         (word) =>
@@ -271,6 +308,32 @@ function topicTerms(value: string) {
       ),
   );
 }
+// Service areas and site-wide titles are not evidence of a shared subject.
+const weakTerms = new Set(
+  "تهران غرب شرق شمال جنوب مرکز منطقه مناطق محل محله شهر استان ایران فوری شبانه روزی تخصصی شرکت سایت رسمی آنلاین خدمات سرویس تعمیر تعمیرات نصب هزینه قیمت خرید سفارش فروش انواع جدید tehran iran north south east west services service local company best online".split(
+    " ",
+  ),
+);
+
+function editorialTerms(text: string) {
+  const clean = text.split(/[|»«]|\s+[–—]\s+/)[0];
+  return new Set([...topicTerms(clean)].filter((word) => !weakTerms.has(word)));
+}
+
+// Siblings already share an editor-approved parent. Outside the group, one
+// surviving word must cover the entire subject on at least one side.
+export function editorialOverlap(
+  left: string,
+  right: string,
+  siblings = false,
+) {
+  const a = editorialTerms(left),
+    b = editorialTerms(right);
+  const hits = [...a].filter((word) => b.has(word)).length;
+  if (hits === 1 && !siblings && Math.min(a.size, b.size) > 1) return 0;
+  return hits;
+}
+
 // These are title cues, not a measured Google intent classification.
 export function estimatedPageIntent(title: string) {
   const clean = normalizeTopicText(title.split(/[|»«]/)[0]);
@@ -287,6 +350,16 @@ export function estimatedPageIntent(title: string) {
   ] as const;
   const matches = cues.filter(([, expression]) => expression.test(clean));
   return matches.length === 1 ? matches[0][0] : undefined;
+}
+const languagePath =
+  /^(?:fa|en|ar|fr|tr|de|es|ru|zh|it|pt|ur)(?:[-_][a-z]{2})?$/;
+function differentLocales(
+  left: DiscoveredClusterPage,
+  right: DiscoveredClusterPage,
+) {
+  const a = description(left).locale,
+    b = description(right).locale;
+  return !!a && !!b && a !== b;
 }
 function describePage(page: DiscoveredClusterPage) {
   const cleanTitle = normalizeTopicText(page.title.split(/[|»«]/)[0]);
@@ -314,6 +387,7 @@ function describePage(page: DiscoveredClusterPage) {
   return {
     title,
     cleanTitle,
+    type: pageTypeOf(page),
     intent: estimatedPageIntent(page.title),
     utility:
       !isEditorialPage(page.url) ||
@@ -323,6 +397,9 @@ function describePage(page: DiscoveredClusterPage) {
       /^(?:wp-login\.php|login|checkout|cart|my-account)$/.test(
         path.at(-1) ?? "",
       ),
+    locale: languagePath.test(path[0] ?? "")
+      ? path[0].split(/[-_]/)[0]
+      : undefined,
     queries,
     queryTopics,
     path,
@@ -356,6 +433,19 @@ function pillarMatch(
   const none = { score: 0, reason: "ارتباط نیازمند بررسی دستی" };
   if (hub.host !== candidate.host || hub.identity === candidate.identity)
     return none;
+  if (hub.locale && candidate.locale && hub.locale !== candidate.locale)
+    return { score: 0, reason: "نسخه‌های زبانی متفاوت را جداگانه بررسی کنید." };
+  if (
+    (hub.locale && hub.path.length === 1) ||
+    (candidate.locale && candidate.path.length === 1)
+  )
+    return none;
+  if (archiveMismatch(hub.type, candidate.type))
+    return {
+      score: 0,
+      reason: "نوع صفحه با این دسته‌بندی هم‌خوانی ندارد.",
+      review: true,
+    };
   if (hub.utility || candidate.utility)
     return {
       score: 0,
@@ -401,7 +491,7 @@ function pillarMatch(
     return { score: 100, reason: "عضو دسته‌بندی" + note };
   if (page.parentUrl === pillar.url)
     return { score: 95, reason: "زیر‌دستهٔ ثبت‌شده" + note };
-  if (page.kind === "category") return none;
+  if (isArchive(candidate.type)) return none;
   if (
     candidate.slug.size &&
     candidate.path.length < hub.path.length &&
@@ -412,7 +502,12 @@ function pillarMatch(
     hub.slug.size > 0 &&
     hub.path.length < candidate.path.length &&
     hub.path.every((part, i) => part === candidate.path[i]);
-  if (nested)
+  if (
+    nested &&
+    ![...hub.slug].every(
+      (word) => weakTerms.has(word) || languagePath.test(word),
+    )
+  )
     return { score: 85, reason: "نشانی صفحه زیر مسیر پیلار قرار دارد" + note };
   const titles = commonTerms(hub.title, candidate.title);
   const slugs = commonTerms(hub.slug, candidate.slug);
@@ -440,6 +535,14 @@ function pillarMatch(
         note,
     };
   // One shared modifier between two multi-term subjects is weak evidence.
+  if (
+    terms.size &&
+    [...terms].every((term) => weakTerms.has(term) || languagePath.test(term))
+  )
+    return {
+      score: 0,
+      reason: "فقط ناحیهٔ جغرافیایی یا واژه‌های عمومی مشترک‌اند.",
+    };
   if (terms.size === 1 && hub.title.size > 1 && candidate.title.size > 1)
     return {
       score: 0,
@@ -501,7 +604,7 @@ export function suggestContentClusters(pages: DiscoveredClusterPage[]) {
       unique.set(key, page);
   }
   pages = [...unique.values()];
-  const categories = pages.filter((page) => page.kind === "category");
+  const categories = pages.filter((page) => isArchive(pageTypeOf(page)));
   const groups: ContentCluster[] = categories
     .map((pillar) => ({ pillar, pages: suggestClusterPages(pillar, pages) }))
     .filter((group) => group.pages.length > 0)
@@ -517,7 +620,9 @@ export function suggestContentClusters(pages: DiscoveredClusterPage[]) {
       pages
         .filter(
           (page) =>
-            (!page.kind || page.kind === "article") && !assigned.has(page.url),
+            !isArchive(pageTypeOf(page)) &&
+            (page.kind !== "navigation" || pageTypeOf(page) !== "unknown") &&
+            !assigned.has(page.url),
         )
         .map((page) => [page.url, page]),
     ).values(),
@@ -525,6 +630,8 @@ export function suggestContentClusters(pages: DiscoveredClusterPage[]) {
   while (remaining.length > 1 && groups.length < 20) {
     let best: ContentCluster | null = null;
     for (const pillar of remaining) {
+      // Detail pages may support a hub, but do not turn one SKU or project into a topic hub.
+      if (["product", "portfolio"].includes(pageTypeOf(pillar))) continue;
       const related = suggestClusterPages(pillar, remaining);
       if (
         related.length &&

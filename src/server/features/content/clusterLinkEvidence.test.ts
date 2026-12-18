@@ -7,6 +7,31 @@ const cluster = {
 };
 const source = cluster.pages[0].url;
 
+it("does not count template links and uses a natural phrase before the site name", () => {
+  const example = {
+    ...cluster,
+    pillar: { ...cluster.pillar, title: "راهنمای روف گاردن | چکادبام" },
+  };
+  const html =
+    '<main><div class="breadcrumb"><a href="/roof">Home</a></div><div class="entry-content"><p>برای اجرای روف گاردن به زهکشی توجه کنید.</p><div class="related-posts"><a href="/roof">More</a></div></div></main>';
+  expect(clusterLinkEvidence(html, example, source)?.[0]).toMatchObject({
+    status: "missing",
+    context: "برای اجرای روف گاردن به زهکشی توجه کنید.",
+  });
+});
+it.each([
+  ['<a href="/roof">اینجا کلیک کنید</a>', "weak"],
+  ['<a href="/roof" rel="noopener nofollow">بام سبز</a>', "restricted"],
+  [
+    '<a href="https://www.example.com/roof?utm_source=abc"><img alt="بام سبز"/></a>',
+    "linked",
+  ],
+])("audits the anchor and rel attribute of %s", (markup, status) => {
+  expect(
+    clusterLinkEvidence("<main>" + markup + "</main>", cluster, source)?.[0]
+      .status,
+  ).toBe(status);
+});
 it("does not suggest a link to another spelling of the source URL", () => {
   const pillar = { title: "تراس", url: "https://example.com/%d8%aa/" };
   const alias = { title: "نمونه تراس", url: "https://example.com/%D8%AA" };

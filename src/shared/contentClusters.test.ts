@@ -40,6 +40,30 @@ it("does not cluster different services by a shared city alone", () => {
     ]),
   ).toEqual([]);
 });
+it("keeps language roots and different locales out of automatic cross-links", () => {
+  const hub = { url: "https://site.test/en/", title: "English" };
+  const fa = { url: "https://site.test/fa/roof", title: "Roof garden" };
+  const en = {
+    url: "https://site.test/en/roof",
+    title: "Design a roof garden",
+  };
+  expect(suggestClusterPages(hub, [en])).toEqual([]);
+  expect(suggestClusterPages(fa, [en])).toEqual([]);
+});
+it("rejects links between siblings based on local and site labels alone", () => {
+  const pillar = { url: "https://example.com/home", title: "تأسیسات" };
+  const a = {
+    url: "https://example.com/plumbing",
+    title: "لوله کشی در غرب تهران | آرامکس",
+  };
+  const b = {
+    url: "https://example.com/repairs",
+    title: "تعمیر ماشین در غرب تهران | آرامکس",
+  };
+  expect(clusterLinkTargets({ pillar, pages: [a, b] }, a.url)).toEqual([
+    pillar,
+  ]);
+});
 it("plans pillar links and only the two most related sibling articles", () => {
   const pillar = { url: "https://example.com/hub", title: "مرجع" };
   const pages = [

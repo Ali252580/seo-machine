@@ -67,7 +67,7 @@ export function ClusterWorkspace({
             <input
               type="search"
               className="min-w-0"
-              aria-label="جست‌وجوی گروه یا مقاله"
+              aria-label="جست‌وجوی گروه یا صفحه"
               placeholder="عنوان، نشانی یا عبارت گوگل"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -93,7 +93,7 @@ export function ClusterWorkspace({
                   {cluster.pillar.title}
                 </span>
                 <span className="mt-1 block text-xs opacity-70">
-                  {cluster.pages.length.toLocaleString("fa-IR")} مقالهٔ کلاستر
+                  {cluster.pages.length.toLocaleString("fa-IR")} صفحهٔ پشتیبان
                 </span>
               </button>
             ))}

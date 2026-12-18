@@ -58,7 +58,24 @@ it("opens a matching branch beyond the first group of five and gates writing on 
     }),
   );
   expect(html).toContain("article-15-end");
-  expect(html).toContain("مقالهٔ انتخاب‌شده");
+  expect(html).toContain("صفحهٔ انتخاب‌شده");
   expect(html).not.toContain("article-0-end");
   expect(html).not.toContain("نگارش و بهبود");
+});
+it("keeps the role of the selected portfolio visible in the map", () => {
+  state.offset = undefined;
+  const project = {
+    url: "https://example.com/22",
+    title: "باغ بام",
+    pageType: "portfolio" as const,
+  };
+  const html = renderToStaticMarkup(
+    createElement(ClusterGraph, {
+      ...props,
+      cluster: { pillar: cluster.pillar, pages: [project] },
+      initialUrl: project.url,
+    }),
+  );
+  expect(html).toContain("نمونه‌کار");
+  expect(html).not.toContain("مقالهٔ انتخاب‌شده");
 });

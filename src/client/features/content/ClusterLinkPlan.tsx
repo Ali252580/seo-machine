@@ -1,3 +1,4 @@
+import { linkPurpose, pageTypeLabel } from "@/shared/clusterPageType";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { inspectClusterLinks } from "@/serverFunctions/contentClusters";
@@ -20,9 +21,9 @@ export function ClusterLinkPlan({
         برنامهٔ سئو و لینک‌سازی این گروه
       </summary>
       <p className="my-3 text-sm text-base-content/70">
-        اول ارتباط بین پیلار و مقاله‌ها را بررسی کنید. سپس پیشنهادهای بین
-        مقاله‌های مرتبط را مرور کنید. برای هر مقصد یک پیوند در جملهٔ مرتبط کافی
-        است. این برنامه هنوز روی سایت اجرا نشده است.
+        اول ارتباط بین پیلار و صفحه‌های پشتیبان را بررسی کنید. سپس پیشنهادهای
+        بین صفحه‌های مرتبط را مرور کنید. برای هر مقصد یک پیوند در جملهٔ مرتبط
+        کافی است. این برنامه هنوز روی سایت اجرا نشده است.
       </p>
       <ol className="mb-4 list-decimal space-y-1 ps-5 text-sm leading-7">
         <li>
@@ -30,7 +31,7 @@ export function ClusterLinkPlan({
           مقاله به پرسشی متفاوت پاسخ بدهد.
         </li>
         <li>
-          پیوندهای دوطرفهٔ پیلار و مقاله‌ها را از فهرست زیر بررسی کنید. برای
+          پیوندهای دوطرفهٔ پیلار و صفحه‌ها را از فهرست زیر بررسی کنید. برای
           پیوندهای لازم، از پیش‌نویس صفحهٔ مبدأ استفاده کنید.
         </li>
         <li>
@@ -134,11 +135,17 @@ function SourceLinkReview({
           const status =
             item?.status === "linked"
               ? "پیوند موجود است"
-              : item?.status === "review"
-                ? "انکر مشابه به مقصد دیگری می‌رود"
-                : item?.status === "missing"
-                  ? "در محتوای خوانده‌شده دیده نشد"
-                  : "پیشنهاد برای بررسی";
+              : item?.status === "weak"
+                ? "پیوند هست اما متن آن خالی یا مبهم است. متن همان پیوند را اصلاح کنید."
+                : item?.status === "restricted"
+                  ? "پیوند با ویژگی nofollow، sponsored یا ugc ثبت شده است. دلیل آن را بررسی کنید."
+                  : item?.status === "review"
+                    ? "انکر مشابه به مقصد دیگری می‌رود"
+                    : item?.status === "missing"
+                      ? item.context
+                        ? "فرصت پیوند در متن زیر"
+                        : "عبارت مرتبطی در متن پیدا نشد. فعلاً پیوند اضافه نکنید."
+                      : "پیشنهاد برای بررسی";
           return (
             <li key={target.url} className="space-y-1 break-words">
               <p>
@@ -151,12 +158,13 @@ function SourceLinkReview({
                 >
                   {target.title}
                 </a>{" "}
-                · {status}
+                · {pageTypeLabel(target)}{" "}
+                {linkPurpose(target) && " · " + linkPurpose(target)} · {status}
               </p>
               {item?.context && (
                 <p className="text-base-content/70">{item.context}</p>
               )}
-              {item?.status === "missing" && (
+              {item?.status === "missing" && item.context && (
                 <Link
                   to="/p/$projectId/content"
                   params={{ projectId }}
@@ -164,7 +172,7 @@ function SourceLinkReview({
                     page: source.url,
                     title: source.title,
                     brief:
-                      `پیوند داخلی به ${target.title} (${target.url}) را فقط در متن مرتبط پیشنهاد بده. پیوند دستی موجود را حفظ کن.`.slice(
+                      `پیوند داخلی به ${target.title} (${target.url}) را فقط در متن مرتبط پیشنهاد بده. ${linkPurpose(target)}  پیوند دستی موجود را حفظ کن.`.slice(
                         0,
                         400,
                       ),

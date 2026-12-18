@@ -340,7 +340,7 @@ export const researchContentTarget = createServerFn({ method: "POST" })
           })),
       ],
     });
-    const internalLinks = await verifyArticleLinks(candidates);
+    const internalLinks = await verifyArticleLinks(candidates, data.keyword);
     return {
       ...evidence,
       ...(competition.length ? { competition } : {}),

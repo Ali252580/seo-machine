@@ -43,7 +43,11 @@ it("skips template taxonomy pages before fetching titles or proposing links", as
   const result = await discoverContentPages(project, "sitemap", "");
   expect(result.map((page) => page.url)).toEqual([real]);
   expect(mocks.read).toHaveBeenCalledTimes(1);
-  expect(mocks.read).toHaveBeenCalledWith([real], 1);
+  expect(mocks.read).toHaveBeenCalledWith(
+    [real],
+    1,
+    expect.objectContaining({ inspectHtml: expect.any(Function) }),
+  );
 });
 it("finds site articles during writing without requiring prior manual discovery", async () => {
   mocks.discover.mockResolvedValue({ urls: [] });
@@ -180,4 +184,17 @@ it("distinguishes structure-only URLs and preserves both sources for a shared UR
   });
   expect(pages[1].gsc).toBeUndefined();
   expect(pages[1].sources).toEqual(["navigation"]);
+});
+it("keeps live evidence for a product on an opaque URL without a second request", async () => {
+  const url = "https://example.com/47";
+  mocks.discover.mockResolvedValue({ urls: [url] });
+  mocks.read.mockImplementationOnce(async (_urls, _limit, options) => {
+    options.inspectHtml(
+      '<body class="single-product"><article>کالا</article></body>',
+    );
+    return { pages: [{ url, title: "تجهیزات باغ" }] };
+  });
+  const result = await discoverContentPages(project, "sitemap", "");
+  expect(result[0]).toMatchObject({ url, pageType: "product" });
+  expect(mocks.read).toHaveBeenCalledTimes(1);
 });

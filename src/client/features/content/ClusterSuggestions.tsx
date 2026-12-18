@@ -1,3 +1,4 @@
+import { pageTypeLabel, pageTypeOf, isArchive } from "@/shared/clusterPageType";
 import { useMemo, useState } from "react";
 import {
   suggestContentClusters,
@@ -56,7 +57,7 @@ export function ClusterSuggestions({
       matchesClusterPage(page, search),
     ),
   );
-  const categories = pages.filter((page) => page.kind === "category");
+  const categories = pages.filter((page) => isArchive(pageTypeOf(page)));
   const navigation = pages.filter((page) => page.kind === "navigation");
   return (
     <section className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
@@ -141,7 +142,7 @@ export function ClusterSuggestions({
       <p className="text-sm">
         {suggestions.length.toLocaleString("fa-IR")} گروه پیشنهادی ·{" "}
         {pages
-          .filter((page) => page.kind === "article")
+          .filter((page) => pageTypeOf(page) === "article")
           .length.toLocaleString("fa-IR")}{" "}
         مقالهٔ شناسایی‌شده. برای دیدن مقصدهای لینک، هر گروه را باز کنید.
       </p>
@@ -191,6 +192,7 @@ export function ClusterSuggestions({
               >
                 {page.title}
               </a>
+              <span className="text-xs">{pageTypeLabel(page)}</span>
               {!disabled && (
                 <button
                   type="button"
@@ -222,7 +224,7 @@ export function ClusterSuggestions({
             className="space-y-2 rounded-lg border border-base-300 bg-base-100 p-4"
           >
             <summary className="cursor-pointer break-words font-semibold">
-              {cluster.pillar.title}
+              {cluster.pillar.title} · {pageTypeLabel(cluster.pillar)}
               <span className="ms-2 text-sm font-normal text-base-content/60">
                 {cluster.pages.length.toLocaleString("fa-IR")} مقصد پیشنهادی
                 لینک
@@ -246,6 +248,7 @@ export function ClusterSuggestions({
                     {page.title}
                   </a>
                   <span className="ms-2 text-xs text-base-content/60">
+                    {pageTypeLabel(page)} ·{" "}
                     {clusterRelation(cluster.pillar, page)}
                   </span>
                 </li>

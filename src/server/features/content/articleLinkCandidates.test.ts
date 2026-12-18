@@ -5,6 +5,38 @@ import {
   selectArticleLinks,
   verifyArticleLinks,
 } from "./articleLinkCandidates";
+it("rejects links based on city, brand and ranking alone, and recognizes a spelling variation", () => {
+  const result = selectArticleLinks({
+    domain: "example.com",
+    topic: "خدمات لوله‌کشی در غرب تهران | آرامکس",
+    target: "https://example.com/p",
+    mapped: [],
+    pages: [
+      {
+        url: "https://example.com/car",
+        title: "تعمیر خودرو در غرب تهران | آرامکس",
+      },
+      { url: "https://example.com/water", title: "لوله کشی آب ساختمان" },
+      {
+        url: "https://www.example.com/p?utm_source=blog",
+        title: "لوله کشی تهران",
+      },
+    ],
+    rankRows: [
+      { keys: ["https://example.com/car"], position: 6, impressions: 3000 },
+    ],
+  });
+  expect(result.map((r) => r.url)).toEqual(["https://example.com/water"]);
+});
+it("drops a destination whose current subject contradicts the saved title", async () => {
+  const url = "https://example.com/roof";
+  read.mockResolvedValueOnce({
+    pages: [{ url, title: "تعمیر موتور", text: "قطعات خودرو" }],
+  });
+  expect(
+    await verifyArticleLinks([{ url, title: "روف گاردن" }], "روف گاردن"),
+  ).toEqual([]);
+});
 it("scores related articles using page-level GSC opportunities without admitting unrelated pages", () => {
   const result = selectArticleLinks({
     domain: "example.com",
@@ -163,11 +195,9 @@ it("checks page queries against live content and tolerates a failed destination"
       { keys: [url, "آبیاری باغ بزرگ"], impressions: 20 },
     ],
   });
-  read
-    .mockRejectedValueOnce(new Error("offline"))
-    .mockResolvedValueOnce({
-      pages: [{ url, title: "تجهیزات باغ", text: "آبیاری قطره‌ای باغ" }],
-    });
+  read.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
+    pages: [{ url, title: "تجهیزات باغ", text: "آبیاری قطره‌ای باغ" }],
+  });
   const result = await verifyArticleLinks([
     { url: url + "2", title: "باغ" },
     ...candidates,

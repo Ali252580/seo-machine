@@ -99,7 +99,8 @@ it("uses verified discovered pages without WordPress for both article kinds", ()
     internalLinks: [
       {
         url: "https://site.test/existing-article",
-        title: "مقالهٔ موجود",
+        title: "نمونهٔ موجود",
+        pageType: "portfolio",
         excerpt: "متن واقعی",
       },
     ],
@@ -107,6 +108,7 @@ it("uses verified discovered pages without WordPress for both article kinds", ()
   for (const kind of ["page", "post"] as const) {
     const prompt = buildArticlePrompt("موضوع", "عنوان", evidence, kind);
     expect(prompt).toContain("https://site.test/existing-article");
+    expect(prompt).toContain("مشاهدهٔ نمونهٔ اجراشده");
     expect(prompt.length).toBeLessThanOrEqual(4000);
     if (kind === "page") {
       expect(prompt).toContain("داخل جملهٔ مرتبط در پاراگراف متن");

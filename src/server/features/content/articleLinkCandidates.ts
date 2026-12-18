@@ -1,22 +1,22 @@
+import { inspectPageType } from "./inspectPageType";
+import { pageTypeOf, type PageType } from "@/shared/clusterPageType";
 import { sort } from "remeda";
 import { linkPhrases } from "@/shared/completeArticleLinks";
 import {
   normalizeTopicText,
   sameSitePage,
   isEditorialPage,
-  titleOverlap,
+  editorialOverlap,
+  clusterLinkUrlKey,
 } from "@/shared/contentClusters";
 import { readPages } from "@/server/lib/scrape";
 
-const normalize = (url: string) => {
-  const parsed = new URL(url);
-  parsed.hash = "";
-  return parsed.href.replace(/\/$/, "");
-};
+const normalize = (url: string) => clusterLinkUrlKey(url) ?? url;
 type LinkPage = {
   url: string;
   title: string;
   kind?: string;
+  pageType?: PageType;
   anchors?: string[];
   linkScore?: number;
   position?: number;
@@ -32,9 +32,17 @@ export function selectArticleLinks(input: {
   rankRows?: { keys?: string[]; position: number; impressions: number }[];
 }) {
   const mapped = new Map(input.mapped.map((page, index) => [page.url, index]));
+  const knownTypes = new Map(
+    input.pages
+      .filter((page) => page.pageType || page.kind === "article")
+      .map((page) => [
+        normalize(page.url),
+        page.pageType ?? ("article" as const),
+      ]),
+  );
   const articles = new Set(
     input.pages
-      .filter((page) => page.kind === "article")
+      .filter((page) => pageTypeOf(page) === "article")
       .map((page) => page.url),
   );
   const ranks = new Map(
@@ -61,7 +69,7 @@ export function selectArticleLinks(input: {
       continue;
     const key = normalize(url);
     const list = terms.get(key) ?? [];
-    if (list.length < 20 && titleOverlap(input.topic, term) > 0)
+    if (list.length < 20 && editorialOverlap(input.topic, term) > 0)
       list.push(term);
     terms.set(key, list);
   }
@@ -74,11 +82,12 @@ export function selectArticleLinks(input: {
     const phrases = terms.get(url) ?? [];
     const matched = phrases.filter(
       (t) =>
-        titleOverlap(t, page.title) > 0 || titleOverlap(input.topic, t) >= 2,
+        editorialOverlap(t, page.title, true) > 0 &&
+        editorialOverlap(input.topic, t) > 0,
     );
     const relevance = Math.max(
-      titleOverlap(input.topic, page.title),
-      ...matched.map((t) => titleOverlap(input.topic, t)),
+      editorialOverlap(input.topic, page.title),
+      ...matched.map((t) => editorialOverlap(input.topic, t)),
     );
     let score = mapped.has(page.url)
       ? 100 + input.mapped.length - mapped.get(page.url)!
@@ -104,6 +113,7 @@ export function selectArticleLinks(input: {
     unique.set(url, {
       url: page.url,
       title: page.title,
+      ...(knownTypes.has(url) ? { pageType: knownTypes.get(url) } : {}),
       ...(matched.length ? { anchors: matched } : {}),
       score,
       ...(input.rankRows
@@ -128,11 +138,18 @@ export function selectArticleLinks(input: {
     .map(({ score: _score, kind: _kind, ...page }) => page);
 }
 
-export async function verifyArticleLinks(candidates: LinkPage[]) {
+export async function verifyArticleLinks(
+  candidates: LinkPage[],
+  topic?: string,
+) {
   const results = await Promise.all(
     candidates.map(async (candidate) => {
+      let currentType: PageType | undefined;
       const result = await readPages([candidate.url], 1, {
         articleBody: true,
+        inspectHtml(html) {
+          currentType = inspectPageType(html, candidate.url);
+        },
       }).catch(() => null);
       const page = result?.pages.find(
         (item) => normalize(item.url) === normalize(candidate.url),
@@ -140,13 +157,28 @@ export async function verifyArticleLinks(candidates: LinkPage[]) {
       if (!page?.text.trim()) return [];
       const { anchors: terms, ...target } = candidate;
       const title = page.title || candidate.title;
-      const text = " " + normalizeTopicText(title + " " + page.text) + " ";
+      // A stale title or good position alone cannot make the destination useful.
+      const body = normalizeTopicText(page.text.slice(0, 8000));
+      if (
+        topic &&
+        !editorialOverlap(topic, body) &&
+        !editorialOverlap(topic, title)
+      )
+        return [];
+      if (
+        topic &&
+        !editorialOverlap(title, body, true) &&
+        !editorialOverlap(topic, body)
+      )
+        return [];
+      const text = " " + normalizeTopicText(title) + " " + body + " ";
       const anchors = linkPhrases(title, terms)
         .filter((t) => text.includes(" " + t + " "))
         .slice(0, 3);
       return [
         {
           ...target,
+          ...(currentType ? { pageType: currentType } : {}),
           title,
           ...(anchors.length ? { anchors } : {}),
           excerpt: page.text.slice(0, 600),

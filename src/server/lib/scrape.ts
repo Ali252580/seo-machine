@@ -213,11 +213,13 @@ function articleBodyText(html: string) {
 async function scrapePage(
   url: string,
   articleBody = false,
+  inspectHtml?: (html: string) => void,
 ): Promise<ScrapedPage | null> {
   const html = await fetchText(url);
   if (!html) {
     return null;
   }
+  inspectHtml?.(html);
   const text = articleBody
     ? articleBodyText(html)
     : htmlToText(html).slice(0, PER_PAGE_CHAR_LIMIT);
@@ -238,7 +240,7 @@ async function scrapePage(
 export async function readPages(
   urls: string[],
   maxPages: number = MAX_PAGES,
-  options: { articleBody?: boolean } = {},
+  options: { articleBody?: boolean; inspectHtml?: (html: string) => void } = {},
 ): Promise<SiteReadResult> {
   const pages: ScrapedPage[] = [];
   for (const rawUrl of urls.slice(0, maxPages)) {
@@ -249,7 +251,11 @@ export async function readPages(
     } catch {
       continue; // blocked or unparseable URL
     }
-    const page = await scrapePage(url, options.articleBody);
+    const page = await scrapePage(
+      url,
+      options.articleBody,
+      options.inspectHtml,
+    );
     if (page) {
       pages.push(page);
     }

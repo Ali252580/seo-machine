@@ -1,0 +1,93 @@
+import { load } from "cheerio";
+import { isArchive, pathType, type PageType } from "@/shared/clusterPageType";
+
+// Inspect only the page itself. Product cards, breadcrumbs and related article
+// items inside an ItemList are not the primary entity of the page.
+export function inspectPageType(
+  html: string,
+  url: string,
+): PageType | undefined {
+  const $ = load(html);
+  const classes = new Set(($("body").attr("class") ?? "").split(/\s+/));
+  const has = (...names: string[]) => names.some((name) => classes.has(name));
+  if (
+    has(
+      "tax-product_cat",
+      "tax-product_tag",
+      "post-type-archive-product",
+      "woocommerce-shop",
+    )
+  )
+    return "productCategory";
+  if (
+    has(
+      "tax-portfolio_category",
+      "tax-portfolio-category",
+      "tax-project_category",
+      "post-type-archive-avada_portfolio",
+      "post-type-archive-portfolio",
+    )
+  )
+    return "portfolioCategory";
+  if (has("category", "blog", "tag")) return "articleCategory";
+  if (
+    has(
+      "single-avada_portfolio",
+      "single-portfolio",
+      "single-project",
+      "single-fl-portfolio",
+    )
+  )
+    return "portfolio";
+  if (has("single-product")) return "product";
+  if (has("single-post")) return "article";
+  const schema = new Set<string>();
+  const collect = (node: unknown, depth = 0) => {
+    if (!node || typeof node !== "object" || depth > 4) return;
+    if (Array.isArray(node)) {
+      for (const item of node) collect(item, depth + 1);
+      return;
+    }
+    const data = node as Record<string, unknown>;
+    for (const name of [data["@type"]].flat())
+      if (typeof name === "string") schema.add(name.split("/").pop()!);
+    collect(data["@graph"], depth + 1);
+    collect(data.mainEntity, depth + 1);
+  };
+  $('script[type="application/ld+json"]').each((_, tag) => {
+    try {
+      collect(JSON.parse($(tag).text()));
+    } catch {
+      /* malformed publisher data */
+    }
+  });
+  const path = pathType(url);
+  if (schema.has("CollectionPage") || has("archive")) {
+    if (path && isArchive(path)) return path;
+    if ($("main ul.products,main .woocommerce-loop-product__link").length)
+      return "productCategory";
+    return "category";
+  }
+  if (
+    schema.has("ProductGroup") ||
+    schema.has("Product") ||
+    $(
+      'meta[property="og:type"][content="product"], main [itemtype$="/Product"] form.cart',
+    ).length
+  )
+    return "product";
+  if (schema.has("CaseStudy") || schema.has("Project")) return "portfolio";
+  if (schema.has("Service")) return "service";
+  if (
+    schema.has("BlogPosting") ||
+    schema.has("Article") ||
+    schema.has("NewsArticle")
+  )
+    return "article";
+  if (
+    $('meta[property="og:type"][content="article"]').length &&
+    !path &&
+    $("article time[datetime]").length
+  )
+    return "article";
+}

@@ -13,6 +13,35 @@ const targets = [
   "تجهیزات باغ",
 ].map((title, i) => ({ url: "https://example.com/" + i, title }));
 
+it("does not automatically assign a shared search phrase to competing destinations", () => {
+  const html = "<p>طراحی فضای سبز</p>";
+  const links = [
+    {
+      url: "https://example.com/garden",
+      title: "گیاهان باغ",
+      anchors: ["طراحی فضای سبز"],
+    },
+    {
+      url: "https://example.com/roof",
+      title: "باغ بام",
+      anchors: ["طراحی فضای سبز"],
+    },
+  ];
+  expect(completeArticleLinks(html, links, domain)).toBe(html);
+});
+it("recognizes tracked variants of the source and rejects CMS templates", () => {
+  const html = "<p>طراحی باغ</p>";
+  for (const url of [
+    "https://www.example.com/self/?utm_source=sidebar",
+    "https://example.com/element_category/header/",
+  ]) {
+    expect(
+      completeArticleLinks(html, [{ url, title: "طراحی باغ" }], domain, [
+        "https://example.com/self",
+      ]),
+    ).toBe(html);
+  }
+});
 it("supplements one existing link without changing the text or headings", () => {
   const html =
     '<h2>خاک مناسب</h2><p><a href="https://example.com/0/">طراحی باغ</a></p>' +
@@ -51,9 +80,8 @@ it("avoids self, merge, external links, duplicate phrases and unrelated text", (
     domain,
     [targets[0].url, targets[2].url],
   );
-  expect(inspectArticleDraft(result).links).toEqual([
-    { href: targets[4].url, label: "گل کاری" },
-  ]);
+  // Two distinct pages claim «گل کاری». Neither is a safe default.
+  expect(inspectArticleDraft(result).links).toEqual([]);
 });
 it("uses a verified query on short drafts and leaves unmatched drafts alone", () => {
   const t = { ...targets[0], anchors: ["آبیاری قطره ای"] };

@@ -1,3 +1,5 @@
+import { inspectPageType } from "./inspectPageType";
+import { isArchive, type PageType } from "@/shared/clusterPageType";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import {
   listWordPressPages,
@@ -113,8 +115,16 @@ export async function discoverContentPages(
       )
     : pages;
   const toRead = (preferred.length ? preferred : pages).slice(0, 12);
+  const types = new Map<string, PageType>();
   const readings = await Promise.all(
-    toRead.map((page) => readPages([page.url], 1)),
+    toRead.map((page) =>
+      readPages([page.url], 1, {
+        inspectHtml(html) {
+          const type = inspectPageType(html, page.url);
+          if (type) types.set(page.url, type);
+        },
+      }),
+    ),
   );
   const titles = new Map(
     readings.flatMap((result) =>
@@ -123,10 +133,23 @@ export async function discoverContentPages(
         .map((page) => [page.url, page.title!] as const),
     ),
   );
-  const titled: DiscoveredClusterPage[] = pages.map((page) => ({
-    ...page,
-    title: (titles.get(page.url) ?? page.title).slice(0, 180),
-  }));
+  const titled: DiscoveredClusterPage[] = pages.map((page) => {
+    const pageType = types.get(page.url);
+    return {
+      ...page,
+      ...(pageType
+        ? {
+            pageType,
+            ...(isArchive(pageType)
+              ? { kind: "category" as const }
+              : pageType === "article"
+                ? { kind: "article" as const }
+                : {}),
+          }
+        : {}),
+      title: (titles.get(page.url) ?? page.title).slice(0, 180),
+    };
+  });
   const structure = await discoverSiteCategories(domain, titled);
   // URL discovery includes the root even when all public reads failed.
   if (

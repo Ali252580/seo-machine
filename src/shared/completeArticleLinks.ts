@@ -4,6 +4,8 @@ import {
   clusterLinkUrlKey,
   normalizeTopicText,
   sameSitePage,
+  isEditorialPage,
+  editorialOverlap,
 } from "./contentClusters";
 
 export type ArticleLinkTarget = {
@@ -19,11 +21,12 @@ export function linkPhrases(title: string, terms: string[] = []) {
     .replace(/ چیست$/, "");
   return [...new Set([...terms.map(normalizeTopicText), short, clean])].filter(
     (phrase) =>
+      editorialOverlap(phrase, phrase) > 0 &&
       phrase.length >= 5 &&
       phrase.length <= 60 &&
       phrase.split(" ").length >= 2 &&
       phrase.split(" ").length <= 7 &&
-      !/^(?:صفحه اصلی|بیشتر بخوانید|کلیک کنید|ادامه مطلب|اینجا کلیک کنید|تماس با ما|درباره ما|خدمات ما)$/.test(
+      !/^(?:صفحه اصلی|بیشتر بخوانید|کلیک کنید|ادامه مطلب|اینجا کلیک کنید|تماس با ما|درباره ما|خدمات ما|اطلاعات بیشتر|مشاهده جزئیات|مشاهده بیشتر|این صفحه|click here|read more|learn more)$/.test(
         phrase,
       ),
   );
@@ -65,14 +68,34 @@ export function completeArticleLinks(
   });
   const edits: { start: number; end: number; url: string }[] = [];
   const occupied = new Set<number>();
+  // A shared query is not a unique anchor. Prefer a single, more specific
+  // destination label when unrelated pages claim the same search term.
+  const claims = new Map<string, Set<string>>();
+  for (const target of targets) {
+    if (!sameSitePage(target.url, domain) || !isEditorialPage(target.url))
+      continue;
+    const owner = clusterLinkUrlKey(target.url);
+    if (!owner || used.has(owner)) continue;
+    for (const phrase of linkPhrases(target.title, target.anchors)) {
+      const owners = claims.get(phrase) ?? new Set<string>();
+      owners.add(owner);
+      claims.set(phrase, owners);
+    }
+  }
   for (const target of targets) {
     if (remaining <= 0) break;
     const key = clusterLinkUrlKey(target.url);
-    if (!key || used.has(key) || !sameSitePage(target.url, domain)) continue;
+    if (
+      !key ||
+      used.has(key) ||
+      !sameSitePage(target.url, domain) ||
+      !isEditorialPage(target.url)
+    )
+      continue;
     const url = new URL(target.url).href.replace(/&/g, "&amp;");
     const phrases = linkPhrases(target.title, target.anchors);
     nextTarget: for (const phrase of phrases) {
-      if (labels.has(phrase)) continue;
+      if (labels.has(phrase) || (claims.get(phrase)?.size ?? 0) > 1) continue;
       const pattern = phrase
         .split(" ")
         .map((w) => w.replace(/ی/g, "[یي]").replace(/ک/g, "[کك]"))

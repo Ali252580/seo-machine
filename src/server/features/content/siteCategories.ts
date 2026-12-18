@@ -1,3 +1,4 @@
+import { pathType, isArchive, pageTypeOf } from "@/shared/clusterPageType";
 import { load } from "cheerio";
 import { z } from "zod";
 import { readPublicText } from "@/server/lib/scrape";
@@ -37,6 +38,7 @@ export function taxonomyPages(
     url: term.link,
     title: plain(term.name) || term.link,
     kind: "category",
+    pageType: "articleCategory",
     categoryLevel: term.parent === 0 ? "root" : "child",
     parentUrl: links.get(term.parent),
   }));
@@ -65,7 +67,7 @@ export function structureLinks(
   const $ = load(html);
   const pages: DiscoveredClusterPage[] = [];
   const selectors = category
-    ? "article .entry-title a, article h2 a, article h3 a, .post-title a, .woocommerce-loop-product__link"
+    ? "article .entry-title a, article h2 a, article h3 a, .post-title a, .woocommerce-loop-product__link, .fusion-portfolio-post .fusion-post-title a, .type-portfolio .entry-title a"
     : "nav a, header a, a[rel~=category]";
   $(selectors).each((_, element) => {
     const anchor = $(element);
@@ -81,14 +83,26 @@ export function structureLinks(
         return;
       const title = anchor.text().replace(/\s+/g, " ").trim().slice(0, 180);
       if (!title) return;
+      const type = pathType(target.href);
+      const product =
+        anchor.is(".woocommerce-loop-product__link") ||
+        !!anchor.closest(".type-product").length;
+      const portfolio = !!anchor.closest(
+        ".type-portfolio,.type-avada_portfolio,.fusion-portfolio-post,.type-project",
+      ).length;
       pages.push({
         url: target.href,
+        ...(product
+          ? { pageType: "product" as const }
+          : portfolio
+            ? { pageType: "portfolio" as const }
+            : {}),
         title,
         ...(category
           ? { categoryUrls: [url] }
           : {
               kind:
-                /\/(category|product-category)\//.test(target.pathname) ||
+                (type && isArchive(type)) ||
                 /\bcategory\b/.test(anchor.attr("rel") ?? "")
                   ? ("category" as const)
                   : ("navigation" as const),
@@ -132,9 +146,7 @@ export async function discoverSiteCategories(
     /* Non-WordPress sites and blocked REST endpoints use public HTML. */
   }
   const sitemapCategories = known
-    .filter((page) =>
-      /\/(category|product-category)\//.test(new URL(page.url).pathname),
-    )
+    .filter((page) => isArchive(pageTypeOf(page)))
     .map((page) => ({ ...page, kind: "category" as const }));
   const pages = mergeDiscoveredPages([
     ...sitemapCategories,

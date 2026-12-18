@@ -109,7 +109,7 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
     if (missingDomain || !query.data?.canManage || save.isPending) return;
     if (duplicatePillar) {
       setValidationError(
-        "این پیلار قبلاً گروه دارد. برای حفظ مقاله‌های قبلی، «اصلاح گروه» را در همان گروه بزنید.",
+        "این پیلار قبلاً گروه دارد. برای حفظ صفحه‌های قبلی، «اصلاح گروه» را در همان گروه بزنید.",
       );
       return;
     }
@@ -128,9 +128,9 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
     const message = !pillar
       ? "ابتدا صفحهٔ پیلار را انتخاب کنید."
       : !chosen.length
-        ? "حداقل یک مقالهٔ کلاستر را انتخاب کنید."
+        ? "حداقل یک صفحهٔ پشتیبان را انتخاب کنید."
         : chosen.length > 20
-          ? "برای هر پیلار حداکثر ۲۰ مقاله انتخاب کنید."
+          ? "برای هر پیلار حداکثر ۲۰ صفحه انتخاب کنید."
           : otherClusters.length >= 20
             ? "نقشه حداکثر ۲۰ گروه دارد؛ یک گروه موجود را اصلاح یا حذف کنید."
             : "";
@@ -176,7 +176,7 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
               </dd>
             </div>
             <div>
-              <dt className="text-base-content/70">مقالهٔ پشتیبان</dt>
+              <dt className="text-base-content/70">صفحهٔ پشتیبان</dt>
               <dd className="mt-1 text-xl font-bold tabular-nums">
                 {new Set(
                   clusters.flatMap((cluster) =>
@@ -329,7 +329,7 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
               <h3 className="font-bold">هنوز گروهی در نقشه ندارید</h3>
               <p className="text-sm text-base-content/75">
                 {pages.length
-                  ? "یک صفحهٔ اصلی انتخاب کنید و مقاله‌های مرتبط را به آن وصل کنید."
+                  ? "یک صفحهٔ اصلی انتخاب کنید و صفحه‌های مرتبط را به آن وصل کنید."
                   : "برای ساخت اولین گروه، صفحات سایت را دریافت کنید یا فایل صفحات را وارد کنید."}
               </p>
               {query.data.canManage && (
@@ -344,7 +344,7 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
                   }}
                 >
                   {pages.length
-                    ? "انتخاب پیلار و مقاله‌ها"
+                    ? "انتخاب پیلار و صفحه‌ها"
                     : "افزودن اولین صفحات"}
                 </a>
               )}

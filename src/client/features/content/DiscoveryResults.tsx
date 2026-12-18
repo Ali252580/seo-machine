@@ -1,3 +1,8 @@
+import {
+  pageTypeLabel,
+  pageTypeOf,
+  typeLabels,
+} from "@/shared/clusterPageType";
 import { useState } from "react";
 import {
   clusterRelation,
@@ -15,6 +20,9 @@ export function PageEvidence({ page }: { page: DiscoveredClusterPage }) {
   return (
     <span className="block space-y-1 text-xs leading-6">
       <span className="flex flex-wrap gap-1">
+        <span className="badge badge-sm badge-primary badge-soft">
+          {pageTypeLabel(page)}
+        </span>
         {page.sources?.length
           ? page.sources.map((source) => (
               <span className="badge badge-sm badge-outline" key={source}>
@@ -79,22 +87,54 @@ export function DiscoveryResults({
   actions?: DiscoveryActions;
 }) {
   const [limit, setLimit] = useState(10);
-  const overlaps = sharedQueries(pages);
+  const [type, setType] = useState("");
+  const counts = new Map<string, number>();
+  for (const page of pages) {
+    const key = pageTypeOf(page);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const shown =
+    type && counts.has(type)
+      ? pages.filter((page) => pageTypeOf(page) === type)
+      : pages;
+  const overlaps = sharedQueries(shown);
   const pillar =
     actions?.pillar ?? pages.find((page) => page.url === actions?.pillarUrl);
   const suggested = pillar ? suggestClusterPages(pillar, pages) : [];
   const recommended = new Set(suggested.map((page) => page.url));
-  const ordered = pillar
-    ? [
-        ...pages.filter((page) => page.url === pillar.url),
-        ...suggested,
-        ...pages.filter(
-          (page) => page.url !== pillar.url && !recommended.has(page.url),
-        ),
-      ]
-    : pages;
+  const ordered = (
+    pillar
+      ? [
+          ...pages.filter((page) => page.url === pillar.url),
+          ...suggested,
+          ...pages.filter(
+            (page) => page.url !== pillar.url && !recommended.has(page.url),
+          ),
+        ]
+      : pages
+  ).filter((page) => shown === pages || pageTypeOf(page) === type);
   return (
     <div className="space-y-3">
+      <label className="flex items-center flex-wrap gap-2 text-sm">
+        نوع صفحه
+        <select
+          className="select select-sm select-bordered max-w-full"
+          value={shown === pages ? "" : type}
+          onChange={(event) => {
+            setType(event.target.value);
+            setLimit(10);
+          }}
+        >
+          <option value="">همهٔ صفحات ({number(pages.length)})</option>
+          {Object.entries(typeLabels).map(([key, label]) =>
+            counts.has(key) ? (
+              <option key={key} value={key}>
+                {label} ({number(counts.get(key)!)})
+              </option>
+            ) : null,
+          )}
+        </select>
+      </label>
       {!!overlaps.length && (
         <details className="rounded-lg border border-warning/40 p-3 text-sm">
           <summary className="cursor-pointer font-medium">
@@ -208,13 +248,13 @@ export function DiscoveryResults({
           </li>
         ))}
       </ul>
-      {pages.length > limit && (
+      {ordered.length > limit && (
         <button
           type="button"
           className="btn btn-sm"
           onClick={() => setLimit(limit + 10)}
         >
-          نمایش صفحات بیشتر ({number(pages.length - limit)} باقی‌مانده)
+          نمایش صفحات بیشتر ({number(ordered.length - limit)} باقی‌مانده)
         </button>
       )}
       {actions?.pillarUrl && (
