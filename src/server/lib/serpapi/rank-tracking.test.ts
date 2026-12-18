@@ -33,6 +33,7 @@ import {
   fetchIranPlaywrightRankCheck,
   fetchScrapingDogRankCheck,
   fetchSerpApiRankCheck,
+  fetchSerpApiOrganicResults,
 } from "./rank-tracking";
 import {
   checkIranRankServiceHealth,
@@ -139,6 +140,56 @@ describe("SerpApi rank tracking", () => {
       ).toEqual(["first", "second"].slice(0, count));
     },
   );
+
+  it("keeps the Persian article query and counts one successful search on fallback", async () => {
+    const keyword = "خدمات لوله‌کشی در غرب تهران";
+    mocks.getOptionalEnvValue.mockImplementation((name: string) =>
+      name === "SERPAPI_API_KEY"
+        ? "main"
+        : name === "SERPAPI_FALLBACK_KEYS"
+          ? "main, backup"
+          : undefined,
+    );
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: "Your account has run out of searches." },
+          { status: 429 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        organicPage([
+          "https://example.com/services",
+          "https://example.org/guide",
+        ]),
+      );
+    vi.stubGlobal("fetch", send);
+    const record = vi.fn(async () => {});
+    const results = await fetchSerpApiOrganicResults(
+      "main",
+      {
+        keyword,
+        locationCode: 2364,
+        languageCode: "fa",
+        depth: 10,
+      },
+      record,
+    );
+    expect(
+      send.mock.calls.map(([url]) => url.searchParams.get("api_key")),
+    ).toEqual(["main", "backup"]);
+    for (const [url] of send.mock.calls) {
+      expect(url.searchParams.get("q")).toBe(keyword);
+      expect(url.searchParams.get("gl")).toBe("ir");
+      expect(url.searchParams.get("hl")).toBe("fa");
+    }
+    expect(results.map((item) => item.domain)).toEqual([
+      "example.com",
+      "example.org",
+    ]);
+    expect(record).toHaveBeenCalledTimes(1);
+  });
 
   it("uses the project SerpApi key and records internal usage on Vercel", async () => {
     vi.stubEnv("VERCEL", "1");

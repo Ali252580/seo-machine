@@ -9,13 +9,25 @@ export function normalizeAuthRedirect(value: string | null | undefined) {
   if (
     !value ||
     !value.startsWith("/") ||
-    value.startsWith("//") ||
+    /^\/(?:\/|%2f|%5c)/i.test(value) ||
+    /[\r\n\t]/.test(value) ||
     value.includes("\\")
   ) {
     return "/";
   }
 
   return value;
+}
+
+// Better Auth's relative callback format excludes fragments. Keep the entire
+// destination, including anchored admin tabs and encoded article URLs.
+export function authCallbackUrl(
+  redirect: string,
+  origin = window.location.origin,
+) {
+  const home = new URL("/", origin);
+  const target = new URL(normalizeAuthRedirect(redirect), home);
+  return target.origin === home.origin ? target.href : home.href;
 }
 
 export function getOAuthSignedQuery(search: string | null | undefined) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  authCallbackUrl,
   getAuthRedirectFromSearch,
   getCurrentAuthRedirectFromHref,
   getOAuthAuthorizeRedirectFromSearch,
@@ -23,6 +24,29 @@ const oauthSearch = new URLSearchParams({
 }).toString();
 
 describe("auth redirect helpers", () => {
+  const origin = "https://app.example";
+  it.each([
+    "/admin/billing#admin-skills",
+    "/p/service/content?page=https%3A%2F%2Fexample.ir%2F%25d8%25ae%2F&title=%D8%AE+test",
+    "/api/auth/oauth2/authorize?" + oauthSearch,
+  ])("returns to the same destination after sign-in: %s", (path) => {
+    const signIn = new URL(getSignInHref(path), origin);
+    expect(authCallbackUrl(signIn.searchParams.get("redirect")!, origin)).toBe(
+      origin + path,
+    );
+  });
+
+  it.each([
+    "//elsewhere.example",
+    "/\\elsewhere.example",
+    "/%2Fexample",
+    "/%5cexample",
+    "/\n/elsewhere.example",
+    "https://elsewhere.example",
+  ])("blocks unsafe auth callbacks: %s", (input) => {
+    expect(authCallbackUrl(input, origin)).toBe(origin + "/");
+  });
+
   it("defaults unsafe or missing redirects to the app root", () => {
     expect(normalizeAuthRedirect(undefined)).toBe("/");
     expect(normalizeAuthRedirect("https://evil.example/app")).toBe("/");
