@@ -3,6 +3,7 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import {
   clusterSearchTopic,
   sameSitePage,
+  isEditorialPage,
   clusterPageSchema,
 } from "@/shared/contentClusters";
 import { AppError } from "@/server/lib/errors";
@@ -72,7 +73,11 @@ export function parseClusterUpload(
   const pages = new Map<string, { url: string; title: string }>();
   let skipped = 0;
   for (const row of rows) {
-    if (row.eligible === false || !sameSitePage(row.url, domain)) {
+    if (
+      row.eligible === false ||
+      !sameSitePage(row.url, domain) ||
+      !isEditorialPage(row.url)
+    ) {
       skipped++;
       continue;
     }

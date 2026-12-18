@@ -6,6 +6,7 @@ import {
 import { discoverSiteUrls, readPages } from "@/server/lib/scrape";
 import {
   sameSitePage,
+  isEditorialPage,
   normalizeTopicText,
   clusterSearchTopic,
   mergeDiscoveredPages,
@@ -60,7 +61,7 @@ export async function discoverContentPages(
       ...published,
       ...(await discoverSiteCategories(domain, published)),
       ...taxonomy.map((page) => ({ ...page, sources: ["wordpress" as const] })),
-    ]);
+    ]).filter((page) => isEditorialPage(page.url));
   }
   let urls: string[];
   const queries = new Map<string, Set<string>>();
@@ -86,8 +87,8 @@ export async function discoverContentPages(
     if (discovery.blocked) throw new Error("Site inventory unavailable");
     urls = discovery.urls;
   }
-  const candidates = [...new Set(urls)].filter((url) =>
-    sameSitePage(url, domain),
+  const candidates = [...new Set(urls)].filter(
+    (url) => sameSitePage(url, domain) && isEditorialPage(url),
   );
   const matches = (text: string) =>
     !search || normalizeTopicText(text).includes(normalizeTopicText(search));
@@ -136,7 +137,9 @@ export async function discoverContentPages(
   ) {
     throw new Error("No readable site inventory");
   }
-  const combined = mergeDiscoveredPages([...titled, ...structure]);
+  const combined = mergeDiscoveredPages([...titled, ...structure]).filter(
+    (page) => isEditorialPage(page.url),
+  );
   const matchingCategories = new Set(
     combined
       .filter((page) => page.kind === "category" && matches(page.title))

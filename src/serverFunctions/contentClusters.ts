@@ -11,6 +11,8 @@ import {
 } from "@/server/features/content/contentClusters";
 import {
   clusterSearchTopic,
+  clusterLinkUrlKey,
+  isEditorialPage,
   contentClustersSchema,
   sameSitePage,
 } from "@/shared/contentClusters";
@@ -106,8 +108,10 @@ export const getWritingPages = createServerFn({ method: "POST" })
           ...discovered,
           ...clusters.flatMap((cluster) => [cluster.pillar, ...cluster.pages]),
         ]
-          .filter((page) =>
-            sameSitePage(page.url, context.project.domain ?? ""),
+          .filter(
+            (page) =>
+              sameSitePage(page.url, context.project.domain ?? "") &&
+              isEditorialPage(page.url),
           )
           .map((page) => [page.url, page]),
       ).values(),
@@ -118,7 +122,12 @@ export const getContentClusters = createServerFn({ method: "POST" })
   .validator(input)
   .handler(async ({ context }) => ({
     clusters: await readContentClusters(context.projectId),
-    pages: await readDiscoveredPages(context.projectId),
+    domain: context.project.domain?.trim() || null,
+    pages: (await readDiscoveredPages(context.projectId)).filter(
+      (page) =>
+        sameSitePage(page.url, context.project.domain ?? "") &&
+        isEditorialPage(page.url),
+    ),
     canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
   }));
 export const discoverClusterPages = createServerFn({ method: "POST" })
@@ -147,10 +156,19 @@ export const saveContentClusters = createServerFn({ method: "POST" })
   .validator(input.extend({ clusters: contentClustersSchema }))
   .handler(async ({ context, data }) => {
     requireOrgPermission(context, { integration: ["manage"] });
+    const pillars = new Set<string>();
     for (const cluster of data.clusters) {
+      const key = clusterLinkUrlKey(cluster.pillar.url);
+      if (!key || pillars.has(key))
+        throw new AppError(
+          "VALIDATION_ERROR",
+          "برای هر صفحهٔ پیلار فقط یک گروه بسازید.",
+        );
+      pillars.add(key);
       const urls = [cluster.pillar, ...cluster.pages].map((page) => page.url);
       if (
-        new Set(urls).size !== urls.length ||
+        new Set(urls.map((url) => clusterLinkUrlKey(url))).size !==
+          urls.length ||
         urls.some((url) => !sameSitePage(url, context.project.domain ?? ""))
       )
         throw new AppError(

@@ -116,6 +116,46 @@ export function sameSitePage(raw: string, domain: string): boolean {
   }
 }
 
+// Ignore CMS internals in automatic content planning without removing stored data.
+export function isEditorialPage(raw: string) {
+  try {
+    const url = new URL(raw);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password)
+      return false;
+    const path = decodeURI(url.pathname);
+    if (
+      /(?:^|\/)(?:fusion_tb_category|fusion_tb_section|fusion_template|element_category|elementor_library|wp-json|wp-admin|wp-login\.php|wp-includes|wp-content\/(?:themes|plugins)|xmlrpc\.php)(?:\/|$)/i.test(
+        path,
+      )
+    )
+      return false;
+    if (/\/(?:feed|checkout|cart|my-account|login)\/?$/i.test(path))
+      return false;
+    return (
+      !url.searchParams.has("elementor-preview") &&
+      !url.searchParams.has("add-to-cart") &&
+      url.searchParams.get("preview") !== "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function matchesClusterPage(
+  page: DiscoveredClusterPage,
+  search: string,
+) {
+  const raw = search.trim().toLowerCase();
+  if (!raw || page.url.toLowerCase().includes(raw)) return true;
+  const term = normalizeTopicText(raw);
+  if (!term) return false;
+  return [
+    page.title,
+    clusterSearchTopic(page.url),
+    ...(page.gsc?.terms ?? []),
+  ].some((value) => normalizeTopicText(value).includes(term));
+}
+
 const titleStopWords = new Set(
   "برای درباره راهنمای مقاله بهترین چیست چگونه های است با از در به و the and for with guide how".split(
     " ",
@@ -276,6 +316,7 @@ function describePage(page: DiscoveredClusterPage) {
     cleanTitle,
     intent: estimatedPageIntent(page.title),
     utility:
+      !isEditorialPage(page.url) ||
       /^(?:ورود|ورود به حساب کاربری|حساب کاربری|سبد خرید|تسویه حساب|login|sign in|checkout|cart)$/.test(
         cleanTitle,
       ) ||
@@ -287,7 +328,7 @@ function describePage(page: DiscoveredClusterPage) {
     path,
     slug,
     host: url.hostname.replace(/^www\./, ""),
-    identity: url.origin + url.pathname.replace(/\/+$/, "") + url.search,
+    identity: clusterLinkUrlKey(page.url) ?? page.url,
   };
 }
 const descriptions = new WeakMap<
@@ -398,6 +439,12 @@ function pillarMatch(
         `عبارت ثبت‌شدهٔ «${subtopic.label}» موضوع پیلار و زیرموضوع این صفحه را پوشش می‌دهد` +
         note,
     };
+  // One shared modifier between two multi-term subjects is weak evidence.
+  if (terms.size === 1 && hub.title.size > 1 && candidate.title.size > 1)
+    return {
+      score: 0,
+      reason: "فقط یک واژهٔ مشترک پیدا شد. ارتباط این دو صفحه را بررسی کنید.",
+    };
   if (!terms.size)
     return note
       ? { score: 0, reason: "ارتباط موضوعی تأیید نشده است" + note }
@@ -447,6 +494,13 @@ export function suggestClusterPages(
 
 /** Propose groups from site structure, titles and URL paths for editorial review. */
 export function suggestContentClusters(pages: DiscoveredClusterPage[]) {
+  const unique = new Map<string, DiscoveredClusterPage>();
+  for (const page of pages) {
+    const key = clusterLinkUrlKey(page.url);
+    if (key && isEditorialPage(page.url) && !unique.has(key))
+      unique.set(key, page);
+  }
+  pages = [...unique.values()];
   const categories = pages.filter((page) => page.kind === "category");
   const groups: ContentCluster[] = categories
     .map((pillar) => ({ pillar, pages: suggestClusterPages(pillar, pages) }))

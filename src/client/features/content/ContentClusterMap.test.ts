@@ -6,9 +6,10 @@ import type { ContentCluster } from "@/shared/contentClusters";
 
 const mocks = vi.hoisted(() => ({
   states: [] as unknown[],
-  setters: Array.from({ length: 6 }, () => vi.fn()),
+  setters: Array.from({ length: 7 }, () => vi.fn()),
   index: 0,
   data: {
+    domain: "example.com" as string | null,
     clusters: [] as ContentCluster[],
     pages: [] as { url: string; title: string }[],
     canManage: true,
@@ -68,7 +69,12 @@ const cluster = {
 beforeEach(() => {
   mocks.index = 0;
   mocks.alternatives = [];
-  mocks.data = { clusters: [], pages: [], canManage: true };
+  mocks.data = {
+    domain: "example.com",
+    clusters: [],
+    pages: [],
+    canManage: true,
+  };
   mocks.states = [
     [cluster.pillar, ...cluster.pages],
     cluster.pillar.url,
@@ -132,7 +138,7 @@ it("saves the edited group immediately and retains the draft until success", asy
   mocks.options.onSuccess({ clusters: [cluster] });
   expect(mocks.setQueryData).toHaveBeenCalledWith(
     ["contentClusters", "project-a"],
-    { canManage: true, clusters: [cluster], pages: [] },
+    { domain: "example.com", canManage: true, clusters: [cluster], pages: [] },
   );
   expect(mocks.setters[4]).toHaveBeenLastCalledWith(null);
   expect(mocks.setters[1]).toHaveBeenCalledWith("");
@@ -180,6 +186,27 @@ it("restores the manual picker from persisted pages after reopening", () => {
   expect(mocks.mutate).toHaveBeenCalledWith([cluster]);
 });
 
+it("does not fetch replacement pages or offer saving before domain setup", () => {
+  mocks.data.domain = null;
+  const tree = ContentClusterMap({ projectId: "unconfigured" });
+  expect(mocks.discoveryOptions.enabled).toBe(false);
+  expect(findSave(tree)).toBeUndefined();
+});
+it("does not silently replace another pillar during an edit", () => {
+  mocks.data.clusters = [
+    cluster,
+    {
+      ...cluster,
+      pillar: { ...cluster.pillar, url: "https://example.com/other" },
+    },
+  ];
+  mocks.states[2] = "https://example.com/other";
+  findSave(ContentClusterMap({ projectId: "project-a" }))!.onClick();
+  expect(mocks.mutate).not.toHaveBeenCalled();
+  expect(mocks.setters[5]).toHaveBeenCalledWith(
+    expect.stringContaining("قبلاً گروه دارد"),
+  );
+});
 it("keeps saving disabled for viewers", () => {
   mocks.data.canManage = false;
   expect(

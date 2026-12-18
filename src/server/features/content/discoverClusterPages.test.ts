@@ -34,6 +34,17 @@ beforeEach(() => {
   mocks.categories.mockResolvedValue([]);
   mocks.structure.mockResolvedValue([]);
 });
+it("skips template taxonomy pages before fetching titles or proposing links", async () => {
+  const real = "https://example.com/plumbing/";
+  const template = "https://example.com/fusion_tb_category/footer/";
+  mocks.discover.mockResolvedValue({ urls: [template, real] });
+  mocks.read.mockResolvedValue({ pages: [{ url: real, title: "Plumbing" }] });
+  mocks.structure.mockResolvedValue([{ url: template, title: "Plumbing" }]);
+  const result = await discoverContentPages(project, "sitemap", "");
+  expect(result.map((page) => page.url)).toEqual([real]);
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+  expect(mocks.read).toHaveBeenCalledWith([real], 1);
+});
 it("finds site articles during writing without requiring prior manual discovery", async () => {
   mocks.discover.mockResolvedValue({ urls: [] });
   const article = {

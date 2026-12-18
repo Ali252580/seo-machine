@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, Network, List, Pencil, Trash2 } from "lucide-react";
 import {
-  normalizeTopicText,
+  matchesClusterPage,
   type ContentCluster,
 } from "@/shared/contentClusters";
 import { ClusterGraph } from "./ClusterGraph";
@@ -27,10 +27,9 @@ export function ClusterWorkspace({
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [view, setView] = useState<"pages" | "map">("map");
-  const term = normalizeTopicText(search);
+  const term = search.trim();
   const matches = (page: ContentCluster["pillar"]) =>
-    normalizeTopicText(page.title).includes(term) ||
-    page.url.toLowerCase().includes(search.trim().toLowerCase());
+    matchesClusterPage(page, search);
   const filtered = clusters.filter((cluster) =>
     [cluster.pillar, ...cluster.pages].some(matches),
   );
@@ -69,7 +68,7 @@ export function ClusterWorkspace({
               type="search"
               className="min-w-0"
               aria-label="جست‌وجوی گروه یا مقاله"
-              placeholder="گروه، مقاله یا نشانی…"
+              placeholder="عنوان، نشانی یا عبارت گوگل"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -102,23 +101,22 @@ export function ClusterWorkspace({
         </aside>
         {active ? (
           <div className="min-w-0 p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <span className="text-xs font-medium text-primary">
                   صفحهٔ پیلار
                 </span>
                 <h3 className="mt-1 text-lg font-bold leading-8">
-                  {active.pillar.title}
+                  <a
+                    className="link link-primary break-words"
+                    href={active.pillar.url}
+                    title={active.pillar.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {active.pillar.title}
+                  </a>
                 </h3>
-                <a
-                  href={active.pillar.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  dir="ltr"
-                  className="mt-1 block truncate text-start text-xs text-base-content/60 hover:underline"
-                >
-                  {active.pillar.url}
-                </a>
               </div>
               <div className="flex gap-1">
                 <button
@@ -195,17 +193,14 @@ export function ClusterWorkspace({
                       {index === 0 ? "پیلار" : "کلاستر"}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium leading-6">
-                        {page.title}
-                      </p>
                       <a
+                        className="link link-primary break-words text-sm font-medium leading-6"
                         href={page.url}
+                        title={page.url}
                         target="_blank"
-                        rel="noreferrer"
-                        dir="ltr"
-                        className="block truncate text-start text-xs text-base-content/50 hover:underline"
+                        rel="noopener noreferrer"
                       >
-                        {page.url}
+                        {page.title}
                       </a>
                       <PageEvidence page={page} />
                     </div>

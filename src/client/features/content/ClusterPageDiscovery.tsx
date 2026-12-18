@@ -35,11 +35,18 @@ export function ClusterPageDiscovery({
       discoverClusterPages({ data: { projectId, source: method, search } }),
     onSuccess: onPages,
   });
+  const blocked =
+    invalid ||
+    discover.isPending ||
+    (source === "gsc" &&
+      (disconnected || connection.isPending || connection.isError));
   const googleCount =
     discover.data?.filter((page) => page.sources?.includes("gsc")).length ?? 0;
   return (
     <div className="space-y-3">
-      <ClusterFileUpload projectId={projectId} onPages={onPages} />
+      {!actions?.locked && (
+        <ClusterFileUpload projectId={projectId} onPages={onPages} />
+      )}
       <label className="block space-y-2">
         <span>
           {actions
@@ -55,7 +62,7 @@ export function ClusterPageDiscovery({
             discover.reset();
           }}
         >
-          <option value="sitemap">نقشهٔ سایت — بدون اتصال و دسترسی</option>
+          <option value="sitemap">نقشهٔ عمومی سایت</option>
           <option value="gsc">سرچ کنسول — نیازمند اتصال گوگل</option>
           <option value="wordpress">وردپرس — نیازمند اتصال وردپرس</option>
         </select>
@@ -118,13 +125,13 @@ export function ClusterPageDiscovery({
         className="flex flex-wrap gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!invalid && !disconnected) discover.mutate(source);
+          if (!blocked) discover.mutate(source);
         }}
       >
         <input
-          className="input input-bordered min-w-0 flex-1"
+          className="input input-bordered min-w-0 w-full sm:flex-1"
           aria-label="موضوع یا آدرس صفحه"
-          placeholder="موضوع اختیاری، مثلاً روف گاردن"
+          placeholder="عنوان یا نشانی صفحه (اختیاری)"
           value={search}
           maxLength={4000}
           disabled={discover.isPending}
@@ -133,10 +140,7 @@ export function ClusterPageDiscovery({
             discover.reset();
           }}
         />
-        <button
-          className="btn btn-primary"
-          disabled={invalid || disconnected || discover.isPending}
-        >
+        <button className="btn btn-primary" disabled={blocked}>
           {discover.isPending
             ? "در حال شناسایی…"
             : source === "gsc"

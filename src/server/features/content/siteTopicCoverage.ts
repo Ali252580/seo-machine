@@ -1,5 +1,6 @@
 import {
   sameSitePage,
+  isEditorialPage,
   mergeDiscoveredPages,
   titleOverlap,
 } from "@/shared/contentClusters";
@@ -33,7 +34,9 @@ export async function loadSiteTopicCoverage(project: {
     ...mergeDiscoveredPages([...fresh.pages, ...stored]),
     ...clusters.flatMap((cluster) => [cluster.pillar, ...cluster.pages]),
     ...keyPages.map((page) => ({ url: page.url, title: page.topic ?? "" })),
-  ].filter((page) => sameSitePage(page.url, domain));
+  ].filter(
+    (page) => sameSitePage(page.url, domain) && isEditorialPage(page.url),
+  );
 
   return async (term: string) => {
     const [cms, performance] = await Promise.allSettled([
@@ -85,7 +88,16 @@ export async function loadSiteTopicCoverage(project: {
         (sources.wordpress || sources.discovery) &&
         cms.status === "fulfilled" &&
         performance.status === "fulfilled",
-      pages: [...new Map(pages.map((page) => [page.url, page])).values()],
+      pages: [
+        ...new Map(
+          pages
+            .filter(
+              (page) =>
+                sameSitePage(page.url, domain) && isEditorialPage(page.url),
+            )
+            .map((page) => [page.url, page]),
+        ).values(),
+      ],
       sources,
       metrics: exactQueryMetrics(
         performance.status === "fulfilled"

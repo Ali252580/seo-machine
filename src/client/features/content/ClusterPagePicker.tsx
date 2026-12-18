@@ -2,6 +2,8 @@ import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
 import {
   suggestClusterPages,
+  matchesClusterPage,
+  clusterLinkUrlKey,
   clusterRelation,
   type DiscoveredClusterPage,
 } from "@/shared/contentClusters";
@@ -23,15 +25,14 @@ export function ClusterPagePicker({
   const [search, setSearch] = useState("");
   const suggested = pillar ? suggestClusterPages(pillar, pages) : [];
   const recommended = new Set(suggested.map((page) => page.url));
+  const pillarKey = clusterLinkUrlKey(pillarUrl);
   const visiblePages = [
     ...suggested,
     ...pages.filter((page) => !recommended.has(page.url)),
   ].filter(
     (page) =>
-      page.url !== pillarUrl &&
-      `${page.title} ${page.url}`
-        .toLocaleLowerCase()
-        .includes(search.trim().toLocaleLowerCase()),
+      clusterLinkUrlKey(page.url) !== pillarKey &&
+      matchesClusterPage(page, search),
   );
   return (
     <>
@@ -104,7 +105,7 @@ export function ClusterPagePicker({
           className="input input-bordered w-full"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="عنوان یا آدرس صفحه"
+          placeholder="عنوان، نشانی یا عبارت سرچ کنسول"
         />
       </label>
       <p className="text-sm">
@@ -120,7 +121,8 @@ export function ClusterPagePicker({
       )}
       <fieldset disabled={!pillar} className="max-h-72 space-y-2 overflow-auto">
         <legend className="mb-2 font-medium">
-          مقالات کلاستر · {selected.length} از ۲۰ انتخاب شده
+          مقالات کلاستر · {selected.length.toLocaleString("fa-IR")} از ۲۰ انتخاب
+          شده
         </legend>
         {visiblePages.map((page) => (
           <label

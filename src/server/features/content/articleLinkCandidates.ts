@@ -3,6 +3,7 @@ import { linkPhrases } from "@/shared/completeArticleLinks";
 import {
   normalizeTopicText,
   sameSitePage,
+  isEditorialPage,
   titleOverlap,
 } from "@/shared/contentClusters";
 import { readPages } from "@/server/lib/scrape";
@@ -66,7 +67,8 @@ export function selectArticleLinks(input: {
   }
   const unique = new Map<string, LinkPage & { score: number }>();
   for (const page of [...input.mapped, ...input.pages]) {
-    if (!sameSitePage(page.url, input.domain)) continue;
+    if (!sameSitePage(page.url, input.domain) || !isEditorialPage(page.url))
+      continue;
     const url = normalize(page.url);
     if (input.target && url === normalize(input.target)) continue;
     const phrases = terms.get(url) ?? [];

@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import {
   sameSitePage,
+  matchesClusterPage,
+  isEditorialPage,
   suggestClusterPages,
   contentClustersSchema,
   clusterSearchTopic,
@@ -8,6 +10,36 @@ import {
   clusterLinkTargets,
   clusterRelation,
 } from "./contentClusters";
+it("searches Persian URL slugs and recorded phrases without mixing Arabic glyphs", () => {
+  const page = {
+    title: "باغ",
+    url: "https://site.test/" + encodeURIComponent("روف-گاردن"),
+    gsc: { start: "1", end: "2", terms: ["لوله‌كشي در تهران"] },
+  };
+  expect(matchesClusterPage(page, "روف گاردن")).toBe(true);
+  expect(matchesClusterPage(page, "لوله کشی")).toBe(true);
+  expect(matchesClusterPage(page, "unrelated")).toBe(false);
+});
+it("keeps real language paths but excludes CMS templates and transaction URLs", () => {
+  for (const path of [
+    "/fusion_tb_category/header/",
+    "/element_category/sections/",
+    "/wp-json/wp/v2",
+    "/?add-to-cart=4",
+    "/fa/checkout/",
+    "/?elementor-preview=64",
+  ])
+    expect(isEditorialPage("https://site.test" + path)).toBe(false);
+  expect(isEditorialPage("https://site.test/en/services/")).toBe(true);
+});
+it("does not cluster different services by a shared city alone", () => {
+  expect(
+    suggestContentClusters([
+      { url: "https://site.test/x", title: "لوله کشی تهران" },
+      { url: "https://site.test/y", title: "تعمیر خودرو تهران" },
+    ]),
+  ).toEqual([]);
+});
 it("plans pillar links and only the two most related sibling articles", () => {
   const pillar = { url: "https://example.com/hub", title: "مرجع" };
   const pages = [
