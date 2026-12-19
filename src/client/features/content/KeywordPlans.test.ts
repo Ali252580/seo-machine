@@ -48,7 +48,26 @@ vi.mock("@tanstack/react-query", () => ({
     if (key === "pillarAdvice")
       return {
         data: {
-          choices: [{ page, aliases: [alias.url], fit: 3, priority: 3 }],
+          keyword: title,
+          topics: [],
+          choices: [
+            {
+              page,
+              aliases: [alias.url],
+              fit: 3,
+              priority: 3,
+              members: [
+                {
+                  page: {
+                    title: "طراحی تراس کوچک",
+                    url: "https://example.org/small",
+                    bodyKind: "text",
+                  },
+                  reason: "ارتباط موضوعی با متن اصلی",
+                },
+              ],
+            },
+          ],
           status: "connected",
           hasMetrics: true,
           source: "gsc",
@@ -76,7 +95,11 @@ it("shows only the authoritative suggestion in planning and waits for handoff be
     }),
   );
   expect(html).toContain("نقشهٔ ثبت‌شده در سرچ کنسول");
-  expect(html.match(/تأیید و ثبت پیلار/g)).toHaveLength(1);
+  expect(html.match(/تأیید و ذخیرهٔ گروه با ۱ پشتیبان/g)).toHaveLength(1);
+  expect(html).toContain("هنوز ذخیره نشده");
+  expect(html).toContain('type="checkbox"');
+  expect(html).toContain("طراحی تراس کوچک");
+  expect(html).toContain("ارتباط موضوعی با متن اصلی");
   expect(html).toContain("طراحی تراس");
   expect(html).not.toMatch(
     /چند صفحهٔ احتمالی|بهبود صفحهٔ موجود|شروع پیش‌نویس|راهنمای نگارش/,

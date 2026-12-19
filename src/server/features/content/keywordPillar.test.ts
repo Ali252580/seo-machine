@@ -92,3 +92,46 @@ it("finds the canonical through the short slug even when only sitemap URLs are k
     metric: null,
   });
 });
+it("automatically identifies a topic and reads supporting text, ignoring a gallery, an alias and a different site", async () => {
+  const domain = "example.org";
+  const hub = "https://example.org/تراس-سبز/";
+  const member = hub + "طراحی-تراس-سبز/";
+  const alias = hub + "تراس-سبز-تکراری/";
+  const gallery = hub + "تصاویر-تراس-سبز/";
+  const other = "https://other.test/تراس-سبز/";
+  mocks.getConnection.mockResolvedValue(null);
+  mocks.discoverSiteUrls.mockResolvedValue({
+    urls: [hub, member, gallery, alias, other],
+  });
+  mocks.readPages.mockImplementation(async ([url], n, options) => {
+    const canonical = url === alias ? member : url;
+    const title = url === hub ? keyword : "طراحی تراس سبز";
+    options.inspectHtml(
+      '<link rel="canonical" href="' +
+        canonical +
+        '"><main><h1>' +
+        title +
+        "</h1>" +
+        (url === gallery ? '<img src="pic">' : prose) +
+        "</main>",
+    );
+    return { pages: [{ url, title }] };
+  });
+  const res = await findPillars("p", domain, "");
+  expect(res.keyword).toBe(keyword);
+  expect(res.choices[0].page.url).toBe(hub);
+  expect(res.choices[0].members.map((m) => m.page.url)).toEqual([member]);
+  expect(mocks.readPages.mock.calls.every(([[url]]) => url !== other)).toBe(
+    true,
+  );
+});
+it("does not turn a failed recheck into a recommendation", async () => {
+  mocks.getConnection.mockResolvedValue(null);
+  mocks.discoverSiteUrls.mockResolvedValue({
+    urls: ["https://example.org/تراس-سبز/"],
+  });
+  mocks.readPages.mockRejectedValue(new Error("offline"));
+  const result = await findPillars("p", "example.org", keyword);
+  expect(result.incomplete).toBe(true);
+  expect(result.choices).toEqual([]);
+});

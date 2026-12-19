@@ -1,3 +1,4 @@
+import { PillarGroupPreview } from "./PillarGroupPreview";
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { ExternalUrlCell } from "@/client/components/table/url";
@@ -19,6 +20,7 @@ type Props = {
   keyword: string;
   onEdit?: (group: ContentCluster, inspected: DiscoveredClusterPage[]) => void;
   disabled?: boolean;
+  onTopic?: (topic: string) => void;
 };
 type Choice = NonNullable<
   Awaited<ReturnType<typeof getPillarSuggestions>>
@@ -36,7 +38,7 @@ function SearchBox(props: Props) {
   const client = useQueryClient();
   return (
     <section className="space-y-3 rounded-xl border border-base-300 p-3">
-      <h3 className="font-bold">پیدا کردن پیلار موجود</h3>
+      <h3 className="font-bold">پیشنهاد خودکار پیلار و کلاستر</h3>
       <form
         className="flex flex-wrap gap-2"
         onSubmit={(e) => {
@@ -54,7 +56,7 @@ function SearchBox(props: Props) {
           maxLength={100}
           value={term}
           dir="auto"
-          placeholder="عبارت اصلی را وارد کنید"
+          placeholder="بررسی موضوع دلخواه"
           onChange={(e) => setTerm(e.target.value)}
         />
         <button
@@ -62,12 +64,30 @@ function SearchBox(props: Props) {
           className="btn btn-primary"
           disabled={!term.trim()}
         >
-          بررسی صفحات
+          ساخت پیشنهاد
         </button>
       </form>
-      {query && query === term.trim() && (
-        <PillarAdvisor {...props} keyword={query} key={query} />
+      {query && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-xs"
+          onClick={() => {
+            setTerm("");
+            setQuery("");
+          }}
+        >
+          بازگشت به پیشنهادهای سایت
+        </button>
       )}
+      <PillarAdvisor
+        {...props}
+        keyword={query}
+        key={query}
+        onTopic={(topic) => {
+          setQuery(topic);
+          setTerm(topic);
+        }}
+      />
     </section>
   );
 }
@@ -82,7 +102,52 @@ function evidence(c: Choice) {
   return "نمایش برای همین عبارت";
 }
 
-export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
+function ProposalSources({
+  data,
+}: {
+  data: NonNullable<Awaited<ReturnType<typeof getPillarSuggestions>>>;
+}) {
+  const { status, source, hasMetrics } = data;
+  return (
+    <span>
+      {data.inspected?.length?.toLocaleString("fa-IR")} صفحهٔ بررسی‌شده ·{" "}
+      {status === "connected"
+        ? hasMetrics
+          ? "سرچ کنسول · جست‌وجوی وب، سه ماه اخیر، همین عبارت"
+          : "سرچ کنسول برای همین عبارت در سه ماه اخیر داده‌ای برنگرداند."
+        : status === "disconnected"
+          ? "سرچ کنسول متصل نیست. بررسی براساس صفحات سایت انجام شد."
+          : "آمار سرچ کنسول در دسترس نبود. فقط صفحات سایت بررسی شدند."}
+      {source === "links" && " · بررسی لینک‌های داخلی سایت"}
+      {source === "xml" && " · نقشهٔ عمومی سایت"}
+      {source === "gsc" && " · نقشهٔ ثبت‌شده در سرچ کنسول"}
+      {source !== "gsc" && !!data.registered && (
+        <span className="block">
+          نقشه در سرچ کنسول ثبت شده، اما فهرست صفحات از آن دریافت نشد.
+        </span>
+      )}
+      {data.registered === null && status !== "disconnected" && (
+        <span className="block">دریافت فهرست نقشه‌ها از گوگل کامل نشد.</span>
+      )}
+      {source === "none" && " · بررسی محدود به داده‌های موجود پروژه"}
+    </span>
+  );
+}
+function selectedLabel(groups: ContentCluster[], keyword: string) {
+  return groups.some((g) =>
+    g.pillar.pillarTopics?.some((t) => phraseKey(t) === phraseKey(keyword)),
+  )
+    ? "گروه ثبت‌شده"
+    : "پیش‌نمایش · هنوز ذخیره نشده";
+}
+
+export function PillarAdvisor({
+  projectId,
+  keyword: requested,
+  onEdit,
+  disabled,
+  onTopic,
+}: Props) {
   const client = useQueryClient();
   const [showAll, setShowAll] = useState(false);
   const map = useQuery({
@@ -91,16 +156,28 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
     staleTime: 60000,
   });
   const result = useQuery({
-    queryKey: ["pillarAdvice", projectId, keyword],
-    queryFn: () => getPillarSuggestions({ data: { projectId, keyword } }),
-    enabled: !!keyword && !!map.data?.domain,
+    queryKey: ["pillarAdvice", projectId, requested, map.data?.domain],
+    queryFn: () =>
+      getPillarSuggestions({ data: { projectId, keyword: requested } }),
+    enabled: !!map.data?.domain,
     staleTime: 300000,
     retry: false,
     refetchOnWindowFocus: false,
   });
+  const keyword = result.data?.keyword ?? requested;
   const save = useMutation({
-    mutationFn: ({ page, aliases }: Choice) =>
-      approvePillar({ data: { projectId, keyword, page, aliases } }),
+    mutationFn: ({
+      choice: { page, aliases },
+      members,
+      expected,
+    }: {
+      choice: Choice;
+      members: ContentCluster["pages"];
+      expected: ContentCluster | null;
+    }) =>
+      approvePillar({
+        data: { projectId, keyword, page, aliases, members, expected },
+      }),
     onSuccess: async () => {
       await Promise.all(
         [
@@ -132,38 +209,48 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
   if (result.isPending)
     return (
       <p role="status" className="text-sm">
-        بررسی «{keyword}» در سرچ کنسول و صفحات همین سایت…
+        {requested
+          ? "ساخت گروه پیشنهادی برای «" + requested + "»…"
+          : "بررسی کلمات و صفحات همین پروژه برای ساخت گروه…"}
       </p>
     );
   if (!result.data) return null;
-  const { status, choices, hasMetrics, source, inspected } = result.data;
+  if (!keyword)
+    return (
+      <p role="status">
+        هنوز موضوع مشخصی در صفحات این سایت پیدا نشد. یک عبارت را در کادر بالا
+        بررسی کنید.
+      </p>
+    );
+  const { choices, inspected } = result.data;
   const groups = map.data?.clusters ?? [];
   const bound = groups.find((g) =>
     g.pillar.pillarTopics?.some((t) => phraseKey(t) === phraseKey(keyword)),
   );
   return (
     <div className="space-y-2 text-sm leading-6">
+      {(result.data.topics?.length ?? 0) > 1 && onTopic && (
+        <label className="flex flex-wrap gap-2 items-center">
+          موضوع پیشنهادی سایت
+          <select
+            className="select select-sm max-w-full"
+            value={keyword}
+            disabled={save.isPending}
+            onChange={(event) => onTopic(event.target.value)}
+          >
+            {result.data.topics.map((topic) => (
+              <option key={topic} value={topic}>
+                {topic}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className="font-semibold">
+        {keyword} · {selectedLabel(groups, keyword)}
+      </p>
       <p className="text-base-content/75">
-        «{keyword}» ·{" "}
-        {status === "connected"
-          ? hasMetrics
-            ? "سرچ کنسول · جست‌وجوی وب، سه ماه اخیر، همین عبارت"
-            : "سرچ کنسول برای همین عبارت در سه ماه اخیر داده‌ای برنگرداند."
-          : status === "disconnected"
-            ? "سرچ کنسول متصل نیست. بررسی براساس صفحات سایت انجام شد."
-            : "آمار سرچ کنسول در دسترس نبود. فقط صفحات سایت بررسی شدند."}
-        {source === "links" && " · بررسی لینک‌های داخلی سایت"}
-        {source === "xml" && " · نقشهٔ عمومی سایت"}
-        {source === "gsc" && " · نقشهٔ ثبت‌شده در سرچ کنسول"}
-        {source !== "gsc" && !!result.data.registered && (
-          <span className="block">
-            نقشه در سرچ کنسول ثبت شده، اما فهرست صفحات از آن دریافت نشد.
-          </span>
-        )}
-        {result.data.registered === null && status !== "disconnected" && (
-          <span className="block">دریافت فهرست نقشه‌ها از گوگل کامل نشد.</span>
-        )}
-        {source === "none" && " · بررسی محدود به داده‌های موجود پروژه"}
+        <ProposalSources data={result.data} />
         <button
           type="button"
           className="btn btn-ghost btn-xs ms-1"
@@ -173,6 +260,12 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
           {result.isFetching ? "در حال بررسی…" : "بررسی دوباره"}
         </button>
       </p>
+      {result.data.incomplete && choices.length > 0 && (
+        <p className="text-xs text-base-content/70">
+          فقط صفحه‌هایی که متنشان خوانده شد در پیشنهاد آمده‌اند. برای بررسی
+          موارد باقی‌مانده «بررسی دوباره» را بزنید.
+        </p>
+      )}
       {!choices.length && (
         <p role="status">
           {result.data.incomplete
@@ -248,18 +341,23 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
               )}
             </div>
             {map.data?.canManage && !disabled && (
-              <div className="flex gap-2 flex-wrap">
-                {!selected && (!bound || existing === bound) && (
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline btn-primary"
-                    disabled={save.isPending}
-                    onClick={() => save.mutate(choice)}
-                  >
-                    {existing
-                      ? "تأیید و اتصال به گروه موجود"
-                      : "تأیید و ثبت پیلار"}
-                  </button>
+              <div className="flex w-full min-w-0 gap-2 flex-wrap">
+                {(!bound || existing === bound) && (
+                  <PillarGroupPreview
+                    key={page.url + ":" + result.dataUpdatedAt}
+                    members={choice.members ?? []}
+                    groups={groups}
+                    existing={existing}
+                    selected={selected}
+                    pending={save.isPending || result.isFetching}
+                    onApprove={(members) =>
+                      save.mutate({
+                        choice,
+                        members,
+                        expected: existing ?? null,
+                      })
+                    }
+                  />
                 )}
                 {existing && onEdit && (
                   <button
@@ -286,9 +384,9 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
           {showAll ? "بستن گزینه‌های دیگر" : "مقایسه با صفحات دیگر"}
         </button>
       )}
-      {save.data === "saved" && (
+      {save.data === "saved" && bound && (
         <p role="status" className="text-success">
-          پیلار در نقشه ثبت شد. تغییری در سایت منتشر نشد.
+          گروه در نقشهٔ همین پروژه ذخیره شد. تغییری در سایت منتشر نشد.
         </p>
       )}
       {save.data === "conflict" && (

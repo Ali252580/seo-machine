@@ -46,12 +46,22 @@ export function KeywordPlans(props: Props) {
       : (plans.find((p) => p.id === selected) ?? plans[0]);
   if (query.isError)
     return (
-      <button
-        className="btn btn-outline btn-sm"
-        onClick={() => void query.refetch()}
-      >
-        دریافت دوبارهٔ برنامه‌های کلمات
-      </button>
+      <>
+        {props.domain && (
+          <PillarSearch
+            projectId={projectId}
+            keyword=""
+            onEdit={props.onMap}
+            disabled={!props.onMap}
+          />
+        )}
+        <button
+          className="btn btn-outline btn-sm"
+          onClick={() => void query.refetch()}
+        >
+          دریافت دوبارهٔ برنامه‌های کلمات
+        </button>
+      </>
     );
   if (query.isPending) return <p role="status">دریافت برنامه‌های کلمات…</p>;
   return (
@@ -87,7 +97,7 @@ export function KeywordPlans(props: Props) {
                 {p.pages[0].keyword}
               </option>
             ))}
-            <option value=":lookup">بررسی موضوع دیگر</option>
+            <option value=":lookup">پیشنهاد خودکار از کل سایت</option>
           </select>
         </label>
       )}

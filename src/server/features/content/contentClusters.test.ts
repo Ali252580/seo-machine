@@ -101,3 +101,44 @@ it("does not delete a group edited elsewhere or revive a deleted group from an o
   );
   expect(await store.readContentClusters("race")).toEqual([]);
 });
+it("saves selected pages together after approval and safely extends a previously registered hub", async () => {
+  const hub = {
+    url: "https://example.com/hub",
+    title: "راهنمای خرید",
+    bodyKind: "text" as const,
+  };
+  const member = {
+    url: "https://example.com/a",
+    title: "راهنمای خرید محصول",
+    bodyKind: "text" as const,
+  };
+  const extra = { ...member, url: "https://example.com/b" };
+  const id = "approve-group";
+  const first = { expected: null, members: [member] };
+  expect(await store.registerPillar(id, hub.title, hub, [], first)).toBe(
+    "saved",
+  );
+  const [group] = await store.readContentClusters(id);
+  expect(group.pages).toEqual([member]);
+  expect(
+    await store.registerPillar(id, hub.title, hub, [], {
+      expected: group,
+      members: [extra],
+    }),
+  ).toBe("saved");
+  expect(
+    await store.registerPillar(id, hub.title, hub, [], {
+      expected: group,
+      members: [],
+    }),
+  ).toBe("conflict");
+  const [updated] = await store.readContentClusters(id);
+  expect(updated.pages).toEqual([member, extra]);
+  expect(
+    await store.registerPillar(id, hub.title, hub, [], {
+      expected: updated,
+      members: [{ ...member, url: member.url + "/" }],
+    }),
+  ).toBe("conflict");
+  expect(await store.readContentClusters("another-project")).toEqual([]);
+});

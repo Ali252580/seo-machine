@@ -202,6 +202,13 @@ export function assignPillar(
   keyword: string,
   page: ContentCluster["pillar"],
   aliases: string[],
+  {
+    members = [],
+    expected,
+  }: {
+    members?: ContentCluster["pages"];
+    expected?: ContentCluster | null;
+  } = {},
 ) {
   const urls = new Set([page.url, ...aliases].map(key));
   const existing = clusters.filter((c) => urls.has(key(c.pillar.url)));
@@ -215,6 +222,27 @@ export function assignPillar(
   )
     return null;
   const current = existing[0];
+  if (
+    expected !== undefined &&
+    JSON.stringify(current ?? null) !== JSON.stringify(expected)
+  )
+    return null;
+  const used = new Set([
+    ...urls,
+    ...clusters.flatMap((c) => [c.pillar, ...c.pages].map((p) => key(p.url))),
+  ]);
+  for (const member of members) {
+    const id = key(member.url);
+    if (
+      used.has(id) ||
+      member.bodyKind !== "text" ||
+      isArchive(pageTypeOf(member))
+    )
+      return null;
+    used.add(id);
+  }
+  const pages = [...(current?.pages ?? []), ...members];
+  if (pages.length > 20) return null;
   if (current?.pages.some((p) => urls.has(key(p.url)))) return null;
   const topics = current?.pillar.pillarTopics ?? [];
   const pillar = {
@@ -227,6 +255,6 @@ export function assignPillar(
   if (pillar.pillarTopics.length > 50 || (!current && clusters.length >= 20))
     return null;
   return current
-    ? clusters.map((c) => (c === current ? { ...c, pillar } : c))
-    : [...clusters, { pillar, pages: [] }];
+    ? clusters.map((c) => (c === current ? { ...c, pillar, pages } : c))
+    : [...clusters, { pillar, pages }];
 }

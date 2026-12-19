@@ -117,10 +117,14 @@ export async function registerPillar(
   keyword: string,
   page: ContentCluster["pillar"],
   aliases: string[],
+  approval: {
+    members: ContentCluster["pages"];
+    expected: ContentCluster | null;
+  },
 ) {
   return (
     await updateMap(projectId, (clusters) =>
-      assignPillar(clusters, keyword, page, aliases),
+      assignPillar(clusters, keyword, page, aliases, approval),
     )
   ).status;
 }

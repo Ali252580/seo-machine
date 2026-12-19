@@ -110,19 +110,24 @@ export function ClusterOverview({
           className="flex flex-wrap gap-2 border-b border-base-300 pb-4"
         >
           {query.data.canManage && (
-            <ClusterGroupImport
-              domain={query.data.domain ?? ""}
-              clusters={clusters}
-              disabled={Boolean(
-                cannotEdit || draft || pillarUrl || selected.length,
-              )}
-              onSave={(group) => {
-                begin();
-                const next = [...clusters, group];
-                setDraft(next);
-                save.mutate(next);
-              }}
-            />
+            <details className="text-sm">
+              <summary className="cursor-pointer btn btn-ghost btn-sm">
+                ورود دستی
+              </summary>
+              <ClusterGroupImport
+                domain={query.data.domain ?? ""}
+                clusters={clusters}
+                disabled={Boolean(
+                  cannotEdit || draft || pillarUrl || selected.length,
+                )}
+                onSave={(group) => {
+                  begin();
+                  const next = [...clusters, group];
+                  setDraft(next);
+                  save.mutate(next);
+                }}
+              />
+            </details>
           )}
           <a href="#cluster-workspace" className="btn btn-sm btn-ghost">
             <ListTree size={16} aria-hidden="true" />

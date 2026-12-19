@@ -63,6 +63,13 @@ export function inspectPageType(
   )
     return "portfolio";
   if (has("single-product")) return "product";
+  const heading = $("h1").first().text().trim();
+  if (
+    /^(?:پروژه |نمونه کار |case study\b)/i.test(heading) ||
+    (/کارفرما\s*[:：]/u.test($("p").text()) &&
+      /پروژه|متر مربع|مترمربع|اجرا/u.test($("p").text()))
+  )
+    return "portfolio";
   if (has("single-post")) return "article";
   const schema = new Set<string>();
   const collect = (node: unknown, depth = 0) => {

@@ -1,3 +1,9 @@
+import {
+  automaticTopics,
+  inspectionList,
+  suggestedMembers,
+} from "./automaticClusters";
+import { load } from "cheerio";
 import { clusterBody } from "./clusterBody";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { projectSiteIndex } from "./projectSiteIndex";
@@ -53,10 +59,17 @@ async function limited<T>(work: Promise<T>, fallback: T, ms: number) {
 }
 async function inspect(page: DiscoveredClusterPage) {
   let canonicalUrl: string | undefined;
+  let heading = "";
   let pageType = page.pageType;
   let evidence: ReturnType<typeof clusterBody> | undefined;
   const result = await readPages([page.url], 1, {
     inspectHtml(html) {
+      heading = load(html)("h1")
+        .first()
+        .text()
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 180);
       evidence = clusterBody(html);
       canonicalUrl = declaredCanonical(html, page.url);
       pageType = inspectPageType(html, page.url) ?? pageType;
@@ -66,7 +79,7 @@ async function inspect(page: DiscoveredClusterPage) {
   return read
     ? {
         ...page,
-        title: read.title?.slice(0, 180) || page.title,
+        title: heading || read.title?.slice(0, 180) || page.title.slice(0, 180),
         pageType,
         ...evidence,
         canonicalUrl,
@@ -76,13 +89,43 @@ async function inspect(page: DiscoveredClusterPage) {
 export async function inspectClusterBatch(pages: DiscoveredClusterPage[]) {
   return Promise.all(pages.map((page) => limited(inspect(page), page, 6500)));
 }
+async function leadingQueries(projectId: string) {
+  if (!(await GscService.getConnection(projectId))) return [];
+  const report = await GscService.getPerformance({
+    projectId,
+    dateRange: "last_3_months",
+    dimensions: ["query"],
+    rowLimit: 100,
+    type: "web",
+    dataState: "final",
+  });
+  return report.rows.flatMap((row) => (row.keys?.[0] ? [row.keys[0]] : []));
+}
+async function inspectCandidates(pages: DiscoveredClusterPage[]) {
+  const checked: DiscoveredClusterPage[] = [];
+  for (let i = 0; i < pages.length; i += 6) {
+    const batch = pages.slice(i, i + 6);
+    const results = await inspectClusterBatch(batch);
+    for (const [index, page] of results.entries()) {
+      if (page !== batch[index] && page.bodyKind) checked.push(page);
+    }
+  }
+  return checked;
+}
 export async function findPillars(
   projectId: string,
   domain: string,
-  keyword: string,
+  requested: string,
+  saved: string[] = [],
 ) {
   const unavailable = { status: "unavailable" as const, metrics: [] };
-  const [stored, clusters, site, report] = await Promise.all([
+  const getReport = (keyword: string) =>
+    limited<Awaited<ReturnType<typeof performanceFor>> | typeof unavailable>(
+      performanceFor(projectId, domain, keyword),
+      unavailable,
+      12000,
+    );
+  const [stored, clusters, site, initial, queries] = await Promise.all([
     readDiscoveredPages(projectId),
     readContentClusters(projectId),
     limited<Awaited<ReturnType<typeof projectSiteIndex>>>(
@@ -90,11 +133,8 @@ export async function findPillars(
       { registered: null, blocked: true, urls: [] },
       20000,
     ),
-    limited<Awaited<ReturnType<typeof performanceFor>> | typeof unavailable>(
-      performanceFor(projectId, domain, keyword),
-      unavailable,
-      12000,
-    ),
+    requested ? getReport(requested) : null,
+    requested ? [] : limited(leadingQueries(projectId), [], 9000),
   ]);
   const inventory: DiscoveredClusterPage[] = [
     ...site.urls.map((url) => ({
@@ -107,11 +147,24 @@ export async function findPillars(
     ...stored,
     ...clusters.flatMap((c) => [c.pillar, ...c.pages]),
   ];
-  const first = rankPillars(keyword, domain, inventory, report.metrics, {
-    limit: 6,
-  });
-  const checked = await inspectClusterBatch(first.map((item) => item.page));
-  inventory.push(...checked);
+  const topics = requested
+    ? []
+    : automaticTopics(domain, inventory, saved, queries, clusters);
+  const keyword = requested || topics[0] || "";
+  const report = initial ?? (keyword ? await getReport(keyword) : unavailable);
+  const first = !keyword
+    ? []
+    : rankPillars(keyword, domain, inventory, report.metrics, {
+        limit: 6,
+      });
+  const shortlist = inspectionList(
+    domain,
+    keyword,
+    inventory,
+    first.map((item) => item.page),
+  );
+  const checked = await inspectCandidates(shortlist);
+  const readCount = checked.length;
   // A declared canonical may live under an unrelated slug outside the sitemap.
   const known = new Set(
     checked.filter((p) => p.bodyKind).map((p) => clusterLinkUrlKey(p.url)),
@@ -125,7 +178,7 @@ export async function findPillars(
       : [],
   );
   await Promise.all(
-    [...new Set(targets)].map(async (url) => {
+    [...new Set(targets)].slice(0, 6).map(async (url) => {
       const page = {
         url,
         title: clusterSearchTopic(url).slice(0, 180) || domain,
@@ -135,23 +188,33 @@ export async function findPillars(
         null,
         4500,
       );
-      if (verified && verified !== page) inventory.push(verified);
+      if (verified && verified !== page) checked.push(verified);
     }),
   );
-  const choices = rankPillars(keyword, domain, inventory, report.metrics, {
+  const choices = rankPillars(keyword, domain, checked, report.metrics, {
     verified: true,
   }).map(({ page, aliases, ...evidence }) => ({
     ...evidence,
     aliases: aliases.slice(0, 20),
+    members: suggestedMembers(
+      domain,
+      keyword,
+      { pillar: page, aliases },
+      checked,
+      clusters,
+    ),
     page: {
       url: page.url,
       title: page.title,
       pageType: page.pageType,
       bodyKind: page.bodyKind,
+      bodyWords: page.bodyWords,
       bodyTerms: page.bodyTerms,
     },
   }));
   return {
+    keyword,
+    topics,
     inspected: checked
       .filter((p) => p.bodyKind)
       .map(
@@ -176,7 +239,7 @@ export async function findPillars(
     choices,
     status: report.status,
     hasMetrics: report.metrics.length > 0,
-    incomplete: checked.some((p) => !p.bodyKind),
+    incomplete: readCount < shortlist.length,
     registered: site.registered,
     source:
       site.source ??
