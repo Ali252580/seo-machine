@@ -7,7 +7,8 @@ import { requireOrgPermission } from "@/server/auth/org-gate";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import {
   readContentClusters,
-  writeContentClusters,
+  removeCluster,
+  saveMap,
   rememberDiscoveredPages,
   readDiscoveredPages,
 } from "@/server/features/content/contentClusters";
@@ -19,6 +20,7 @@ import {
   contentClustersSchema,
   sameSitePage,
 } from "@/shared/contentClusters";
+import { mapProblem } from "@/shared/contentClusterChanges";
 import { AppError } from "@/server/lib/errors";
 import { discoverContentPages } from "@/server/features/content/discoverClusterPages";
 import { parseClusterUpload } from "@/server/features/content/importClusterPages";
@@ -196,31 +198,34 @@ export const discoverClusterPages = createServerFn({ method: "POST" })
     await rememberDiscoveredPages(context.projectId, pages);
     return pages;
   });
-export const saveContentClusters = createServerFn({ method: "POST" })
+export const removeContentCluster = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(input.extend({ clusters: contentClustersSchema }))
+  .validator(input.extend({ expected: contentClustersSchema.element }))
   .handler(async ({ context, data }) => {
     requireOrgPermission(context, { integration: ["manage"] });
-    const pillars = new Set<string>();
-    for (const cluster of data.clusters) {
-      const key = clusterLinkUrlKey(cluster.pillar.url);
-      if (!key || pillars.has(key))
-        throw new AppError(
-          "VALIDATION_ERROR",
-          "برای هر صفحهٔ پیلار فقط یک گروه بسازید.",
-        );
-      pillars.add(key);
-      const urls = [cluster.pillar, ...cluster.pages].map((page) => page.url);
-      if (
-        new Set(urls.map((url) => clusterLinkUrlKey(url))).size !==
-          urls.length ||
-        urls.some((url) => !sameSitePage(url, context.project.domain ?? ""))
-      )
-        throw new AppError(
-          "VALIDATION_ERROR",
-          "صفحات باید یکتا و متعلق به همین سایت باشند.",
-        );
-    }
-    await writeContentClusters(context.projectId, data.clusters);
-    return { ok: true, clusters: data.clusters };
+    return removeCluster(context.projectId, data.expected);
+  });
+
+export const saveContentClusters = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    input.extend({
+      clusters: contentClustersSchema,
+      expected: contentClustersSchema,
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    const issue = mapProblem(
+      data.clusters,
+      context.project.domain?.trim() ?? "",
+      data.expected,
+    );
+    if (issue)
+      return {
+        status: "invalid" as const,
+        error: issue,
+        clusters: data.expected,
+      };
+    return saveMap(context.projectId, data.expected, data.clusters);
   });

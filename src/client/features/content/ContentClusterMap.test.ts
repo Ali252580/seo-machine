@@ -1,6 +1,7 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import type * as React from "react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { ClusterWorkspace } from "./ClusterWorkspace";
 import { ContentClusterMap } from "./ContentClusterMap";
 import type { ContentCluster } from "@/shared/contentClusters";
 
@@ -141,9 +142,10 @@ it("saves the edited group immediately and retains the draft until success", asy
   expect(mocks.setters[4]).toHaveBeenCalledWith([cluster]);
   expect(mocks.mutate).toHaveBeenCalledWith([cluster]);
   expect(mocks.setters[1]).not.toHaveBeenCalled();
+  mocks.save.mockResolvedValueOnce({ status: "saved", clusters: [cluster] });
   await mocks.options.mutationFn([cluster]);
   expect(mocks.save).toHaveBeenCalledWith({
-    data: { projectId: "project-a", clusters: [cluster] },
+    data: { projectId: "project-a", clusters: [cluster], expected: [] },
   });
   mocks.options.onSuccess({ clusters: [cluster] });
   expect(mocks.invalidateQueries).toHaveBeenCalledWith({
@@ -261,4 +263,37 @@ it("saves the pending manual group from the main map save button", () => {
   expect(button?.disabled).toBe(false);
   button!.onClick();
   expect(mocks.mutate).toHaveBeenCalledWith([cluster]);
+});
+
+function findRemove(node: ReactNode): ((url: string) => void) | undefined {
+  if (
+    !isValidElement<{ children?: ReactNode; onRemove: (url: string) => void }>(
+      node,
+    )
+  )
+    return;
+  if (node.type === ClusterWorkspace) return node.props.onRemove;
+  for (const child of Children.toArray(node.props.children)) {
+    const remove = findRemove(child);
+    if (remove) return remove;
+  }
+}
+it("sends a confirmed deletion immediately with the saved group, not page evidence or an optimistic draft", () => {
+  mocks.mutate.mockClear();
+  mocks.setters[4].mockClear();
+  mocks.states = [[], "", null, [], null, ""];
+  mocks.data.clusters = [cluster];
+  mocks.data.pages = [{ ...cluster.pillar, title: "عنوان تازه" }];
+  const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.stubGlobal("window", { confirm });
+  try {
+    const remove = findRemove(ContentClusterMap({ projectId: "project-a" }))!;
+    remove(cluster.pillar.url);
+    expect(mocks.mutate).not.toHaveBeenCalled();
+    remove(cluster.pillar.url);
+    expect(mocks.mutate).toHaveBeenCalledExactlyOnceWith(cluster);
+    expect(mocks.setters[4]).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

@@ -15,7 +15,8 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   AUDIT_PAGE_LIMIT_EXCEEDED: `Free plan audits are limited to ${FREE_MAX_AUDIT_PAGES} pages. Upgrade to run larger audits.`,
   AUDIT_ALREADY_RUNNING:
     "You've reached the limit of audits running at once. Wait for one to finish or delete it before starting another.",
-  VALIDATION_ERROR: "Please check your input and try again.",
+  VALIDATION_ERROR:
+    "اطلاعات واردشده معتبر نیست. داده‌ها را بررسی کنید و دوباره تلاش کنید.",
   CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
   BACKLINKS_BILLING_ISSUE:
     "The connected DataForSEO account has a billing or balance issue.",

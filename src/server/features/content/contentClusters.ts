@@ -118,6 +118,37 @@ export async function registerPillar(
   page: ContentCluster["pillar"],
   aliases: string[],
 ) {
+  return (
+    await updateMap(projectId, (clusters) =>
+      assignPillar(clusters, keyword, page, aliases),
+    )
+  ).status;
+}
+
+export function removeCluster(projectId: string, expected: ContentCluster) {
+  return updateMap(projectId, (clusters) => {
+    const index = clusters.findIndex(
+      (c) => JSON.stringify(c) === JSON.stringify(expected),
+    );
+    if (index < 0) return null;
+    return clusters.filter((_, i) => i !== index);
+  });
+}
+
+export function saveMap(
+  projectId: string,
+  expected: ContentCluster[],
+  next: ContentCluster[],
+) {
+  return updateMap(projectId, (clusters) =>
+    JSON.stringify(clusters) === JSON.stringify(expected) ? next : null,
+  );
+}
+
+async function updateMap(
+  projectId: string,
+  change: (groups: ContentCluster[]) => ContentCluster[] | null,
+) {
   const table = projectContextSections;
   const where = and(eq(table.projectId, projectId), eq(table.key, KEY));
   const [row] = await db
@@ -128,8 +159,8 @@ export async function registerPillar(
   const clusters = row
     ? contentClustersSchema.parse(JSON.parse(row.content))
     : [];
-  const next = assignPillar(clusters, keyword, page, aliases);
-  if (!next) return "conflict" as const;
+  const next = change(clusters);
+  if (!next) return { status: "conflict", clusters } as const;
   const values = {
     content: JSON.stringify(contentClustersSchema.parse(next)),
     updatedBy: "user" as const,
@@ -146,5 +177,10 @@ export async function registerPillar(
         .values({ projectId, key: KEY, ...values })
         .onConflictDoNothing()
         .returning({ key: table.key });
-  return saved.length ? ("saved" as const) : ("stale" as const);
+  return saved.length
+    ? ({ status: "saved", clusters: next } as const)
+    : ({
+        status: "stale",
+        clusters: await readContentClusters(projectId),
+      } as const);
 }

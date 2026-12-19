@@ -130,7 +130,7 @@ export function ClusterWorkspace({
                 </button>
                 <button
                   type="button"
-                  disabled={disabled}
+                  disabled={disabled || !saved}
                   onClick={() => onRemove(active.pillar.url)}
                   className="btn btn-sm btn-ghost text-error"
                   aria-label={`حذف گروه ${active.pillar.title}`}

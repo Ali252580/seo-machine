@@ -59,3 +59,45 @@ it("persists maps independently per project and supports replacing and clearing 
   await store.writeContentClusters("a", []);
   expect(await store.readContentClusters("a")).toEqual([]);
 });
+
+it("removes just the confirmed group even with an unrelated legacy duplicate and persists an empty map", async () => {
+  const terrace = {
+    pillar: {
+      url: "https://site.test/تراس-سبز/",
+      title: "تراس سبز",
+      pillarTopics: ["تراس سبز"],
+    },
+    pages: [],
+  };
+  const other = {
+    pillar: { url: "https://site.test/hub", title: "گروه دیگر" },
+    pages: [{ url: "https://www.site.test/hub/", title: "قدیمی" }],
+  };
+  await store.writeContentClusters("tenant-1", [terrace, other]);
+  await store.writeContentClusters("tenant-2", [terrace]);
+  expect((await store.removeCluster("tenant-1", terrace)).status).toBe("saved");
+  expect(await store.readContentClusters("tenant-1")).toEqual([other]);
+  expect(await store.readContentClusters("tenant-2")).toEqual([terrace]);
+  expect((await store.removeCluster("tenant-1", other)).status).toBe("saved");
+  expect(await store.readContentClusters("tenant-1")).toEqual([]);
+  expect((await store.saveMap("tenant-1", [], [terrace])).status).toBe("saved");
+  expect(await store.readContentClusters("tenant-1")).toEqual([terrace]);
+});
+it("does not delete a group edited elsewhere or revive a deleted group from an old tab", async () => {
+  const group = {
+    pillar: { url: "https://site.test/p", title: "موضوع" },
+    pages: [],
+  };
+  const edited = {
+    pillar: { ...group.pillar, title: "تغییر کرده" },
+    pages: [],
+  };
+  await store.writeContentClusters("race", [edited]);
+  expect((await store.removeCluster("race", group)).status).toBe("conflict");
+  expect(await store.readContentClusters("race")).toEqual([edited]);
+  await store.removeCluster("race", edited);
+  expect((await store.saveMap("race", [edited], [group])).status).toBe(
+    "conflict",
+  );
+  expect(await store.readContentClusters("race")).toEqual([]);
+});
