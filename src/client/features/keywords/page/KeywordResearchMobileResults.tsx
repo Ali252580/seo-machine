@@ -211,6 +211,7 @@ function MobileKeywordResults({ controller }: Props) {
       {showFilters ? <MobileFilters controller={controller} /> : null}
 
       <KeywordResearchDesktopTable
+        bookmarks={controller.bookmarks}
         activeFilterCount={controller.activeFilterCount}
         filteredRows={pageRows}
         overviewKeyword={controller.overviewKeyword}

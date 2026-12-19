@@ -1,4 +1,4 @@
-import { Copy, FileDown, Sheet, Tags, Trash2 } from "lucide-react";
+import { FolderTree, Copy, FileDown, Sheet, Tags, Trash2 } from "lucide-react";
 import {
   TableBulkActionBar,
   TableBulkActionButton,
@@ -7,6 +7,7 @@ import {
 
 export function SavedKeywordsBulkActionBar({
   selectedCount,
+  onPlan,
   onCopy,
   onOpenTags,
   onExportCsv,
@@ -16,6 +17,7 @@ export function SavedKeywordsBulkActionBar({
   exportingSelection,
 }: {
   selectedCount: number;
+  onPlan?: () => void;
   onCopy: () => void;
   onOpenTags: () => void;
   onExportCsv: () => void;
@@ -33,19 +35,27 @@ export function SavedKeywordsBulkActionBar({
       onClear={onClear}
       actions={
         <>
+          {onPlan && (
+            <TableBulkActionButton
+              icon={<FolderTree className="size-3.5" />}
+              onClick={onPlan}
+            >
+              پیلار و کلاستر
+            </TableBulkActionButton>
+          )}
           <div className="flex items-center gap-0.5 px-1.5">
             <TableBulkActionButton
               icon={<Tags className="size-3.5" />}
               onClick={onOpenTags}
             >
-              Tag
+              برچسب
             </TableBulkActionButton>
 
             <TableBulkExportMenu
               busy={exportBusy}
               actions={[
                 {
-                  label: "Copy keywords",
+                  label: "کپی کلمات",
                   icon: <Copy className="size-4" />,
                   onClick: onCopy,
                 },
@@ -69,7 +79,7 @@ export function SavedKeywordsBulkActionBar({
               onClick={onDelete}
               variant="danger"
             >
-              Delete
+              حذف
             </TableBulkActionButton>
           </div>
         </>

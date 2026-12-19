@@ -1,9 +1,14 @@
 import { copyTextToClipboard } from "@/client/lib/clipboard";
-import { createFileRoute } from "@tanstack/react-router";
+import { KeywordPlanBuilder } from "@/client/features/saved-keywords/KeywordPlanBuilder";
+import { useKeywordPlans } from "@/client/features/content/KeywordPlans";
+import type { SavedKeywordRow } from "@/types/keywords";
+import { SavedPlanHeader } from "@/client/features/saved-keywords/SavedPlanHeader";
+import { useSavedKeywordActions } from "@/client/features/saved-keywords/useSavedKeywordActions";
+import { useNavigate, createFileRoute } from "@tanstack/react-router";
 // Aliased: `SavedKeywordsPage` has a local `sort` const (the saved-keyword
 // sort key) that would otherwise shadow this import at the call site.
 import { sort as sortArray } from "remeda";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type {
   OnChangeFn,
   RowSelectionState,
@@ -30,15 +35,8 @@ import {
 import { useSavedKeywordsExport } from "@/client/features/saved-keywords/useSavedKeywordsExport";
 import { useSavedKeywordsFilters } from "@/client/features/saved-keywords/useSavedKeywordsFilters";
 import { useTagManage } from "@/client/features/saved-keywords/useTagManage";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { keepPreviousProjectData } from "@/client/lib/project-query";
-import { captureClientEvent } from "@/client/lib/posthog";
-import {
-  getSavedKeywords,
-  refreshSavedKeywordMetrics,
-  removeSavedKeywords,
-  updateSavedKeywordTags,
-} from "@/serverFunctions/keywords";
+import { getSavedKeywords } from "@/serverFunctions/keywords";
 import type { SavedKeywordTag } from "@/types/keywords";
 
 export const Route = createFileRoute("/_project/p/$projectId/saved")({
@@ -53,20 +51,28 @@ function SavedKeywordsRoute() {
 }
 
 function SavedKeywordsPage({ projectId }: { projectId: string }) {
-  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const plans = useKeywordPlans(projectId);
+  const [planning, setPlanning] = useState<SavedKeywordRow[] | null>(null);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] =
     useState<(typeof SAVED_KEYWORD_PAGE_SIZES)[number]>(50);
   const [sorting, setSorting] = useState<SortingState>([
-    { id: "fetchedAt", desc: true },
+    { id: "createdAt", desc: true },
   ]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [removeError, setRemoveError] = useState<string | null>(null);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [showTagModal, setShowTagModal] = useState(false);
-
+  const {
+    removeError,
+    showConfirm,
+    setShowConfirm,
+    showTagModal,
+    setShowTagModal,
+    removeMutation,
+    tagMutation,
+    refreshMetricsMutation,
+  } = useSavedKeywordActions(projectId, () => setRowSelection({}));
   const filters = useSavedKeywordsFilters();
   const [committedFilterValues, setCommittedFilterValues] = useState(
     filters.values,
@@ -123,6 +129,13 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
   const selectedRows = savedKeywords.filter((row) => rowSelection[row.id]);
   const selectedIds = selectedRows.map((row) => row.id);
   const selectedCount = selectedIds.length;
+  const startPlan = () => {
+    if (!selectedCount || selectedCount > 50) {
+      toast.error("از یک تا ۵۰ عبارت هم‌موضوع انتخاب کنید.");
+      return;
+    }
+    if (!isFetching) setPlanning(selectedRows);
+  };
 
   const selectedRowTags = useMemo<SavedKeywordTag[]>(() => {
     const map = new Map<string, SavedKeywordTag>();
@@ -143,73 +156,6 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
-
-  const invalidateSavedKeywords = () =>
-    queryClient.invalidateQueries({ queryKey: ["savedKeywords", projectId] });
-
-  const removeMutation = useMutation({
-    mutationFn: (savedKeywordIds: string[]) =>
-      removeSavedKeywords({ data: { projectId, savedKeywordIds } }),
-    onSuccess: (result) => {
-      setRowSelection({});
-      setShowConfirm(false);
-      setRemoveError(null);
-      void invalidateSavedKeywords();
-      captureClientEvent("saved_keywords:bulk_remove", {
-        count: result.deletedCount,
-      });
-      toast.success(
-        `${result.deletedCount.toLocaleString("fa-IR")} کلمه حذف شد.`,
-      );
-    },
-    onError: (error) => {
-      setRemoveError(getStandardErrorMessage(error, "حذف کلمات انجام نشد."));
-    },
-  });
-
-  const tagMutation = useMutation({
-    mutationFn: (input: {
-      savedKeywordIds: string[];
-      addTags?: string[];
-      removeTagIds?: string[];
-    }) =>
-      updateSavedKeywordTags({
-        data: {
-          projectId,
-          savedKeywordIds: input.savedKeywordIds,
-          addTags: input.addTags,
-          removeTagIds: input.removeTagIds,
-        },
-      }),
-    onSuccess: (result) => {
-      setRowSelection({});
-      setShowTagModal(false);
-      void invalidateSavedKeywords();
-      toast.success(
-        `برچسب‌های ${result.taggedCount.toLocaleString("fa-IR")} کلمه به‌روز شد.`,
-      );
-    },
-    onError: (error) => {
-      toast.error(
-        getStandardErrorMessage(error, "به‌روزرسانی برچسب‌ها انجام نشد."),
-      );
-    },
-  });
-
-  const refreshMetricsMutation = useMutation({
-    mutationFn: () => refreshSavedKeywordMetrics({ data: { projectId } }),
-    onSuccess: (result) => {
-      void invalidateSavedKeywords();
-      toast.success(
-        `آمار ${result.updated.toLocaleString("fa-IR")} کلمه به‌روز شد.`,
-      );
-    },
-    onError: (error) => {
-      toast.error(
-        getStandardErrorMessage(error, "به‌روزرسانی آمار کلمات انجام نشد."),
-      );
-    },
-  });
 
   const tagManage = useTagManage(projectId);
   const exporter = useSavedKeywordsExport({
@@ -273,6 +219,28 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
           onRefreshMetrics={() => refreshMetricsMutation.mutate()}
         />
 
+        <SavedPlanHeader
+          projectId={projectId}
+          plans={plans}
+          selectedCount={selectedCount}
+          isFetching={isFetching}
+          startPlan={startPlan}
+        />
+        {planning && (
+          <KeywordPlanBuilder
+            projectId={projectId}
+            rows={planning}
+            onClose={() => setPlanning(null)}
+            onCreated={() => {
+              setPlanning(null);
+              setRowSelection({});
+              void navigate({
+                to: "/p/$projectId/clusters",
+                params: { projectId },
+              });
+            }}
+          />
+        )}
         <div className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
           <SavedKeywordsFilters
             filtersForm={filters.filtersForm}
@@ -338,6 +306,7 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
         </div>
 
         <SavedKeywordsBulkActionBar
+          onPlan={plans.data?.canManage && !isFetching ? startPlan : undefined}
           selectedCount={selectedCount}
           exportingSelection={exporter.exportingSelection}
           onCopy={async () => {

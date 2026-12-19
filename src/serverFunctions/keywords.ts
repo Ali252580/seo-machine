@@ -65,6 +65,21 @@ export const researchKeywords = createServerFn({ method: "POST" })
     };
   });
 
+export const getSavedKeywordMatches = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(saveKeywordsSchema)
+  .handler(async ({ data, context }) => {
+    const { KeywordResearchRepository } =
+      await import("@/server/features/keywords/repositories/KeywordResearchRepository");
+    const saved =
+      await KeywordResearchRepository.listSavedKeywordRowsByKeywords({
+        projectId: context.projectId,
+        ...resolveMarket(data, context.project),
+        keywords: data.keywords.map((k) => k.trim().toLowerCase()),
+      });
+    return saved.map((row) => row.keyword);
+  });
+
 export const saveKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(saveKeywordsSchema)

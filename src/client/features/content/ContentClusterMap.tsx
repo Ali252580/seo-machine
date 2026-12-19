@@ -1,3 +1,4 @@
+import { KeywordPlans } from "./KeywordPlans";
 import { ClusterSerpReview } from "./ClusterSerpReview";
 import { useRef, useState } from "react";
 import { FolderTree, Layers, ListTree, Upload } from "lucide-react";
@@ -191,6 +192,15 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
           </dl>
         )}
       </header>
+      {query.data && (
+        <KeywordPlans
+          projectId={projectId}
+          inventory={pages}
+          domain={query.data.domain ?? ""}
+          clusters={clusters}
+          onMap={cannotEdit || pillarUrl ? undefined : editCluster}
+        />
+      )}
       {missingDomain && (
         <section
           role="status"

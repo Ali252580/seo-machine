@@ -25,6 +25,7 @@ import {
 } from "@/client/features/search-tabs/useSearchTabNavigation";
 import { KeywordResearchEmptyState } from "./KeywordResearchEmptyState";
 import { KeywordResearchLoadingState } from "./KeywordResearchLoadingState";
+import { ResearchStrategy } from "./ResearchStrategy";
 import { GoogleRelatedSearches } from "./GoogleRelatedSearches";
 import { KeywordResearchResults } from "./KeywordResearchResults";
 import { KeywordResearchSearchBar } from "./KeywordResearchSearchBar";
@@ -217,7 +218,10 @@ export function KeywordResearchPage(input: Props) {
         {controller.hasSearched &&
           !controller.isLoading &&
           !controller.researchError && (
-            <GoogleRelatedSearches controller={controller} />
+            <>
+              <ResearchStrategy controller={controller} />
+              <GoogleRelatedSearches controller={controller} />
+            </>
           )}
         <KeywordResearchContent
           controller={controller}
@@ -329,7 +333,11 @@ function KeywordSaveDialog({
         >
           انصراف
         </button>
-        <button className="btn btn-primary" onClick={controller.confirmSave}>
+        <button
+          className="btn btn-primary"
+          disabled={controller.bookmarks.pending}
+          onClick={controller.confirmSave}
+        >
           ذخیره
         </button>
       </div>

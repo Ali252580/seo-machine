@@ -20,6 +20,7 @@ import { useKeywordFiltering } from "@/client/features/keywords/hooks/useKeyword
 import { useLocalKeywordFilters } from "@/client/features/keywords/hooks/useLocalKeywordFilters";
 import { useKeywordResearchData } from "@/client/features/keywords/hooks/useKeywordResearchData";
 import { useKeywordSelection } from "@/client/features/keywords/hooks/useKeywordSelection";
+import { useKeywordBookmarks } from "../hooks/useKeywordBookmarks";
 import { focusedIdeas, withRelatedRows } from "@/shared/keywordRelevance";
 import {
   useKeywordSerpAnalysis,
@@ -292,16 +293,24 @@ export function useKeywordResearchController(
     [input.sortDir, input.sortField, setSearchParams],
   );
 
-  const { handleSaveKeywords, confirmSave, exportCsv, sheetsExportRows } =
-    useSaveAndExportActions({
-      selectedRows,
-      rows,
-      filteredRows,
-      input,
-      saveKeywordsMutate: saveMutation.mutate,
-      setShowSaveDialog: uiState.setShowSaveDialog,
-    });
+  const saveActions = useSaveAndExportActions({
+    selectedRows,
+    rows,
+    filteredRows,
+    input,
+    saveKeywordsMutate: saveMutation.mutate,
+    setShowSaveDialog: uiState.setShowSaveDialog,
+  });
 
+  const bookmarks = useKeywordBookmarks({
+    projectId: input.projectId,
+    locationCode: input.locationCode,
+    rows,
+    relatedSearches,
+    seed: searchedKeyword,
+    saveTerms: saveActions.saveTerms,
+    pending: saveMutation.isPending,
+  });
   const handleToggleAllRows = () => {
     toggleAllRows(filteredRows.map((row) => row.keyword));
   };
@@ -316,20 +325,18 @@ export function useKeywordResearchController(
   return {
     projectId: input.projectId,
     relatedSearches,
+    bookmarks,
     seedSnapshot,
     includeVariants,
     setIncludeVariants,
     hiddenVariants: groupedRows.length - focused.length,
     activeFilterCount,
     activeSerpKeyword,
-    confirmSave,
+    ...saveActions,
     controlsForm,
-    exportCsv,
-    sheetsExportRows,
     filteredRows,
     filtersForm,
     handleRowClick,
-    handleSaveKeywords,
     handleSearchSubmit,
     hasSearched,
     history,

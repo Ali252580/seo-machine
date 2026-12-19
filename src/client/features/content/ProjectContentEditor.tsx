@@ -792,6 +792,22 @@ export function ProjectContentEditor({
                 placeholder="عنوان دقیق و متناسب با قصد جست‌وجو"
               />
             </label>
+            {suggestedBrief && suggestedBrief !== brief && (
+              <details className="rounded-lg border border-primary/30 p-3 text-sm leading-7">
+                <summary className="cursor-pointer font-medium">
+                  راهنمای پیشنهادی برای این پیش‌نویس
+                </summary>
+                <p className="break-words">{suggestedBrief}</p>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  disabled={controlsBusy}
+                  onClick={() => setBrief(suggestedBrief)}
+                >
+                  جایگزینی یادداشت نگارش با این راهنما
+                </button>
+              </details>
+            )}
             <details className="space-y-3 rounded-lg border border-base-300 p-3">
               <summary className="cursor-pointer text-sm font-medium">
                 تنظیمات نگارش

@@ -121,9 +121,10 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     setShowSaveDialog(true);
   };
 
-  const confirmSave = () => {
+  const saveTerms = (terms: Set<string>) => {
+    if (!terms.size) return;
     const metrics = rows
-      .filter((row) => selectedRows.has(row.keyword))
+      .filter((row) => terms.has(row.keyword))
       .map((row) => ({
         keyword: row.keyword,
         searchVolume: row.searchVolume,
@@ -137,7 +138,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     saveKeywordsMutate(
       {
         projectId: input.projectId,
-        keywords: [...selectedRows],
+        keywords: [...terms],
         locationCode: input.locationCode,
         metrics,
       },
@@ -145,10 +146,10 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
         onSuccess: () => {
           captureClientEvent("keyword:save", {
             source_feature: "keyword_research",
-            keyword_count: selectedRows.size,
+            keyword_count: terms.size,
           });
           toast.success(
-            `${selectedRows.size.toLocaleString("fa-IR")} کلمه ذخیره شد.`,
+            `${terms.size.toLocaleString("fa-IR")} عبارت در فهرست این پروژه ذخیره شد.`,
           );
           setShowSaveDialog(false);
         },
@@ -178,7 +179,13 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     });
   };
 
-  return { handleSaveKeywords, confirmSave, exportCsv, sheetsExportRows };
+  return {
+    handleSaveKeywords,
+    confirmSave: () => saveTerms(selectedRows),
+    saveTerms,
+    exportCsv,
+    sheetsExportRows,
+  };
 }
 
 export function downloadKeywordResearchCsv(rows: CsvValue[][]) {

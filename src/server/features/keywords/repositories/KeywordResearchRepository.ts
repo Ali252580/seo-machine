@@ -365,6 +365,7 @@ export const KeywordResearchRepository = {
   upsertKeywordMetric,
   countSavedKeywords,
   saveKeywordsToProject,
+  listSavedKeywordRowsByKeywords,
   listSavedKeywordsByProject,
   addTagsToSavedKeywords: SavedKeywordTagsRepository.addTagsToSavedKeywords,
   replaceTagsForSavedKeywords:

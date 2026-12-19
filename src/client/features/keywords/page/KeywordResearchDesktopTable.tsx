@@ -1,3 +1,5 @@
+import { KeywordBookmark } from "./KeywordBookmark";
+import type { KeywordBookmarks } from "../hooks/useKeywordBookmarks";
 import { ideaSources } from "@/shared/iranKeywordResearch";
 import { useMemo } from "react";
 import {
@@ -23,6 +25,7 @@ import type { KeywordResearchRow } from "@/types/keywords";
 import { EmptyFilterResults } from "./keywordResearchFilters";
 
 type Props = {
+  bookmarks: KeywordBookmarks;
   activeFilterCount: number;
   filteredRows: KeywordResearchRow[];
   overviewKeyword: KeywordResearchRow | null;
@@ -38,6 +41,7 @@ type Props = {
 const keywordColumnHelper = createColumnHelper<KeywordResearchRow>();
 
 export function KeywordResearchDesktopTable({
+  bookmarks,
   activeFilterCount,
   filteredRows,
   overviewKeyword,
@@ -75,12 +79,18 @@ export function KeywordResearchDesktopTable({
         ),
         cell: ({ row }) => (
           <div className={iran ? "max-w-64 leading-5" : ""}>
-            <span
-              className="block min-w-48 whitespace-normal break-words font-medium capitalize md:min-w-0 md:truncate"
-              title={row.original.keyword}
-            >
-              {row.original.keyword}
-            </span>
+            <div className="flex items-center gap-1">
+              <KeywordBookmark
+                bookmarks={bookmarks}
+                phrase={row.original.keyword}
+              />
+              <span
+                className="block min-w-0 whitespace-normal break-words font-medium capitalize md:min-w-0 md:truncate"
+                title={row.original.keyword}
+              >
+                {row.original.keyword}
+              </span>
+            </div>
             {row.original.iranResearch && (
               <div className="text-xs font-normal whitespace-normal leading-5 text-base-content/70">
                 <span>{ideaSources(row.original)}</span>
@@ -202,7 +212,15 @@ export function KeywordResearchDesktopTable({
         },
       }),
     ],
-    [selectAnchorRef, sortDir, sortField, toggleSort, iran, hasVolume],
+    [
+      selectAnchorRef,
+      sortDir,
+      sortField,
+      toggleSort,
+      iran,
+      hasVolume,
+      bookmarks,
+    ],
   );
   const table = useAppTable({
     data: filteredRows,

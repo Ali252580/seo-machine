@@ -63,6 +63,9 @@ export function useKeywordSaveMutation(projectId: string) {
     mutationFn: (data: SaveKeywordsInput) => saveKeywords({ data }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
+        queryKey: ["articleKeywords", projectId],
+      });
+      void queryClient.invalidateQueries({
         queryKey: ["savedKeywords", projectId],
       });
     },

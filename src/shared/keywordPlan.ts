@@ -1,0 +1,200 @@
+import { z } from "zod";
+import { formatFor, formats, goals, topicKey } from "./keywordStrategy";
+import {
+  clusterLinkUrlKey,
+  normalizeTopicText,
+  isEditorialPage,
+  sameSitePage,
+  type DiscoveredClusterPage,
+} from "./contentClusters";
+import { phraseKey } from "./iranKeywordResearch";
+
+const id = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(/^[A-Za-z0-9_-]+$/);
+const group = z.object({
+  head: id,
+  terms: z.array(id).max(49),
+  format: z.enum([
+    "guide",
+    "article",
+    "service",
+    "product",
+    "gallery",
+    "comparison",
+  ]),
+});
+export const keywordPlanInput = z
+  .object({
+    projectId: z.string().min(1),
+    goal: z.enum(["sales", "growth", "coverage"]),
+    groups: z.array(group).min(1).max(50),
+  })
+  .refine((value) => {
+    const ids = value.groups.flatMap((g) => [g.head, ...g.terms]);
+    return ids.length <= 50 && new Set(ids).size === ids.length;
+  });
+const label = z.string().trim().min(1).max(100);
+export const keywordPlanSchema = z.object({
+  id,
+  goal: z.enum(["sales", "growth", "coverage"]),
+  createdAt: z.string(),
+  locationCode: z.number(),
+  languageCode: z.string(),
+  pages: z
+    .array(
+      z.object({
+        keyword: label,
+        secondary: z.array(label).max(49),
+        format: group.shape.format,
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+export type KeywordPlan = z.infer<typeof keywordPlanSchema>;
+type Entry = KeywordPlan["pages"][number];
+export type Assignment = {
+  head: string;
+  terms: string[];
+  format: Entry["format"];
+};
+export function planAssignments(
+  terms: { id: string; keyword: string }[],
+  pillar: string,
+  mapping: Record<string, string>,
+  types: Record<string, Entry["format"]>,
+): Assignment[] {
+  const ordered = terms
+    .filter((t) => t.id === pillar)
+    .concat(terms.filter((t) => t.id !== pillar));
+  return ordered
+    .filter((term) => mapping[term.id] === term.id)
+    .map((term) => ({
+      head: term.id,
+      terms: terms
+        .filter((t) => t.id !== term.id && mapping[t.id] === term.id)
+        .map((t) => t.id),
+      format:
+        types[term.id] ??
+        (term.id === pillar && formatFor(term.keyword) === "article"
+          ? "guide"
+          : formatFor(term.keyword)),
+    }));
+}
+
+export function assemblePlan(
+  input: z.infer<typeof keywordPlanInput>,
+  rows: {
+    projectId: string;
+    id: string;
+    keyword: string;
+    languageCode: string;
+    locationCode: number;
+  }[],
+  planId: string,
+) {
+  const belonging = new Map(
+    rows.filter((r) => r.projectId === input.projectId).map((r) => [r.id, r]),
+  );
+  const first = belonging.get(input.groups[0].head);
+  if (!first) return null;
+  const names = new Set<string>();
+  for (const key of input.groups.flatMap((g) => [g.head, ...g.terms])) {
+    const row = belonging.get(key);
+    if (
+      !row ||
+      row.languageCode !== first.languageCode ||
+      row.locationCode !== first.locationCode ||
+      names.has(phraseKey(row.keyword))
+    )
+      return null;
+    names.add(phraseKey(row.keyword));
+  }
+  const result = keywordPlanSchema.safeParse({
+    id: planId,
+    goal: input.goal,
+    createdAt: new Date().toISOString(),
+    locationCode: first.locationCode,
+    languageCode: first.languageCode,
+    pages: input.groups.map((g) => ({
+      keyword: belonging.get(g.head)?.keyword,
+      secondary: g.terms.map((key) => belonging.get(key)?.keyword),
+      format: g.format,
+    })),
+  });
+  return result.success ? result.data : null;
+}
+
+// Assign exact GSC queries and matching titles only. A shared head noun is insufficient.
+export function matchPlanPages(
+  pages: Entry[],
+  inventory: DiscoveredClusterPage[],
+  domain: string,
+) {
+  const index = new Map<string, Map<string, DiscoveredClusterPage>>();
+  const key = (value: string) =>
+    topicKey(normalizeTopicText(value)).replace(
+      /(?<=\p{Script=Arabic}) (?=\p{Script=Arabic})/gu,
+      "",
+    );
+  for (const page of inventory) {
+    if (
+      !domain ||
+      !sameSitePage(page.url, domain) ||
+      !isEditorialPage(page.url)
+    )
+      continue;
+    for (const term of [
+      page.title.split(/[|｜»]/)[0],
+      ...(page.gsc?.terms ?? []),
+    ]) {
+      const k = key(term);
+      if (!k) continue;
+      const hits = index.get(k) ?? new Map<string, DiscoveredClusterPage>();
+      hits.set(clusterLinkUrlKey(page.url) ?? page.url, page);
+      index.set(k, hits);
+    }
+  }
+  return pages.map((page) => {
+    const found = new Map<string, DiscoveredClusterPage>();
+    for (const term of [page.keyword, ...page.secondary]) {
+      for (const [url, hit] of index.get(key(term)) ?? []) found.set(url, hit);
+    }
+    return [...found.values()];
+  });
+}
+export function planBrief(
+  page: Entry,
+  plan: Pick<KeywordPlan, "pages" | "goal">,
+  pillarUrl?: string,
+) {
+  const pillar = plan.pages[0];
+  const parent = page.keyword === pillar.keyword;
+  const link = parent
+    ? "به صفحات پشتیبان منتشرشده لینک زمینه‌ای بده."
+    : pillarUrl
+      ? "هدف پیوند داخلی به پیلار " + pillarUrl
+      : "پس از انتشار پیلار به آن پیوند بده.";
+  const topics = parent ? plan.pages.slice(1).map((p) => p.keyword) : [];
+  const info = [
+    formats[page.format] + " برای " + goals[plan.goal],
+    parent ? "پیلار موضوع" : "کلاستر «" + pillar.keyword + "»",
+    page.secondary.length
+      ? "عبارت‌های مکمل همین صفحه «" + page.secondary.join("، ") + "»"
+      : "",
+    topics.length ? "معرفی کوتاه زیرموضوع‌ها «" + topics.join("، ") + "»" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const instruction =
+    link.length <= 145 ? link : "فقط به پیلار منتشرشده در همین پروژه لینک بده.";
+  const ending =
+    " " +
+    instruction +
+    (plan.goal === "sales" ? " اقدام بعدی مخاطب را روشن کن." : "");
+  const limit = 400 - ending.length;
+  return (info.length > limit ? info.slice(0, limit - 1) + "…" : info) + ending;
+}

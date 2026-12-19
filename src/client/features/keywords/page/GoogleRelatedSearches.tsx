@@ -1,4 +1,6 @@
 import { autocompletePreview } from "@/shared/keywordRelevance";
+import { KeywordBookmark } from "./KeywordBookmark";
+import type { KeywordBookmarks } from "../hooks/useKeywordBookmarks";
 import { Search } from "lucide-react";
 import { getErrorCode } from "@/client/lib/error-messages";
 import type { KeywordResearchControllerState } from "./types";
@@ -8,6 +10,7 @@ export function GoogleRelatedSearches({
 }: {
   controller: Pick<
     KeywordResearchControllerState,
+    | "bookmarks"
     | "controlsForm"
     | "searchedKeyword"
     | "seedSnapshot"
@@ -29,6 +32,7 @@ export function GoogleRelatedSearches({
     if (alternatives.length)
       return (
         <RelatedSearchList
+          bookmarks={controller.bookmarks}
           phrases={alternatives}
           seed={searchedKeyword}
           onPick={pick}
@@ -73,6 +77,7 @@ export function GoogleRelatedSearches({
   }
   return (
     <RelatedSearchList
+      bookmarks={controller.bookmarks}
       phrases={relatedSearches}
       seed={searchedKeyword}
       onPick={pick}
@@ -84,11 +89,13 @@ export function RelatedSearchList({
   phrases,
   seed,
   onPick,
+  bookmarks,
   autocomplete = false,
 }: {
   phrases: string[];
   seed: string;
   onPick: (phrase: string) => void;
+  bookmarks?: KeywordBookmarks;
   autocomplete?: boolean;
 }) {
   const label = autocomplete
@@ -109,19 +116,26 @@ export function RelatedSearchList({
       </div>
       <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
         {phrases.map((phrase) => (
-          <button
-            type="button"
+          <div
+            className="flex items-center rounded-xl bg-base-200 pe-1"
             key={phrase}
-            onClick={() => onPick(phrase)}
-            className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-base-200 px-3 py-2 text-start text-sm hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary sm:px-4 sm:py-3"
           >
-            <bdi className="min-w-0 break-words">{phrase}</bdi>
-            <Search
-              aria-hidden="true"
-              size={16}
-              className="shrink-0 opacity-60"
-            />
-          </button>
+            <button
+              type="button"
+              onClick={() => onPick(phrase)}
+              className="flex flex-1 min-w-0 min-h-11 items-center justify-between gap-2 rounded-xl bg-base-200 px-3 py-2 text-start text-sm hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary sm:px-4 sm:py-3"
+            >
+              <bdi className="min-w-0 break-words">{phrase}</bdi>
+              <Search
+                aria-hidden="true"
+                size={16}
+                className="shrink-0 opacity-60"
+              />
+            </button>
+            {bookmarks && (
+              <KeywordBookmark bookmarks={bookmarks} phrase={phrase} />
+            )}
+          </div>
         ))}
       </div>
     </section>

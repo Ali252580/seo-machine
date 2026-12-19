@@ -76,7 +76,7 @@ export function SavedKeywordsTable({
           <SortableHeader
             column={column}
             label="رقابت"
-            helpText="Paid-search competition from Google Ads (0-1): higher means more advertisers bidding."
+            helpText="رقابت تبلیغاتی بین صفر تا یک است. عدد بزرگ‌تر به معنی رقابت بیشتر تبلیغ‌دهندگان است."
           />
         ),
         cell: ({ getValue }) => {
@@ -89,13 +89,13 @@ export function SavedKeywordsTable({
           <SortableHeader
             column={column}
             label="سختی"
-            helpText="Organic ranking difficulty (0-100): higher means harder to reach Google's top 10."
+            helpText="برآورد دشواری رسیدن به ده نتیجهٔ اول گوگل از صفر تا صد است."
           />
         ),
         cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
       }),
       columnHelper.accessor("intent", {
-        header: () => "Intent",
+        header: () => "هدف جست‌وجو",
         cell: ({ getValue }) => (
           <IntentBadge intent={normalizeIntent(getValue())} />
         ),
@@ -107,6 +107,14 @@ export function SavedKeywordsTable({
         cell: ({ row }) => <TagList tags={row.original.tags} />,
         enableSorting: false,
         meta: { cellClassName: "min-w-40 max-w-64" },
+      }),
+      columnHelper.accessor("createdAt", {
+        header: ({ column }) => (
+          <SortableHeader column={column} label="زمان ذخیره" />
+        ),
+        cell: ({ getValue }) => (
+          <span className="text-xs">{formatSavedKeywordDate(getValue())}</span>
+        ),
       }),
       columnHelper.accessor("fetchedAt", {
         header: ({ column }) => (
