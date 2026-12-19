@@ -1,6 +1,7 @@
 import { KeywordBookmark } from "./KeywordBookmark";
 import type { KeywordBookmarks } from "../hooks/useKeywordBookmarks";
-import { ideaSources } from "@/shared/iranKeywordResearch";
+import { KeywordSource } from "./GoogleRelatedSearches";
+import type { KeywordResearchControllerState } from "./types";
 import { useMemo } from "react";
 import {
   createColumnHelper,
@@ -26,6 +27,7 @@ import { EmptyFilterResults } from "./keywordResearchFilters";
 
 type Props = {
   bookmarks: KeywordBookmarks;
+  controls: KeywordResearchControllerState["controlsForm"];
   activeFilterCount: number;
   filteredRows: KeywordResearchRow[];
   overviewKeyword: KeywordResearchRow | null;
@@ -42,6 +44,7 @@ const keywordColumnHelper = createColumnHelper<KeywordResearchRow>();
 
 export function KeywordResearchDesktopTable({
   bookmarks,
+  controls,
   activeFilterCount,
   filteredRows,
   overviewKeyword,
@@ -91,9 +94,11 @@ export function KeywordResearchDesktopTable({
                 {row.original.keyword}
               </span>
             </div>
-            {row.original.iranResearch && (
+            {(row.original.iranResearch ||
+              row.original.fromGoogleRelated ||
+              row.original.fromGoogleSuggest) && (
               <div className="text-xs font-normal whitespace-normal leading-5 text-base-content/70">
-                <span>{ideaSources(row.original)}</span>
+                <KeywordSource row={row.original} controls={controls} />
                 {row.original.siteStats && (
                   <div className="tabular-nums text-base-content">
                     {row.original.siteStats.impressions.toLocaleString("fa-IR")}{" "}
@@ -220,6 +225,7 @@ export function KeywordResearchDesktopTable({
       iran,
       hasVolume,
       bookmarks,
+      controls,
     ],
   );
   const table = useAppTable({

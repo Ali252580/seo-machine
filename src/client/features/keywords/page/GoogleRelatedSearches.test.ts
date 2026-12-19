@@ -1,10 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { it, expect, vi } from "vitest";
-import {
-  GoogleRelatedSearches,
-  RelatedSearchList,
-} from "./GoogleRelatedSearches";
+import { GoogleRelatedSearches, KeywordSource } from "./GoogleRelatedSearches";
 import { relatedQueries } from "@/server/features/keywords/services/research/related-queries";
 import { focusedIdeas, withRelatedRows } from "@/shared/keywordRelevance";
 import { ideaSources, inIranGroup } from "@/shared/iranKeywordResearch";
@@ -40,37 +37,66 @@ it("renders all eight screenshot terms from a simulated Google block, preserving
     { query: "https://bad.test" },
   ]);
   expect(phrases).toEqual(terms);
-  const html = renderToStaticMarkup(
-    createElement(RelatedSearchList, { phrases, seed, onPick: vi.fn() }),
+  const table = withRelatedRows(
+    [row(seed), row(terms[0])],
+    [...phrases, terms[0]],
+    150,
   );
-  expect(html.match(/<button/g)).toHaveLength(8);
-  for (const term of terms) expect(html).toContain(term);
+  expect(
+    table.filter((r) => inIranGroup(r, "related")).map((r) => r.keyword),
+  ).toEqual(terms);
+  expect(
+    table.filter((r) => inIranGroup(r, "suggest")).map((r) => r.keyword),
+  ).toEqual([seed, terms[0]]);
 });
-it("shows real completions while the SERP is pending, then switches to related results", () => {
-  const render = (relatedSearches?: string[]) =>
-    renderToStaticMarkup(
+it("does not render a duplicate preview while waiting or after related results arrive", () => {
+  for (const relatedSearches of [undefined, terms]) {
+    const html = renderToStaticMarkup(
       createElement(GoogleRelatedSearches, {
         controller: {
-          searchedKeyword: seed,
-          controlsForm: { setFieldValue: vi.fn() },
-          seedSnapshot: {
-            isFetching: !relatedSearches,
-            isPending: !relatedSearches,
-          },
-          rows: [row(terms[0])],
           relatedSearches,
+          seedSnapshot: { isFetching: !relatedSearches },
+          rows: [row(terms[1])],
         } as unknown as Parameters<
           typeof GoogleRelatedSearches
         >[0]["controller"],
       }),
     );
-  const pending = render();
-  expect(pending).toContain("پیشنهادهای تکمیل خودکار گوگل");
-  expect(pending).toContain(terms[0]);
-  const ready = render([terms[1]]);
-  expect(ready).toContain("جست‌وجوهای مرتبط گوگل");
-  expect(ready).toContain(terms[1]);
-  expect(ready).not.toContain(terms[0]);
+    expect(html).toBe("");
+  }
+});
+it("reuses the source label for prefilling without bubbling to a paid row action", () => {
+  const setFieldValue = vi.fn(),
+    stopPropagation = vi.fn();
+  const link = KeywordSource({
+    row: row("طراحی تراس سبز"),
+    controls: { setFieldValue } as unknown as Parameters<
+      typeof KeywordSource
+    >[0]["controls"],
+  });
+  vi.stubGlobal("document", { getElementById: () => null });
+  try {
+    link.props.onClick({ stopPropagation });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  expect(stopPropagation).toHaveBeenCalledOnce();
+  expect(setFieldValue).toHaveBeenCalledWith("keyword", "طراحی تراس سبز");
+});
+it("keeps non-Iran markets and their metrics separate from Iran research", () => {
+  const rows = withRelatedRows(
+    [{ ...row("seed"), iranResearch: false }],
+    ["more", "more"],
+    100,
+    false,
+  );
+  expect(rows).toHaveLength(2);
+  expect(rows[1]).toMatchObject({
+    iranResearch: false,
+    fromGoogleRelated: true,
+    intent: "unknown",
+    searchVolume: null,
+  });
 });
 it("keeps measured rows and attaches provenance only on exact matches", () => {
   const rows = withRelatedRows(

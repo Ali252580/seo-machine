@@ -19,19 +19,23 @@ import { phraseKey } from "@/shared/iranKeywordResearch";
 export function KeywordPlanBuilder({
   projectId,
   rows,
+  initialPillarId,
   onClose,
   onCreated,
 }: {
   projectId: string;
   rows: SavedKeywordRow[];
+  initialPillarId?: string;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (id: string) => void;
 }) {
   const client = useQueryClient();
   const terms = [
     ...new Map(rows.map((row) => [phraseKey(row.keyword), row])).values(),
   ];
-  const [pillar, setPillar] = useState(() => suggestPillar(terms)!);
+  const [pillar, setPillar] = useState(
+    () => terms.find((t) => t.id === initialPillarId) ?? suggestPillar(terms)!,
+  );
   const project = useProjectMarket(projectId);
   const ordered = [pillar, ...terms.filter((term) => term.id !== pillar.id)];
   const hints = cachedKeywordOverlap(client, projectId, project, ordered);
@@ -59,7 +63,7 @@ export function KeywordPlanBuilder({
       }
       await client.invalidateQueries({ queryKey: ["keywordPlans", projectId] });
       toast.success("برنامهٔ محتوایی در نقشهٔ پیلار و کلاستر ذخیره شد.");
-      onCreated();
+      onCreated(pillar.id);
     },
     onError: () => toast.error("ذخیرهٔ برنامه انجام نشد. دوباره تلاش کنید."),
   });

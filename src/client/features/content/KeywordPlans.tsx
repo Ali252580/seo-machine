@@ -1,3 +1,4 @@
+import { KeywordArchitecture } from "./KeywordArchitecture";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import {
   type KeywordPlan,
   matchPlanPages,
   planBrief,
+  planLinkTargets,
 } from "@/shared/keywordPlan";
 import { formats, goals } from "@/shared/keywordStrategy";
 import {
@@ -63,10 +65,16 @@ export function KeywordPlans(props: Props) {
           انتخاب کلمات و ساخت برنامه
         </Link>
       </div>
+      <KeywordArchitecture
+        key={projectId}
+        {...props}
+        plans={plans}
+        canManage={!!query.data?.canManage}
+        onCreated={setSelected}
+      />
       {!plan ? (
         <p className="text-sm">
-          کلمات هم‌موضوع را انتخاب کنید تا قبل از ایجاد صفحات، پیلار و مقاله‌های
-          پشتیبان را بچینید.
+          از «معماری پیشنهادی سایت» شروع کنید یا کلمات را دستی انتخاب کنید.
         </p>
       ) : (
         <>
@@ -88,6 +96,7 @@ export function KeywordPlans(props: Props) {
             key={plan.id}
             {...props}
             plan={plan}
+            plans={plans}
             canManage={!!query.data?.canManage}
           />
         </>
@@ -100,10 +109,11 @@ function PlanDetails({
   domain,
   inventory,
   plan,
+  plans,
   canManage,
   onMap,
   clusters,
-}: Props & { plan: KeywordPlan; canManage: boolean }) {
+}: Props & { plan: KeywordPlan; plans: KeywordPlan[]; canManage: boolean }) {
   const client = useQueryClient();
   const [confirm, setConfirm] = useState(false);
   const remove = useMutation({
@@ -118,11 +128,24 @@ function PlanDetails({
     },
     onError: () => toast.error("حذف برنامه انجام نشد."),
   });
-  const matches = matchPlanPages(plan.pages, inventory, domain);
-  const primary = matches[0].length === 1 ? matches[0][0] : undefined;
-  const mapped = matches
+  const otherPages = plans
+    .filter(
+      (item) =>
+        item.id !== plan.id &&
+        item.locationCode === plan.locationCode &&
+        item.languageCode === plan.languageCode,
+    )
+    .flatMap((item) => item.pages);
+  const matches = matchPlanPages(
+    [...plan.pages, ...otherPages],
+    inventory,
+    domain,
+  );
+  const targets = planLinkTargets(matches).slice(0, plan.pages.length);
+  const primary = targets[0];
+  const mapped = targets
     .slice(1)
-    .flatMap((hits) => (hits.length === 1 ? hits : []));
+    .filter((page): page is DiscoveredClusterPage => !!page);
   const unique = new Set(mapped.map((p) => clusterLinkUrlKey(p.url)));
   const canMap =
     primary &&
@@ -152,20 +175,21 @@ function PlanDetails({
       <ol className="space-y-2">
         {plan.pages.map((entry, i) => {
           const hits = matches[i];
-          const brief = planBrief(entry, plan, primary?.url);
+          const destinations = i
+            ? primary
+              ? [primary]
+              : []
+            : targets.slice(1).filter((p): p is DiscoveredClusterPage => !!p);
+          const brief = planBrief(
+            entry,
+            plan,
+            primary?.url,
+            destinations.map((page) => page.url),
+          );
           const writePage = ["product", "service", "gallery"].includes(
             entry.format,
           );
-          const collision = hits.some((hit) =>
-            matches.some(
-              (list, n) =>
-                n !== i &&
-                list.some(
-                  (page) =>
-                    clusterLinkUrlKey(page.url) === clusterLinkUrlKey(hit.url),
-                ),
-            ),
-          );
+          const collision = hits.length === 1 && !targets[i];
           return (
             <li
               key={entry.keyword}
@@ -243,6 +267,20 @@ function PlanDetails({
                   راهنمای نگارش و لینک داخلی
                 </summary>
                 <p className="break-words">{brief}</p>
+                {destinations.length > 0 && (
+                  <ul className="mt-1 space-y-1">
+                    {destinations.map((page) => (
+                      <li key={page.url}>
+                        مقصد پیشنهادی ·{" "}
+                        <ExternalUrlCell
+                          value={page.url}
+                          label={page.title}
+                          className="inline-flex max-w-full items-center gap-1 link link-primary"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </details>
             </li>
           );

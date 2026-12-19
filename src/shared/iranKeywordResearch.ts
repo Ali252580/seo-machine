@@ -1,3 +1,4 @@
+import { sort } from "remeda";
 import type { KeywordResearchRow } from "@/types/keywords";
 
 // Compare spelling variants without changing the displayed or exported query.
@@ -71,6 +72,7 @@ export function iranIntent(s: string): KeywordResearchRow["intent"] {
 
 export const iranFilters = {
   all: "همه",
+  suggest: "پیشنهادهای گوگل",
   related: "جست‌وجوهای مرتبط",
   site: "دیده‌شده در سایت",
   near: "میانگین رتبهٔ ۴ تا ۲۰",
@@ -83,6 +85,8 @@ export function inIranGroup(row: KeywordResearchRow, group: IranFilter) {
   switch (group) {
     case "all":
       return true;
+    case "suggest":
+      return !!row.fromGoogleSuggest;
     case "related":
       return !!row.fromGoogleRelated;
     case "site":
@@ -134,10 +138,10 @@ export function frequentTopics(seed: string, rows: KeywordResearchRow[]) {
       counts.set(term, (counts.get(term) ?? 0) + 1);
     }
   }
-  return [...counts]
-    .filter(([, n]) => n >= 2 && n < rows.length)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 12);
+  return sort(
+    [...counts].filter(([, n]) => n >= 2 && n < rows.length),
+    (a, b) => b[1] - a[1],
+  ).slice(0, 12);
 }
 export function matchesSubtopic(keyword: string, topic: string) {
   if (!topic) return true;

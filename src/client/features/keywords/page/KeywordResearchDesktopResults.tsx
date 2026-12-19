@@ -245,6 +245,7 @@ function DesktopTableCard({ controller }: Props) {
       {showFilters ? <DesktopFilters controller={controller} /> : null}
       <KeywordResearchDesktopTable
         bookmarks={controller.bookmarks}
+        controls={controller.controlsForm}
         activeFilterCount={controller.activeFilterCount}
         filteredRows={pageRows}
         overviewKeyword={controller.overviewKeyword}

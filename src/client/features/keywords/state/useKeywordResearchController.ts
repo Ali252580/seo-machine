@@ -142,9 +142,12 @@ export function useKeywordResearchController(
   const relatedSearches = seedSnapshot.data?.relatedSearches;
   const rows = useMemo(
     () =>
-      displayedLocationCode === 2364 && relatedSearches?.length
-        ? withRelatedRows(marketRows, relatedSearches, input.resultLimit)
-        : marketRows,
+      withRelatedRows(
+        marketRows,
+        relatedSearches ?? [],
+        input.resultLimit,
+        displayedLocationCode === 2364,
+      ),
     [marketRows, relatedSearches, displayedLocationCode, input.resultLimit],
   );
   const setSearchParams = useKeywordSearchParams();

@@ -166,15 +166,34 @@ export function matchPlanPages(
     return [...found.values()];
   });
 }
+// Ambiguous matches can otherwise create self-links or map one URL to several roles.
+export function planLinkTargets(matches: DiscoveredClusterPage[][]) {
+  const seen = new Map<string, number>();
+  for (const pages of matches)
+    for (const page of pages) {
+      const key = clusterLinkUrlKey(page.url);
+      if (key) seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+  return matches.map((pages) =>
+    pages.length === 1 && seen.get(clusterLinkUrlKey(pages[0].url) ?? "") === 1
+      ? pages[0]
+      : undefined,
+  );
+}
 export function planBrief(
   page: Entry,
   plan: Pick<KeywordPlan, "pages" | "goal">,
   pillarUrl?: string,
+  childUrls: string[] = [],
 ) {
   const pillar = plan.pages[0];
   const parent = page.keyword === pillar.keyword;
+  const targets = childUrls.filter((url) => url.length <= 105).slice(0, 2);
+  if (targets.join("، ").length > 105) targets.pop();
   const link = parent
-    ? "به صفحات پشتیبان منتشرشده لینک زمینه‌ای بده."
+    ? targets.length
+      ? "پیوندهای داخلی پیشنهادی " + targets.join("، ")
+      : "به صفحات پشتیبان منتشرشده لینک زمینه‌ای بده."
     : pillarUrl
       ? "هدف پیوند داخلی به پیلار " + pillarUrl
       : "پس از انتشار پیلار به آن پیوند بده.";

@@ -35,6 +35,7 @@ it("shows source coverage, a Persian date range and keyword groups without claim
     }),
   );
   for (const label of [
+    "پیشنهادهای گوگل",
     "چندمنبعی",
     "خرید و قیمت",
     "پرسش‌ها",

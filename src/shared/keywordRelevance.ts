@@ -1,4 +1,3 @@
-import { sortBy } from "remeda";
 import type { KeywordResearchRow as Row } from "@/types/keywords";
 import { phraseKey, iranIntent } from "./iranKeywordResearch";
 
@@ -12,7 +11,12 @@ function concept(value: string) {
     .replace(/(?<=\p{Script=Arabic}) (?=\p{Script=Arabic})/gu, "");
 }
 
-export function withRelatedRows(rows: Row[], related: string[], limit: number) {
+export function withRelatedRows(
+  rows: Row[],
+  related: string[],
+  limit: number,
+  iran = true,
+) {
   if (!related.length) return rows;
   const exact = new Set(related.map(phraseKey));
   const original = new Set(rows.map((row) => phraseKey(row.keyword)));
@@ -22,12 +26,17 @@ export function withRelatedRows(rows: Row[], related: string[], limit: number) {
       : row,
   );
   const fresh: Row[] = related
-    .filter((term) => !original.has(phraseKey(term)))
+    .filter((term) => {
+      const key = phraseKey(term);
+      if (!key || original.has(key)) return false;
+      original.add(key);
+      return true;
+    })
     .map((keyword) => ({
       keyword,
-      iranResearch: true,
+      iranResearch: iran,
       fromGoogleRelated: true,
-      intent: iranIntent(keyword),
+      intent: iran ? iranIntent(keyword) : ("unknown" as const),
       searchVolume: null,
       trend: [],
       keywordDifficulty: null,
@@ -78,34 +87,4 @@ export function focusedIdeas(rows: Row[], seed: string) {
     kept.add(key);
     return true;
   });
-}
-export function autocompletePreview(rows: Row[], seed: string) {
-  const key = phraseKey(seed);
-  const options = focusedIdeas(rows, seed).filter(
-    (row) => row.fromGoogleSuggest && phraseKey(row.keyword) !== key,
-  );
-  // Prefer one actual completion per intent. Never construct user-facing phrases.
-  const picks = new Map<string, { phrase: string; score: number }>();
-  const suffixes = new Map<string, number>();
-  for (const { keyword } of options) {
-    const tail = phraseKey(keyword).split(key).at(1)?.trim();
-    if (tail) suffixes.set(tail, (suffixes.get(tail) ?? 0) + 1);
-  }
-  for (const { keyword } of options) {
-    const term = phraseKey(keyword);
-    const prefix = term.split(" ")[0];
-    const tail = term.startsWith(key + " ") ? term.slice(key.length + 1) : "";
-    const category = tail || (prefix === "هزینه" ? "قیمت" : prefix);
-    const score = tail
-      ? (suffixes.get(tail) ?? 1) +
-        (/(?:چیست|چگونه|چرا|چند|چطور)/u.test(tail) ? 5 : 0)
-      : prefix === "معنی" && term.includes(" در ")
-        ? 5
-        : 2;
-    if (!picks.has(category) || picks.get(category)!.score < score)
-      picks.set(category, { phrase: keyword, score });
-  }
-  return sortBy([...picks.values()], [(item) => item.score, "desc"])
-    .slice(0, 10)
-    .map((item) => item.phrase);
 }

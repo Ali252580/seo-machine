@@ -58,6 +58,7 @@ vi.mock("@tanstack/react-query", () => ({
     return { mutate: mocks.mutate, isPending: false };
   },
 }));
+vi.mock("./KeywordArchitecture", () => ({ KeywordArchitecture: () => null }));
 vi.mock("@/serverFunctions/keywordPlans", () => ({
   getKeywordPlans: vi.fn(),
   removeKeywordPlan: vi.fn(),

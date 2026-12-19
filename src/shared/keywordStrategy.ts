@@ -85,7 +85,7 @@ export function suggestPillar<T extends PlanTerm>(terms: T[]) {
   )[0]?.term;
 }
 
-function topicCore(value: string) {
+export function topicCore(value: string) {
   const key = topicKey(value);
   const core = key
     .split(" ")
