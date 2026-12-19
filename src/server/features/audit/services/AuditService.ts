@@ -23,6 +23,7 @@ import {
   normalizeAndValidateStartUrl,
   resolveStartUrlRedirects,
 } from "@/server/lib/audit/url-policy";
+import { auditProgress, auditSummary } from "./auditProgress";
 import { reconcileRunningAudit } from "@/server/features/audit/services/auditReconciler";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 
@@ -242,6 +243,22 @@ async function getResults(auditId: string, projectId: string) {
   }
 
   return {
+    progress:
+      audit.status === "completed"
+        ? await AuditRepository.completedSnapshot(projectId, audit)
+            .then((previous) =>
+              auditSummary(
+                auditProgress(
+                  { ...audit, issues, pages },
+                  previous ?? undefined,
+                ),
+              ),
+            )
+            .catch((error) => {
+              console.error("[audit] comparison unavailable", error);
+              return null;
+            })
+        : null,
     audit: {
       id: audit.id,
       startUrl: audit.startUrl,

@@ -40,6 +40,88 @@ function evidence(
 }
 
 describe("periodic recommendation evidence", () => {
+  it("holds editorial tasks until technical blockers outside the shortlist are addressed", () => {
+    const findings = [1, 2, 3].map((i) => ({
+      url: "https://example.com/" + i,
+      title: null,
+      type: "server-error" as const,
+      statusCode: 500,
+      target: null,
+      change: "persistent" as const,
+    }));
+    const rows = buildRecommendationCandidates(
+      evidence({
+        audit: { id: "audit-2", startedAt: "2026-03-10T00:00:00Z", findings },
+        gscRows: [
+          {
+            query: "sample",
+            page: findings[2].url,
+            clicks: 0,
+            impressions: 500,
+            position: 5,
+            ctr: 0,
+          },
+        ],
+      }),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.auditId === "audit-2")).toBe(true);
+  });
+  it("prioritizes technical issues with business evidence and avoids a competing rewrite for the same URL", () => {
+    const page = "https://example.com/roof";
+    const issue = {
+      url: page,
+      title: "صفحه",
+      type: "broken-page" as const,
+      statusCode: 404,
+      target: null,
+      change: "new" as const,
+    };
+    const rows = buildRecommendationCandidates(
+      evidence({
+        audit: {
+          id: "audit-11",
+          startedAt: "2026-02-01T00:00:00Z",
+          findings: [
+            { ...issue, url: page + "-2" },
+            issue,
+            { ...issue, type: "server-error" },
+          ],
+        },
+        gscRows: [
+          {
+            query: "sample",
+            page,
+            clicks: 20,
+            impressions: 500,
+            position: 5,
+            ctr: 0.04,
+          },
+        ],
+        joinedRows: [
+          {
+            page,
+            clicks: 20,
+            impressions: 500,
+            position: 5,
+            score: 1,
+            sessions: 150,
+            keyEvents: 12,
+          },
+        ],
+        rankRows: [{ page, keyword: "sample", current: 10, previous: 5 }],
+      }),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      page,
+      auditId: "audit-11",
+      skill: "seo-audit",
+    });
+    expect(rows[0].evidence).toContain("رویداد کلیدی");
+    expect(rows[0].evidence).toContain("سرچ کنسول");
+    expect(rows[1].evidence).not.toContain("سرچ کنسول");
+  });
   it("pairs a real rival lead with the matching query and page only", () => {
     const rivals: NonNullable<RecommendationEvidence["rivals"]> = [
       {

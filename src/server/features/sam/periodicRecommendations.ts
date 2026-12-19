@@ -14,7 +14,13 @@ import {
   enabledAutomationProjects,
   getAutomationEnabled,
 } from "./automationSettings";
-import { z } from "zod";
+import type { z } from "zod";
+import {
+  empty,
+  parseSnapshot,
+  type PeriodicRecommendations,
+} from "./recommendationSnapshot";
+export type { PeriodicRecommendations } from "./recommendationSnapshot";
 import { db } from "@/db";
 import {
   auditPages,
@@ -34,8 +40,7 @@ import { textModelCostUsd } from "@/server/lib/openrouter-cost";
 import { getActiveSamSkillSource } from "./samSkills";
 import { ProjectContextService } from "@/server/features/project-context/services/ProjectContextService";
 import {
-  actionPlanSchema,
-  workflowSchema,
+  type workflowSchema,
   parseWorkflowPlans,
   projectPageUrls,
 } from "./seoWorkflow";
@@ -48,48 +53,6 @@ import { getAutomaticSkillRuns } from "./automaticSkills";
 
 const SECTION_KEY = "custom:periodic-seo-recommendations";
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-const snapshotSchema = z.object({
-  status: z.enum(["ready", "no_data", "running", "error"]),
-  updatedAt: z.string().nullable(),
-  sources: z.object({ gsc: z.string(), ga4: z.string(), rank: z.string() }),
-  analysis: z.enum(["skills", "rules"]).nullable(),
-  workflow: workflowSchema.optional(),
-  items: z.array(
-    z.object({
-      id: z.string(),
-      skill: z.enum(["keyword-research", "seo-audit", "seo-coach"]),
-      title: z.string(),
-      action: z.string(),
-      evidence: z.string(),
-      page: z.string().nullable(),
-      pageTitle: z.string().nullable().optional(),
-      plan: actionPlanSchema.optional(),
-    }),
-  ),
-});
-export type PeriodicRecommendations = z.infer<typeof snapshotSchema>;
-
-const empty: PeriodicRecommendations = {
-  status: "no_data",
-  updatedAt: null,
-  sources: {
-    gsc: "not_connected",
-    ga4: "not_connected",
-    rank: "not_configured",
-  },
-  analysis: null,
-  items: [],
-};
-
-function parseSnapshot(content: string | undefined): PeriodicRecommendations {
-  if (!content) return empty;
-  try {
-    return snapshotSchema.parse(JSON.parse(content));
-  } catch {
-    return empty;
-  }
-}
 
 export async function getPeriodicRecommendations(projectId: string) {
   const [row] = await db
@@ -356,19 +319,30 @@ export async function refreshPeriodicRecommendations(
     previous = await getPeriodicRecommendations(projectId);
     const evidence = await collectRecommendationEvidence(projectId);
     const candidates = buildRecommendationCandidates(evidence);
+    const technical = candidates.filter((item) => item.auditId);
+    const editorial = candidates.filter((item) => !item.auditId);
     let items: PeriodicRecommendations["items"] = candidates.slice(0, 5);
     let workflow: z.infer<typeof workflowSchema> = {
       pagesRead: 0,
-      analysis: candidates.length ? "unavailable" : "no_candidates",
-      message: candidates.length
-        ? "تحلیل مهارت‌ها انجام نشد؛ اعتبار حساب و تنظیمات سرویس هوش مصنوعی را بررسی کنید. فرصت‌های مبتنی بر داده نمایش داده می‌شوند."
-        : "شواهد کافی برای اقدام پیدا نشد؛ محتوای تازه تولید نشد.",
+      analysis: editorial.length
+        ? "unavailable"
+        : technical.length
+          ? "completed"
+          : "no_candidates",
+      message:
+        !editorial.length && technical.length
+          ? "موارد فنی از گزارش ممیزی انتخاب شدند."
+          : editorial.length
+            ? "تحلیل مهارت‌ها انجام نشد؛ اعتبار حساب و تنظیمات سرویس هوش مصنوعی را بررسی کنید. فرصت‌های مبتنی بر داده نمایش داده می‌شوند."
+            : "شواهد کافی برای اقدام پیدا نشد؛ محتوای تازه تولید نشد.",
     };
     let analysis: PeriodicRecommendations["analysis"] = "rules";
     try {
-      const selected = await buildAutomaticActionPlans(projectId, candidates);
+      const selected = editorial.length
+        ? await buildAutomaticActionPlans(projectId, editorial)
+        : null;
       if (selected) {
-        items = selected.items;
+        items = [...technical, ...selected.items];
         analysis = "skills";
         workflow = {
           pagesRead: selected.pagesRead,

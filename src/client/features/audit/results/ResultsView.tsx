@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { AuditProgressPanel } from "./AuditProgressPanel";
 import { ShieldAlert } from "lucide-react";
 import {
   exportIssues,
@@ -51,29 +52,9 @@ export function ResultsView({
     <>
       {blockedCount > 0 && (
         <CrawlWarning
-          headline={`We were blocked on ${blockedCount} ${blockedCount === 1 ? "page" : "pages"}.`}
+          headline={`خزنده به ${blockedCount.toLocaleString("fa-IR")} صفحه دسترسی نداشت.`}
         >
-          The site's bot protection challenged our crawler, so those pages
-          couldn't be audited. We don't have a workaround for this yet. Desktop
-          crawlers run from your own machine and usually get past it: try{" "}
-          <a
-            className="link link-primary"
-            href="https://github.com/PhialsBasement/LibreCrawl"
-            target="_blank"
-            rel="noreferrer"
-          >
-            LibreCrawl
-          </a>{" "}
-          (free, open source) or{" "}
-          <a
-            className="link link-primary"
-            href="https://www.screamingfrog.co.uk/seo-spider/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Screaming Frog
-          </a>{" "}
-          (free up to 500 URLs).
+          محدودیت‌های دسترسی سایت را بررسی کنید. محتوای این صفحه‌ها ارزیابی نشد.
         </CrawlWarning>
       )}
 
@@ -81,15 +62,11 @@ export function ResultsView({
         <CrawlWarning
           headline={
             crawlStopped
-              ? "The crawl stopped early because of the site’s rate limit."
-              : `The site rate limited us on ${rateLimitedCount} ${rateLimitedCount === 1 ? "page" : "pages"}.`
+              ? "خزش به دلیل محدودیت درخواست متوقف شد."
+              : `سرور درخواست بررسی ${rateLimitedCount.toLocaleString("fa-IR")} صفحه را محدود کرد.`
           }
         >
-          {crawlStopped
-            ? "The requested cooldown exceeded the audit time limit, so some URLs were left unvisited. This report is incomplete. "
-            : "Pages that returned 429 Too Many Requests could not be audited. "}
-          Re-run the audit after the rate limit resets, or ask the site owner to
-          allow the "OpenSEO-Audit" crawler.
+          این گزارش کامل نیست. پس از پایان محدودیت سرور، ممیزی را تکرار کنید.
         </CrawlWarning>
       )}
 
@@ -101,6 +78,16 @@ export function ResultsView({
         lighthouseSummary={stats.lighthouseSummary}
       />
 
+      {activeTab === "issues" && data.progress && (
+        <AuditProgressPanel report={data.progress} />
+      )}
+      {activeTab === "issues" &&
+        !data.progress &&
+        audit.status === "completed" && (
+          <p className="text-sm">
+            مقایسه فعلاً در دسترس نیست. جزئیات این ممیزی در جدول زیر آمده است.
+          </p>
+        )}
       <div className="card bg-base-100 border border-base-300">
         <div className="card-body gap-3">
           <ResultsHeader
@@ -169,13 +156,16 @@ function useResultStats(
   lighthouse: AuditResultsData["lighthouse"],
 ) {
   const averageResponseMs = useMemo(() => {
-    if (pages.length === 0) return 0;
-    const total = pages.reduce(
-      (sum: number, page: AuditResultsData["pages"][number]) =>
-        sum + (page.responseTimeMs ?? 0),
-      0,
+    const times = pages.flatMap((page) =>
+      page.fetchClass === "ok" &&
+      page.responseTimeMs != null &&
+      page.responseTimeMs >= 0
+        ? [page.responseTimeMs]
+        : [],
     );
-    return Math.round(total / pages.length);
+    return times.length
+      ? Math.round(times.reduce((sum, value) => sum + value, 0) / times.length)
+      : null;
   }, [pages]);
 
   const lighthouseSummary = useMemo(() => {
@@ -281,7 +271,7 @@ function StatsStrip({
   pagesCrawled: number;
   issues: AuditResultsData["issues"];
   totalLighthouse: number;
-  averageResponseMs: number;
+  averageResponseMs: number | null;
   lighthouseSummary: {
     failed: number;
     avgPerformance: number | null;
@@ -315,8 +305,11 @@ function StatsStrip({
       ),
     },
     {
-      label: "میانگین زمان پاسخ HTML",
-      value: `${averageResponseMs.toLocaleString("fa-IR")} میلی‌ثانیه`,
+      label: "میانگین زمان پاسخ سرور",
+      value:
+        averageResponseMs === null
+          ? "—"
+          : `${averageResponseMs.toLocaleString("fa-IR")} میلی‌ثانیه`,
     },
   ];
 

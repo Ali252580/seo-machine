@@ -5,6 +5,7 @@
  * in the per-audit scratchpad Durable Object, not here.
  */
 import { and, count, desc, eq } from "drizzle-orm";
+import { completedSnapshot } from "./completedSnapshot";
 import { db } from "@/db";
 import {
   audits,
@@ -403,12 +404,7 @@ async function getLighthouseResultById(input: {
   }
 
   const [parentAudit, page] = await Promise.all([
-    db.query.audits.findFirst({
-      where: and(
-        eq(audits.id, lighthouse.auditId),
-        eq(audits.projectId, input.projectId),
-      ),
-    }),
+    getAuditForProject(lighthouse.auditId, input.projectId),
     db.query.auditPages.findFirst({
       where: eq(auditPages.id, lighthouse.pageId),
     }),
@@ -442,6 +438,7 @@ export const AuditRepository = {
   insertLighthouseResults,
   getAuditForProject,
   getLatestAuditForProject,
+  completedSnapshot,
   getIssuesForAudit,
   getPagesForAudit,
   countPagesByFetchClass,

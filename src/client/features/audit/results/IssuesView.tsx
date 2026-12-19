@@ -7,7 +7,7 @@ import {
   type IssueSeverity,
 } from "@/shared/audit-issues";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
-import { auditIssueCopy } from "../issueCopy";
+import { auditIssueCopy } from "@/shared/auditIssueCopy";
 
 type AuditIssueRow = AuditResultsData["issues"][number];
 
@@ -128,7 +128,7 @@ export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
         >
           همهٔ موارد ({issues.length.toLocaleString("fa-IR")})
         </button>
-        {sections.map(({ severity, groups }) => (
+        {sections.map(({ severity, groups: sectionGroups }) => (
           <button
             type="button"
             key={severity}
@@ -137,7 +137,7 @@ export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
             onClick={() => setSeverityFilter(severity)}
           >
             {SEVERITY_LABEL[severity]} (
-            {groups
+            {sectionGroups
               .reduce((sum, group) => sum + group.issues.length, 0)
               .toLocaleString("fa-IR")}
             )

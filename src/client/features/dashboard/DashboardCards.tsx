@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { SearchConsoleConnectionCard } from "@/client/features/gsc/SearchConsoleConnectionCard";
-import { auditIssueCopy } from "@/client/features/audit/issueCopy";
+import { auditIssueCopy } from "@/shared/auditIssueCopy";
 
 import {
   formatCount,
