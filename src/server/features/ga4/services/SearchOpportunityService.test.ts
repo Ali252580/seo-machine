@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GscNotConnectedError } from "@/server/lib/gscErrors";
 import { makeGa4ReportResult } from "./ga4-test-fixtures";
+import { buildGa4ReportRequest } from "./Ga4ReportDefinitions";
 import { SearchOpportunityService } from "./SearchOpportunityService";
 
 const mocks = vi.hoisted(() => ({
@@ -92,6 +93,74 @@ describe("SearchOpportunityService", () => {
     mocks.runGa4Report.mockResolvedValue(ga4Result);
   });
 
+  it("limits GSC and Analytics to the selected device, country and Google organic traffic", async () => {
+    const googleSearch = { countryId: "IR", device: "MOBILE" };
+    const request = buildGa4ReportRequest({
+      googleSearch,
+      channel: "organic_search",
+      kind: "landing_pages",
+      startDate: "2026-07-07",
+      endDate: "2026-08-03",
+      limit: 100,
+      offset: 0,
+    });
+    expect(request.dimensionFilter).toMatchObject({
+      andGroup: {
+        expressions: [
+          {
+            filter: {
+              fieldName: "sessionDefaultChannelGroup",
+              stringFilter: { value: "Organic Search" },
+            },
+          },
+          {
+            filter: {
+              fieldName: "sessionSource",
+              stringFilter: { value: "google" },
+            },
+          },
+          { filter: { fieldName: "countryId", stringFilter: { value: "IR" } } },
+          {
+            filter: {
+              fieldName: "deviceCategory",
+              stringFilter: { value: "mobile" },
+            },
+          },
+        ],
+      },
+    });
+    const gscPage = {
+      keys: ["https://example.com/High-Value"],
+      position: 7,
+      impressions: 60,
+      clicks: 3,
+      ctr: 0.05,
+    };
+    mocks.getPerformance.mockResolvedValue({
+      siteUrl: "sc-domain:example.com",
+      rows: [
+        gscPage,
+        { ...gscPage, keys: ["https://example.com/High-Value?view=1"] },
+        { ...gscPage, keys: ["https://other.example.com/test"] },
+      ],
+    });
+    const result = await SearchOpportunityService.getOpportunities({
+      projectId: "project_1",
+      domain: "example.com",
+      googleSearch,
+    });
+    expect(result.rows).toHaveLength(2);
+    expect(result.coverage.matchedRows).toBe(0);
+    expect(mocks.runGa4Report).toHaveBeenCalledWith(
+      expect.objectContaining({ googleSearch }),
+    );
+    await expect(
+      SearchOpportunityService.getOpportunities({
+        projectId: "project_1",
+        domain: "other.ir",
+      }),
+    ).rejects.toThrow("property");
+  });
   it("normalizes URLs, scores joined candidates, and leaves unmatched pages unscored", async () => {
     mocks.getPerformance.mockResolvedValue({
       siteUrl: "https://example.com/",

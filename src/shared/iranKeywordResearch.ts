@@ -71,6 +71,7 @@ export function iranIntent(s: string): KeywordResearchRow["intent"] {
 
 export const iranFilters = {
   all: "همه",
+  related: "جست‌وجوهای مرتبط",
   site: "دیده‌شده در سایت",
   near: "میانگین رتبهٔ ۴ تا ۲۰",
   questions: "پرسش‌ها",
@@ -82,6 +83,8 @@ export function inIranGroup(row: KeywordResearchRow, group: IranFilter) {
   switch (group) {
     case "all":
       return true;
+    case "related":
+      return !!row.fromGoogleRelated;
     case "site":
       return !!row.siteStats;
     case "near":
@@ -96,9 +99,12 @@ export function inIranGroup(row: KeywordResearchRow, group: IranFilter) {
       return commercial(row.keyword);
     case "confirmed":
       return (
-        [row.fromGoogleSuggest, row.fromGoogleAds, row.siteStats].filter(
-          Boolean,
-        ).length > 1
+        [
+          row.fromGoogleSuggest,
+          row.fromGoogleRelated,
+          row.fromGoogleAds,
+          row.siteStats,
+        ].filter(Boolean).length > 1
       );
   }
 }
@@ -106,6 +112,7 @@ export function ideaSources(row: KeywordResearchRow) {
   return (
     [
       row.siteStats && "سرچ کنسول",
+      row.fromGoogleRelated && "جست‌وجوی مرتبط گوگل",
       row.fromGoogleSuggest && "پیشنهاد گوگل",
       row.fromGoogleAds && "گوگل ادز",
     ]

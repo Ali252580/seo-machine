@@ -50,6 +50,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                     >
                       <Search className="mt-0.5 size-4 shrink-0 text-base-content/60" />
                       <textarea
+                        id="keyword-research-input"
                         className="grow min-w-0 resize-none bg-transparent text-sm leading-6 outline-none placeholder:text-base-content/40"
                         rows={rows}
                         placeholder="موضوع یا عبارت مرتبط با این سایت را وارد کنید"
@@ -201,8 +202,9 @@ export function KeywordResearchSearchBar({ controller }: Props) {
               </controlsForm.Field>
             ) : locationField.state.value === 2364 ? (
               <p className="text-xs leading-6 text-base-content/70">
-                پیشنهادهای گوگل با تنظیمات فارسی و ایران دریافت می‌شوند. حجم
-                ماهانه فقط با دادهٔ مخصوص ایران نمایش داده می‌شود.
+                نتایج زنده با SerpApi از تهران، ایران بررسی می‌شوند و ممکن است
+                اعتبار مصرف کنند. پیشنهادهای هنگام تایپ و حجم ماهانه در سطح
+                کشورند.
               </p>
             ) : (
               <p className="text-xs leading-6 text-base-content/70">

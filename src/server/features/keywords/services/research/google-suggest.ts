@@ -11,19 +11,29 @@ export async function fetchGoogleSuggestRows(
   fetcher: typeof fetch = fetch,
   market = { hl: "fa", gl: "ir" },
 ): Promise<EnrichedKeyword[]> {
-  const queries =
-    market.hl !== "fa"
-      ? [seed, seed + " "]
-      : /\p{Script=Arabic}/u.test(seed)
-        ? [
-            seed,
-            seed + " ",
-            seed + " چ",
-            "قیمت " + seed,
-            "هزینه " + seed,
-            "آموزش " + seed,
-          ]
-        : [seed, seed + " ", "قیمت " + seed];
+  const queries = [seed, seed + " "];
+  const broad =
+    market.hl === "fa" &&
+    seed.trim().split(/\s+/u).length <= 3 &&
+    !/^(?:قیمت|هزینه|نمونه|عکس|تصاویر|آموزش|معنی|معایب|زیباترین|چگونه|چرا) | (?:چیست|چیه|چقدر)$/u.test(
+      seed,
+    );
+  if (broad) {
+    const prefixes = /\p{Script=Arabic}/u.test(seed)
+      ? [
+          "نمونه",
+          "معنی",
+          "تصاویر",
+          "معایب",
+          "عکس",
+          "زیباترین",
+          "قیمت",
+          "آموزش",
+          "هزینه",
+        ]
+      : ["قیمت"];
+    for (const prefix of prefixes) queries.push(prefix + " " + seed);
+  }
   const requests = queries.map(async (query) => {
     const url = new URL("https://suggestqueries.google.com/complete/search");
     url.search = new URLSearchParams({
@@ -46,17 +56,17 @@ export async function fetchGoogleSuggestRows(
   const settled = await Promise.allSettled(requests);
   const seen = new Set<string>();
   const rows: EnrichedKeyword[] = [];
-  const actual = new Set(
-    settled.flatMap((r) =>
-      r.status === "fulfilled" ? r.value.map(phraseKey) : [],
-    ),
+  // Interleave autocomplete lists. A price prefix should not crowd out
+  // questions or use cases when the caller sets a short result limit.
+  const lists = settled.flatMap((r) =>
+    r.status === "fulfilled" ? [r.value.slice(0, 10)] : [],
   );
-  for (const keyword of [
-    seed,
-    ...settled.flatMap((result) =>
-      result.status === "fulfilled" ? result.value : [],
-    ),
-  ]) {
+  const actual = new Set(lists.flat().map(phraseKey));
+  const ordered = [seed];
+  for (let position = 0; position < 10; position++) {
+    for (const list of lists) if (list[position]) ordered.push(list[position]);
+  }
+  for (const keyword of ordered) {
     const normalized = normalizeKeyword(keyword);
     if (
       !normalized ||

@@ -1,3 +1,4 @@
+import { searchPageAction } from "@/shared/searchPageAction";
 import { createServerFn } from "@tanstack/react-start";
 import { readPages } from "@/server/lib/scrape";
 import { AppError } from "@/server/lib/errors";
@@ -109,13 +110,63 @@ function isExpectedConnectionFailure(error: unknown): boolean {
   return error instanceof GscNotConnectedError || isExpectedGrantFailure(error);
 }
 
-/**
- * The Search Performance overview: current + previous-period totals, the
- * striking-distance rows, and the country list that powers the filter dropdown.
- * The queries/pages tables paginate separately (getSearchPerformanceTable) so
- * page-flips never re-run the striking-distance scan. All first-party GSC data,
- * free.
- */
+// Load the combined report separately so GA4 outages never block Search Console.
+export const getSearchPagePriorities = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(searchPerformanceInputSchema)
+  .handler(async ({ data, context }) => {
+    const domain = context.project.domain;
+    if (!domain || (data.country && data.country !== "irn"))
+      return { status: "unsupported" as const };
+    const { SearchOpportunityService } =
+      await import("@/server/features/ga4/services/SearchOpportunityService");
+    const { Ga4ReportError } = await import("@/server/lib/ga4Errors");
+    const { current } = searchPerformancePeriods(data.dateRange);
+    try {
+      const report = await SearchOpportunityService.getOpportunities({
+        ...current,
+        projectId: context.projectId,
+        domain,
+        limit: 100,
+        filters: buildGscFilters(data).filters,
+        googleSearch: {
+          device: data.device,
+          countryId: data.country === "irn" ? "IR" : undefined,
+        },
+      });
+      const pages = report.rows
+        .flatMap((row) => {
+          if (!row.ga4 || row.ga4.sessions <= 0 || row.impressions < 30)
+            return [];
+          const { sessions, keyEvents, engagementRate } = row.ga4;
+          const metrics = {
+            sessions,
+            keyEvents,
+            engagementRate,
+            position: row.position,
+            clicks: row.clicks,
+            impressions: row.impressions,
+          };
+          return [
+            { url: row.page, ...metrics, action: searchPageAction(metrics) },
+          ];
+        })
+        .slice(0, 3);
+      return {
+        status: "ready" as const,
+        pages,
+        limited:
+          report.scoring.scoreDataLimited ||
+          report.truncated.ga4 ||
+          report.truncated.gsc,
+      };
+    } catch (error) {
+      if (error instanceof Ga4ReportError && error.code === "ga4_not_connected")
+        return { status: "disconnected" as const };
+      throw error;
+    }
+  });
+
 export const getSearchPerformanceReport = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(searchPerformanceInputSchema)

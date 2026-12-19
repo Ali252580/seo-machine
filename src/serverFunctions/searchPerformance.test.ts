@@ -3,12 +3,19 @@ import { GscApiError } from "@/server/lib/gscErrors";
 import { buildSearchAnalyticsRequest } from "@/server/features/gsc/searchAnalytics";
 import {
   exportSearchPerformanceTable,
+  getSearchPagePriorities,
   getSearchPerformanceChanges,
   getSearchPerformanceReport,
   getSearchPerformanceTable,
 } from "./searchPerformance";
 
-const mocks = vi.hoisted(() => ({ getPerformance: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  getPerformance: vi.fn(),
+  getOpportunities: vi.fn(),
+}));
+vi.mock("@/server/features/ga4/services/SearchOpportunityService", () => ({
+  SearchOpportunityService: mocks,
+}));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({
     middleware: () => ({
@@ -18,7 +25,10 @@ vi.mock("@tanstack/react-start", () => ({
           ({ data }: { data: unknown }) =>
             handler({
               data: schema.parse(data),
-              context: { projectId: "authorized-project" },
+              context: {
+                projectId: "authorized-project",
+                project: { domain: "example.ir" },
+              },
             }),
       }),
     }),
@@ -123,4 +133,43 @@ it("distinguishes a rejected Regex from a missing Google connection", async () =
   await expect(
     getSearchPerformanceReport({ data: { projectId: data.projectId } }),
   ).rejects.toThrow("Invalid RE2");
+});
+it("joins only this project and Google organic sessions with matching filters", async () => {
+  mocks.getOpportunities.mockResolvedValueOnce({
+    rows: [
+      {
+        page: "https://example.ir/service",
+        impressions: 400,
+        clicks: 6,
+        position: 11,
+        ga4: { sessions: 40, keyEvents: 5, engagementRate: 0.6 },
+      },
+      { page: "https://example.ir/other", ga4: null },
+    ],
+    scoring: { scoreDataLimited: false },
+    truncated: { gsc: false, ga4: false },
+  });
+  const result = await getSearchPagePriorities({
+    data: { ...data, projectId: "untrusted" },
+  });
+  expect(mocks.getOpportunities).toHaveBeenCalledWith(
+    expect.objectContaining({
+      projectId: "authorized-project",
+      domain: "example.ir",
+      googleSearch: { device: "MOBILE", countryId: "IR" },
+      filters: expect.arrayContaining([
+        { dimension: "page", ...data.pageRegex },
+        { dimension: "country", operator: "equals", expression: "irn" },
+      ]),
+    }),
+  );
+  expect(result).toMatchObject({
+    status: "ready",
+    pages: [
+      { sessions: 40, keyEvents: 5, action: expect.stringContaining("لینک") },
+    ],
+  });
+  expect(
+    await getSearchPagePriorities({ data: { ...data, country: "deu" } }),
+  ).toEqual({ status: "unsupported" });
 });

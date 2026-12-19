@@ -26,13 +26,13 @@ it("keeps observed public suggestions independent per project, country and langu
       response,
     ]);
     expect(await projectSuggestions(a, "لوله‌كشي")).toEqual(["قیمت لوله کشی"]);
-    expect(requests).toHaveLength(12);
+    expect(requests).toHaveLength(22);
     expect(requests.every((r) => r === "ir-fa")).toBe(true);
     await projectSuggestions(
       { ...a, locationCode: 2840, languageCode: "en" },
       seed,
     );
-    expect(requests.slice(12)).toEqual(["us-en", "us-en"]);
+    expect(requests.slice(22)).toEqual(["us-en", "us-en"]);
     expect(store.size).toBe(3);
     expect(await projectSuggestions(a, "someone@example.com")).toEqual([]);
   } finally {

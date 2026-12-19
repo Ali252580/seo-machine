@@ -32,6 +32,6 @@ describe("Google Suggest research rows", () => {
       keywordDifficulty: null,
       intent: "unknown",
     });
-    expect(fetcher).toHaveBeenCalledTimes(6);
+    expect(fetcher).toHaveBeenCalledTimes(11);
   });
 });

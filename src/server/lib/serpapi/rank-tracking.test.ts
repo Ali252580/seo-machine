@@ -88,6 +88,46 @@ function scrapingDogPage(
 }
 
 describe("SerpApi rank tracking", () => {
+  it("extracts the first related block during the existing organic lookup without another search", async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(
+        organicPage(["https://a.test"], {
+          related_searches: [
+            { query: "نمونه روف گاردن در ایران", block_position: 1 },
+          ],
+          serpapi_pagination: {
+            next: "https://serpapi.com/search.json?start=10",
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        organicPage(["https://b.test"], {
+          related_searches: [{ query: "page 2" }],
+        }),
+      );
+    vi.stubGlobal("fetch", send);
+    const record = vi.fn(async () => {});
+    const onRelated = vi.fn();
+    const items = await fetchSerpApiOrganicResults(
+      "test",
+      {
+        ...input,
+        keyword: "روف گاردن",
+        locationCode: 2364,
+        languageCode: "fa",
+        onRelated,
+      },
+      record,
+    );
+    expect(items).toHaveLength(2);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(onRelated).toHaveBeenCalledTimes(1);
+    expect(onRelated).toHaveBeenCalledWith([
+      { query: "نمونه روف گاردن در ایران", block_position: 1 },
+    ]);
+  });
   it("probes only the configured health endpoint without search data or credentials", async () => {
     mocks.getOptionalEnvValue.mockImplementation(async (name: string) =>
       name === "IRAN_SERP_API_URL" ? "https://iran.example/search" : "test",
@@ -181,6 +221,9 @@ describe("SerpApi rank tracking", () => {
     ).toEqual(["main", "backup"]);
     for (const [url] of send.mock.calls) {
       expect(url.searchParams.get("q")).toBe(keyword);
+      expect(url.searchParams.get("lat")).toBe("35.69439");
+      expect(url.searchParams.get("lon")).toBe("51.42151");
+      expect(url.searchParams.has("location")).toBe(false);
       expect(url.searchParams.get("gl")).toBe("ir");
       expect(url.searchParams.get("hl")).toBe("fa");
     }

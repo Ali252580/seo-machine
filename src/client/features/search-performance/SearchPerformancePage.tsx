@@ -1,3 +1,4 @@
+import { SearchPagePriorities } from "./SearchPagePriorities";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -637,6 +638,13 @@ export function SearchPerformancePage({
               </time>
             </p>
             <TotalsCards report={report} />
+            {report.hasCurrentData && !focusedPage && (
+              <SearchPagePriorities
+                projectId={projectId}
+                filters={filterInput}
+                onInspect={inspectPage}
+              />
+            )}
             <p className="text-sm leading-7 text-base-content/70">
               دادهٔ نهایی جست‌وجوی وب ·{" "}
               {country === ALL

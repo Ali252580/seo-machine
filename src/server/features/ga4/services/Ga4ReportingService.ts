@@ -33,6 +33,7 @@ export type Ga4ReportInput = {
   limit?: number;
   offset?: number;
   channel?: Ga4Channel;
+  googleSearch?: { device?: string; countryId?: string };
   includeDate?: boolean;
   breakdown?: "event" | "event_and_landing_page";
   acquisitionBreakdown?: "channel_group" | "source_medium" | "campaign";

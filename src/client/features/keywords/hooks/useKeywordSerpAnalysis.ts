@@ -13,6 +13,33 @@ const SERP_INITIAL_DEPTH = 20;
  */
 const SERP_DEEP_DEPTH = 100;
 
+// Observe the seed snapshot even when the user opens a different row.
+// This observer never launches a billable request.
+export function useSeedSnapshot(
+  projectId: string,
+  keyword: string,
+  locationCode: number | undefined,
+) {
+  return useQuery({
+    ...serpOptions(projectId, keyword, locationCode, SERP_INITIAL_DEPTH),
+    enabled: false,
+    retry: false,
+  });
+}
+function serpOptions(
+  projectId: string,
+  keyword: string | null,
+  locationCode: number | undefined,
+  depth: 20 | 100,
+) {
+  return {
+    queryKey: ["serpAnalysis", projectId, keyword, locationCode, depth],
+    queryFn: () =>
+      getSerpAnalysis({
+        data: { projectId, keyword: keyword!, locationCode, depth },
+      }),
+  };
+}
 export function useKeywordSerpAnalysis(
   projectId: string,
   locationCode: number | undefined,
@@ -28,16 +55,7 @@ export function useKeywordSerpAnalysis(
   const snapshotKey = ["serpAnalysis", projectId, serpKeyword, locationCode];
 
   const serpQuery = useQuery({
-    queryKey: [...snapshotKey, requestedDepth],
-    queryFn: () =>
-      getSerpAnalysis({
-        data: {
-          projectId,
-          keyword: serpKeyword!,
-          locationCode,
-          depth: requestedDepth,
-        },
-      }),
+    ...serpOptions(projectId, serpKeyword, locationCode, requestedDepth),
     // Keep the shallow snapshot on screen while the deeper refetch runs — but
     // only when nothing except the depth changed, so a new keyword or market
     // shows the loading state instead of the previous SERP.

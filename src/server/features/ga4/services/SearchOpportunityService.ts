@@ -1,3 +1,6 @@
+import type { GscPerformanceFilter } from "@/server/features/gsc/searchAnalytics";
+import { gscSiteMatchesProjectDomain } from "@/server/features/gsc/gscProjectSite";
+import { sameSitePage } from "@/shared/contentClusters";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { GscNotConnectedError } from "@/server/lib/gscErrors";
 import {
@@ -13,6 +16,9 @@ type SearchOpportunityInput = {
   startDate?: string;
   endDate?: string;
   limit?: number;
+  domain?: string;
+  filters?: GscPerformanceFilter[];
+  googleSearch?: { device?: string; countryId?: string };
 };
 
 type Candidate = {
@@ -68,7 +74,7 @@ function normalizePageKey(value: string): string | null {
       (url.protocol === "http:" && url.port === "80") ||
       (url.protocol === "https:" && url.port === "443");
     if (url.port && !defaultPort) host += `:${url.port}`;
-    let path = url.pathname || "/";
+    let path = decodeURI(url.pathname || "/").normalize("NFC");
     if (path.length > 1) path = path.replace(/\/+$/, "");
     return `${host}${path}`;
   } catch {
@@ -135,7 +141,13 @@ async function getOpportunities(
     startRow: 0,
     type: "web",
     dataState: "final",
+    ...(input.filters?.length ? { filters: input.filters } : {}),
   });
+  if (input.domain && !gscSiteMatchesProjectDomain(gsc.siteUrl, input.domain))
+    throw new Ga4ReportError(
+      "validation_error",
+      "Search property does not match the project.",
+    );
   const ga4 = await Ga4ReportingService.runReport({
     projectId: input.projectId,
     kind: "landing_pages",
@@ -144,29 +156,47 @@ async function getOpportunities(
     limit: 1_000,
     offset: 0,
     channel: "organic_search",
+    ...(input.googleSearch ? { googleSearch: input.googleSearch } : {}),
   });
 
   const ga4ByPage = new Map<string, Record<string, string | number | null>>();
   let invalidGa4Rows = 0;
+  const ambiguous = new Set<string>();
   for (const row of ga4.rows) {
     const host = typeof row.hostName === "string" ? row.hostName : "";
     const landing = typeof row.landingPage === "string" ? row.landingPage : "";
-    const key = normalizePageKey(`${host}${landing}`);
+    const key =
+      host && landing.startsWith("/")
+        ? normalizePageKey(`${host}${landing}`)
+        : null;
     if (!key) {
       invalidGa4Rows += 1;
       continue;
     }
+    if (ga4ByPage.has(key)) ambiguous.add(key);
     ga4ByPage.set(key, row);
   }
 
+  // Don't assign the same Analytics sessions to multiple landing pages.
+  const paths = new Set<string>();
+  for (const entry of gsc.rows) {
+    const key = normalizePageKey(entry.keys?.[0] ?? "");
+    if (!key) continue;
+    if (paths.has(key)) ambiguous.add(key);
+    paths.add(key);
+  }
   const candidates: Candidate[] = gsc.rows
+    .filter(
+      (row) => !input.domain || sameSitePage(row.keys?.[0] ?? "", input.domain),
+    )
     .filter((row) => row.position >= 4 && row.position <= 20)
     .map((row) => {
       const page = row.keys?.[0] ?? "";
       const normalizedPage = normalizePageKey(page);
-      const analytics = normalizedPage
-        ? ga4ByPage.get(normalizedPage)
-        : undefined;
+      const analytics =
+        normalizedPage && !ambiguous.has(normalizedPage)
+          ? ga4ByPage.get(normalizedPage)
+          : undefined;
       return {
         page,
         normalizedPage,

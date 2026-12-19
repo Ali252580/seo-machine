@@ -20,6 +20,9 @@ it("shows source coverage, a Persian date range and keyword groups without claim
   const html = renderToStaticMarkup(
     createElement(IranKeywordFilters, {
       controller: {
+        hiddenVariants: 0,
+        includeVariants: false,
+        setIncludeVariants: vi.fn(),
         rows: [row],
         matches: [row],
         group: "all",

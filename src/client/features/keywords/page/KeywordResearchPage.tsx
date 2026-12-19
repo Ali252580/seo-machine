@@ -25,6 +25,7 @@ import {
 } from "@/client/features/search-tabs/useSearchTabNavigation";
 import { KeywordResearchEmptyState } from "./KeywordResearchEmptyState";
 import { KeywordResearchLoadingState } from "./KeywordResearchLoadingState";
+import { GoogleRelatedSearches } from "./GoogleRelatedSearches";
 import { KeywordResearchResults } from "./KeywordResearchResults";
 import { KeywordResearchSearchBar } from "./KeywordResearchSearchBar";
 import type { KeywordResearchControllerState } from "./types";
@@ -213,6 +214,11 @@ export function KeywordResearchPage(input: Props) {
             />
           </div>
         ) : null}
+        {controller.hasSearched &&
+          !controller.isLoading &&
+          !controller.researchError && (
+            <GoogleRelatedSearches controller={controller} />
+          )}
         <KeywordResearchContent
           controller={controller}
           projectId={input.projectId}

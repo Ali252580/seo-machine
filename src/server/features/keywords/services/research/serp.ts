@@ -22,6 +22,7 @@ import {
   getOrCreateOrganizationCustomer,
   trackUsageCreditSpend,
 } from "@/server/billing/subscription";
+import { relatedQueries } from "./related-queries";
 import { normalizeKeyword } from "./helpers";
 
 const SERP_CACHE_TTL_SECONDS = 12 * 60 * 60;
@@ -31,6 +32,7 @@ type SerpAnalysisReason = "no_organic_results";
 type SerpAnalysisResult = {
   requestedKeyword: string;
   items: SerpResultItem[];
+  relatedSearches?: string[];
   /** SERP depth this snapshot was crawled at — how deep the results go. */
   depth: number;
   reason?: SerpAnalysisReason;
@@ -53,6 +55,7 @@ const serpResultItemSchema = z.object({
 const serpCacheSchema = z.object({
   requestedKeyword: z.string(),
   items: z.array(serpResultItemSchema),
+  relatedSearches: z.array(z.string().max(100)).max(24).optional(),
   // Entries written before depth was tracked don't say how deep they went, so
   // they're treated as the shallow floor: worst case a user re-buys a deeper
   // crawl once, rather than being shown 20 results as if they were 100.
@@ -91,9 +94,9 @@ async function getSerpLiveAnalysis(
   const keyword = normalizeKeyword(input.keyword);
   const { depth } = input;
 
-  const cacheKey = await buildCacheKey("serp:analysis", {
+  const cacheKey = await buildCacheKey("serp:analysis:v2", {
     ...(input.locationCode === IRAN_LOCATION_CODE
-      ? { routing: "iran-v2" }
+      ? { routing: "iran-tehran-v3" }
       : {}),
     organizationId: billingCustomer.organizationId,
     projectId: input.projectId,
@@ -113,11 +116,27 @@ async function getSerpLiveAnalysis(
   }
 
   const search = { ...input, keyword };
-  const items = mapOrganicSerpItems(
-    await getLiveGoogleResults(search, billingCustomer),
+  const related: unknown[] = [];
+  const live = await getLiveGoogleResults(
+    search,
+    billingCustomer,
+    (entries) => {
+      if (Array.isArray(entries)) related.push(...entries);
+    },
   );
+  for (const item of live) {
+    if (
+      item.type === "related_searches" &&
+      (item.page == null || item.page === 1) &&
+      Array.isArray(item.items)
+    )
+      related.push(...item.items);
+  }
+  const items = mapOrganicSerpItems(live);
+  const relatedSearches = relatedQueries(keyword, related);
   const result: SerpAnalysisResult = {
     requestedKeyword: keyword,
+    relatedSearches,
     items,
     depth,
   };
@@ -140,10 +159,11 @@ export async function getLiveGoogleResults(
     depth: number;
   },
   billingCustomer: BillingCustomerContext,
+  onRelated?: (entries: unknown) => void,
 ): Promise<SerpLiveItem[]> {
   if (search.locationCode === IRAN_LOCATION_CODE) {
     const key = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
-    if (key) return getSerpApiResults(key, search, billingCustomer);
+    if (key) return getSerpApiResults(key, search, billingCustomer, onRelated);
   }
   try {
     return await createDataforseoClient(billingCustomer).serp.live(search);
@@ -164,7 +184,7 @@ export async function getLiveGoogleResults(
     if (!canRetry) throw error;
     const key = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
     if (!key) throw error;
-    return getSerpApiResults(key, search, billingCustomer);
+    return getSerpApiResults(key, search, billingCustomer, onRelated);
   }
 }
 
@@ -172,6 +192,7 @@ async function getSerpApiResults(
   key: string,
   search: Parameters<typeof getLiveGoogleResults>[0],
   billingCustomer: BillingCustomerContext,
+  onRelated?: (entries: unknown) => void,
 ): Promise<SerpLiveItem[]> {
   const customer = (await isHostedServerAuthMode())
     ? await getOrCreateOrganizationCustomer(billingCustomer)
@@ -190,18 +211,22 @@ async function getSerpApiResults(
     monthlyRemaining < calculateUsageCharge(SERPAPI_SEARCH_COST_USD).credits
   )
     throw new AppError("INSUFFICIENT_CREDITS");
-  const items = await fetchSerpApiOrganicResults(key, search, async () => {
-    if (!customer) return;
-    const charged = await trackUsageCreditSpend({
-      customer: billingCustomer,
-      customerId: customer.id,
-      creditFeature: "keyword_research",
-      costUsd: SERPAPI_SEARCH_COST_USD,
-      monthlyRemaining,
-      properties: { provider: "serpapi", searches: 1 },
-    });
-    monthlyRemaining -= charged.monthlyCredits + charged.topupCredits;
-  });
+  const items = await fetchSerpApiOrganicResults(
+    key,
+    { ...search, onRelated },
+    async () => {
+      if (!customer) return;
+      const charged = await trackUsageCreditSpend({
+        customer: billingCustomer,
+        customerId: customer.id,
+        creditFeature: "keyword_research",
+        costUsd: SERPAPI_SEARCH_COST_USD,
+        monthlyRemaining,
+        properties: { provider: "serpapi", searches: 1 },
+      });
+      monthlyRemaining -= charged.monthlyCredits + charged.topupCredits;
+    },
+  );
   return items.map(({ rank, title, url, domain, description }) => ({
     type: "organic",
     rank_group: rank,

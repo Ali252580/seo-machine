@@ -14,6 +14,7 @@ export type MonthlySearch = {
 export type KeywordResearchRow = {
   keyword: string;
   fromGoogleSuggest?: boolean;
+  fromGoogleRelated?: boolean;
   fromGoogleAds?: boolean;
   iranResearch?: boolean;
   siteStats?: {

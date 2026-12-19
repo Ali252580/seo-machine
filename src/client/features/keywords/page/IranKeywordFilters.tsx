@@ -14,6 +14,9 @@ export function IranKeywordFilters({
 }: {
   controller: Pick<
     KeywordResearchControllerState,
+    | "hiddenVariants"
+    | "includeVariants"
+    | "setIncludeVariants"
     | "topic"
     | "setTopic"
     | "topics"
@@ -28,7 +31,8 @@ export function IranKeywordFilters({
   const { topic, setTopic, topics } = controller;
   const hasStats = rows.some((row) => row.siteStats);
   const hasIdeas = rows.some(
-    (row) => row.fromGoogleAds || row.fromGoogleSuggest,
+    (row) =>
+      row.fromGoogleAds || row.fromGoogleSuggest || row.fromGoogleRelated,
   );
   return (
     <section
@@ -55,7 +59,11 @@ export function IranKeywordFilters({
         className="flex flex-wrap gap-1.5"
       >
         {(Object.keys(iranFilters) as IranFilter[]).map((key) => {
-          const count = matches.filter((row) => inIranGroup(row, key)).length;
+          const count =
+            matches.filter((row) => inIranGroup(row, key)).length -
+            (key === "all" && !controller.includeVariants && group === "all"
+              ? controller.hiddenVariants
+              : 0);
           if (!count && key !== "all" && key !== group) return null;
           return (
             <button
@@ -76,6 +84,20 @@ export function IranKeywordFilters({
           );
         })}
       </div>
+      {controller.hiddenVariants > 0 && (
+        <label className="flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            className="checkbox checkbox-xs"
+            checked={controller.includeVariants}
+            onChange={(event) =>
+              controller.setIncludeVariants(event.target.checked)
+            }
+          />
+          نمایش {controller.hiddenVariants.toLocaleString("fa-IR")} پیشنهاد
+          مشابه یا کم‌ارتباط
+        </label>
+      )}
       {topics.length > 0 && (
         <div className="flex items-center flex-wrap gap-2">
           <label className="flex flex-wrap items-center gap-2 text-xs">

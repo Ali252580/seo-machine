@@ -20,7 +20,11 @@ import { useKeywordFiltering } from "@/client/features/keywords/hooks/useKeyword
 import { useLocalKeywordFilters } from "@/client/features/keywords/hooks/useLocalKeywordFilters";
 import { useKeywordResearchData } from "@/client/features/keywords/hooks/useKeywordResearchData";
 import { useKeywordSelection } from "@/client/features/keywords/hooks/useKeywordSelection";
-import { useKeywordSerpAnalysis } from "@/client/features/keywords/hooks/useKeywordSerpAnalysis";
+import { focusedIdeas, withRelatedRows } from "@/shared/keywordRelevance";
+import {
+  useKeywordSerpAnalysis,
+  useSeedSnapshot,
+} from "@/client/features/keywords/hooks/useKeywordSerpAnalysis";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { useSearchHistory } from "@/client/hooks/useSearchHistory";
 import {
@@ -104,7 +108,7 @@ export function useKeywordResearchController(
   } = useSearchHistory(input.projectId);
 
   const {
-    rows,
+    rows: marketRows,
     hasSearched,
     lastSearchError,
     lastResultSource,
@@ -128,6 +132,19 @@ export function useKeywordResearchController(
       clickstream: input.clickstream,
     },
     addSearch,
+  );
+  const seedSnapshot = useSeedSnapshot(
+    input.projectId,
+    searchedKeyword,
+    locationCode,
+  );
+  const relatedSearches = seedSnapshot.data?.relatedSearches;
+  const rows = useMemo(
+    () =>
+      displayedLocationCode === 2364 && relatedSearches?.length
+        ? withRelatedRows(marketRows, relatedSearches, input.resultLimit)
+        : marketRows,
+    [marketRows, relatedSearches, displayedLocationCode, input.resultLimit],
   );
   const setSearchParams = useKeywordSearchParams();
   const saveMutation = useKeywordSaveMutation(input.projectId);
@@ -180,12 +197,12 @@ export function useKeywordResearchController(
     if (handledSerpSearchKeyRef.current === activeSearchKey) return;
 
     handledSerpSearchKeyRef.current = activeSearchKey;
-    setSerpKeyword(rows.length > 0 ? searchedKeyword : null);
+    setSerpKeyword(marketRows.length > 0 ? searchedKeyword : null);
     setSerpPage(0);
   }, [
     activeSearchKey,
     researchQuery.isSuccess,
-    rows.length,
+    marketRows.length,
     searchedKeyword,
     setSerpKeyword,
     setSerpPage,
@@ -194,9 +211,11 @@ export function useKeywordResearchController(
   const [group, setGroup] = useState<IranFilter>("all");
   const iran = !!rows[0]?.iranResearch;
   const [topic, setTopic] = useState("");
+  const [includeVariants, setIncludeVariants] = useState(false);
   useEffect(() => {
     setGroup("all");
     setTopic("");
+    setIncludeVariants(false);
   }, [activeSearchKey]);
   const showVolume =
     !iran ||
@@ -226,13 +245,21 @@ export function useKeywordResearchController(
         : baseRows,
     [iran, topic, baseRows],
   );
-  const filteredRows = useMemo(
+  const groupedRows = useMemo(
     () =>
       iran && group !== "all"
         ? matches.filter((row) => inIranGroup(row, group))
         : matches,
     [iran, group, matches],
   );
+  const focused = useMemo(
+    () =>
+      iran && !topic && !filterCount && group === "all"
+        ? focusedIdeas(groupedRows, searchedKeyword)
+        : groupedRows,
+    [iran, topic, filterCount, group, groupedRows, searchedKeyword],
+  );
+  const filteredRows = includeVariants ? groupedRows : focused;
   const activeFilterCount =
     filterCount + Number(iran && group !== "all") + Number(iran && !!topic);
   const { showApproximateMatchNotice, overviewKeyword } =
@@ -288,6 +315,11 @@ export function useKeywordResearchController(
 
   return {
     projectId: input.projectId,
+    relatedSearches,
+    seedSnapshot,
+    includeVariants,
+    setIncludeVariants,
+    hiddenVariants: groupedRows.length - focused.length,
     activeFilterCount,
     activeSerpKeyword,
     confirmSave,

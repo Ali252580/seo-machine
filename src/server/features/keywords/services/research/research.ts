@@ -106,7 +106,7 @@ const cachedResultSchema = z.object({
 
 const CACHE_VERSION = 4;
 // Only Iran needs fresh rows after the Persian-language filter changed.
-const IRAN_CACHE_VERSION = 6;
+const IRAN_CACHE_VERSION = 7;
 
 async function fetchRowsFromSource(
   source: KeywordSource,

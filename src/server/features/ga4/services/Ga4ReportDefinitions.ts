@@ -12,6 +12,7 @@ export type Ga4ReportKind =
 
 type Ga4ReportRequestInput = {
   kind: Ga4ReportKind;
+  googleSearch?: { device?: string; countryId?: string };
   startDate: string;
   endDate: string;
   channel: Ga4Channel;
@@ -186,6 +187,25 @@ function reportFilter(input: Ga4ReportRequestInput): unknown {
               },
             },
           },
+        ],
+      },
+    };
+  }
+  if (input.kind === "landing_pages" && input.googleSearch) {
+    const exact = (fieldName: string, value: string) => ({
+      filter: {
+        fieldName,
+        stringFilter: { matchType: "EXACT", value, caseSensitive: false },
+      },
+    });
+    const { device, countryId } = input.googleSearch;
+    return {
+      andGroup: {
+        expressions: [
+          organicFilter(),
+          exact("sessionSource", "google"),
+          ...(countryId ? [exact("countryId", countryId)] : []),
+          ...(device ? [exact("deviceCategory", device.toLowerCase())] : []),
         ],
       },
     };

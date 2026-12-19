@@ -19,6 +19,7 @@ import {
 import {
   getIsoCountryCode,
   IRAN_LOCATION_CODE,
+  TEHRAN_LOCATION_NAME,
 } from "@/shared/keyword-locations";
 import { SERPAPI_SEARCH_COST_USD } from "@/shared/rank-tracking";
 import {
@@ -422,7 +423,7 @@ export async function fetchSerpApiOrganicResults(
   input: Pick<
     RankCheckInput,
     "keyword" | "locationCode" | "languageCode" | "depth"
-  >,
+  > & { onRelated?: (entries: unknown) => void },
   recordSearch: () => Promise<void>,
 ) {
   const items = [];
@@ -430,10 +431,18 @@ export async function fetchSerpApiOrganicResults(
   for (let page = 0; page < Math.ceil(input.depth / PAGE_SIZE); page++) {
     const response = await fetchPage(
       key,
-      { ...input, device: "desktop" },
+      {
+        ...input,
+        device: "desktop",
+        locationName:
+          input.locationCode === IRAN_LOCATION_CODE
+            ? TEHRAN_LOCATION_NAME
+            : undefined,
+      },
       start,
     );
     await recordSearch();
+    if (page === 0) input.onRelated?.(response.related_searches);
     const organic = response.organic_results ?? [];
     for (const item of organic) {
       const rank = start + item.position;

@@ -1,3 +1,4 @@
+import { searchPageAction } from "@/shared/searchPageAction";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { sort } from "remeda";
 import { GscNotConnectedError } from "@/server/lib/gscErrors";
@@ -44,6 +45,7 @@ type JoinedRow = {
   clicks: number;
   position: number;
   score: number | null;
+  engagementRate?: number;
   sessions: number;
   keyEvents: number;
 };
@@ -166,7 +168,7 @@ export function buildRecommendationCandidates(
       id: `joined:${page}`,
       skill: "seo-audit",
       title: "بهبود صفحهٔ دارای فرصت رشد",
-      action: "قصد جست‌وجو، عنوان و محتوای صفحهٔ موجود را بررسی و بهبود دهید.",
+      action: searchPageAction(row),
       evidence: `GSC: ${row.impressions} نمایش، ${row.clicks} کلیک، میانگین رتبه ${row.position.toFixed(1)}؛ GA4: ${row.sessions} نشست ارگانیک، ${row.keyEvents} رویداد کلیدی؛ امتیاز فرصت ${row.score}.`,
       page: row.page,
     });
@@ -409,6 +411,7 @@ export async function collectRecommendationEvidence(
             position: row.position,
             score: row.score,
             sessions: row.ga4?.sessions ?? 0,
+            engagementRate: row.ga4?.engagementRate,
             keyEvents: row.ga4?.keyEvents ?? 0,
           }))
         : [],

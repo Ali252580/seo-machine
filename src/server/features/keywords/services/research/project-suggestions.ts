@@ -34,7 +34,7 @@ export async function projectSuggestions(
     gl: getIsoCountryCode(code),
     hl: input.languageCode?.trim() || getLanguageCode(code),
   };
-  const key = await buildCacheKey("project-google-suggest-v1", {
+  const key = await buildCacheKey("project-google-suggest-v2", {
     projectId: input.projectId,
     ...market,
     seed,

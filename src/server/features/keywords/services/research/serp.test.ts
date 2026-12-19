@@ -89,6 +89,53 @@ function mockLiveSerp() {
 }
 
 describe("getSerpAnalysis cache depth", () => {
+  it("keeps the first page related searches on the same Iran snapshot, including synonyms and no links", async () => {
+    mocks.getCached.mockResolvedValueOnce(null);
+    mocks.fetchSerpApiOrganicResults.mockImplementationOnce(
+      async (_key, search) => {
+        search.onRelated([
+          { query: "بام سبز", link: "https://google.com" },
+          { query: "روف‌گاردن چیست؟" },
+          { query: "روف گاردن چیست" },
+          { query: "روف گاردن" },
+          { title: "not a query" },
+        ]);
+        return cachedSnapshot(20).items;
+      },
+    );
+    const params = {
+      ...input,
+      locationCode: 2364,
+      languageCode: "fa",
+      depth: 20,
+      keyword: "روف گاردن",
+    };
+    const snapshot = await getSerpAnalysis(params, billingCustomer);
+    expect(snapshot.relatedSearches).toEqual(["بام سبز", "روف‌گاردن چیست؟"]);
+    mocks.getCached.mockResolvedValueOnce(snapshot);
+    expect(await getSerpAnalysis(params, billingCustomer)).toEqual(snapshot);
+    expect(mocks.fetchSerpApiOrganicResults).toHaveBeenCalledTimes(1);
+  });
+  it("reads only related blocks alongside DataForSEO organic rows", async () => {
+    mocks.getCached.mockResolvedValueOnce(null);
+    mocks.createDataforseoClient.mockReturnValueOnce({
+      serp: {
+        live: async () => [
+          { type: "organic", title: "A", url: "https://x.test" },
+          { type: "related_searches", items: ["SEO analysis", "SEO audit"] },
+          { type: "people_also_ask", items: ["ignore me"] },
+          { type: "related_searches", page: 2, items: ["ignore this too"] },
+        ],
+      },
+    });
+    const snapshot = await getSerpAnalysis(
+      { ...input, depth: 20 },
+      billingCustomer,
+    );
+    expect(snapshot.relatedSearches).toEqual(["SEO analysis", "SEO audit"]);
+    expect(snapshot.items).toHaveLength(1);
+  });
+
   it("keeps a 17-credit workspace from spending an unaffordable live search and still allows cached research", async () => {
     const query = {
       ...input,
