@@ -168,9 +168,15 @@ it("suggests overlapping titles without including the pillar itself", () => {
       { url: "https://example.com/c", title: "تعمیر موتور" },
     ]),
   ).toEqual([related]);
-  expect(contentClustersSchema.safeParse([{ pillar, pages: [] }]).success).toBe(
-    false,
-  );
+  expect(contentClustersSchema.parse([{ pillar, pages: [] }])).toEqual([
+    { pillar, pages: [] },
+  ]);
+  expect(contentClustersSchema.safeParse([{ pages: [] }]).success).toBe(false);
+  expect(
+    contentClustersSchema.safeParse([
+      { pillar, pages: Array(21).fill(related) },
+    ]).success,
+  ).toBe(false);
 });
 
 it("ranks recorded membership, nested topic paths, then genuine title and slug matches", () => {

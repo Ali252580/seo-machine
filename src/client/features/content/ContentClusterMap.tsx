@@ -131,8 +131,11 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
     }
     const message = !pillar
       ? "ابتدا صفحهٔ پیلار را انتخاب کنید."
-      : !chosen.length
-        ? "حداقل یک صفحهٔ پشتیبان را انتخاب کنید."
+      : !chosen.length &&
+          clusters.some(
+            (g) => g.pillar.url === editingUrl && g.pages.length > 0,
+          )
+        ? "برای حفظ گروه موجود حداقل یک صفحهٔ پشتیبان را نگه دارید."
         : chosen.length > 20
           ? "برای هر پیلار حداکثر ۲۰ صفحه انتخاب کنید."
           : otherClusters.length >= 20
@@ -198,7 +201,7 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
           inventory={pages}
           domain={query.data.domain ?? ""}
           clusters={clusters}
-          onMap={cannotEdit || pillarUrl ? undefined : editCluster}
+          onMap={cannotEdit || draft || pillarUrl ? undefined : editCluster}
         />
       )}
       {missingDomain && (
@@ -495,6 +498,26 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
                     pages={pages}
                   />
                 )}
+                {duplicatePillar && (
+                  <p role="status">
+                    این صفحه قبلاً پیلار است. برای حفظ زیرموضوع‌ها، گروه قبلی را
+                    باز کنید.{" "}
+                    <button
+                      className="btn btn-sm btn-outline"
+                      type="button"
+                      onClick={() => {
+                        const group = otherClusters.find(
+                          (c) =>
+                            clusterLinkUrlKey(c.pillar.url) ===
+                            clusterLinkUrlKey(pillarUrl),
+                        );
+                        if (group) editCluster(group);
+                      }}
+                    >
+                      تکمیل گروه موجود
+                    </button>
+                  </p>
+                )}
                 <ClusterPagePicker
                   pages={pages}
                   pillarUrl={pillarUrl}
@@ -525,8 +548,8 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
                   انصراف از ویرایش
                 </button>
                 <p className="text-xs">
-                  حداکثر ۲۰ گروه و ۲۰ زیرموضوع برای هر پیلار؛ گروه مستقیماً
-                  ذخیره می‌شود.
+                  می‌توانید ابتدا پیلار را به‌تنهایی ثبت کنید و بعد تا ۲۰ صفحهٔ
+                  پشتیبان به آن اضافه کنید.
                 </p>
               </fieldset>
             )}

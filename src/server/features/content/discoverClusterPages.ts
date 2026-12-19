@@ -74,6 +74,17 @@ export async function discoverContentPages(
       dimensions: ["page", "query"],
       dateRange: "last_28_days",
       rowLimit: 500,
+      ...(search
+        ? {
+            filters: [
+              {
+                dimension: "query" as const,
+                operator: "contains" as const,
+                expression: search,
+              },
+            ],
+          }
+        : {}),
     });
     period = { start: result.request.startDate, end: result.request.endDate };
     urls = result.rows.flatMap((row) => {
@@ -85,7 +96,7 @@ export async function discoverContentPages(
       return [url];
     });
   } else {
-    const discovery = await discoverSiteUrls(domain, 200);
+    const discovery = await discoverSiteUrls(domain, search ? 5000 : 200);
     if (discovery.blocked) throw new Error("Site inventory unavailable");
     urls = discovery.urls;
   }
@@ -175,9 +186,11 @@ export async function discoverContentPages(
       .filter((page) => page.kind === "category" && matches(page.title))
       .map((page) => page.url),
   );
-  return combined.filter(
+  const matching = combined.filter(
     (page) =>
-      matches(`${page.title} ${(page.gsc?.terms ?? []).join(" ")}`) ||
-      page.categoryUrls?.some((url) => matchingCategories.has(url)),
+      matches(
+        `${page.title} ${clusterSearchTopic(page.url)} ${(page.gsc?.terms ?? []).join(" ")}`,
+      ) || page.categoryUrls?.some((url) => matchingCategories.has(url)),
   );
+  return source === "sitemap" && search ? matching.slice(0, 200) : matching;
 }

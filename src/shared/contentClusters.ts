@@ -7,6 +7,10 @@ import {
 import { z } from "zod";
 import { sort } from "remeda";
 
+const pillarTopicsSchema = z
+  .array(z.string().trim().min(1).max(100))
+  .max(50)
+  .optional();
 export const clusterPageSchema = z.object({
   pageType: pageTypeSchema.optional(),
   url: z.string().url().max(1000),
@@ -15,8 +19,8 @@ export const clusterPageSchema = z.object({
 export const contentClustersSchema = z
   .array(
     z.object({
-      pillar: clusterPageSchema,
-      pages: z.array(clusterPageSchema).min(1).max(20),
+      pillar: clusterPageSchema.extend({ pillarTopics: pillarTopicsSchema }),
+      pages: z.array(clusterPageSchema).max(20),
     }),
   )
   .max(20);
@@ -43,6 +47,7 @@ export const discoveryLabels: Record<
   file: "فایل واردشده",
 };
 export const discoveredClusterPageSchema = clusterPageSchema.extend({
+  pillarTopics: pillarTopicsSchema,
   canonicalUrl: z.string().url().max(1000).optional(),
   sources: z.array(discoverySource).optional(),
   gsc: z

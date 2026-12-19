@@ -8,6 +8,7 @@ import {
   discoveredClusterPageSchema,
   mergeDiscoveredPages,
 } from "@/shared/contentClusters";
+import { assignPillar } from "@/shared/keywordPillar";
 const KEY = "system:content-clusters";
 const PAGE_KEY = "system:discovered-page:";
 
@@ -108,4 +109,42 @@ export async function writeContentClusters(
       target: [projectContextSections.projectId, projectContextSections.key],
       set: values,
     });
+}
+
+// Compare the original JSON to keep a concurrent cluster edit from being lost.
+export async function registerPillar(
+  projectId: string,
+  keyword: string,
+  page: ContentCluster["pillar"],
+  aliases: string[],
+) {
+  const table = projectContextSections;
+  const where = and(eq(table.projectId, projectId), eq(table.key, KEY));
+  const [row] = await db
+    .select({ content: table.content })
+    .from(table)
+    .where(where)
+    .limit(1);
+  const clusters = row
+    ? contentClustersSchema.parse(JSON.parse(row.content))
+    : [];
+  const next = assignPillar(clusters, keyword, page, aliases);
+  if (!next) return "conflict" as const;
+  const values = {
+    content: JSON.stringify(contentClustersSchema.parse(next)),
+    updatedBy: "user" as const,
+    updatedAt: new Date().toISOString(),
+  };
+  const saved = row
+    ? await db
+        .update(table)
+        .set(values)
+        .where(and(where, eq(table.content, row.content)))
+        .returning({ key: table.key })
+    : await db
+        .insert(table)
+        .values({ projectId, key: KEY, ...values })
+        .onConflictDoNothing()
+        .returning({ key: table.key });
+  return saved.length ? ("saved" as const) : ("stale" as const);
 }

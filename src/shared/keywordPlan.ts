@@ -162,6 +162,7 @@ export function matchPlanPages(
   domain: string,
 ) {
   const index = new Map<string, Map<string, DiscoveredClusterPage>>();
+  const approved = new Map<string, Map<string, DiscoveredClusterPage>>();
   const key = (value: string) =>
     topicKey(
       normalizeTopicText(value).replace(
@@ -194,6 +195,12 @@ export function matchPlanPages(
           clusterLinkUrlKey(candidate.url))
         ? candidate
         : page;
+    for (const topic of page.pillarTopics ?? []) {
+      const k = phraseKey(topic);
+      const hits = approved.get(k) ?? new Map<string, DiscoveredClusterPage>();
+      hits.set(clusterLinkUrlKey(resolved.url) ?? resolved.url, resolved);
+      approved.set(k, hits);
+    }
     const title = page.title.split(/[|｜»]/)[0];
     for (const term of [
       title,
@@ -209,6 +216,8 @@ export function matchPlanPages(
     }
   }
   return pages.map((page) => {
+    const preferred = approved.get(phraseKey(page.keyword));
+    if (preferred?.size) return [...preferred.values()];
     const found = new Map<string, DiscoveredClusterPage>();
     for (const term of [page.keyword, ...page.secondary]) {
       for (const [url, hit] of index.get(key(term)) ?? []) found.set(url, hit);

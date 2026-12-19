@@ -58,6 +58,7 @@ vi.mock("@tanstack/react-query", () => ({
     return { mutate: mocks.mutate, isPending: false };
   },
 }));
+vi.mock("./PillarAdvisor", () => ({ PillarSearch: () => null }));
 vi.mock("./KeywordArchitecture", () => ({ KeywordArchitecture: () => null }));
 vi.mock("@/serverFunctions/keywordPlans", () => ({
   getKeywordPlans: vi.fn(),
@@ -174,10 +175,14 @@ it("blocks a twenty-first group but allows replacing a group in a full map", () 
   expect(mocks.mutate).toHaveBeenCalledWith(expect.arrayContaining([cluster]));
 });
 
-it.each([
-  [1, "", "پیلار"],
-  [3, [], "حداقل یک"],
-])(
+it("saves an existing pillar before support pages are chosen", () => {
+  mocks.states[3] = [];
+  findSave(ContentClusterMap({ projectId: "project-a" }))!.onClick();
+  expect(mocks.mutate).toHaveBeenCalledWith([
+    { pillar: cluster.pillar, pages: [] },
+  ]);
+});
+it.each([[1, "", "پیلار"]])(
   "explains incomplete selection instead of silently disabling save",
   (index, value, message) => {
     mocks.states[index as number] = value;

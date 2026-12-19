@@ -1,3 +1,4 @@
+import { PillarAdvisor } from "@/client/features/content/PillarAdvisor";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { cachedKeywordOverlap } from "./keywordOverlap";
 import { useState } from "react";
@@ -53,11 +54,19 @@ export function KeywordPlanBuilder({
   const save = useMutation({
     mutationFn: () => createKeywordPlan({ data: { projectId, goal, groups } }),
     onSuccess: async (result) => {
+      if (result.status === "exists") {
+        await client.invalidateQueries({
+          queryKey: ["keywordPlans", projectId],
+        });
+        toast.info(
+          "برنامهٔ این پیلار از قبل وجود دارد. همان برنامه را در نقشه بررسی کنید.",
+        );
+        onCreated(pillar.id);
+        return;
+      }
       if (result.status !== "created") {
         toast.error(
-          result.status === "exists"
-            ? "برای این پیلار قبلاً برنامه ذخیره شده است. برنامهٔ قبلی را در نقشه ببینید."
-            : "انتخاب‌ها را دوباره بررسی کنید. عبارت‌ها باید در همین پروژه و یک بازار ذخیره شده باشند.",
+          "انتخاب‌ها را دوباره بررسی کنید. عبارت‌ها باید در همین پروژه و یک بازار ذخیره شده باشند.",
         );
         return;
       }
@@ -131,6 +140,13 @@ export function KeywordPlanBuilder({
         گروه‌بندی پیشنهادی از متن و هدف احتمالی عبارت‌ها به دست آمده است. تغییر
         پیلار، گروه‌بندی را از نو می‌سازد.
       </p>
+      {!mixed && (
+        <PillarAdvisor
+          key={projectId + ":" + pillar.id}
+          projectId={projectId}
+          keyword={pillar.keyword}
+        />
+      )}
       {mixed && (
         <p role="alert">
           برای یک برنامه، عبارت‌های یک کشور و زبان را انتخاب کنید.
@@ -224,7 +240,7 @@ export function KeywordPlanBuilder({
             disabled={save.isPending || mixed}
             onClick={() => save.mutate()}
           >
-            {save.isPending ? "در حال ذخیره…" : "ذخیره و نمایش نقشه"}
+            {save.isPending ? "در حال ذخیره…" : "ذخیرهٔ برنامه و نمایش نقشه"}
           </button>
         </div>
       </div>

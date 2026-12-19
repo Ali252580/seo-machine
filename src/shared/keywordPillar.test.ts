@@ -1,0 +1,108 @@
+import { it, expect } from "vitest";
+import { rankPillars, assignPillar } from "./keywordPillar";
+import {
+  contentClustersSchema,
+  type DiscoveredClusterPage,
+} from "./contentClusters";
+import { executionReview, transitionExecution } from "./keywordExecution";
+import type { KeywordPlan } from "./keywordPlan";
+const domain = "example.org",
+  term = "تراس سبز";
+const page = {
+  url: "https://example.org/hub",
+  title: "تراس سبز » طراحی روف گاردن",
+};
+const other = { url: "https://example.org/2", title: "تراس سبز چیست" };
+const alias = {
+  ...page,
+  url: "https://example.org/old",
+  canonicalUrl: page.url,
+};
+const metric = (url: string, clicks: number, position = 3) => ({
+  url,
+  clicks,
+  impressions: 100,
+  position,
+});
+it("groups canonical aliases and excludes brand suffix, other projects and checkout", () => {
+  const inventory = [
+    alias,
+    page,
+    { ...page, url: "https://else.net/hub" },
+    { ...page, url: "https://example.org/checkout" },
+  ];
+  const found = rankPillars(term, domain, inventory, [
+    metric(alias.url, 2, 1),
+    metric(page.url, 6),
+    metric(inventory[2].url, 45),
+  ]);
+  expect(found).toHaveLength(1);
+  expect(found[0]).toMatchObject({
+    page,
+    aliases: [alias.url],
+    metric: { clicks: 8, position: 2, impressions: 200 },
+    most: true,
+  });
+  expect(rankPillars("روف گاردن", domain, inventory, [])).toEqual([]);
+});
+it("shows a portfolio click leader separately and prefers an on-topic article", () => {
+  const portfolio: DiscoveredClusterPage = { ...other, pageType: "portfolio" };
+  const result = rankPillars(
+    term,
+    domain,
+    [portfolio, page],
+    [metric(other.url, 30), metric(page.url, 8)],
+  );
+  expect(result.map((r) => r.page.url)).toEqual([page.url, portfolio.url]);
+  expect(result[1]).toMatchObject({ most: true, narrow: true });
+  expect(
+    rankPillars(
+      term,
+      domain,
+      [page, other],
+      [metric(other.url, 30), metric(page.url, 8)],
+    )[0].page.url,
+  ).toBe(other.url);
+  expect(rankPillars(term, domain, [page, other], [])[0].metric).toBeNull();
+});
+it("saves a standalone pillar, preserves existing support pages and rejects collisions", () => {
+  expect(
+    contentClustersSchema.parse(assignPillar([], term, page, []))[0].pages,
+  ).toEqual([]);
+  const group = { pillar: alias, pages: [other] };
+  const updated = assignPillar([group], term, page, [alias.url])!;
+  expect(updated).toHaveLength(1);
+  expect(updated[0].pages).toEqual([other]);
+  expect(updated[0].pillar.url).toBe(page.url);
+  expect(assignPillar(updated, term, other, [])).toBeNull();
+  expect(assignPillar([group], term, other, [alias.url])).toBeNull();
+});
+it("routes a confirmed page to the existing-content queue instead of creating a duplicate", () => {
+  const plan: KeywordPlan = {
+    id: "test",
+    locationCode: 2364,
+    languageCode: "fa",
+    goal: "coverage",
+    createdAt: "now",
+    pages: [{ keyword: term, secondary: [], format: "guide" }],
+    execution: { domain, startedAt: "now", revision: 1, history: [] },
+  };
+  const approved = contentClustersSchema.parse(
+    assignPillar(
+      [],
+      term,
+      { url: "https://example.org/opaque", title: "راهنمای جامع" },
+      [],
+    ),
+  )[0].pillar;
+  const inventory = [page, other, approved];
+  expect(executionReview(plan, [plan], inventory, domain).choices).toEqual([
+    approved,
+  ]);
+  const context = { plan, plans: [plan], inventory, domain, now: "now" };
+  expect(transitionExecution(context, { type: "prepare" })).toBeNull();
+  expect(
+    transitionExecution(context, { type: "prepare", target: approved.url })
+      ?.active?.target,
+  ).toBe(approved.url);
+});

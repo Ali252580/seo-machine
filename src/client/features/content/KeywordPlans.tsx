@@ -1,3 +1,4 @@
+import { PillarSearch } from "./PillarAdvisor";
 import { KeywordArchitecture } from "./KeywordArchitecture";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -65,6 +66,15 @@ export function KeywordPlans(props: Props) {
           انتخاب کلمات و ساخت برنامه
         </Link>
       </div>
+      {!!props.domain && (
+        <PillarSearch
+          key={projectId + ":" + (plan?.id ?? "")}
+          projectId={projectId}
+          keyword={plan?.pages[0].keyword ?? ""}
+          onEdit={props.onMap}
+          disabled={!props.onMap}
+        />
+      )}
       <KeywordArchitecture
         key={projectId}
         {...props}
@@ -150,7 +160,6 @@ function PlanDetails({
   const canMap =
     primary &&
     onMap &&
-    mapped.length > 0 &&
     mapped.length <= 20 &&
     unique.size === mapped.length &&
     !unique.has(clusterLinkUrlKey(primary.url)) &&
