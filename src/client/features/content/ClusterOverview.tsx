@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { FolderTree, ListTree, Upload } from "lucide-react";
 import { KeywordPlans } from "./KeywordPlans";
 import { ClusterGroupImport } from "./ClusterGroupImport";
@@ -167,7 +168,7 @@ export function ClusterOverview({
           )}
         </nav>
       )}
-      {query.isPending && <p role="status">در حال دریافت نقشه…</p>}
+      {query.isPending && <LoadingStatus>در حال دریافت نقشه…</LoadingStatus>}
       {error && (
         <div role="alert" className="alert alert-error">
           {mapMessage(error)}

@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { useQuery } from "@tanstack/react-query";
 import { getClusterGoogleIdeas } from "@/serverFunctions/contentClusters";
 import type { ContentCluster } from "@/shared/contentClusters";
@@ -20,8 +21,8 @@ export function ClusterGoogleIdeas({
   });
   if (query.isPending)
     return (
-      <p className="text-xs opacity-70" role="status">
-        بررسی پیشنهادهای گوگل…
+      <p className="text-sm">
+        <LoadingStatus>بررسی پیشنهادهای گوگل…</LoadingStatus>
       </p>
     );
   if (query.isError)

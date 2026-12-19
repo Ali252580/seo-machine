@@ -1,8 +1,11 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
+import { useClusterDeletion } from "./useClusterDeletion";
 import { toast } from "sonner";
 import { ClusterOverview } from "./ClusterOverview";
 import { ClusterSerpReview } from "./ClusterSerpReview";
 import { Layers } from "lucide-react";
 import {
+  type ContentCluster,
   mergeDiscoveredPages,
   clusterLinkUrlKey,
 } from "@/shared/contentClusters";
@@ -16,41 +19,45 @@ import { ClusterWorkspace } from "./ClusterWorkspace";
 
 export function ContentClusterMap({ projectId }: { projectId: string }) {
   const map = useClusterMap(projectId);
+  const { dialog, requestDeletion } = useClusterDeletion(map);
   return (
     <main
       dir="rtl"
       className="mx-auto w-full max-w-6xl space-y-4 p-3 pb-24 md:p-7"
     >
       <ClusterOverview {...map} />
-      {renderWorkspace(map)}
+      {renderWorkspace(map, requestDeletion)}
       {renderEditor(map)}
+      {dialog}
     </main>
   );
 }
 
-function renderWorkspace({
-  projectId,
-  query,
-  pages,
-  clusters,
-  draft,
-  pillarUrl,
-  selected,
-  editCluster,
-  cannotEdit,
-  missingDomain,
-  setDraft,
-  save,
-  discovery,
-  editor,
-  remove,
-  clear,
-  closeEditor,
-  busy,
-  saveGroup,
-  withEvidence,
-  editingUrl,
-}: ReturnType<typeof useClusterMap>) {
+function renderWorkspace(
+  {
+    projectId,
+    query,
+    pages,
+    clusters,
+    draft,
+    pillarUrl,
+    selected,
+    editCluster,
+    cannotEdit,
+    missingDomain,
+    setDraft,
+    save,
+    discovery,
+    editor,
+    clear,
+    closeEditor,
+    busy,
+    saveGroup,
+    withEvidence,
+    editingUrl,
+  }: ReturnType<typeof useClusterMap>,
+  requestDeletion: (group: ContentCluster) => void,
+) {
   return (
     <>
       {query.data && (!missingDomain || clusters.length > 0) && (
@@ -80,11 +87,14 @@ function renderWorkspace({
                       : save.mutate(clusters)
                   }
                 >
-                  {save.isPending ? "در حال ذخیره…" : "ذخیرهٔ نقشه"}
+                  {save.isPending ? (
+                    <LoadingStatus>در حال ذخیره…</LoadingStatus>
+                  ) : (
+                    "ذخیرهٔ نقشه"
+                  )}
                 </button>
               )}
           </div>
-          {remove.isPending && <p role="status">در حال حذف گروه…</p>}
           {save.isSuccess && draft === null && (
             <p role="status" className="text-success">
               نقشه ذخیره شد و در نگارش صفحات سایت استفاده می‌شود.
@@ -163,17 +173,7 @@ function renderWorkspace({
                 const group = query.data?.clusters.find(
                   (c) => c.pillar.url === url,
                 );
-                if (
-                  !group ||
-                  !window.confirm(
-                    "گروه «" +
-                      group.pillar.title +
-                      "» از نقشه حذف شود؟ صفحات سایت و کلمات ذخیره‌شده باقی می‌مانند.",
-                  )
-                )
-                  return;
-                save.reset?.();
-                remove.mutate(group);
+                if (group) requestDeletion(group);
               }}
             />
           )}
@@ -303,7 +303,7 @@ function renderEditor({
               </p>
             )}
             {alternatives.isFetching && (
-              <p role="status">در حال دریافت صفحات دیگر سایت برای جایگزینی…</p>
+              <LoadingStatus>در حال دریافت صفحات جایگزین…</LoadingStatus>
             )}
             {alternatives.error && (
               <p role="alert">
@@ -367,7 +367,11 @@ function renderEditor({
                   disabled={cannotEdit}
                   onClick={saveGroup}
                 >
-                  {save.isPending ? "در حال ذخیره…" : "ذخیرهٔ گروه در نقشه"}
+                  {save.isPending ? (
+                    <LoadingStatus>در حال ذخیره…</LoadingStatus>
+                  ) : (
+                    "ذخیرهٔ گروه در نقشه"
+                  )}
                 </button>
                 <button
                   type="button"

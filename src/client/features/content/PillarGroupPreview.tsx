@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { PageEvidence, type Insight } from "./PillarSearchDetails";
 import { useState } from "react";
 import { ExternalUrlCell } from "@/client/components/table/url";
@@ -18,6 +19,7 @@ export function PillarGroupPreview({
   existing,
   selected,
   pending,
+  saving,
   onApprove,
 }: {
   members: Member[];
@@ -25,6 +27,7 @@ export function PillarGroupPreview({
   existing?: ContentCluster;
   selected: boolean;
   pending: boolean;
+  saving?: boolean;
   onApprove: (pages: ContentCluster["pages"]) => void;
 }) {
   const [excluded, setExcluded] = useState<string[]>(() =>
@@ -99,15 +102,19 @@ export function PillarGroupPreview({
         disabled={pending || (selected && !included.length)}
         onClick={() => onApprove(included)}
       >
-        {pending
-          ? "در حال ثبت…"
-          : included.length
-            ? existing
-              ? "تأیید و افزودن " + count + " صفحه به گروه"
-              : "تأیید و ذخیرهٔ گروه با " + count + " پشتیبان"
-            : existing
-              ? "تأیید و اتصال به گروه موجود"
-              : "تأیید و ذخیرهٔ فقط پیلار"}
+        {saving ? (
+          <LoadingStatus>در حال ثبت گروه…</LoadingStatus>
+        ) : included.length ? (
+          existing ? (
+            "تأیید و افزودن " + count + " صفحه به گروه"
+          ) : (
+            "تأیید و ذخیرهٔ گروه با " + count + " پشتیبان"
+          )
+        ) : existing ? (
+          "تأیید و اتصال به گروه موجود"
+        ) : (
+          "تأیید و ذخیرهٔ فقط پیلار"
+        )}
       </button>
     </div>
   );

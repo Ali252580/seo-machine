@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import {
   ProposalSources,
   SavedPageEvidence,
@@ -183,10 +184,12 @@ export function PillarAdvisor({
     return <p>برای بررسی صفحهٔ موجود ابتدا دامنهٔ پروژه را تنظیم کنید.</p>;
   if (result.isPending)
     return (
-      <p role="status" className="text-sm">
-        {requested
-          ? "ساخت گروه پیشنهادی برای «" + requested + "»…"
-          : "بررسی کلمات و صفحات همین پروژه برای ساخت گروه…"}
+      <p className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm font-medium text-primary">
+        <LoadingStatus>
+          {requested
+            ? "ساخت گروه پیشنهادی برای «" + requested + "»…"
+            : "بررسی کلمات و صفحات همین پروژه برای ساخت گروه…"}
+        </LoadingStatus>
       </p>
     );
   if (!result.data) return null;
@@ -232,7 +235,11 @@ export function PillarAdvisor({
           disabled={result.isFetching || save.isPending}
           onClick={() => void result.refetch()}
         >
-          {result.isFetching ? "در حال بررسی…" : "بررسی دوباره"}
+          {result.isFetching ? (
+            <LoadingStatus>در حال بررسی…</LoadingStatus>
+          ) : (
+            "بررسی دوباره"
+          )}
         </button>
       </p>
       <SearchReview data={result.data} />
@@ -325,6 +332,10 @@ export function PillarAdvisor({
                     existing={existing}
                     selected={selected}
                     pending={save.isPending || result.isFetching}
+                    saving={
+                      save.isPending &&
+                      save.variables?.choice.page.url === page.url
+                    }
                     onApprove={(members) =>
                       save.mutate({
                         choice,

@@ -1,13 +1,15 @@
-import { Children, isValidElement, type ReactNode } from "react";
+import { createElement, Children, isValidElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type * as React from "react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { ConfirmDeleteModal } from "@/client/components/ConfirmDeleteModal";
 import { ClusterWorkspace } from "./ClusterWorkspace";
 import { ContentClusterMap } from "./ContentClusterMap";
 import type { ContentCluster } from "@/shared/contentClusters";
 
 const mocks = vi.hoisted(() => ({
   states: [] as unknown[],
-  setters: Array.from({ length: 7 }, () => vi.fn()),
+  setters: Array.from({ length: 8 }, () => vi.fn()),
   index: 0,
   data: {
     domain: "example.com" as string | null,
@@ -15,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     pages: [] as { url: string; title: string }[],
     canManage: true,
   },
+  pending: null as ContentCluster | null,
   mutate: vi.fn(),
   setQueryData: vi.fn(),
   invalidateQueries: vi.fn(),
@@ -56,7 +59,11 @@ vi.mock("@tanstack/react-query", () => ({
   },
   useMutation: (options: typeof mocks.options) => {
     mocks.options = options;
-    return { mutate: mocks.mutate, isPending: false };
+    return {
+      mutate: mocks.mutate,
+      isPending: !!mocks.pending,
+      variables: mocks.pending,
+    };
   },
 }));
 vi.mock("./PillarAdvisor", () => ({ PillarSearch: () => null }));
@@ -79,6 +86,7 @@ const cluster = {
 };
 beforeEach(() => {
   mocks.index = 0;
+  mocks.pending = null;
   mocks.alternatives = [];
   mocks.data = {
     domain: "example.com",
@@ -278,22 +286,73 @@ function findRemove(node: ReactNode): ((url: string) => void) | undefined {
     if (remove) return remove;
   }
 }
-it("sends a confirmed deletion immediately with the saved group, not page evidence or an optimistic draft", () => {
+function deletionDialog(projectId = "project-a") {
+  mocks.index = 0;
+  const tree = ContentClusterMap({ projectId });
+  return Children.toArray(tree.props.children).find(
+    (
+      child,
+    ): child is React.ReactElement<
+      React.ComponentProps<typeof ConfirmDeleteModal>
+    > => isValidElement(child) && child.type === ConfirmDeleteModal,
+  )?.props;
+}
+
+it("asks in the app and deletes only the saved group after explicit confirmation", () => {
   mocks.mutate.mockClear();
   mocks.setters[4].mockClear();
-  mocks.states = [[], "", null, [], null, ""];
+  mocks.states = [[], "", null, [], null, "", false, null];
+  mocks.setters[7].mockImplementation((value) => {
+    mocks.states[7] = value;
+  });
   mocks.data.clusters = [cluster];
   mocks.data.pages = [{ ...cluster.pillar, title: "عنوان تازه" }];
-  const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-  vi.stubGlobal("window", { confirm });
-  try {
-    const remove = findRemove(ContentClusterMap({ projectId: "project-a" }))!;
-    remove(cluster.pillar.url);
-    expect(mocks.mutate).not.toHaveBeenCalled();
-    remove(cluster.pillar.url);
-    expect(mocks.mutate).toHaveBeenCalledExactlyOnceWith(cluster);
-    expect(mocks.setters[4]).not.toHaveBeenCalled();
-  } finally {
-    vi.unstubAllGlobals();
-  }
+  const remove = findRemove(ContentClusterMap({ projectId: "project-a" }))!;
+  remove(cluster.pillar.url);
+  const dialog = deletionDialog()!;
+  expect(dialog.title).toContain("Hub");
+  expect(dialog.detail).toContain("۱ صفحهٔ پشتیبان");
+  dialog.onClose();
+  expect(deletionDialog()).toBeUndefined();
+  expect(mocks.mutate).not.toHaveBeenCalled();
+  remove(cluster.pillar.url);
+  deletionDialog()!.onConfirm();
+  expect(mocks.mutate).toHaveBeenCalledExactlyOnceWith(
+    cluster,
+    expect.objectContaining({ onSettled: expect.any(Function) }),
+  );
+  mocks.pending = cluster;
+  const busy = deletionDialog()!;
+  expect(busy.title).toContain("در حال حذف");
+  const markup = renderToStaticMarkup(createElement(ConfirmDeleteModal, busy));
+  expect(markup).toContain('role="status"');
+  expect(markup).toContain("animate-spin");
+  expect(markup.match(/disabled=""/g)).toHaveLength(2);
+  busy.onConfirm();
+  expect(mocks.mutate).toHaveBeenCalledTimes(1);
+  mocks.pending = null;
+  mocks.mutate.mock.calls[0][1].onSettled();
+  expect(deletionDialog()).toBeUndefined();
+  expect(mocks.setters[4]).not.toHaveBeenCalled();
+});
+
+it("drops a deletion prompt on a different project, a changed group or lost access", () => {
+  mocks.states = [
+    [],
+    "",
+    null,
+    [],
+    null,
+    "",
+    false,
+    { projectId: "project-a", group: cluster },
+  ];
+  mocks.data.clusters = [cluster];
+  expect(deletionDialog("project-b")).toBeUndefined();
+  expect(deletionDialog()?.title).toContain("Hub");
+  mocks.data.canManage = false;
+  expect(deletionDialog()).toBeUndefined();
+  mocks.data.canManage = true;
+  mocks.data.clusters = [{ ...cluster, pages: [] }];
+  expect(deletionDialog()).toBeUndefined();
 });

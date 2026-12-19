@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { PillarSearch } from "./PillarAdvisor";
 import { KeywordArchitecture } from "./KeywordArchitecture";
 import { Link } from "@tanstack/react-router";
@@ -63,7 +64,8 @@ export function KeywordPlans(props: Props) {
         </button>
       </>
     );
-  if (query.isPending) return <p role="status">دریافت برنامه‌های کلمات…</p>;
+  if (query.isPending)
+    return <LoadingStatus>دریافت برنامه‌های کلمات…</LoadingStatus>;
   return (
     <section className="rounded-2xl border border-base-300 bg-base-100 p-4 space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-2">
@@ -220,7 +222,11 @@ function PlanDetails({
                 );
               }}
             >
-              تأیید برنامه و افزودن به صف خودکارسازی
+              {advance.isPending ? (
+                <LoadingStatus>در حال افزودن به صف…</LoadingStatus>
+              ) : (
+                "تأیید برنامه و افزودن به صف خودکارسازی"
+              )}
             </button>
           )
         )}
@@ -248,7 +254,11 @@ function PlanDetails({
                 disabled={remove.isPending}
                 onClick={() => remove.mutate()}
               >
-                حذف برنامه
+                {remove.isPending ? (
+                  <LoadingStatus>در حال حذف برنامه…</LoadingStatus>
+                ) : (
+                  "حذف برنامه"
+                )}
               </button>
               <button
                 type="button"

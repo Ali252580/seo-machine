@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
@@ -82,7 +83,11 @@ export function ClusterFileUpload({
           onClick={() => upload.mutate()}
         >
           <Upload size={16} aria-hidden="true" />
-          {upload.isPending ? "در حال ورود و ذخیره…" : "افزودن صفحات فایل"}
+          {upload.isPending ? (
+            <LoadingStatus>در حال ورود و ذخیره…</LoadingStatus>
+          ) : (
+            "افزودن صفحات فایل"
+          )}
         </button>
       </div>
       <p className="mt-3 text-xs leading-6">

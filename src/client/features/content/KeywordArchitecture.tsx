@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -98,8 +99,8 @@ function ArchitectureBody({
   const { proposals, unassigned, planned } = architecture;
   if (query.isPending)
     return (
-      <p className="p-3 text-sm" role="status">
-        بررسی موضوع‌ها…
+      <p className="p-3 text-sm">
+        <LoadingStatus>بررسی موضوع‌ها…</LoadingStatus>
       </p>
     );
   if (query.isError && !query.data)
@@ -149,11 +150,13 @@ function ArchitectureBody({
           disabled={query.isFetching}
           onClick={() => void query.fetchNextPage()}
         >
-          {query.isFetchNextPageError
-            ? "تلاش دوباره"
-            : query.isFetching
-              ? "در حال دریافت…"
-              : "بررسی کلمات بیشتر"}{" "}
+          {query.isFetchNextPageError ? (
+            "تلاش دوباره"
+          ) : query.isFetching ? (
+            <LoadingStatus>در حال دریافت…</LoadingStatus>
+          ) : (
+            "بررسی کلمات بیشتر"
+          )}{" "}
           ({number(query.data?.pages.flatMap((p) => p.rows).length ?? 0)} از{" "}
           {number(total)})
         </button>

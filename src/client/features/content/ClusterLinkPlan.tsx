@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { linkPurpose, pageTypeLabel } from "@/shared/clusterPageType";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -120,9 +121,11 @@ function SourceLinkReview({
         disabled={check.isPending}
         onClick={() => check.mutate()}
       >
-        {check.isPending
-          ? "در حال خواندن صفحه…"
-          : "بررسی پیوندهای فعلی این صفحه"}
+        {check.isPending ? (
+          <LoadingStatus>در حال خواندن صفحه…</LoadingStatus>
+        ) : (
+          "بررسی پیوندهای فعلی این صفحه"
+        )}
       </button>
       {(check.isError || check.data === null) && (
         <p role="status" className="mt-2 text-sm text-base-content/70">

@@ -1,3 +1,4 @@
+import { AppActivity } from "./AppActivity";
 import * as React from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -104,6 +105,7 @@ export function AuthenticatedAppLayout({
 
   return (
     <div className="app-shell group/app-shell flex h-[100dvh] bg-base-200">
+      <AppActivity />
       <a
         href="#app-content"
         className="sr-only z-50 rounded-lg bg-base-100 px-4 py-3 text-base-content shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:outline-2 focus:outline-primary"

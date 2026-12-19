@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { useState } from "react";
 import { ClusterFileUpload } from "./ClusterFileUpload";
 import { DiscoveryResults, type DiscoveryActions } from "./DiscoveryResults";
@@ -83,7 +84,7 @@ export function ClusterPageDiscovery({
             ) : connection.isError ? (
               "وضعیت اتصال دریافت نشد."
             ) : (
-              "در حال بررسی اتصال…"
+              <LoadingStatus>در حال بررسی اتصال…</LoadingStatus>
             )}
           </p>
           {(disconnected || connection.isError) && (
@@ -141,13 +142,15 @@ export function ClusterPageDiscovery({
           }}
         />
         <button className="btn btn-primary" disabled={blocked}>
-          {discover.isPending
-            ? "در حال شناسایی…"
-            : source === "gsc"
-              ? "پیدا کردن صفحات دیده‌شده در گوگل"
-              : source === "sitemap"
-                ? "بررسی نقشهٔ سایت"
-                : "دریافت صفحات وردپرس"}
+          {discover.isPending ? (
+            <LoadingStatus>در حال شناسایی صفحه‌ها…</LoadingStatus>
+          ) : source === "gsc" ? (
+            "پیدا کردن صفحات دیده‌شده در گوگل"
+          ) : source === "sitemap" ? (
+            "بررسی نقشهٔ سایت"
+          ) : (
+            "دریافت صفحات وردپرس"
+          )}
         </button>
       </form>
       {topic !== search.trim() && (

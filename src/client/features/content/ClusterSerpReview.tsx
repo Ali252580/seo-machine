@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -137,7 +138,11 @@ function ComparePair({
         disabled={!valid || compare.isPending}
         onClick={() => compare.mutate()}
       >
-        {compare.isPending ? "در حال مقایسه…" : "مقایسهٔ نتایج دو عبارت"}
+        {compare.isPending ? (
+          <LoadingStatus>در حال مقایسه…</LoadingStatus>
+        ) : (
+          "مقایسهٔ نتایج دو عبارت"
+        )}
       </button>
       {compare.error && (
         <p role="alert" className="text-error">
