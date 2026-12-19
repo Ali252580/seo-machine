@@ -1,7 +1,6 @@
 import { ClusterGoogleIdeas } from "./ClusterGoogleIdeas";
 import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Search, Network, List, Pencil, Trash2 } from "lucide-react";
 import {
   matchesClusterPage,
@@ -208,23 +207,13 @@ export function ClusterWorkspace({
                       </a>
                       <PageEvidence page={page} />
                     </div>
-                    {saved && (
-                      <Link
-                        className="btn btn-sm btn-ghost text-primary"
-                        to="/p/$projectId/content"
-                        params={{ projectId }}
-                        search={{ page: page.url, title: page.title }}
-                      >
-                        نگارش و بهبود
-                      </Link>
-                    )}
                   </li>
                 ))}
               </ul>
             )}
             {!saved && (
               <p role="status" className="mt-3 text-sm text-warning">
-                برای نگارش با این ارتباط‌ها، ابتدا نقشه را ذخیره کنید.
+                برای بررسی لینک‌ها، ابتدا نقشه را ذخیره کنید.
               </p>
             )}
             <div className="mt-5 border-t border-base-300 pt-3">

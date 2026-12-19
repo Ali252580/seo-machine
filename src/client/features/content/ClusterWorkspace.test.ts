@@ -57,10 +57,10 @@ it("shows only the active group's pages and writing actions", () => {
   const html = render();
   expect(html).toContain("زهکشی");
   expect(html).not.toContain("آبیاری");
-  expect(html).toContain("نگارش و بهبود");
+  expect(html).not.toContain("نگارش و بهبود");
   expect(html).toContain("روف گاردن چیست");
-  expect(html).toContain("بررسی زیرموضوع تازه");
-  expect(html).toContain("بررسی و بهبود صفحه");
+  expect(html).toContain("زیرموضوع پیشنهادی");
+  expect(html).toContain("پوشش در صفحهٔ موجود");
 });
 it("finds groups through article titles even if another group was selected", () => {
   state.values = ["آبیاری", clusters[0].pillar.url, "pages"];

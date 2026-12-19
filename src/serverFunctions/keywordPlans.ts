@@ -2,6 +2,7 @@ import {
   executionAction,
   transitionExecution,
 } from "@/shared/keywordExecution";
+import { queueInventory } from "@/shared/clusterEvidence";
 import { mergeDiscoveredPages } from "@/shared/contentClusters";
 import {
   readContentClusters,
@@ -167,10 +168,12 @@ export const advanceKeywordPlan = createServerFn({ method: "POST" })
             readPlans(projectId),
           ])
         : ([[], [], { plans: [] }] as const);
-    const inventory = mergeDiscoveredPages([
-      ...stored,
-      ...clusters.flatMap((group) => [group.pillar, ...group.pages]),
-    ]);
+    const inventory = queueInventory(
+      mergeDiscoveredPages([
+        ...stored,
+        ...clusters.flatMap((group) => [group.pillar, ...group.pages]),
+      ]),
+    );
     const now = new Date().toISOString();
     const execution = transitionExecution(
       { plan, domain, inventory, plans: [...other.plans], now },

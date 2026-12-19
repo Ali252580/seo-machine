@@ -1,5 +1,7 @@
+import { clusterBody } from "./clusterBody";
 import { GscService } from "@/server/features/gsc/services/GscService";
-import { discoverSiteUrls, readPages } from "@/server/lib/scrape";
+import { projectSiteIndex } from "./projectSiteIndex";
+import { readPages } from "@/server/lib/scrape";
 import { exactQueryMetrics } from "@/shared/articleCompetition";
 import { rankPillars } from "@/shared/keywordPillar";
 import {
@@ -52,8 +54,10 @@ async function limited<T>(work: Promise<T>, fallback: T, ms: number) {
 async function inspect(page: DiscoveredClusterPage) {
   let canonicalUrl: string | undefined;
   let pageType = page.pageType;
+  let evidence: ReturnType<typeof clusterBody> | undefined;
   const result = await readPages([page.url], 1, {
     inspectHtml(html) {
+      evidence = clusterBody(html);
       canonicalUrl = declaredCanonical(html, page.url);
       pageType = inspectPageType(html, page.url) ?? pageType;
     },
@@ -64,9 +68,13 @@ async function inspect(page: DiscoveredClusterPage) {
         ...page,
         title: read.title?.slice(0, 180) || page.title,
         pageType,
+        ...evidence,
         canonicalUrl,
       }
     : page;
+}
+export async function inspectClusterBatch(pages: DiscoveredClusterPage[]) {
+  return Promise.all(pages.map((page) => limited(inspect(page), page, 6500)));
 }
 export async function findPillars(
   projectId: string,
@@ -77,7 +85,11 @@ export async function findPillars(
   const [stored, clusters, site, report] = await Promise.all([
     readDiscoveredPages(projectId),
     readContentClusters(projectId),
-    limited(discoverSiteUrls(domain, 5000), { blocked: true, urls: [] }, 12000),
+    limited<Awaited<ReturnType<typeof projectSiteIndex>>>(
+      projectSiteIndex(projectId, domain, 5000),
+      { registered: null, blocked: true, urls: [] },
+      20000,
+    ),
     limited<Awaited<ReturnType<typeof performanceFor>> | typeof unavailable>(
       performanceFor(projectId, domain, keyword),
       unavailable,
@@ -87,19 +99,23 @@ export async function findPillars(
   const inventory: DiscoveredClusterPage[] = [
     ...site.urls.map((url) => ({
       url,
-      title: clusterSearchTopic(url).slice(0, 180) || domain,
+      title:
+        site.anchors?.[url]?.trim() ||
+        clusterSearchTopic(url).slice(0, 180) ||
+        domain,
     })),
     ...stored,
     ...clusters.flatMap((c) => [c.pillar, ...c.pages]),
   ];
-  const ranked = () => rankPillars(keyword, domain, inventory, report.metrics);
-  const first = ranked();
-  const checked = await Promise.all(
-    first.map(({ page }) => limited(inspect(page), page, 6500)),
-  );
+  const first = rankPillars(keyword, domain, inventory, report.metrics, {
+    limit: 6,
+  });
+  const checked = await inspectClusterBatch(first.map((item) => item.page));
   inventory.push(...checked);
   // A declared canonical may live under an unrelated slug outside the sitemap.
-  const known = new Set(inventory.map((p) => clusterLinkUrlKey(p.url)));
+  const known = new Set(
+    checked.filter((p) => p.bodyKind).map((p) => clusterLinkUrlKey(p.url)),
+  );
   const targets = checked.flatMap(({ canonicalUrl: url }) =>
     url &&
     sameSitePage(url, domain) &&
@@ -122,15 +138,48 @@ export async function findPillars(
       if (verified && verified !== page) inventory.push(verified);
     }),
   );
-  const choices = ranked().map(({ page, aliases, ...evidence }) => ({
+  const choices = rankPillars(keyword, domain, inventory, report.metrics, {
+    verified: true,
+  }).map(({ page, aliases, ...evidence }) => ({
     ...evidence,
     aliases: aliases.slice(0, 20),
-    page: { url: page.url, title: page.title, pageType: page.pageType },
+    page: {
+      url: page.url,
+      title: page.title,
+      pageType: page.pageType,
+      bodyKind: page.bodyKind,
+      bodyTerms: page.bodyTerms,
+    },
   }));
   return {
+    inspected: checked
+      .filter((p) => p.bodyKind)
+      .map(
+        ({
+          url,
+          title,
+          bodyTerms,
+          bodyKind,
+          bodyWords,
+          pageType,
+          canonicalUrl,
+        }) => ({
+          url,
+          title,
+          bodyTerms,
+          bodyKind,
+          bodyWords,
+          pageType,
+          canonicalUrl,
+        }),
+      ),
     choices,
     status: report.status,
     hasMetrics: report.metrics.length > 0,
-    hasSitemap: site.urls.length > 1,
+    incomplete: checked.some((p) => !p.bodyKind),
+    registered: site.registered,
+    source:
+      site.source ??
+      (site.urls.length > 1 ? ("xml" as const) : ("none" as const)),
   };
 }

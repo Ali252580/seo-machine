@@ -280,7 +280,62 @@ async function inspectUrls(input: {
   };
 }
 
+async function listProjectSitemaps(projectId: string, domain: string) {
+  const connection = await getConnection(projectId);
+  if (!connection || !gscSiteMatchesProjectDomain(connection.siteUrl, domain))
+    return [];
+  const { siteUrl } = connection;
+  const client = createGscClient({
+    userId: connection.connectedByUserId,
+    gscAccountId: connection.gscAccountId ?? undefined,
+  });
+  const safe = (path: string | undefined): path is string => {
+    if (
+      !path ||
+      path.length > 2048 ||
+      !gscSiteMatchesProjectDomain(path, domain)
+    )
+      return false;
+    try {
+      const url = new URL(path);
+      return (
+        /^https?:$/.test(url.protocol) &&
+        !url.username &&
+        !url.password &&
+        !url.port
+      );
+    } catch {
+      return false;
+    }
+  };
+  const submitted = await client.listSitemaps(siteUrl);
+  const roots = submitted.filter((item) => safe(item.path));
+  const indexes = roots.filter((item) => item.isSitemapsIndex).slice(0, 2);
+  const children = await Promise.all(
+    indexes.map(async (item) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([
+          client.listSitemaps(siteUrl, item.path),
+          new Promise<never[]>((resolve) => {
+            timer = setTimeout(() => resolve([]), 2000);
+          }),
+        ]);
+      } catch {
+        return [];
+      } finally {
+        clearTimeout(timer);
+      }
+    }),
+  );
+  return [
+    ...new Set(
+      [...roots, ...children.flat()].map((item) => item.path).filter(safe),
+    ),
+  ].slice(0, 60);
+}
 export const GscService = {
+  listProjectSitemaps,
   getConnection,
   userHasGrant,
   listSitesForUserWithGrantStatus,

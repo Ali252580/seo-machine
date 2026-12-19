@@ -12,6 +12,9 @@ const pillarTopicsSchema = z
   .max(50)
   .optional();
 export const clusterPageSchema = z.object({
+  bodyWords: z.number().int().nonnegative().optional(),
+  bodyTerms: z.array(z.string().max(48)).max(160).optional(),
+  bodyKind: z.enum(["text", "visual", "thin"]).optional(),
   pageType: pageTypeSchema.optional(),
   url: z.string().url().max(1000),
   title: z.string().min(1).max(180),
@@ -434,6 +437,13 @@ function pillarMatch(
   pillar: DiscoveredClusterPage,
   page: DiscoveredClusterPage,
 ): { score: number; reason: string; review?: boolean } {
+  if ([pillar, page].some((p) => p.bodyKind && p.bodyKind !== "text"))
+    return { score: 0, reason: "متن کافی برای پیشنهاد خودکار ندارد." };
+  if (
+    clusterLinkUrlKey(pillar.canonicalUrl ?? pillar.url) ===
+    clusterLinkUrlKey(page.canonicalUrl ?? page.url)
+  )
+    return { score: 0, reason: "نشانی اصلی مشترک است." };
   const hub = description(pillar),
     candidate = description(page);
   const none = { score: 0, reason: "ارتباط نیازمند بررسی دستی" };

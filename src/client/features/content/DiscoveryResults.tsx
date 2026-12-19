@@ -3,20 +3,19 @@ import {
   pageTypeOf,
   typeLabels,
 } from "@/shared/clusterPageType";
+import { sort } from "remeda";
 import { useState } from "react";
 import {
-  clusterRelation,
   clusterReviewReason,
   suggestClusterPages,
   discoveryLabels,
-  estimatedPageIntent,
   type DiscoveredClusterPage,
 } from "@/shared/contentClusters";
 
+import { relevantSupport, verifiedInventory } from "@/shared/clusterEvidence";
 const number = (value: number) => value.toLocaleString("fa-IR");
 
 export function PageEvidence({ page }: { page: DiscoveredClusterPage }) {
-  const intent = estimatedPageIntent(page.title);
   return (
     <span className="block space-y-1 text-xs leading-6">
       <span className="flex flex-wrap gap-1">
@@ -31,8 +30,14 @@ export function PageEvidence({ page }: { page: DiscoveredClusterPage }) {
             ))
           : "منبع این صفحه در دریافت قبلی ثبت نشده است."}
       </span>
-      {intent && (
-        <span className="block">هدف احتمالی از روی عنوان · {intent}</span>
+      {page.bodyKind && (
+        <span>
+          {page.bodyKind === "text"
+            ? "متن بررسی شد"
+            : page.bodyKind === "visual"
+              ? "تصویری، خارج از پیشنهادها"
+              : "متن ناکافی، خارج از پیشنهادها"}
+        </span>
       )}
       {page.gsc && (
         <span className="block text-base-content/75">
@@ -65,9 +70,10 @@ export function sharedQueries(pages: DiscoveredClusterPage[]) {
       group.push(page);
       groups.set(term, group);
     }
-  return [...groups]
-    .filter(([, group]) => group.length > 1)
-    .sort((a, b) => b[1].length - a[1].length);
+  return sort(
+    [...groups].filter(([, group]) => group.length > 1),
+    (a, b) => b[1].length - a[1].length,
+  );
 }
 
 export interface DiscoveryActions {
@@ -100,7 +106,12 @@ export function DiscoveryResults({
   const overlaps = sharedQueries(shown);
   const pillar =
     actions?.pillar ?? pages.find((page) => page.url === actions?.pillarUrl);
-  const suggested = pillar ? suggestClusterPages(pillar, pages) : [];
+  const suggested = pillar
+    ? suggestClusterPages(
+        pillar,
+        verifiedInventory(pages).filter((p) => relevantSupport(pillar, p)),
+      )
+    : [];
   const recommended = new Set(suggested.map((page) => page.url));
   const ordered = (
     pillar
@@ -196,7 +207,7 @@ export function DiscoveryResults({
             </bdi>
             {pillar && recommended.has(page.url) && (
               <p className="text-sm font-medium text-primary">
-                پیشنهاد برای «{pillar.title}» · {clusterRelation(pillar, page)}
+                پیشنهاد برای «{pillar.title}» براساس متن یا جست‌وجوی مشترک
               </p>
             )}
             {pillar && !recommended.has(page.url) && (

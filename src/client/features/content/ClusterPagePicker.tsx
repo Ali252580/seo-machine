@@ -1,3 +1,4 @@
+import { relevantSupport, verifiedInventory } from "@/shared/clusterEvidence";
 import {
   pageTypeLabel,
   pageTypeOf,
@@ -9,7 +10,6 @@ import {
   suggestClusterPages,
   matchesClusterPage,
   clusterLinkUrlKey,
-  clusterRelation,
   type DiscoveredClusterPage,
 } from "@/shared/contentClusters";
 
@@ -30,7 +30,12 @@ export function ClusterPagePicker({
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
   const types = new Set<string>(pages.map(pageTypeOf));
-  const suggested = pillar ? suggestClusterPages(pillar, pages) : [];
+  const suggested = pillar
+    ? suggestClusterPages(
+        pillar,
+        verifiedInventory(pages).filter((p) => relevantSupport(pillar, p)),
+      )
+    : [];
   const recommended = new Set(suggested.map((page) => page.url));
   const pillarKey = clusterLinkUrlKey(pillarUrl);
   const visiblePages = [
@@ -39,6 +44,9 @@ export function ClusterPagePicker({
   ].filter(
     (page) =>
       clusterLinkUrlKey(page.url) !== pillarKey &&
+      (selected.includes(page.url) ||
+        clusterLinkUrlKey(page.canonicalUrl ?? page.url) !==
+          clusterLinkUrlKey(pillar?.canonicalUrl ?? pillarUrl)) &&
       (!type || !types.has(type) || pageTypeOf(page) === type) &&
       matchesClusterPage(page, search),
   );
@@ -76,8 +84,7 @@ export function ClusterPagePicker({
             ? `${suggested.length.toLocaleString("fa-IR")} صفحهٔ پیشنهادی در ابتدای فهرست آمده است.`
             : "برای این پیلار صفحهٔ مرتبطی پیدا نشد. می‌توانید دستی انتخاب کنید."
           : "برای دیدن پیشنهادهای مرتبط، ابتدا پیلار را انتخاب کنید."}{" "}
-        پیشنهادها از ساختار سایت، عنوان، نشانی و عبارت‌های ثبت‌شدهٔ سرچ کنسول به
-        دست می‌آیند. موارد دارای نشانهٔ تداخل را پیش از انتخاب بررسی کنید.
+        فقط صفحات دارای متن مرتبط یا عبارت مشترک سرچ کنسول پیشنهاد می‌شوند.
       </p>
       {selected.length > 0 && (
         <section
@@ -173,17 +180,19 @@ export function ClusterPagePicker({
                 )}
               </span>
               <PageEvidence page={page} />
-              {pillar && (
-                <span className="block text-xs text-base-content/60">
-                  {clusterRelation(pillar, page)}
+              {recommended.has(page.url) && (
+                <span className="text-xs">
+                  ارتباط در متن صفحه یا جست‌وجوهای مشترک
                 </span>
               )}
-              <span
-                dir="ltr"
-                className="block break-all text-xs text-base-content/60"
+              <a
+                href={page.url}
+                className="link text-xs"
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                {page.url}
-              </span>
+                مشاهدهٔ صفحه
+              </a>
             </span>
           </label>
         ))}

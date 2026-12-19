@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => {
   };
   type GscClientOptions = { userId: string; gscAccountId?: string };
   type GscSite = { siteUrl: string; permissionLevel: string };
+  const listSitemaps = vi.fn();
   const listSites = vi.fn<(opts: GscClientOptions) => Promise<GscSite[]>>();
   const getUserInfoEmail =
     vi.fn<(opts: GscClientOptions) => Promise<string | null>>();
@@ -34,10 +35,12 @@ const mocks = vi.hoisted(() => {
     dbSelect,
     deleteWhere,
     dbDelete: vi.fn(() => ({ where: deleteWhere })),
+    listSitemaps,
     listSites,
     getUserInfoEmail,
     querySearchAnalytics,
     createGscClient: vi.fn((opts: GscClientOptions) => ({
+      listSitemaps,
       listSites: () => listSites(opts),
       getUserInfoEmail: () => getUserInfoEmail(opts),
       querySearchAnalytics: () => querySearchAnalytics(opts),
@@ -71,6 +74,39 @@ const baseInput = {
   userId: "u1",
 };
 
+it("reads the current project grant and excludes foreign sitemap indexes and children", async () => {
+  const root = "https://www.example.org/custom.xml";
+  mocks.getByProjectId.mockResolvedValue({
+    siteUrl: "sc-domain:example.org",
+    connectedByUserId: "owner",
+    gscAccountId: "grant-1",
+  });
+  mocks.listSitemaps
+    .mockResolvedValueOnce([
+      { path: root, isSitemapsIndex: true },
+      { path: "https://another.org/index", isSitemapsIndex: true },
+    ])
+    .mockResolvedValueOnce([
+      { path: "https://example.org/pages.xml" },
+      { path: "https://another.org/files.xml" },
+    ]);
+  expect(await GscService.listProjectSitemaps("a", "example.org")).toEqual([
+    root,
+    "https://example.org/pages.xml",
+  ]);
+  expect(mocks.createGscClient).toHaveBeenCalledWith({
+    userId: "owner",
+    gscAccountId: "grant-1",
+  });
+  expect(mocks.listSitemaps).toHaveBeenNthCalledWith(
+    2,
+    "sc-domain:example.org",
+    root,
+  );
+  expect(await GscService.listProjectSitemaps("b", "another.org")).toEqual([]);
+  expect(mocks.listSitemaps).toHaveBeenCalledTimes(2);
+  mocks.getByProjectId.mockReset();
+});
 describe("GscService.setSite", () => {
   beforeEach(() => {
     mocks.state.selectRows = [{ id: "grant-a", accountId: "sub-a" }];

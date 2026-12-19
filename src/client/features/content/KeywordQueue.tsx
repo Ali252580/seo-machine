@@ -8,6 +8,7 @@ import {
   type DiscoveredClusterPage,
 } from "@/shared/contentClusters";
 import type { KeywordPlan } from "@/shared/keywordPlan";
+import { queueInventory } from "@/shared/clusterEvidence";
 import { executionReview } from "@/shared/keywordExecution";
 import { goals, formats } from "@/shared/keywordStrategy";
 import { ExternalUrlCell } from "@/client/components/table/url";
@@ -23,16 +24,19 @@ const count = (n: number) => n.toLocaleString("fa-IR");
 export function KeywordQueue({ projectId }: { projectId: string }) {
   const query = useKeywordPlans(projectId);
   const plans = query.data?.plans ?? [];
+  const queued = plans.filter((plan) => !!plan.execution);
   const site = useQuery({
     queryKey: ["contentClusters", projectId],
     queryFn: () => getContentClusters({ data: { projectId } }),
-    enabled: !!plans.length,
+    enabled: !!queued.length,
     retry: false,
   });
-  const inventory = mergeDiscoveredPages([
-    ...(site.data?.pages ?? []),
-    ...(site.data?.clusters ?? []).flatMap((c) => [c.pillar, ...c.pages]),
-  ]);
+  const inventory = queueInventory(
+    mergeDiscoveredPages([
+      ...(site.data?.pages ?? []),
+      ...(site.data?.clusters ?? []).flatMap((c) => [c.pillar, ...c.pages]),
+    ]),
+  );
   const domain = site.data?.domain ?? "";
   return (
     <section
@@ -40,13 +44,13 @@ export function KeywordQueue({ projectId }: { projectId: string }) {
       className="scroll-mt-6 space-y-3 rounded-xl border border-primary/30 bg-base-100 p-4"
     >
       <div className="flex flex-wrap gap-2 justify-between items-center">
-        <h2 className="font-bold">صف تولید محتوای پیلار و کلاستر</h2>
+        <h2 className="font-bold">صف اجرای برنامه‌های تأییدشده</h2>
         <Link
           to="/p/$projectId/clusters"
           params={{ projectId }}
           className="btn btn-sm btn-outline"
         >
-          معماری پیشنهادی سایت
+          مدیریت نقشه
         </Link>
       </div>
       {query.isError || site.isError ? (
@@ -56,12 +60,10 @@ export function KeywordQueue({ projectId }: { projectId: string }) {
         >
           دریافت دوبارهٔ برنامه‌ها
         </button>
-      ) : query.isPending || (plans.length && site.isPending) ? (
+      ) : query.isPending || (queued.length && site.isPending) ? (
         <p role="status">بررسی برنامه‌ها…</p>
-      ) : !plans.length ? (
-        <p className="text-sm">
-          ابتدا یک شاخه را در معماری پیشنهادی بازبینی و ذخیره کنید.
-        </p>
+      ) : !queued.length ? (
+        <p className="text-sm">برنامه‌ای برای اجرا تأیید نشده است.</p>
       ) : !domain ? (
         <p>دامنهٔ پروژه را در تنظیمات ثبت کنید.</p>
       ) : (
@@ -70,7 +72,7 @@ export function KeywordQueue({ projectId }: { projectId: string }) {
             ابتدا پیلار، سپس هر صفحهٔ پشتیبان با تأیید شما بررسی می‌شود. نگارش و
             ارسال به وردپرس تأیید جداگانه دارند.
           </p>
-          {plans.map((plan) => (
+          {queued.map((plan) => (
             <PlanQueue
               key={plan.id + plan.createdAt}
               {...{ plan, plans, domain, inventory, projectId }}
@@ -104,7 +106,7 @@ function PlanQueue({
   const advance = useKeywordExecution(projectId, ref);
   const index = run?.history.length ?? 0;
   const entry = plan.pages[index];
-  const busy = advance.isPending;
+
   const accepted =
     run?.history.filter((h) => h.status === "accepted").length ?? 0;
   return (
@@ -157,16 +159,7 @@ function PlanQueue({
         </p>
       ) : !canManage ? (
         <p>تأیید مرحله‌ها با مدیر پروژه است.</p>
-      ) : !run ? (
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={busy}
-          onClick={() => advance.mutate({ type: "start" })}
-        >
-          تأیید معماری و شروع صف
-        </button>
-      ) : run.domain !== domain ? (
+      ) : !run || run.domain !== domain ? (
         <p role="alert">
           دامنهٔ این برنامه با پروژه متفاوت است. اجرا متوقف شد.
         </p>

@@ -201,7 +201,16 @@ export function ContentClusterMap({ projectId }: { projectId: string }) {
           inventory={pages}
           domain={query.data.domain ?? ""}
           clusters={clusters}
-          onMap={cannotEdit || draft || pillarUrl ? undefined : editCluster}
+          onMap={
+            cannotEdit || draft || pillarUrl
+              ? undefined
+              : (cluster, inspected) => {
+                  setPages((current) =>
+                    mergeDiscoveredPages([...current, ...inspected]),
+                  );
+                  editCluster(cluster);
+                }
+          }
         />
       )}
       {missingDomain && (

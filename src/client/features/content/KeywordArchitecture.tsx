@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { Network } from "lucide-react";
 import { getSavedKeywords } from "@/serverFunctions/keywords";
 import { KeywordPlanBuilder } from "@/client/features/saved-keywords/KeywordPlanBuilder";
-import { ExternalUrlCell } from "@/client/components/table/url";
 import { getPersianCountryName } from "@/shared/keyword-locations";
 import { formats } from "@/shared/keywordStrategy";
 import type { KeywordPlan } from "@/shared/keywordPlan";
@@ -12,7 +11,6 @@ import type {
   ContentCluster,
   DiscoveredClusterPage,
 } from "@/shared/contentClusters";
-import { pageTypeOf, typeLabels } from "@/shared/clusterPageType";
 import {
   suggestArchitecture,
   type ArchitectureBranch,
@@ -162,10 +160,8 @@ function ArchitectureBody({
       )}
       {proposals.length > 0 && (
         <p className="text-xs leading-6 text-base-content/70">
-          هر شاخه تا ۵۰ عبارت هم‌موضوع دارد.{" "}
-          {inventory.length && domain
-            ? "تطابق با عنوان یا عبارت‌های سرچ کنسول، پیشنهادی است. پیش از ساخت صفحه آن را بازبینی کنید."
-            : "برای یافتن صفحه‌های موجود، ابتدا از بخش کشف صفحات همین پروژه استفاده کنید."}
+          هر شاخه تا ۵۰ عبارت هم‌موضوع دارد. صفحهٔ پیلار هنگام بازبینی بررسی
+          می‌شود.
         </p>
       )}
       {proposals.map((branch) => (
@@ -217,7 +213,6 @@ function Branch({
   const { pillar, pages, terms } = branch;
   const country =
     getPersianCountryName(pillar.locationCode) ?? String(pillar.locationCode);
-  const conflicts = pages.filter((page) => page.collision).length;
   return (
     <details className="rounded-lg bg-base-200/50 px-3 py-2">
       <summary className="cursor-pointer leading-7 break-words">
@@ -227,12 +222,6 @@ function Branch({
           · {country} ({pillar.languageCode}) · {number(terms.length)} عبارت ·{" "}
           {number(pages.length)} صفحه
         </span>
-        {conflicts > 0 && (
-          <span className="text-xs font-medium">
-            {" "}
-            · نیاز به بررسی هم‌پوشانی
-          </span>
-        )}
       </summary>
       <ol className="my-2 space-y-2">
         {pages.map((page, i) => (
@@ -255,31 +244,6 @@ function Branch({
                 در همین صفحه · {page.secondary.join("، ")}
               </div>
             )}
-            <div className="text-xs leading-6">
-              {!page.matches.length &&
-                "تطابقی در صفحه‌های شناخته‌شده پیدا نشد."}
-              {page.matches.map((hit) => (
-                <div
-                  key={hit.url}
-                  className="flex gap-2 items-center flex-wrap"
-                >
-                  <span>{typeLabels[pageTypeOf(hit)]}</span>
-                  <ExternalUrlCell
-                    value={hit.url}
-                    label={hit.title}
-                    className="inline-flex max-w-full items-center gap-1 link link-primary"
-                  />
-                </div>
-              ))}
-              {page.alreadyMapped && (
-                <p>این نشانی در نقشهٔ فعلی استفاده شده است.</p>
-              )}
-              {page.collision && (
-                <p className="font-medium">
-                  تطابق چندگانه · صفحهٔ هدف و امکان ادغام را بررسی کنید.
-                </p>
-              )}
-            </div>
           </li>
         ))}
       </ol>

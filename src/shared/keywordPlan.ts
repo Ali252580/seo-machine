@@ -1,3 +1,4 @@
+import { supportsTopic } from "./clusterEvidence";
 import { z } from "zod";
 import { formatFor, formats, goals, topicKey } from "./keywordStrategy";
 import {
@@ -195,6 +196,8 @@ export function matchPlanPages(
           clusterLinkUrlKey(candidate.url))
         ? candidate
         : page;
+    if ([page, resolved].some((p) => p.bodyKind && p.bodyKind !== "text"))
+      continue;
     for (const topic of page.pillarTopics ?? []) {
       const k = phraseKey(topic);
       const hits = approved.get(k) ?? new Map<string, DiscoveredClusterPage>();
@@ -220,7 +223,15 @@ export function matchPlanPages(
     if (preferred?.size) return [...preferred.values()];
     const found = new Map<string, DiscoveredClusterPage>();
     for (const term of [page.keyword, ...page.secondary]) {
-      for (const [url, hit] of index.get(key(term)) ?? []) found.set(url, hit);
+      for (const [url, hit] of index.get(key(term)) ?? []) {
+        if (
+          hit.bodyKind === "text" &&
+          !supportsTopic(hit, term) &&
+          !hit.gsc?.terms.some((t) => phraseKey(t) === phraseKey(term))
+        )
+          continue;
+        found.set(url, hit);
+      }
     }
     return [...found.values()];
   });

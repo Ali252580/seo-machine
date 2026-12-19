@@ -1,3 +1,4 @@
+import { clusterBody } from "./clusterBody";
 import { declaredCanonical, inspectPageType } from "./inspectPageType";
 import { isArchive, type PageType } from "@/shared/clusterPageType";
 import { GscService } from "@/server/features/gsc/services/GscService";
@@ -5,7 +6,8 @@ import {
   listWordPressPages,
   listWordPressCategories,
 } from "@/server/features/wordpress/WordPressService";
-import { discoverSiteUrls, readPages } from "@/server/lib/scrape";
+import { projectSiteIndex } from "./projectSiteIndex";
+import { readPages } from "@/server/lib/scrape";
 import {
   sameSitePage,
   isEditorialPage,
@@ -66,6 +68,7 @@ export async function discoverContentPages(
     ]).filter((page) => isEditorialPage(page.url));
   }
   let urls: string[];
+  let mapSource: "sitemap" | "navigation" = "sitemap";
   const queries = new Map<string, Set<string>>();
   let period: { start: string; end: string } | undefined;
   if (source === "gsc") {
@@ -96,9 +99,14 @@ export async function discoverContentPages(
       return [url];
     });
   } else {
-    const discovery = await discoverSiteUrls(domain, search ? 5000 : 200);
+    const discovery = await projectSiteIndex(
+      project.id,
+      domain,
+      search ? 5000 : 200,
+    );
     if (discovery.blocked) throw new Error("Site inventory unavailable");
     urls = discovery.urls;
+    if (discovery.source === "links") mapSource = "navigation";
   }
   const candidates = [...new Set(urls)].filter(
     (url) => sameSitePage(url, domain) && isEditorialPage(url),
@@ -112,7 +120,7 @@ export async function discoverContentPages(
         ? "gsc"
         : url === urls[0] && new URL(url).pathname === "/"
           ? "home"
-          : "sitemap",
+          : mapSource,
     ],
     ...(period
       ? { gsc: { ...period, terms: [...(queries.get(url) ?? [])] } }
@@ -126,12 +134,14 @@ export async function discoverContentPages(
       )
     : pages;
   const toRead = (preferred.length ? preferred : pages).slice(0, 12);
+  const bodies = new Map<string, ReturnType<typeof clusterBody>>();
   const types = new Map<string, PageType>();
   const canonicals = new Map<string, string>();
   const readings = await Promise.all(
     toRead.map((page) =>
       readPages([page.url], 1, {
         inspectHtml(html) {
+          bodies.set(page.url, clusterBody(html));
           const canonical = declaredCanonical(html, page.url);
           if (canonical && isEditorialPage(canonical))
             canonicals.set(page.url, canonical);
@@ -152,6 +162,7 @@ export async function discoverContentPages(
     const pageType = types.get(page.url);
     return {
       ...page,
+      ...bodies.get(page.url),
       ...(canonicals.has(page.url)
         ? { canonicalUrl: canonicals.get(page.url) }
         : {}),

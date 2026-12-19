@@ -8,6 +8,7 @@ import {
 import { getContentClusters } from "@/serverFunctions/contentClusters";
 import {
   clusterLinkUrlKey,
+  type DiscoveredClusterPage,
   type ContentCluster,
 } from "@/shared/contentClusters";
 import { pageTypeOf, typeLabels } from "@/shared/clusterPageType";
@@ -16,7 +17,7 @@ import { phraseKey } from "@/shared/iranKeywordResearch";
 type Props = {
   projectId: string;
   keyword: string;
-  onEdit?: (group: ContentCluster) => void;
+  onEdit?: (group: ContentCluster, inspected: DiscoveredClusterPage[]) => void;
   disabled?: boolean;
 };
 type Choice = NonNullable<
@@ -26,6 +27,10 @@ const num = (n: number) =>
   n.toLocaleString("fa-IR", { maximumFractionDigits: 1 });
 
 export function PillarSearch(props: Props) {
+  if (props.keyword) return <PillarAdvisor {...props} />;
+  return <SearchBox {...props} />;
+}
+function SearchBox(props: Props) {
   const [term, setTerm] = useState(props.keyword);
   const [query, setQuery] = useState(props.keyword);
   const client = useQueryClient();
@@ -71,7 +76,7 @@ function evidence(c: Choice) {
   if (c.approved) return "پیلار تأییدشده";
   if (c.narrow) return "موضوع محدودتر یا نوع صفحه متفاوت است";
   if (c.most) return "بیشترین کلیک برای همین عبارت";
-  if (c.fit === 3) return "تطابق موضوع با عنوان یا نشانی";
+  if (c.fit === 3) return "موضوع در متن اصلی صفحه آمده است";
   if (c.fit === 2) return "موضوع مرتبط";
   if (c.fit === 1) return "تطابق در گزارش قبلی";
   return "نمایش برای همین عبارت";
@@ -131,7 +136,7 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
       </p>
     );
   if (!result.data) return null;
-  const { status, choices, hasMetrics, hasSitemap } = result.data;
+  const { status, choices, hasMetrics, source, inspected } = result.data;
   const groups = map.data?.clusters ?? [];
   const bound = groups.find((g) =>
     g.pillar.pillarTopics?.some((t) => phraseKey(t) === phraseKey(keyword)),
@@ -142,12 +147,23 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
         «{keyword}» ·{" "}
         {status === "connected"
           ? hasMetrics
-            ? "سرچ کنسول · جست‌وجوی وب، سه ماه اخیر، تطابق دقیق"
+            ? "سرچ کنسول · جست‌وجوی وب، سه ماه اخیر، همین عبارت"
             : "سرچ کنسول برای همین عبارت در سه ماه اخیر داده‌ای برنگرداند."
           : status === "disconnected"
             ? "سرچ کنسول متصل نیست. بررسی براساس صفحات سایت انجام شد."
             : "آمار سرچ کنسول در دسترس نبود. فقط صفحات سایت بررسی شدند."}
-        {!hasSitemap && " نقشهٔ سایت در دسترس نبود."}
+        {source === "links" && " · بررسی لینک‌های داخلی سایت"}
+        {source === "xml" && " · نقشهٔ عمومی سایت"}
+        {source === "gsc" && " · نقشهٔ ثبت‌شده در سرچ کنسول"}
+        {source !== "gsc" && !!result.data.registered && (
+          <span className="block">
+            نقشه در سرچ کنسول ثبت شده، اما فهرست صفحات از آن دریافت نشد.
+          </span>
+        )}
+        {result.data.registered === null && status !== "disconnected" && (
+          <span className="block">دریافت فهرست نقشه‌ها از گوگل کامل نشد.</span>
+        )}
+        {source === "none" && " · بررسی محدود به داده‌های موجود پروژه"}
         <button
           type="button"
           className="btn btn-ghost btn-xs ms-1"
@@ -159,8 +175,9 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
       </p>
       {!choices.length && (
         <p role="status">
-          در داده‌های در دسترس صفحهٔ مرتبطی پیدا نشد. پیش از ساخت صفحهٔ جدید،
-          نشانی موجود را در بخش کشف صفحات بررسی کنید.
+          {result.data.incomplete
+            ? "خواندن متن برخی صفحات ممکن نشد. دوباره بررسی کنید."
+            : "صفحهٔ مرتبط با متن کافی پیدا نشد. صفحات صرفاً تصویری از پیشنهادها کنار گذاشته می‌شوند."}
         </p>
       )}
       {choices.filter((c) => c.metric?.clicks).length > 1 && (
@@ -248,7 +265,7 @@ export function PillarAdvisor({ projectId, keyword, onEdit, disabled }: Props) {
                   <button
                     type="button"
                     className="btn btn-sm btn-outline"
-                    onClick={() => onEdit(existing)}
+                    onClick={() => onEdit(existing, inspected)}
                     disabled={save.isPending}
                   >
                     تکمیل گروه موجود

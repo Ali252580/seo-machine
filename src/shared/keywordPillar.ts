@@ -8,6 +8,7 @@ import {
   type DiscoveredClusterPage,
   type ContentCluster,
 } from "./contentClusters";
+import { supportsTopic } from "./clusterEvidence";
 import { sort } from "remeda";
 import { formatFor, topicKey } from "./keywordStrategy";
 import { phraseKey } from "./iranKeywordResearch";
@@ -30,13 +31,16 @@ function addMetric(previous: Metric | undefined, next: Metric, url: string) {
       impressions,
   };
 }
-function relevance(page: Page, keyword: string) {
+function relevance(page: Page, keyword: string, verified = false) {
   const type = pageTypeOf(page);
   const goal = formatFor(keyword);
-  const labels = [
-    ...page.title.split(/[|｜»]/u)[0].split(/\s+[–—-]\s+/u),
-    clusterSearchTopic(page.url),
-  ];
+  // Titles and slugs only select a shortlist to read. Recommendations require body or query evidence.
+  const labels = verified
+    ? []
+    : [
+        ...page.title.split(/[|｜»]/u)[0].split(/\s+[–—-]\s+/u),
+        clusterSearchTopic(page.url),
+      ];
   const topic = (v: string) =>
     topicKey(normalizeTopicText(v)).replace(
       /(?<=\p{Script=Arabic}) (?=\p{Script=Arabic})/gu,
@@ -64,7 +68,20 @@ function relevance(page: Page, keyword: string) {
                 ["comparison", "gallery"].includes(formatFor(t)) &&
                 formatFor(t) !== goal,
             );
-  const fit = exact ? 3 : related ? 2 : historical ? 1 : 0;
+  const supported = supportsTopic(page, keyword);
+  const fit = verified
+    ? supported
+      ? 3
+      : historical
+        ? 1
+        : 0
+    : exact
+      ? 3
+      : related
+        ? 2
+        : historical
+          ? 1
+          : 0;
   return { fit, narrow, approved };
 }
 
@@ -75,6 +92,7 @@ export function rankPillars(
   domain: string,
   inventory: Page[],
   metrics: Metric[],
+  options: { limit?: number; verified?: boolean } = {},
 ) {
   const eligible = (url: string) =>
     url.length <= 1000 && sameSitePage(url, domain) && isEditorialPage(url);
@@ -117,25 +135,42 @@ export function rankPillars(
   >();
   for (const original of pages.values()) {
     const page = resolve(original);
+    if (
+      options.verified &&
+      (page.bodyKind !== "text" ||
+        (page.canonicalUrl && key(page.canonicalUrl) !== key(page.url)))
+    )
+      continue;
     const id = key(page.url);
-    const info = relevance(original, keyword);
+    const info = relevance(original, keyword, options.verified);
     if (!info.fit && !info.approved && !counts.has(id) && original === page)
       continue;
     const item = groups.get(id) ?? {
       page,
       aliases: [],
-      ...relevance(page, keyword),
+      ...relevance(page, keyword, options.verified),
     };
-    item.fit = Math.max(info.fit, item.fit);
+    if (!options.verified || original === page)
+      item.fit = Math.max(info.fit, item.fit);
     item.approved ||= info.approved;
     if (original !== page) item.aliases.push(original.url);
     groups.set(id, item);
   }
-  const top = Math.max(0, ...Array.from(counts.values(), (row) => row.clicks));
+  const top = Math.max(
+    0,
+    ...Array.from(groups.keys(), (id) => counts.get(id)?.clicks ?? 0),
+  );
   const choices = sort(
     Array.from(groups.values()).flatMap((item) => {
       const metric = counts.get(key(item.page.url)) ?? null;
       if (!metric && !item.fit && !item.approved) return [];
+      if (
+        options.verified &&
+        !metric &&
+        !item.approved &&
+        new URL(item.page.url).pathname === "/"
+      )
+        return [];
       const most = top > 0 && metric?.clicks === top;
       const priority = item.approved
         ? 5
@@ -151,11 +186,14 @@ export function rankPillars(
       (b.metric?.clicks ?? 0) - (a.metric?.clicks ?? 0) ||
       b.fit - a.fit ||
       (b.metric?.impressions ?? 0) - (a.metric?.impressions ?? 0) ||
-      a.page.url.length - b.page.url.length,
+      (options.verified
+        ? (b.page.bodyWords ?? 0) - (a.page.bodyWords ?? 0)
+        : a.page.url.length - b.page.url.length),
   );
-  const best = choices.slice(0, 3);
+  const limit = options.limit ?? 3;
+  const best = choices.slice(0, limit);
   const leader = choices.find((c) => c.most);
-  if (leader && !best.includes(leader)) best[2] = leader;
+  if (leader && !best.includes(leader)) best[limit - 1] = leader;
   return best;
 }
 

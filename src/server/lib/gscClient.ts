@@ -151,6 +151,22 @@ export function createGscClient(opts: {
       return data.siteEntry ?? [];
     },
 
+    async listSitemaps(siteUrl: string, sitemapIndex?: string) {
+      const params = sitemapIndex
+        ? "?" + new URLSearchParams({ sitemapIndex }).toString()
+        : "";
+      const result = await request<{
+        sitemap?: Array<{ path?: string; isSitemapsIndex?: boolean }>;
+      }>(
+        GSC_API_BASE +
+          "/sites/" +
+          encodeURIComponent(siteUrl) +
+          "/sitemaps" +
+          params,
+      );
+      return result.sitemap ?? [];
+    },
+
     /** Webmasters API `searchAnalytics.query`. siteUrl is used verbatim. */
     async querySearchAnalytics(
       siteUrl: string,

@@ -14,6 +14,10 @@ vi.mock("./contentClusters", () => ({
   readContentClusters: async () => [],
   readDiscoveredPages: async () => [],
 }));
+const prose =
+  "<p>" +
+  "متن اصلی یک صفحه درباره تراس سبز با اطلاعات مفید برای خواننده ".repeat(6) +
+  "</p>";
 const keyword = "تراس سبز";
 it("asks only for this project's exact web query and finds pages beyond the default sitemap batch", async () => {
   const url = "https://example.org/تراس-سبز/";
@@ -35,7 +39,10 @@ it("asks only for this project's exact web query and finds pages beyond the defa
       url,
     ],
   });
-  mocks.readPages.mockResolvedValue({ pages: [] });
+  mocks.readPages.mockImplementation(async (_urls, _limit, options) => {
+    options.inspectHtml(prose);
+    return { pages: [{ url }] };
+  });
   const result = await findPillars("only-this", "example.org", keyword);
   expect(mocks.getPerformance).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -69,7 +76,9 @@ it("finds the canonical through the short slug even when only sitemap URLs are k
       inspectHtml(
         '<html><head><link rel="canonical" href="' +
           canonical +
-          '"/></head></html>',
+          '"/></head><body>' +
+          prose +
+          "</body></html>",
       );
       return { pages: [{ url, title: "تراس سبز » طراحی روف گاردن" }] };
     },

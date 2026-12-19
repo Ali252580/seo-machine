@@ -1,8 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { getClusterGoogleIdeas } from "@/serverFunctions/contentClusters";
 import type { ContentCluster } from "@/shared/contentClusters";
-import { contentTopicSearch } from "./contentWorkspaceData";
 
 export function ClusterGoogleIdeas({
   projectId,
@@ -66,22 +64,9 @@ export function ClusterGoogleIdeas({
                   نیاز به بررسی ارتباط با سایت
                 </span>
               ) : (
-                <Link
-                  className="btn btn-sm btn-soft btn-primary"
-                  to="/p/$projectId/content"
-                  params={{ projectId }}
-                  search={{
-                    ...contentTopicSearch(phrase, target?.url),
-                    title: target?.title ?? phrase,
-                    brief: target
-                      ? "بررسی و تکمیل پاسخ به «" +
-                        phrase +
-                        "» در همین صفحه، در صورت مرتبط بودن و نبود پاسخ کافی."
-                      : undefined,
-                  }}
-                >
-                  {target ? "بررسی و بهبود صفحه" : "بررسی زیرموضوع تازه"}
-                </Link>
+                <span className="text-xs opacity-70">
+                  {target ? "پوشش در صفحهٔ موجود" : "زیرموضوع پیشنهادی"}
+                </span>
               )}
             </li>
           );

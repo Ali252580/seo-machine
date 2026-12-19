@@ -62,8 +62,8 @@ export function ClusterPageDiscovery({
             discover.reset();
           }}
         >
-          <option value="sitemap">نقشهٔ عمومی سایت</option>
-          <option value="gsc">سرچ کنسول — نیازمند اتصال گوگل</option>
+          <option value="sitemap">نقشهٔ سرچ کنسول و لینک‌های سایت</option>
+          <option value="gsc">عبارت‌ها و صفحات سرچ کنسول</option>
           <option value="wordpress">وردپرس — نیازمند اتصال وردپرس</option>
         </select>
       </label>

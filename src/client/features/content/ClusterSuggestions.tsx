@@ -1,11 +1,11 @@
 import { pageTypeLabel, pageTypeOf, isArchive } from "@/shared/clusterPageType";
+import { relevantSupport, verifiedInventory } from "@/shared/clusterEvidence";
 import { useMemo, useState } from "react";
 import {
   suggestContentClusters,
   matchesClusterPage,
   clusterLinkUrlKey,
   isEditorialPage,
-  clusterRelation,
   type ContentCluster,
   type DiscoveredClusterPage,
 } from "@/shared/contentClusters";
@@ -50,7 +50,15 @@ export function ClusterSuggestions({
   const index = Math.min(pageIndex, last);
   const offset = index * batchSize;
   const suggestions = useMemo(
-    () => suggestContentClusters(batch.slice(offset, offset + batchSize)),
+    () =>
+      suggestContentClusters(
+        verifiedInventory(batch.slice(offset, offset + batchSize)),
+      )
+        .map((group) => ({
+          ...group,
+          pages: group.pages.filter((p) => relevantSupport(group.pillar, p)),
+        }))
+        .filter((group) => group.pages.length > 0),
     [batch, offset],
   ).filter((cluster) =>
     [cluster.pillar, ...cluster.pages].some((page) =>
@@ -248,8 +256,8 @@ export function ClusterSuggestions({
                     {page.title}
                   </a>
                   <span className="ms-2 text-xs text-base-content/60">
-                    {pageTypeLabel(page)} ·{" "}
-                    {clusterRelation(cluster.pillar, page)}
+                    {pageTypeLabel(page)} · تأیید ارتباط در متن یا عبارت‌های
+                    مشترک سرچ کنسول
                   </span>
                 </li>
               ))}
@@ -266,9 +274,7 @@ export function ClusterSuggestions({
       )}
       <p className="text-xs text-base-content/60">
         {available.length.toLocaleString("fa-IR")} صفحه خارج از گروه‌های فعلی.
-        این پیشنهاد تحلیل محتوای کامل یا نتایج گوگل نیست؛ ارتباط از ساختار سایت،
-        عنوان، نشانی و دادهٔ موجود سرچ کنسول پیشنهاد شده و هنوز روی سایت اجرا
-        نشده است.
+        گروه‌های پیشنهادی فقط از صفحات دارای متن بررسی‌شده ساخته می‌شوند.
       </p>
     </section>
   );

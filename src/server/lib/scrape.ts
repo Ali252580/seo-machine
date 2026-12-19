@@ -6,6 +6,7 @@
 // same interface later.
 
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
+import { clusterSiteIndex, type ClusterSiteIndex } from "./clusterSiteIndex";
 import { DomUtils, parseDocument } from "htmlparser2";
 
 const MAX_PAGES = 5;
@@ -272,7 +273,14 @@ export async function readPages(
 export async function discoverSiteUrls(
   domain: string,
   limit: number,
-): Promise<{ urls: string[]; blocked: boolean }> {
+  mode?: "cluster",
+  submitted: string[] = [],
+): Promise<{
+  urls: string[];
+  blocked: boolean;
+  source?: ClusterSiteIndex["source"];
+  anchors?: Record<string, string>;
+}> {
   let rootUrl: string;
   try {
     rootUrl = await normalizeAndValidateStartUrl(domain);
@@ -280,6 +288,8 @@ export async function discoverSiteUrls(
     // Blocked (private/metadata host) or unparseable domain — nothing to list.
     return { urls: [], blocked: true };
   }
+  if (mode === "cluster")
+    return clusterSiteIndex(rootUrl, limit, fetchText, submitted);
   const origin = new URL(rootUrl).origin;
 
   const discovered: string[] = [];

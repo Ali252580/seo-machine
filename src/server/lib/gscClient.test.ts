@@ -24,6 +24,23 @@ describe("gscClient", () => {
     vi.unstubAllGlobals();
   });
 
+  it("lists sitemap children with the exact property and index URL", async () => {
+    const { createGscClient } = await import("./gscClient");
+    const path = "https://example.org/pages.xml";
+    mocks.fetch.mockResolvedValue(jsonResponse({ sitemap: [{ path }] }));
+    const maps = await createGscClient({ userId: "u1" }).listSitemaps(
+      "sc-domain:example.org",
+      "https://example.org/index.xml",
+    );
+    expect(maps).toEqual([{ path }]);
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Aexample.org/sitemaps?sitemapIndex=https%3A%2F%2Fexample.org%2Findex.xml",
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({ Authorization: "Bearer tok_123" }),
+      }),
+    );
+  });
   it("lists sites with a bearer token", async () => {
     mocks.fetch.mockResolvedValue(
       jsonResponse({
