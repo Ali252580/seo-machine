@@ -92,7 +92,11 @@ export function rankPillars(
   domain: string,
   inventory: Page[],
   metrics: Metric[],
-  options: { limit?: number; verified?: boolean } = {},
+  options: {
+    limit?: number;
+    verified?: boolean;
+    priority?: (url: string) => number;
+  } = {},
 ) {
   const eligible = (url: string) =>
     url.length <= 1000 && sameSitePage(url, domain) && isEditorialPage(url);
@@ -186,6 +190,8 @@ export function rankPillars(
       (b.metric?.clicks ?? 0) - (a.metric?.clicks ?? 0) ||
       b.fit - a.fit ||
       (b.metric?.impressions ?? 0) - (a.metric?.impressions ?? 0) ||
+      (options.priority?.(b.page.url) ?? 0) -
+        (options.priority?.(a.page.url) ?? 0) ||
       (options.verified
         ? (b.page.bodyWords ?? 0) - (a.page.bodyWords ?? 0)
         : a.page.url.length - b.page.url.length),

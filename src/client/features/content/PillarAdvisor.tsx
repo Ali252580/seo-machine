@@ -1,3 +1,9 @@
+import {
+  ProposalSources,
+  SavedPageEvidence,
+  PageEvidence,
+  SearchReview,
+} from "./PillarSearchDetails";
 import { PillarGroupPreview } from "./PillarGroupPreview";
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -102,37 +108,6 @@ function evidence(c: Choice) {
   return "نمایش برای همین عبارت";
 }
 
-function ProposalSources({
-  data,
-}: {
-  data: NonNullable<Awaited<ReturnType<typeof getPillarSuggestions>>>;
-}) {
-  const { status, source, hasMetrics } = data;
-  return (
-    <span>
-      {data.inspected?.length?.toLocaleString("fa-IR")} صفحهٔ بررسی‌شده ·{" "}
-      {status === "connected"
-        ? hasMetrics
-          ? "سرچ کنسول · جست‌وجوی وب، سه ماه اخیر، همین عبارت"
-          : "سرچ کنسول برای همین عبارت در سه ماه اخیر داده‌ای برنگرداند."
-        : status === "disconnected"
-          ? "سرچ کنسول متصل نیست. بررسی براساس صفحات سایت انجام شد."
-          : "آمار سرچ کنسول در دسترس نبود. فقط صفحات سایت بررسی شدند."}
-      {source === "links" && " · بررسی لینک‌های داخلی سایت"}
-      {source === "xml" && " · نقشهٔ عمومی سایت"}
-      {source === "gsc" && " · نقشهٔ ثبت‌شده در سرچ کنسول"}
-      {source !== "gsc" && !!data.registered && (
-        <span className="block">
-          نقشه در سرچ کنسول ثبت شده، اما فهرست صفحات از آن دریافت نشد.
-        </span>
-      )}
-      {data.registered === null && status !== "disconnected" && (
-        <span className="block">دریافت فهرست نقشه‌ها از گوگل کامل نشد.</span>
-      )}
-      {source === "none" && " · بررسی محدود به داده‌های موجود پروژه"}
-    </span>
-  );
-}
 function selectedLabel(groups: ContentCluster[], keyword: string) {
   return groups.some((g) =>
     g.pillar.pillarTopics?.some((t) => phraseKey(t) === phraseKey(keyword)),
@@ -260,6 +235,7 @@ export function PillarAdvisor({
           {result.isFetching ? "در حال بررسی…" : "بررسی دوباره"}
         </button>
       </p>
+      <SearchReview data={result.data} />
       {result.data.incomplete && choices.length > 0 && (
         <p className="text-xs text-base-content/70">
           فقط صفحه‌هایی که متنشان خوانده شد در پیشنهاد آمده‌اند. برای بررسی
@@ -319,10 +295,12 @@ export function PillarAdvisor({
               />
               {metric && (
                 <p>
-                  {num(metric.clicks)} کلیک · {num(metric.impressions)} نمایش ·
-                  میانگین جایگاه {num(metric.position)}
+                  عبارت دقیق · {num(metric.clicks)} کلیک ·{" "}
+                  {num(metric.impressions)} نمایش · میانگین جایگاه{" "}
+                  {num(metric.position)}
                 </p>
               )}
+              <PageEvidence info={choice.insight} />
               {choice.most && choice.narrow && (
                 <p>
                   بیشترین کلیک را دارد، اما ممکن است برای کل موضوع مناسب نباشد.
@@ -334,10 +312,7 @@ export function PillarAdvisor({
                 </p>
               )}
               {existing && (
-                <p>
-                  این پیلار قبلاً گروه دارد. {num(existing.pages.length)} صفحهٔ
-                  پشتیبان حفظ می‌شود.
-                </p>
+                <SavedPageEvidence pages={existing.pages} choice={choice} />
               )}
             </div>
             {map.data?.canManage && !disabled && (

@@ -1,3 +1,4 @@
+import { PageEvidence, type Insight } from "./PillarSearchDetails";
 import { useState } from "react";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { pageTypeLabel } from "@/shared/clusterPageType";
@@ -6,7 +7,11 @@ import {
   type ContentCluster,
 } from "@/shared/contentClusters";
 
-type Member = { page: ContentCluster["pages"][number]; reason: string };
+type Member = {
+  page: ContentCluster["pages"][number];
+  reason: string;
+  insight?: Insight | null;
+};
 export function PillarGroupPreview({
   members,
   groups,
@@ -22,7 +27,9 @@ export function PillarGroupPreview({
   pending: boolean;
   onApprove: (pages: ContentCluster["pages"]) => void;
 }) {
-  const [excluded, setExcluded] = useState<string[]>([]);
+  const [excluded, setExcluded] = useState<string[]>(() =>
+    members.filter((m) => m.insight?.review).map((m) => m.page.url),
+  );
   const used = new Set(
     groups.flatMap((g) =>
       [g.pillar, ...g.pages].map((p) => clusterLinkUrlKey(p.url)),
@@ -48,7 +55,7 @@ export function PillarGroupPreview({
             صفحه‌های پشتیبان پیشنهادی · {count} انتخاب شده
           </legend>
           <ul className="divide-y divide-base-300">
-            {options.map(({ page, reason }) => (
+            {options.map(({ page, reason, insight }) => (
               <li key={page.url} className="flex items-start gap-3 py-2">
                 <input
                   type="checkbox"
@@ -73,6 +80,7 @@ export function PillarGroupPreview({
                   <p className="text-xs leading-6 text-base-content/75">
                     {pageTypeLabel(page)} · {reason}
                   </p>
+                  <PageEvidence info={insight} />
                 </div>
               </li>
             ))}

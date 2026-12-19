@@ -3,7 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { KeywordPlans } from "./KeywordPlans";
 import { KeywordQueue } from "./KeywordQueue";
 import { createElement, type ReactNode } from "react";
-const state = vi.hoisted(() => ({ approved: false }));
+const state = vi.hoisted(() => ({
+  approved: false,
+  review: false,
+  saved: false,
+}));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) =>
     createElement("a", {}, children),
@@ -64,6 +68,17 @@ vi.mock("@tanstack/react-query", () => ({
                     bodyKind: "text",
                   },
                   reason: "ارتباط موضوعی با متن اصلی",
+                  insight: {
+                    review: state.review,
+                    total: {
+                      clicks: 3,
+                      impressions: 500,
+                      position: 6,
+                      ctr: 0.006,
+                    },
+                    phrases: [],
+                    action: { lowCtr: true },
+                  },
                 },
               ],
             },
@@ -79,7 +94,19 @@ vi.mock("@tanstack/react-query", () => ({
         canManage: true,
         domain: "example.org",
         pages: [page, alias],
-        clusters: [],
+        clusters: state.saved
+          ? [
+              {
+                pillar: { ...page, pillarTopics: [title] },
+                pages: [
+                  {
+                    url: "https://example.org/small",
+                    title: "طراحی تراس کوچک",
+                  },
+                ],
+              },
+            ]
+          : [],
       },
     };
   },
@@ -109,4 +136,31 @@ it("shows only the authoritative suggestion in planning and waits for handoff be
   expect(queue()).not.toContain(title);
   state.approved = true;
   expect(queue()).toContain("تأیید هدف و بررسی موضوع");
+});
+it("leaves potential conflicts unchecked and shows the existing support page's own metrics after approval", () => {
+  const render = () =>
+    renderToStaticMarkup(
+      createElement(KeywordPlans, {
+        projectId: "p",
+        inventory: [page],
+        clusters: [],
+        domain: "example.org",
+        onMap: vi.fn(),
+      }),
+    );
+  try {
+    state.review = true;
+    const preview = render();
+    expect(preview).toContain("احتمال رقابت داخلی");
+    expect(preview).toContain("۰ انتخاب شده");
+    expect(preview).not.toContain('checked=""');
+    state.saved = true;
+    const saved = render();
+    expect(saved).toContain("پشتیبان موجود");
+    expect(saved).toContain("۳ کلیک از ۵۰۰ نمایش");
+    expect(saved).not.toContain('type="checkbox"');
+  } finally {
+    state.review = false;
+    state.saved = false;
+  }
 });

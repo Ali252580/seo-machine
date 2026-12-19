@@ -21,8 +21,9 @@ const prose =
 const keyword = "تراس سبز";
 it("asks only for this project's exact web query and finds pages beyond the default sitemap batch", async () => {
   const url = "https://example.org/تراس-سبز/";
-  mocks.getConnection.mockResolvedValue({});
+  mocks.getConnection.mockResolvedValue({ siteUrl: "sc-domain:example.org" });
   mocks.getPerformance.mockResolvedValue({
+    siteUrl: "sc-domain:example.org",
     rows: [
       { keys: [keyword, url], clicks: 11, impressions: 45, position: 3 },
       {
@@ -56,7 +57,7 @@ it("asks only for this project's exact web query and finds pages beyond the defa
     }),
   );
   expect(result.choices[0].metric?.clicks).toBe(11);
-  mocks.getPerformance.mockRejectedValueOnce(new Error("offline"));
+  mocks.getPerformance.mockRejectedValue(new Error("offline"));
   const offline = await findPillars("only-this", "example.org", keyword);
   expect(offline.status).toBe("unavailable");
   expect(offline.choices[0]).toMatchObject({ page: { url }, metric: null });

@@ -13,6 +13,7 @@ import { isArchive, pageTypeOf } from "@/shared/clusterPageType";
 import { topicCore, topicKey } from "@/shared/keywordStrategy";
 import { verifiedInventory, supportsTopic } from "@/shared/clusterEvidence";
 import { sort } from "remeda";
+import type { pillarInsights } from "./pillarInsights";
 
 const key = (url: string) => clusterLinkUrlKey(url);
 const title = (p: Page) => p.title.split(/[|»｜]/)[0].trim();
@@ -41,7 +42,7 @@ export function automaticTopics(
   domain: string,
   inventory: Page[],
   saved: string[],
-  queries: string[],
+  queries: { term: string; clicks: number; impressions: number }[],
   groups: ContentCluster[],
 ) {
   const candidates = new Map<
@@ -62,7 +63,14 @@ export function automaticTopics(
     candidates.set(id, { name, source, count: 0 });
   };
   saved.forEach((s) => add(s, 3));
-  queries.forEach((s) => add(s, 2));
+  const demand = new Map<string, number>();
+  for (const q of queries) {
+    add(q.term, 2);
+    demand.set(
+      normalizeTopicText(q.term),
+      Math.min(45, 10 + 4 * Math.log1p(q.clicks) + Math.log1p(q.impressions)),
+    );
+  }
   const labels = new Map<string, string>();
   for (const p of inventory) {
     if (!local(p, domain)) continue;
@@ -94,6 +102,7 @@ export function automaticTopics(
     (mapped.has(normalizeTopicText(p.name)) ? 0 : 1000) +
     (p.count > 1 ? 100 : 0) +
     p.source * 20 +
+    (demand.get(normalizeTopicText(p.name)) ?? 0) +
     Math.min(p.count, 19) +
     (p.name.includes(" ") ? 5 : 0);
   return sort(
@@ -109,6 +118,7 @@ export function inspectionList(
   keyword: string,
   inventory: Page[],
   leaders: Page[],
+  priority: (url: string) => number = () => 0,
 ) {
   const pages = new Map<string, Page>();
   const add = (p: Page) => {
@@ -121,16 +131,30 @@ export function inspectionList(
     .filter((p) => local(p, domain))
     .flatMap((p) => {
       const words = new Set(label(p).split(" "));
-      if (!core.every((t) => words.has(t))) return [];
+      const fromReport = !!p.gsc?.terms.some((term) => {
+        const set = new Set(normalizeTopicText(term).split(" "));
+        return core.every((t) => set.has(t));
+      });
+      if (!fromReport && !core.every((t) => words.has(t))) return [];
       const slug = normalizeTopicText(clusterSearchTopic(p.url)).split(" ");
       const extra = slug.filter(
         (t) => !normalizeTopicText(keyword).split(" ").includes(t),
       );
-      return [{ p, kind: extra[0] ?? "", length: slug.length }];
+      return [
+        {
+          p,
+          kind: extra[0] ?? "",
+          length: slug.length,
+          weight: priority(p.url),
+        },
+      ];
     });
   // Avoid filling the whole sample with near-identical project or product slugs.
   const seen = new Set<string>();
-  const ordered = sort(candidates, (a, b) => a.length - b.length);
+  const ordered = sort(
+    candidates,
+    (a, b) => b.weight - a.weight || a.length - b.length,
+  );
   for (const { p, kind } of ordered) {
     if (pages.size >= 18) break;
     if (!seen.has(kind)) {
@@ -152,7 +176,15 @@ const language = (p: Page) =>
 export function suggestedMembers(
   domain: string,
   keyword: string,
-  { pillar, aliases }: { pillar: Page; aliases: string[] },
+  {
+    pillar,
+    aliases,
+    analysis,
+  }: {
+    pillar: Page;
+    aliases: string[];
+    analysis?: ReturnType<typeof pillarInsights>;
+  },
   checked: Page[],
   groups: ContentCluster[],
 ) {
@@ -185,9 +217,11 @@ export function suggestedMembers(
       !new URL(page.url).pathname.replaceAll("/", "")
     )
       return [];
-    const shared = page.gsc?.terms.some((t) =>
-      querySet.has(normalizeTopicText(t)),
-    );
+    const insight = analysis?.byPage(page.url);
+    const shared =
+      page.gsc?.start === pillar.gsc?.start &&
+      page.gsc?.end === pillar.gsc?.end &&
+      page.gsc?.terms.some((t) => querySet.has(normalizeTopicText(t)));
     const tokens = new Set(label(page).split(" "));
     const direct = supportsTopic(page, keyword);
     const specific =
@@ -198,23 +232,30 @@ export function suggestedMembers(
     );
     if (
       !(
-        (direct && (specific || shared)) ||
+        (direct && (specific || shared || insight?.topic)) ||
         (specific &&
           common.length >= 3 &&
           topicKey(keyword).split(" ").length <= 2)
       )
     )
       return [];
-    const reason = shared
-      ? "عبارت مشترک در سرچ کنسول و متن مرتبط"
-      : direct
-        ? "موضوع در متن و عنوان یا نشانی صفحه دیده شد"
-        : "متن مرتبط با پیلار · " + common.slice(0, 3).join("، ");
+    const reason = insight?.topic
+      ? "عبارت مرتبط در سرچ کنسول و متن صفحه"
+      : shared
+        ? "عبارت مشترک در سرچ کنسول و متن مرتبط"
+        : direct
+          ? "موضوع در متن و عنوان یا نشانی صفحه دیده شد"
+          : "متن مرتبط با پیلار · " + common.slice(0, 3).join("، ");
     return [
       {
         page: clusterPageSchema.parse(page),
+        insight: insight ?? null,
         reason,
         score:
+          (analysis?.priority(page.url) ?? 0) +
+          Number(!!insight?.action.focus) * 3 +
+          Number(!!insight?.action.lowCtr) * 2 +
+          Number(!!insight?.action.declining) * 2 +
           Number(!!shared) * 4 +
           Number(direct) * 2 +
           Number(pageTypeOf(page) === "article"),
@@ -233,5 +274,5 @@ export function suggestedMembers(
       return true;
     })
     .slice(0, 10)
-    .map(({ page, reason }) => ({ page, reason }));
+    .map(({ page, reason, insight }) => ({ page, reason, insight }));
 }

@@ -5,10 +5,15 @@ import {
 } from "./automaticClusters";
 import { load } from "cheerio";
 import { clusterBody } from "./clusterBody";
-import { GscService } from "@/server/features/gsc/services/GscService";
+import {
+  projectSearch,
+  leadingQueries,
+  loadPillarReport,
+  limited,
+} from "./pillarSearchConsole";
+import { pillarInsights, searchInventory } from "./pillarInsights";
 import { projectSiteIndex } from "./projectSiteIndex";
 import { readPages } from "@/server/lib/scrape";
-import { exactQueryMetrics } from "@/shared/articleCompetition";
 import { rankPillars } from "@/shared/keywordPillar";
 import {
   clusterSearchTopic,
@@ -20,43 +25,6 @@ import {
 import { readContentClusters, readDiscoveredPages } from "./contentClusters";
 import { declaredCanonical, inspectPageType } from "./inspectPageType";
 
-async function performanceFor(
-  projectId: string,
-  domain: string,
-  keyword: string,
-) {
-  if (!(await GscService.getConnection(projectId)))
-    return { status: "disconnected" as const, metrics: [] };
-  const data = await GscService.getPerformance({
-    projectId,
-    dateRange: "last_3_months",
-    dimensions: ["query", "page"],
-    filters: [{ dimension: "query", operator: "equals", expression: keyword }],
-    rowLimit: 100,
-    type: "web",
-    dataState: "final",
-  });
-  return {
-    status: "connected" as const,
-    metrics: exactQueryMetrics(data.rows, domain, keyword),
-  };
-}
-
-async function limited<T>(work: Promise<T>, fallback: T, ms: number) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      work,
-      new Promise<T>((resolve) => {
-        timer = setTimeout(() => resolve(fallback), ms);
-      }),
-    ]);
-  } catch {
-    return fallback;
-  } finally {
-    clearTimeout(timer);
-  }
-}
 async function inspect(page: DiscoveredClusterPage) {
   let canonicalUrl: string | undefined;
   let heading = "";
@@ -89,18 +57,6 @@ async function inspect(page: DiscoveredClusterPage) {
 export async function inspectClusterBatch(pages: DiscoveredClusterPage[]) {
   return Promise.all(pages.map((page) => limited(inspect(page), page, 6500)));
 }
-async function leadingQueries(projectId: string) {
-  if (!(await GscService.getConnection(projectId))) return [];
-  const report = await GscService.getPerformance({
-    projectId,
-    dateRange: "last_3_months",
-    dimensions: ["query"],
-    rowLimit: 100,
-    type: "web",
-    dataState: "final",
-  });
-  return report.rows.flatMap((row) => (row.keys?.[0] ? [row.keys[0]] : []));
-}
 async function inspectCandidates(pages: DiscoveredClusterPage[]) {
   const checked: DiscoveredClusterPage[] = [];
   for (let i = 0; i < pages.length; i += 6) {
@@ -118,13 +74,9 @@ export async function findPillars(
   requested: string,
   saved: string[] = [],
 ) {
-  const unavailable = { status: "unavailable" as const, metrics: [] };
-  const getReport = (keyword: string) =>
-    limited<Awaited<ReturnType<typeof performanceFor>> | typeof unavailable>(
-      performanceFor(projectId, domain, keyword),
-      unavailable,
-      12000,
-    );
+  const source = projectSearch(projectId, domain);
+  const getReport = async (keyword: string) =>
+    loadPillarReport(await source, domain, keyword);
   const [stored, clusters, site, initial, queries] = await Promise.all([
     readDiscoveredPages(projectId),
     readContentClusters(projectId),
@@ -134,7 +86,7 @@ export async function findPillars(
       20000,
     ),
     requested ? getReport(requested) : null,
-    requested ? [] : limited(leadingQueries(projectId), [], 9000),
+    requested ? [] : source.then(leadingQueries),
   ]);
   const inventory: DiscoveredClusterPage[] = [
     ...site.urls.map((url) => ({
@@ -144,24 +96,30 @@ export async function findPillars(
         clusterSearchTopic(url).slice(0, 180) ||
         domain,
     })),
-    ...stored,
+    ...stored.map((p) => ({ ...p, gsc: undefined })),
     ...clusters.flatMap((c) => [c.pillar, ...c.pages]),
   ];
   const topics = requested
     ? []
     : automaticTopics(domain, inventory, saved, queries, clusters);
   const keyword = requested || topics[0] || "";
-  const report = initial ?? (keyword ? await getReport(keyword) : unavailable);
+  const report = initial ?? (await getReport(keyword));
+  const before = pillarInsights(report, []);
+  const candidates = searchInventory(report, domain, inventory).map(
+    before.enrich,
+  );
   const first = !keyword
     ? []
-    : rankPillars(keyword, domain, inventory, report.metrics, {
+    : rankPillars(keyword, domain, candidates, report.metrics, {
         limit: 6,
+        priority: before.priority,
       });
   const shortlist = inspectionList(
     domain,
     keyword,
-    inventory,
+    candidates,
     first.map((item) => item.page),
+    before.priority,
   );
   const checked = await inspectCandidates(shortlist);
   const readCount = checked.length;
@@ -191,16 +149,31 @@ export async function findPillars(
       if (verified && verified !== page) checked.push(verified);
     }),
   );
-  const choices = rankPillars(keyword, domain, checked, report.metrics, {
+  const analysis = pillarInsights(report, checked);
+  const withEvidence = checked.map(analysis.enrich);
+  const choices = rankPillars(keyword, domain, withEvidence, report.metrics, {
+    priority: analysis.priority,
     verified: true,
   }).map(({ page, aliases, ...evidence }) => ({
     ...evidence,
     aliases: aliases.slice(0, 20),
+    insight: analysis.byPage(page.url),
+    saved:
+      clusters
+        .find((c) =>
+          [page.url, ...aliases].some(
+            (url) => clusterLinkUrlKey(url) === clusterLinkUrlKey(c.pillar.url),
+          ),
+        )
+        ?.pages.filter(
+          (p) => sameSitePage(p.url, domain) && isEditorialPage(p.url),
+        )
+        .map((p) => ({ url: p.url, insight: analysis.byPage(p.url) })) ?? [],
     members: suggestedMembers(
       domain,
       keyword,
-      { pillar: page, aliases },
-      checked,
+      { pillar: page, aliases, analysis },
+      withEvidence,
       clusters,
     ),
     page: {
@@ -238,6 +211,7 @@ export async function findPillars(
       ),
     choices,
     status: report.status,
+    search: { ...report.info, conflicts: analysis.conflicts },
     hasMetrics: report.metrics.length > 0,
     incomplete: readCount < shortlist.length,
     registered: site.registered,
