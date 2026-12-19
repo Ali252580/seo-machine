@@ -1,4 +1,4 @@
-import { inspectPageType } from "./inspectPageType";
+import { declaredCanonical, inspectPageType } from "./inspectPageType";
 import { isArchive, type PageType } from "@/shared/clusterPageType";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import {
@@ -116,10 +116,14 @@ export async function discoverContentPages(
     : pages;
   const toRead = (preferred.length ? preferred : pages).slice(0, 12);
   const types = new Map<string, PageType>();
+  const canonicals = new Map<string, string>();
   const readings = await Promise.all(
     toRead.map((page) =>
       readPages([page.url], 1, {
         inspectHtml(html) {
+          const canonical = declaredCanonical(html, page.url);
+          if (canonical && isEditorialPage(canonical))
+            canonicals.set(page.url, canonical);
           const type = inspectPageType(html, page.url);
           if (type) types.set(page.url, type);
         },
@@ -137,6 +141,9 @@ export async function discoverContentPages(
     const pageType = types.get(page.url);
     return {
       ...page,
+      ...(canonicals.has(page.url)
+        ? { canonicalUrl: canonicals.get(page.url) }
+        : {}),
       ...(pageType
         ? {
             pageType,

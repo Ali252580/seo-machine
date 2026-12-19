@@ -3,6 +3,13 @@ import { normalizeTopicText, sameTopicTitle } from "@/shared/contentClusters";
 
 export const contentWorkspaceSearch = z.object({
   mode: z.enum(["article", "page"]).optional(),
+  workflow: z
+    .string()
+    .max(100)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
+  revision: z.coerce.number().int().positive().optional(),
+  planDate: z.string().max(40).optional(),
   page: z
     .string()
     .url()

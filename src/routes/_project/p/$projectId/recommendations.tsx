@@ -1,3 +1,4 @@
+import { KeywordQueue } from "@/client/features/content/KeywordQueue";
 import { createFileRoute } from "@tanstack/react-router";
 import { PeriodicRecommendationsCard } from "@/client/features/dashboard/PeriodicRecommendationsCard";
 import { ProjectAutomationSettings } from "@/client/features/projects/ProjectAutomationSettings";
@@ -15,6 +16,12 @@ function RecommendationsPage() {
         <header className="space-y-3">
           <h1 className="text-2xl font-bold sm:text-3xl">خودکارسازی سئو</h1>
           <nav aria-label="بخش‌های خودکارسازی" className="flex flex-wrap gap-2">
+            <a
+              className="btn btn-outline btn-sm min-h-10"
+              href="#architecture-queue"
+            >
+              صف تولید محتوا
+            </a>
             <a
               className="btn btn-outline btn-sm min-h-10"
               href="#search-console-actions"
@@ -38,6 +45,7 @@ function RecommendationsPage() {
             </a>
           </nav>
         </header>
+        <KeywordQueue key={projectId} projectId={projectId} />
         <KeywordOpportunities projectId={projectId} />
         <SearchConsoleActions key={projectId} projectId={projectId} />
         <PeriodicRecommendationsCard key={projectId} projectId={projectId} />

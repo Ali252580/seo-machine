@@ -43,6 +43,7 @@ export const discoveryLabels: Record<
   file: "فایل واردشده",
 };
 export const discoveredClusterPageSchema = clusterPageSchema.extend({
+  canonicalUrl: z.string().url().max(1000).optional(),
   sources: z.array(discoverySource).optional(),
   gsc: z
     .object({
@@ -139,7 +140,7 @@ export function isEditorialPage(raw: string) {
       )
     )
       return false;
-    if (/\/(?:feed|checkout|cart|my-account|login)\/?$/i.test(path))
+    if (/\/(?:feed|checkout|cart|my-account|login)(?:-\d+)?\/?$/i.test(path))
       return false;
     return (
       !url.searchParams.has("elementor-preview") &&
@@ -224,7 +225,7 @@ export function clusterLinkUrlKey(
     const url = new URL(value, base);
     if (!/^https?:$/.test(url.protocol) || url.username || url.password)
       return undefined;
-    for (const name of [...url.searchParams.keys()]) {
+    for (const name of Array.from(url.searchParams.keys())) {
       if (/^(utm_|gclid$|fbclid$|msclkid$)/i.test(name))
         url.searchParams.delete(name);
     }
@@ -587,10 +588,12 @@ export function suggestClusterPages(
   pillar: DiscoveredClusterPage,
   pages: DiscoveredClusterPage[],
 ) {
-  return pages
-    .map((page) => ({ page, score: pillarMatch(pillar, page).score }))
-    .filter((match) => match.score > 0)
-    .sort((a, b) => b.score - a.score)
+  return sort(
+    pages
+      .map((page) => ({ page, score: pillarMatch(pillar, page).score }))
+      .filter((match) => match.score > 0),
+    (a, b) => b.score - a.score,
+  )
     .slice(0, 20)
     .map((match) => match.page);
 }

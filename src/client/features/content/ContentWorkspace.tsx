@@ -105,6 +105,15 @@ export function ContentWorkspace({
         suggestedTitle={search.title}
         suggestedKeyword={search.keyword}
         suggestedBrief={search.brief}
+        workflow={
+          search.workflow && search.revision && search.planDate
+            ? {
+                id: search.workflow,
+                revision: search.revision,
+                createdAt: search.planDate,
+              }
+            : undefined
+        }
         blog={blog}
         draftId={search.draft === "legacy" ? undefined : search.draft}
       />
@@ -222,7 +231,7 @@ export function ContentWorkspace({
             <div className="mt-4 space-y-4">
               <KeywordGap
                 projectId={projectId}
-                onChoose={(term) => start(term, term)}
+                onChoose={(phrase) => start(phrase, phrase)}
               />
               <section className="space-y-3 rounded-lg border border-base-300 bg-base-100 p-4">
                 <h3 className="font-semibold">

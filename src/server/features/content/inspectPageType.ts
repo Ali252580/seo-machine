@@ -1,6 +1,29 @@
 import { load } from "cheerio";
 import { isArchive, pathType, type PageType } from "@/shared/clusterPageType";
 
+export function declaredCanonical(html: string, url: string) {
+  const $ = load(html);
+  const links = $("head link[rel~=canonical]").toArray();
+  const href =
+    links.length === 1 ? $(links[0]).attr("href")?.trim() : undefined;
+  if (!href) return;
+  try {
+    const target = new URL(href, url);
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    if (
+      target.hostname.replace(/^www\./, "") !== host ||
+      target.port ||
+      target.username ||
+      target.password ||
+      !/^https?:$/.test(target.protocol)
+    )
+      return;
+    target.hash = "";
+    if (target.href.length <= 1000) return target.href;
+  } catch {
+    return;
+  }
+}
 // Inspect only the page itself. Product cards, breadcrumbs and related article
 // items inside an ItemList are not the primary entity of the page.
 export function inspectPageType(

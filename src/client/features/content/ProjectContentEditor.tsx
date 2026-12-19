@@ -1,3 +1,5 @@
+import type { ExecutionRef } from "./useKeywordExecution";
+import { QueueDraftReview } from "./QueueDraftReview";
 import { googleIdeaBrief, writingQuestions } from "@/shared/googleContentIdeas";
 import { writingDepth, writingSkillLabels } from "@/shared/writingProfiles";
 import {
@@ -74,6 +76,7 @@ export function ProjectContentEditor({
   suggestedTitle,
   suggestedKeyword,
   suggestedBrief,
+  workflow,
   blog = false,
   draftId,
 }: {
@@ -82,6 +85,7 @@ export function ProjectContentEditor({
   suggestedTitle?: string;
   suggestedKeyword?: string;
   suggestedBrief?: string;
+  workflow?: ExecutionRef;
   blog?: boolean;
   draftId?: string;
 }) {
@@ -128,7 +132,7 @@ export function ProjectContentEditor({
   const activeWritingProfile =
     writingProfiles[resolveWritingProfile(kind, profile)];
   useEffect(() => {
-    if (blog) return;
+    if (blog || workflow) return;
     const key = `openseo-article-import-${projectId}`;
     try {
       const imported = sessionStorage.getItem(key);
@@ -139,7 +143,7 @@ export function ProjectContentEditor({
     } catch {
       // Restricted browser storage must not prevent manual article editing.
     }
-  }, [projectId, blog, setContent, setGeneration]);
+  }, [projectId, blog, workflow, setContent, setGeneration]);
   const topic = {
     projectId,
     keyword: keyword.trim(),
@@ -683,12 +687,39 @@ export function ProjectContentEditor({
       generation?.merge?.source,
     ],
   );
+  const reviewTopic = () => {
+    const competing = refreshDrafts();
+    if (!targetPage && !competing.some((d) => d.exact))
+      setReservedTopic(reservationKey(keyword, title));
+    setApproval("");
+    setProposal(undefined);
+    setSerpOverlap(undefined);
+    topicReview.mutate({ refresh: true, key: topicKey });
+  };
   const controlsBusy =
     generate.isPending || topicReview.isPending || save.isPending;
 
   return (
     <main className="h-full min-w-0 overflow-auto p-3 md:p-7" dir="rtl">
       <div className="mx-auto @container max-w-[108rem] space-y-5">
+        {workflow && (
+          <QueueDraftReview
+            projectId={projectId}
+            workflow={workflow}
+            keyword={keyword}
+            title={title}
+            target={targetPage}
+            content={content}
+            busy={controlsBusy || !brain.data || storageError}
+            valid={draftMeetsMinimum}
+            reviewed={
+              !!review &&
+              !!(targetPage || reviewCoverage?.checked) &&
+              canGenerateFromReview
+            }
+            onResearch={reviewTopic}
+          />
+        )}
         <ContentEditorHeader
           projectId={projectId}
           targetPage={targetPage}
@@ -1078,15 +1109,7 @@ export function ProjectContentEditor({
                   canGenerateFromReview ? "btn btn-outline" : "btn btn-primary"
                 }
                 disabled={!canReviewTopic || controlsBusy || !brain.data}
-                onClick={() => {
-                  const competing = refreshDrafts();
-                  if (!targetPage && !competing.some((d) => d.exact))
-                    setReservedTopic(reservationKey(keyword, title));
-                  setApproval("");
-                  setProposal(undefined);
-                  setSerpOverlap(undefined);
-                  topicReview.mutate({ refresh: true, key: topicKey });
-                }}
+                onClick={reviewTopic}
               >
                 {topicReview.isPending && !generate.isPending
                   ? "در حال بررسی موضوع…"

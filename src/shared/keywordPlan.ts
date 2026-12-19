@@ -2,6 +2,7 @@ import { z } from "zod";
 import { formatFor, formats, goals, topicKey } from "./keywordStrategy";
 import {
   clusterLinkUrlKey,
+  clusterSearchTopic,
   normalizeTopicText,
   isEditorialPage,
   sameSitePage,
@@ -41,6 +42,32 @@ export const keywordPlanSchema = z.object({
   id,
   goal: z.enum(["sales", "growth", "coverage"]),
   createdAt: z.string(),
+  execution: z
+    .object({
+      domain: z.string(),
+      revision: z.number().int().positive(),
+      startedAt: z.string(),
+      history: z
+        .array(
+          z.object({
+            status: z.enum(["accepted", "skipped"]),
+            at: z.string(),
+            words: z.number().optional(),
+            target: z.string().optional(),
+            title: z.string().optional(),
+          }),
+        )
+        .max(50),
+      active: z
+        .object({
+          target: z.string().url().optional(),
+          title: z.string(),
+          brief: z.string().max(400),
+          mode: z.enum(["article", "page"]),
+        })
+        .optional(),
+    })
+    .optional(),
   locationCode: z.number(),
   languageCode: z.string(),
   pages: z
@@ -136,10 +163,19 @@ export function matchPlanPages(
 ) {
   const index = new Map<string, Map<string, DiscoveredClusterPage>>();
   const key = (value: string) =>
-    topicKey(normalizeTopicText(value)).replace(
-      /(?<=\p{Script=Arabic}) (?=\p{Script=Arabic})/gu,
-      "",
-    );
+    topicKey(
+      normalizeTopicText(value).replace(
+        /^(?:نمونه پروژه های|نمونه کارهای|نمونه پروژه|نمونه کار|گالری تصاویر|گالری) /u,
+        "عکس ",
+      ),
+    ).replace(/(?<=\p{Script=Arabic}) (?=\p{Script=Arabic})/gu, "");
+  const known = new Map(
+    inventory
+      .filter(
+        (page) => sameSitePage(page.url, domain) && isEditorialPage(page.url),
+      )
+      .map((page) => [clusterLinkUrlKey(page.url), page]),
+  );
   for (const page of inventory) {
     if (
       !domain ||
@@ -147,14 +183,28 @@ export function matchPlanPages(
       !isEditorialPage(page.url)
     )
       continue;
+    const candidate =
+      page.canonicalUrl && sameSitePage(page.canonicalUrl, domain)
+        ? known.get(clusterLinkUrlKey(page.canonicalUrl))
+        : undefined;
+    const resolved =
+      candidate &&
+      (!candidate.canonicalUrl ||
+        clusterLinkUrlKey(candidate.canonicalUrl) ===
+          clusterLinkUrlKey(candidate.url))
+        ? candidate
+        : page;
+    const title = page.title.split(/[|｜»]/)[0];
     for (const term of [
-      page.title.split(/[|｜»]/)[0],
+      title,
+      ...title.split(/\s+(?:–|—|-)\s+/u),
+      clusterSearchTopic(page.url),
       ...(page.gsc?.terms ?? []),
     ]) {
       const k = key(term);
       if (!k) continue;
       const hits = index.get(k) ?? new Map<string, DiscoveredClusterPage>();
-      hits.set(clusterLinkUrlKey(page.url) ?? page.url, page);
+      hits.set(clusterLinkUrlKey(resolved.url) ?? resolved.url, resolved);
       index.set(k, hits);
     }
   }
@@ -180,6 +230,18 @@ export function planLinkTargets(matches: DiscoveredClusterPage[][]) {
       : undefined,
   );
 }
+// Preserve reserved escapes and ensure the shorter display URL identifies the same page.
+function readableUrl(value: string) {
+  try {
+    const decoded = decodeURI(value);
+    return !/[\s<>\p{Cc}]/u.test(decoded) &&
+      clusterLinkUrlKey(value) === clusterLinkUrlKey(decoded)
+      ? decoded
+      : value;
+  } catch {
+    return value;
+  }
+}
 export function planBrief(
   page: Entry,
   plan: Pick<KeywordPlan, "pages" | "goal">,
@@ -188,14 +250,17 @@ export function planBrief(
 ) {
   const pillar = plan.pages[0];
   const parent = page.keyword === pillar.keyword;
-  const targets = childUrls.filter((url) => url.length <= 105).slice(0, 2);
+  const targets = childUrls
+    .map(readableUrl)
+    .filter((url) => url.length <= 105)
+    .slice(0, 2);
   if (targets.join("، ").length > 105) targets.pop();
   const link = parent
     ? targets.length
       ? "پیوندهای داخلی پیشنهادی " + targets.join("، ")
       : "به صفحات پشتیبان منتشرشده لینک زمینه‌ای بده."
     : pillarUrl
-      ? "هدف پیوند داخلی به پیلار " + pillarUrl
+      ? "هدف پیوند داخلی به پیلار " + readableUrl(pillarUrl)
       : "پس از انتشار پیلار به آن پیوند بده.";
   const topics = parent ? plan.pages.slice(1).map((p) => p.keyword) : [];
   const info = [

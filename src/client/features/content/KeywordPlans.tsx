@@ -159,6 +159,16 @@ function PlanDetails({
     );
   return (
     <>
+      <Link
+        className="btn btn-sm btn-primary"
+        to="/p/$projectId/recommendations"
+        params={{ projectId }}
+        hash={"plan-" + plan.id}
+      >
+        {plan.execution
+          ? "مشاهدهٔ روند اجرا"
+          : "بررسی و تأیید در خودکارسازی سئو"}
+      </Link>
       <p className="text-sm text-base-content/70">
         {goals[plan.goal]} · {(plan.pages.length - 1).toLocaleString("fa-IR")}{" "}
         صفحهٔ پشتیبان ·{" "}
@@ -211,7 +221,7 @@ function PlanDetails({
                     </p>
                   )}
                 </div>
-                {!hits.length && (
+                {!plan.execution && !hits.length && (
                   <Link
                     className="btn btn-primary btn-sm"
                     to="/p/$projectId/content"
@@ -248,18 +258,20 @@ function PlanDetails({
                     label={hit.title}
                     className="inline-flex max-w-full items-center gap-1 link link-primary"
                   />
-                  <Link
-                    className="btn btn-sm btn-outline"
-                    to="/p/$projectId/content"
-                    params={{ projectId }}
-                    search={{
-                      ...contentTopicSearch(entry.keyword, hit.url),
-                      title: hit.title.slice(0, 180),
-                      brief,
-                    }}
-                  >
-                    بهبود صفحهٔ موجود
-                  </Link>
+                  {!plan.execution && (
+                    <Link
+                      className="btn btn-sm btn-outline"
+                      to="/p/$projectId/content"
+                      params={{ projectId }}
+                      search={{
+                        ...contentTopicSearch(entry.keyword, hit.url),
+                        title: hit.title.slice(0, 180),
+                        brief,
+                      }}
+                    >
+                      بهبود صفحهٔ موجود
+                    </Link>
+                  )}
                 </div>
               ))}
               <details className="mt-1 text-xs leading-6">
@@ -298,6 +310,8 @@ function PlanDetails({
           </button>
         )}
         {canManage &&
+          (!plan.execution ||
+            plan.execution.history.length === plan.pages.length) &&
           (!confirm ? (
             <button
               type="button"
