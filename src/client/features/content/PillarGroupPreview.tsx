@@ -53,7 +53,10 @@ export function PillarGroupPreview({
   return (
     <div className="w-full min-w-0 space-y-3">
       {options.length ? (
-        <fieldset disabled={pending}>
+        <fieldset
+          disabled={pending}
+          className="min-w-0 [overflow-wrap:anywhere]"
+        >
           <legend className="font-semibold">
             صفحه‌های پشتیبان پیشنهادی · {count} انتخاب شده
           </legend>
@@ -78,7 +81,7 @@ export function PillarGroupPreview({
                   <ExternalUrlCell
                     value={page.url}
                     label={page.title}
-                    className="inline-flex max-w-full items-center gap-1 link link-primary font-semibold"
+                    className="inline-flex max-w-full items-center gap-1 link link-primary font-semibold [&>span]:whitespace-normal"
                   />
                   <p className="text-xs leading-6 text-base-content/75">
                     {pageTypeLabel(page)} · {reason}
@@ -98,7 +101,7 @@ export function PillarGroupPreview({
       )}
       <button
         type="button"
-        className="btn btn-primary btn-sm min-h-9 h-auto py-1"
+        className="btn btn-primary btn-sm min-h-9 h-auto max-w-full whitespace-normal py-1"
         disabled={pending || (selected && !included.length)}
         onClick={() => onApprove(included)}
       >

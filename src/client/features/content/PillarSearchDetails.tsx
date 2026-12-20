@@ -195,7 +195,7 @@ export function PageEvidence({ info }: { info?: Insight | null }) {
   if (!info || (!info.topic && !info.total && !info.change)) return null;
   const { topic, total, phrases, benchmark, action, change } = info;
   return (
-    <div className="mt-1 min-w-0 text-xs leading-6">
+    <div className="mt-1 min-w-0 text-xs leading-6 [overflow-wrap:anywhere]">
       {info.review && (
         <p className="font-semibold">
           پیش از تأیید، احتمال رقابت داخلی این صفحه را بررسی کنید.
@@ -234,7 +234,7 @@ export function PageEvidence({ info }: { info?: Insight | null }) {
         </summary>
         {topic && <p>عبارت‌های موضوع در گزارش · {stats(topic)}</p>}
         {phrases.map((p) => (
-          <p className="break-words" key={p.term}>
+          <p key={p.term}>
             «{p.term}» · {stats(p)}
           </p>
         ))}
