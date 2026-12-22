@@ -1,6 +1,6 @@
 import type { ExecutionRef } from "./useKeywordExecution";
 import { QueueDraftReview } from "./QueueDraftReview";
-import { googleIdeaBrief, writingQuestions } from "@/shared/googleContentIdeas";
+import { googleIdeaBrief } from "@/shared/googleContentIdeas";
 import { writingDepth, writingSkillLabels } from "@/shared/writingProfiles";
 import {
   writingProfiles,
@@ -15,9 +15,11 @@ import { useEffect, useMemo, useState } from "react";
 import { ArticleResearchSummary } from "@/client/features/content/ArticleResearchSummary";
 import { ArticleClusterSummary } from "./ArticleClusterSummary";
 import { WritingPagePicker } from "./WritingPagePicker";
+import { draftPhotos } from "./articleMedia";
 import { SeoReview } from "./SeoReview";
 import { ArticlePreview } from "@/client/features/content/ArticlePreview";
 import { completeArticleLinks } from "@/shared/completeArticleLinks";
+import { fallbackOutline } from "./fallbackOutline";
 import { planArticle } from "@/shared/planArticle";
 import { ArticlePreferences } from "./ArticlePreferences";
 import { ArticleTextEditor } from "./ArticleTextEditor";
@@ -118,6 +120,9 @@ export function ProjectContentEditor({
     setKind,
     image,
     setImage,
+    sections,
+    setSections,
+    storageKey,
   } = useArticleDraft(
     projectId,
     targetPage,
@@ -466,6 +471,7 @@ export function ProjectContentEditor({
           evidence.searchConsole.status === "connected"
             ? evidence.searchConsole.rows
             : [],
+          evidence.synonyms,
         );
       setResearchProgress({
         results: serp.length,
@@ -504,27 +510,13 @@ export function ProjectContentEditor({
         }
         const outline =
           synthesis ??
-          [
-            "پاسخ کوتاه به نیاز اصلی خواننده دربارهٔ " + topic.keyword,
-            ...activeWritingProfile.outline,
-            ...writingQuestions(evidence.googleIdeas)
-              .slice(0, 2)
-              .map(
-                (phrase) =>
-                  (targetPage ? "بررسی و تکمیل پاسخ به «" : "پاسخ به «") +
-                  phrase +
-                  "»",
-              ),
-            plan.interest ||
-              "موضوع را با یک نمونهٔ واقعی و معیارهای تصمیم‌گیری توضیح بده",
-            plan.gap ||
-              plan.opportunity ||
-              (plan.topics.length
-                ? "پوشش نکات مشترک با تحلیل مستقل دربارهٔ " +
-                  plan.topics.join("، ")
-                : "روش اجرا، محدودیت‌ها و خطاهای رایج"),
-            "اقدام بعدی مخاطب · " + plan.action,
-          ].join("\n");
+          fallbackOutline(
+            topic.keyword,
+            resolveWritingProfile(kind, profile),
+            evidence.googleIdeas,
+            !!targetPage,
+            plan,
+          );
         setProposal({
           key: planKey,
           reading,
@@ -646,6 +638,7 @@ export function ProjectContentEditor({
           title: topic.title,
           slug: draftSlug,
           content,
+          photos: draftPhotos(content, image, sections),
           kind,
           keyword: keyword.trim(),
           ...(approved && {
@@ -1062,6 +1055,18 @@ export function ProjectContentEditor({
                     اصلاح کنید.
                   </p>
                 )}
+                {ready.reading && (
+                  <p>
+                    منابع خوانده‌شده بر اساس زبان غالب گزیده · فارسی{" "}
+                    {ready.reading.references
+                      .filter((r) => r.language === "fa")
+                      .length.toLocaleString("fa-IR")}{" "}
+                    · انگلیسی{" "}
+                    {ready.reading.references
+                      .filter((r) => r.language === "en")
+                      .length.toLocaleString("fa-IR")}
+                  </p>
+                )}
                 {ready.reading?.references.map((r) => (
                   <details
                     key={r.url}
@@ -1282,6 +1287,8 @@ export function ProjectContentEditor({
               projectId={projectId}
               title={title}
               structure={draftStructure}
+              keyword={keyword}
+              comparison={profile === "comparison"}
               alt={image?.alt}
             />
           </div>
@@ -1333,6 +1340,9 @@ export function ProjectContentEditor({
               disabled={generate.isPending || save.isPending}
             >
               <ArticleMediaPanel
+                key={storageKey}
+                sections={sections}
+                setSections={setSections}
                 projectId={projectId}
                 title={title}
                 keyword={keyword}
@@ -1347,6 +1357,19 @@ export function ProjectContentEditor({
                   setTitle(article.title);
                   setKind(blog ? "post" : article.kind);
                   setContent(article.content);
+                  setSections(
+                    Object.fromEntries(
+                      Object.entries(article.sections).map(([key, media]) => [
+                        key,
+                        {
+                          ...media,
+                          preview: media.url,
+                          mediaType: "image/jpeg",
+                          alt: media.alt ?? "",
+                        },
+                      ]),
+                    ),
+                  );
                   setGeneration(undefined);
                   setImage(
                     article.image
@@ -1354,7 +1377,7 @@ export function ProjectContentEditor({
                           ...article.image,
                           preview: article.image.url,
                           mediaType: "image/jpeg",
-                          alt: article.title,
+                          alt: article.image.alt ?? "",
                         }
                       : null,
                   );

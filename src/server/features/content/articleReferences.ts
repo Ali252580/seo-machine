@@ -1,40 +1,14 @@
+import { sortBy } from "remeda";
+import {
+  articleMatchers,
+  sourceLanguage,
+  type SourceInput,
+} from "./articleSourceMatch";
 import { load } from "cheerio";
 import { getDomain } from "tldts";
 import { normalizeTopicText } from "@/shared/contentClusters";
 import { readPublicText } from "@/server/lib/scrape";
 
-type Input = {
-  keyword: string;
-  selected: string[];
-  competitors?: string[];
-  deep?: boolean;
-  results: {
-    url: string;
-    title: string;
-    referringDomains: number | null;
-    rank?: number;
-    description?: string;
-    translatedTopic?: string;
-  }[];
-};
-const words = (s: string) =>
-  normalizeTopicText(s)
-    .split(" ")
-    .filter(
-      (t) =>
-        t.length > 1 &&
-        ![
-          "برای",
-          "های",
-          "است",
-          "چیست",
-          "چگونه",
-          "with",
-          "for",
-          "the",
-          "and",
-        ].includes(t),
-    );
 const hostGroup = (host: string) =>
   getDomain(host, { allowPrivateDomains: true }) ?? host;
 const commercePath =
@@ -48,32 +22,24 @@ function decodedPath(url: URL) {
     return url.pathname;
   }
 }
+function usefulPassage(text: string, deep = false) {
+  return (
+    text.length >= 60 &&
+    (!deep ||
+      !/(?:تماس بگیرید|همین حالا سفارش|مشاوره رایگان|برای خرید کلیک|accept (?:all )?cookies|request a quote|sign up for|subscribe to|contact us today)/iu.test(
+        text,
+      ))
+  );
+}
 export async function collectArticleReferences(
   domain: string,
-  data: Input,
+  data: SourceInput,
   read = readPublicText,
 ) {
-  const tokens = [...new Set(words(data.keyword))];
-  const translations = [
-    ...new Set(data.results.flatMap((r) => words(r.translatedTopic ?? ""))),
-  ].slice(0, 8);
-  const internationalMatch = (s: string) => {
-    const text = new Set(words(s));
-    return (
-      translations.length > 0 &&
-      translations.filter((t) => text.has(t)).length >=
-        Math.min(2, translations.length)
-    );
-  };
-  const relevance = (s: string) => {
-    const normalized = normalizeTopicText(s);
-    const matches = tokens.filter((t) => normalized.includes(t)).length;
-    if (!data.deep) return matches;
-    return (
-      (matches >= Math.min(2, tokens.length) ? matches : 0) +
-      (internationalMatch(s) ? 2 : 0)
-    );
-  };
+  const { relevance, internationalMatch, translations } = articleMatchers(
+    domain,
+    data,
+  );
   const ownHost = domain
     ? hostGroup(
         new URL(domain.includes("://") ? domain : "https://" + domain).hostname,
@@ -90,18 +56,18 @@ export async function collectArticleReferences(
       return [];
     }
   });
-  const candidates = [
-    ...data.selected.map((url) => ({
-      url,
-      title: "",
-      referringDomains: null,
-      rank: undefined,
-      description: "",
-      selected: true,
-    })),
-    ...data.results.map((row) => ({ ...row, selected: false })),
-  ]
-    .flatMap((row, index) => {
+  const candidates = sortBy(
+    [
+      ...data.selected.map((url) => ({
+        url,
+        title: "",
+        referringDomains: null,
+        rank: undefined,
+        description: "",
+        selected: true,
+      })),
+      ...data.results.map((row) => ({ ...row, selected: false })),
+    ].flatMap((row, index) => {
       try {
         const url = new URL(row.url);
         const host = hostGroup(url.hostname);
@@ -166,8 +132,9 @@ export async function collectArticleReferences(
       } catch {
         return [];
       }
-    })
-    .sort((a, b) => b.score - a.score);
+    }),
+    (c) => -c.score,
+  );
   const limit = data.deep ? 5 : 3;
   const seen = new Set<string>();
   const batch: typeof candidates = [];
@@ -184,12 +151,20 @@ export async function collectArticleReferences(
       ) ?? candidates.find((c) => c.translated && !seen.has(c.host)),
     );
     for (const c of candidates
-      .filter((c) => c.competitor && c.topical)
+      .filter((item) => item.competitor && item.topical)
       .slice(0, 8)) {
       if (batch.filter((b) => b.competitor).length >= 2) break;
       add(c);
     }
   }
+  if (
+    data.deep &&
+    /[آ-ی]/u.test(data.keyword) &&
+    !batch.some((c) => !c.translated && c.topical)
+  )
+    add(
+      candidates.find((c) => !c.translated && c.topical && !seen.has(c.host)),
+    );
   if (!batch.some((c) => c.institution))
     add(
       candidates.find((c) => c.institution && c.topical && !seen.has(c.host)),
@@ -201,15 +176,15 @@ export async function collectArticleReferences(
     add(businesses.find((c) => c.competitor) ?? businesses[0]);
   }
   if (data.deep)
-    candidates
-      .filter((c) => c.topical && c.rank > 0)
-      .sort((a, b) => a.rank - b.rank)
-      .forEach(add);
+    sortBy(
+      candidates.filter((c) => c.topical && c.rank > 0),
+      (c) => c.rank,
+    ).forEach(add);
   candidates.filter((c) => !data.deep || c.topical).forEach(add);
-  const readBatch = async (batch: typeof candidates) =>
+  const readBatch = async (pages: typeof candidates) =>
     (
       await Promise.all(
-        batch.map(async (c) => {
+        pages.map(async (c) => {
           try {
             const html = await read(c.url);
             if (!html) return [];
@@ -257,14 +232,20 @@ export async function collectArticleReferences(
               .find("p, li, blockquote, td")
               .toArray()
               .map((el) => $(el).text().replace(/\s+/g, " ").trim())
-              .filter((t) => t.length >= 60);
-            const paragraphs = [...new Set(parts)]
-              .map((t, index) => ({ t, index, weight: relevance(t) }))
-              .sort((a, b) => b.weight - a.weight || a.index - b.index);
+              .filter((t) => usefulPassage(t, data.deep));
+            const paragraphs = sortBy(
+              [...new Set(parts)].map((t, index) => ({
+                t,
+                index,
+                weight: relevance(t),
+              })),
+              (p) => -p.weight,
+              (p) => p.index,
+            );
             if (
               !paragraphs.length ||
               ((data.deep || !c.selected) &&
-                !(relevance(title) || paragraphs[0].weight))
+                !(paragraphs[0].weight || (!data.deep && relevance(title))))
             )
               return [];
             const headings = [
@@ -295,6 +276,7 @@ export async function collectArticleReferences(
               .map((p) => p.t.slice(0, 240))
               .join(" ")
               .trim();
+            const language = sourceLanguage(excerpt);
             const commercial =
               !c.institution &&
               vendorPage &&
@@ -317,10 +299,13 @@ export async function collectArticleReferences(
                 : c.reason;
             return [
               {
+                language,
                 url: c.url,
                 title: title || c.host,
                 reason:
-                  c.translated && internationalMatch(title + " " + excerpt)
+                  language === "en" &&
+                  c.translated &&
+                  internationalMatch(title + " " + excerpt)
                     ? "مرجع انگلیسی مرتبط · " + reason
                     : reason,
                 commercial,
@@ -336,14 +321,30 @@ export async function collectArticleReferences(
     ).flat();
   const references = await readBatch(batch);
   let attempted = batch.length;
-  if (data.deep && references.length < 2) {
+  if (data.deep && references.length < limit) {
+    const bilingual = translations.length > 0 && /[آ-ی]/u.test(data.keyword);
     const extra: typeof candidates = [];
-    for (const c of candidates) {
-      if (!c.topical || seen.has(c.host)) continue;
-      extra.push(c);
-      seen.add(c.host);
-      if (extra.length === 2) break;
+    function reserve(candidate: (typeof candidates)[number]) {
+      if (
+        !candidate.topical ||
+        seen.has(candidate.host) ||
+        extra.length >= Math.min(2, limit - references.length)
+      )
+        return;
+      extra.push(candidate);
+      seen.add(candidate.host);
     }
+    // If the first English or local article was unreadable, try a different
+    // host even when the other language already met the overall minimum.
+    for (const locale of ["en", "fa"] as const) {
+      if (!bilingual || references.some((r) => r.language === locale)) continue;
+      const initial = extra.length;
+      for (const candidate of candidates) {
+        if (candidate.translated === (locale === "en")) reserve(candidate);
+        if (extra.length > initial) break;
+      }
+    }
+    if (references.length < 2) candidates.forEach(reserve);
     attempted += extra.length;
     references.push(...(await readBatch(extra)));
   }

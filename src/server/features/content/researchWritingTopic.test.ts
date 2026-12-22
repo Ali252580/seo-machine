@@ -50,6 +50,10 @@ vi.mock("./siteTopicCoverage", () => ({
   loadSiteTopicCoverage: () => mock.coverage,
 }));
 
+const modelAnswer = (data: unknown) => ({
+  text: JSON.stringify(data),
+  providerMetadata: { openai: { costUsd: 0 } },
+});
 const keyword = "آبیاری باغچه";
 const title = "چگونه باغچه را در تابستان آبیاری کنیم؟";
 const page = {
@@ -113,6 +117,41 @@ beforeEach(() => {
     items: [{ title, description: "", url: "https://other.example/guide" }],
   });
   mock.coverage.mockResolvedValue(clear);
+});
+
+it("skips a forced comparison and uses the next distinct, focused idea", async () => {
+  mock.getTextModel.mockResolvedValue({
+    provider: "openai",
+    model: () => ({}),
+  });
+  mock.model
+    .mockResolvedValueOnce(
+      modelAnswer({
+        seed: "باغچه",
+        ideas: ["باغچه چیه", "باغچه چیست", keyword],
+      }),
+    )
+    .mockResolvedValueOnce(
+      modelAnswer({
+        existingIndex: null,
+        proposal: {
+          title: "باغچه چیست؟",
+          angle: "باغچه چه تفاوتی با باغ دارد؟",
+        },
+      }),
+    )
+    .mockResolvedValueOnce(
+      modelAnswer({
+        existingIndex: null,
+        proposal: { title, angle: "پای ریشه چه زمانی به آب نیاز دارد؟" },
+      }),
+    );
+  expect(await run()).toMatchObject({ status: "ready", keyword, title });
+  expect(mock.coverage.mock.calls.map(([term]) => term)).toEqual([
+    "باغچه چیه",
+    keyword,
+    title,
+  ]);
 });
 
 it("finds a topic for a homepage-only project and preserves the qualitative source", async () => {

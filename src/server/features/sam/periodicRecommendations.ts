@@ -1,3 +1,4 @@
+import { reviewStoredTopic } from "@/server/features/content/editorialTerms";
 import {
   and,
   asc,
@@ -259,6 +260,8 @@ async function buildAutomaticActionPlans(
       skillReportUsage:
         "Use recent skill reports only when they support a supplied candidate. Tie any suggested step to evidence for that page or query. Use partial reports to identify checks or prerequisites and preserve their stated limits. If a report conflicts with current measurements, prefer the current measurements.",
       skillReports: skillRuns
+        .map(reviewStoredTopic)
+        .filter((run) => run.writingTopic?.status !== "off_topic")
         .filter(
           (run) =>
             (run.status === "reviewed" || run.status === "partial") &&

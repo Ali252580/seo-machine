@@ -1,3 +1,4 @@
+import { attachDraftPhotos, type DraftPhotos } from "./draftPhotos";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -257,8 +258,13 @@ export async function createWordPressDraft(
   title: string,
   content: string,
   slug: string,
-  kind: "page" | "post" = "page",
+  options:
+    | "page"
+    | "post"
+    | { kind: "page" | "post"; photos: DraftPhotos } = "page",
 ) {
+  const { kind, photos } =
+    typeof options === "string" ? { kind: options, photos: [] } : options;
   validateArticleHtml(content);
   validateArticleDraftStructure(content);
   const credentials = await client(projectId);
@@ -294,9 +300,12 @@ export async function createWordPressDraft(
     (page) => comparableTitle(page.title.rendered) === comparableTitle(title),
   );
   if (duplicate) return { existing: true, page: duplicate };
+  const article = await attachDraftPhotos(content, photos, (path) =>
+    request(credentials, path),
+  );
   const page = await request<Page>(credentials, endpoint, {
     method: "POST",
-    body: JSON.stringify({ title, content, slug, status: "draft" }),
+    body: JSON.stringify({ title, ...article, slug, status: "draft" }),
   });
   return { existing: false, page };
 }

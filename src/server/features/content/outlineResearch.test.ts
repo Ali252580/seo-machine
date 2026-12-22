@@ -41,6 +41,25 @@ it("uses the current project's research once, charges it and rejects a cut-off p
   );
   expect(await outlineResearch(customer, evidence)).toBeNull();
 });
+it("discards a generated comparison when the question only asks for a definition", async () => {
+  mock.check.mockResolvedValue({ depleted: false, monthlyRemaining: 1 });
+  mock.generate.mockResolvedValueOnce({
+    finishReason: "stop",
+    text: "روف گاردن چیست و چه تفاوتی با تراس سبز دارد؟ اجزای اصلی و مثال عملی را توضیح بده.",
+  });
+  expect(
+    await outlineResearch(
+      customer,
+      {},
+      {
+        keyword: "روف گاردن چیه",
+        comparison: false,
+        synonyms: ["روف گاردن", "بام سبز"],
+      },
+    ),
+  ).toBeNull();
+  expect(mock.generate.mock.lastCall?.[0].system).toContain("هم‌معنا");
+});
 it("respects the app wallet before using the model", async () => {
   mock.check.mockResolvedValue({ depleted: true });
   mock.generate.mockClear();

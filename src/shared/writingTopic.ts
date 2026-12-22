@@ -46,11 +46,14 @@ export const writingTopicSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("no_context") }),
   z.object({ status: z.literal("no_demand") }),
   z.object({ status: z.literal("no_fit") }),
+  z.object({ status: z.literal("off_topic") }),
   z.object({ status: z.literal("unverified") }),
 ]);
 export type WritingTopic = z.infer<typeof writingTopicSchema>;
 
 export const topicMessages = {
+  off_topic:
+    "پیشنهاد قبلی از هدف جست‌وجو فاصله داشت و کنار گذاشته شد. برای دریافت پیشنهاد تازه «تحقیق دوباره» را بزنید.",
   no_context:
     "برای شناخت مخاطب، یک جمله دربارهٔ محصول یا خدمات در «زمینهٔ پروژه» ثبت کنید. همین توضیح برای شروع تحقیق کافی است.",
   no_demand:

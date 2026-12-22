@@ -1,3 +1,4 @@
+import { editingNotes } from "./articleEditing";
 import { Link } from "@tanstack/react-router";
 import type { inspectArticleDraft } from "@/shared/articleDraft";
 
@@ -6,14 +7,19 @@ export function SeoReview({
   title,
   structure,
   alt,
+  keyword,
+  comparison,
 }: {
   projectId: string;
   title: string;
   structure: ReturnType<typeof inspectArticleDraft>;
   alt?: string;
+  keyword: string;
+  comparison: boolean;
 }) {
   const { text, outline } = structure;
   if (!text.trim()) return null;
+  const notes = editingNotes(structure, keyword, comparison);
   const summary = text.replace(/\s+/g, " ").trim().slice(0, 160);
   const meta =
     summary.length < 160 ? summary : summary.replace(/\s+\S*$/, "") + "…";
@@ -26,9 +32,24 @@ export function SeoReview({
   return (
     <details className="rounded-xl border border-base-300 p-4 text-sm leading-7">
       <summary className="cursor-pointer font-semibold">
-        ۶ · چک‌لیست سئو و انتشار
+        ۶ · بازبینی لحن و سئو{" "}
+        {notes.length > 0 && (
+          <span className="badge badge-warning">
+            {notes.length.toLocaleString("fa-IR")} پیشنهاد
+          </span>
+        )}
       </summary>
       <div className="mt-3 space-y-3">
+        {notes.length > 0 && (
+          <div className="rounded-lg bg-base-200/60 p-3">
+            <h3 className="font-semibold">پیشنهادهای ویرایش همین متن</h3>
+            <ul className="list-inside list-disc">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <h3 className="font-semibold">پیش‌نمایش پیشنهادی برای جست‌وجو</h3>
         <div className="rounded-lg bg-base-200/50 p-3 break-words">
           <p className="font-semibold text-primary">

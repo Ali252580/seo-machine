@@ -1,3 +1,4 @@
+import { sortBy } from "remeda";
 import {
   sameSitePage,
   isEditorialPage,
@@ -13,6 +14,7 @@ import {
 import { readContentClusters, readDiscoveredPages } from "./contentClusters";
 import { discoverWritingPages } from "./discoverClusterPages";
 import { overlappingTopicPages } from "./topicCoverage";
+import { editorialTerms } from "./editorialTerms";
 import { exactQueryMetrics } from "@/shared/articleCompetition";
 import { clusterSearchTopic } from "@/shared/contentClusters";
 
@@ -25,7 +27,7 @@ export async function loadSiteTopicCoverage(project: {
     getWordPressConnection(project.id),
     GscService.getConnection(project.id),
     readDiscoveredPages(project.id),
-    discoverWritingPages(project),
+    discoverWritingPages(project, 5000),
     readContentClusters(project.id),
     ProjectContextRepository.listKeyPages(project.id),
   ]);
@@ -61,7 +63,7 @@ export async function loadSiteTopicCoverage(project: {
       searchConsole: Boolean(gsc) && performance.status === "fulfilled",
     };
     const pages = [
-      ...overlappingTopicPages(term, inventory),
+      ...overlappingTopicPages(term, inventory, editorialTerms(domain, term)),
       ...(performance.status === "fulfilled"
         ? (performance.value?.rows ?? [])
         : []
@@ -111,10 +113,12 @@ export async function loadSiteTopicCoverage(project: {
         : performance.status === "rejected"
           ? ("unavailable" as const)
           : ("connected" as const),
-      nearby: inventory
-        .map((page) => ({ page, overlap: titleOverlap(term, page.title) }))
-        .filter((entry) => inventory.length <= 8 || entry.overlap > 0)
-        .sort((a, b) => b.overlap - a.overlap)
+      nearby: sortBy(
+        inventory
+          .map((page) => ({ page, overlap: titleOverlap(term, page.title) }))
+          .filter((entry) => inventory.length <= 8 || entry.overlap > 0),
+        (item) => -item.overlap,
+      )
         .slice(0, 8)
         .map(({ page }) => ({ title: page.title, url: page.url })),
     };

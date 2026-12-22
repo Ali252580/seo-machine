@@ -198,3 +198,63 @@ it("respects three manual choices and does not read unrelated commercial homepag
   expect(references.map((r) => r.url)).toEqual(selected);
   expect(read).toHaveBeenCalledTimes(3);
 });
+it("replaces an unreadable English source even after four Farsi articles succeed", async () => {
+  const results = [
+    "failed.edu",
+    "one.ir",
+    "two.ir",
+    "three.ir",
+    "four.ir",
+    "good.org",
+  ].map((host, i) => ({
+    url: "https://" + host + "/guide",
+    rank: i + 1,
+    title: i === 0 || i === 5 ? "Green roofs" : "بام سبز",
+    referringDomains: null,
+    translatedTopic: "green roof",
+  }));
+  const data = { keyword: "روف گاردن چیه", selected: [], deep: true, results };
+  const read = async (url: string) =>
+    url.includes("failed")
+      ? null
+      : url.includes("good.org")
+        ? page(
+            "Green roofs",
+            "Green roofs must allow easy access for maintenance and regular inspection of the garden.",
+          )
+        : page(
+            "بام سبز",
+            "در طراحی بام سبز لازم است مسیر دسترسی به گیاهان برای آبیاری و نگهداری روزانه در نظر گرفته شود.",
+          );
+  const result = await collectArticleReferences("chekadbam.com", data, read);
+  expect(result.attempted).toBe(6);
+  expect(
+    result.references.filter((r) => r.language === "en").map((r) => r.url),
+  ).toEqual(["https://good.org/guide"]);
+  expect(result.references.filter((r) => r.language === "fa")).toHaveLength(4);
+  const other = await collectArticleReferences("other.ir", data, read);
+  expect(other.references.some((r) => r.language === "fa")).toBe(false);
+});
+it("ignores a keyword-rich headline and sales pitch with no usable article evidence", async () => {
+  const result = await collectArticleReferences(
+    "own.ir",
+    {
+      keyword: "روف گاردن",
+      selected: [],
+      deep: true,
+      results: [
+        {
+          url: "https://site.test/roof",
+          title: "روف گاردن",
+          referringDomains: null,
+        },
+      ],
+    },
+    async () =>
+      page(
+        "روف گاردن",
+        "برای طراحی روف گاردن و مشاوره رایگان با شماره‌های زیر در ساعات اداری تماس بگیرید.",
+      ),
+  );
+  expect(result.references).toHaveLength(0);
+});

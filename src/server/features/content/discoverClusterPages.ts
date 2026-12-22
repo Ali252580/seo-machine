@@ -18,13 +18,16 @@ import {
 } from "@/shared/contentClusters";
 import { discoverSiteCategories, taxonomyPages } from "./siteCategories";
 
-export async function discoverWritingPages(project: {
-  id: string;
-  domain: string | null;
-}) {
+export async function discoverWritingPages(
+  project: {
+    id: string;
+    domain: string | null;
+  },
+  sitemapLimit = 200,
+) {
   try {
     return {
-      pages: await discoverContentPages(project, "sitemap", ""),
+      pages: await discoverContentPages(project, "sitemap", "", sitemapLimit),
       unavailable: false,
     };
   } catch {
@@ -36,6 +39,7 @@ export async function discoverContentPages(
   project: { id: string; domain: string | null },
   source: "sitemap" | "gsc" | "wordpress",
   search: string,
+  sitemapLimit = 200,
 ) {
   const domain = project.domain ?? "";
   if (source === "wordpress") {
@@ -102,7 +106,7 @@ export async function discoverContentPages(
     const discovery = await projectSiteIndex(
       project.id,
       domain,
-      search ? 5000 : 200,
+      search ? 5000 : sitemapLimit,
     );
     if (discovery.blocked) throw new Error("Site inventory unavailable");
     urls = discovery.urls;

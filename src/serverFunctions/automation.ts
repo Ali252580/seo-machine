@@ -13,6 +13,7 @@ import {
   runAutomaticSkill,
 } from "@/server/features/sam/automaticSkills";
 import { skillRunSchema } from "@/shared/automaticSkills";
+import { reviewStoredTopic } from "@/server/features/content/editorialTerms";
 
 const input = z.object({ projectId: z.string().min(1) });
 export const getProjectAutomation = createServerFn({ method: "POST" })
@@ -38,7 +39,9 @@ export const saveProjectAutomation = createServerFn({ method: "POST" })
 export const getProjectSkillRuns = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)
-  .handler(({ context }) => getAutomaticSkillRuns(context.projectId));
+  .handler(async ({ context }) =>
+    (await getAutomaticSkillRuns(context.projectId)).map(reviewStoredTopic),
+  );
 
 export const runProjectSkill = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -56,7 +59,7 @@ export const getArticleTopicAutomation = createServerFn({ method: "POST" })
       getAutomaticSkillRuns(context.projectId),
       getAutomationEnabled(context.projectId, SKILL_AUTOMATION_KEY),
     ]);
-    const run = runs.find((run) => run.name === "keyword-research");
+    const run = runs.find((item) => item.name === "keyword-research");
     const scope = run?.topicMarket;
     const current =
       scope &&
@@ -65,7 +68,7 @@ export const getArticleTopicAutomation = createServerFn({ method: "POST" })
       scope.languageCode === context.project.languageCode;
     return {
       enabled,
-      topic: current ? run?.writingTopic : undefined,
+      topic: current && run ? reviewStoredTopic(run).writingTopic : undefined,
       updatedAt: current ? run?.updatedAt : undefined,
       failed: run?.status === "error",
     };

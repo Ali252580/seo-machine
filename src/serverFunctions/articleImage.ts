@@ -22,7 +22,7 @@ export const generateArticleImage = createServerFn({ method: "POST" })
     z.object({
       projectId: z.string().min(1),
       prompt: z.string().trim().min(20).max(1200),
-      altText: z.string().trim().min(5).max(250),
+      altText: z.string().trim().max(250).optional(),
     }),
   )
   .handler(async ({ context, data }) => {

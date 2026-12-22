@@ -5,7 +5,21 @@ import {
   type WritingProfile,
 } from "@/shared/writingProfiles";
 import { recommendationPage } from "@/client/features/dashboard/recommendationPage";
-import type { ArticleImage } from "./ArticleMediaPanel";
+import {
+  uploadedSections,
+  type SectionImages,
+  type ArticleImage,
+} from "./articleMedia";
+const storedImage = z.object({
+  id: z.number(),
+  url: z
+    .string()
+    .url()
+    .regex(/^https?:\/\//i),
+  preview: z.string(),
+  mediaType: z.string(),
+  alt: z.string(),
+});
 
 const localDraft = z.object({
   generation: z
@@ -59,16 +73,8 @@ const localDraft = z.object({
   slug: z.string(),
   content: z.string(),
   kind: z.enum(["page", "post"]).optional(),
-  image: z
-    .object({
-      id: z.number(),
-      url: z.string(),
-      preview: z.string(),
-      mediaType: z.string(),
-      alt: z.string(),
-    })
-    .nullable()
-    .optional(),
+  sections: z.record(z.string(), storedImage).optional(),
+  image: storedImage.nullable().optional(),
 });
 
 export function articleDraftKey(
@@ -132,6 +138,7 @@ export function loadArticleDraft(
       slug: targetPage ? pageSlug : (data?.slug ?? ""),
       content: data?.content ?? "",
       kind,
+      sections: data?.sections ?? {},
       image: data?.image?.url ? data.image : null,
     },
   };
@@ -173,6 +180,7 @@ export function useArticleDraft(
   const [slug, setSlug] = useState("");
   const [content, setContent] = useState("");
   const [kind, setKind] = useState<"page" | "post">(blog ? "post" : "page");
+  const [sections, setSections] = useState<SectionImages>({});
   const [image, setImage] = useState<ArticleImage | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [storageError, setStorageError] = useState(false);
@@ -200,6 +208,7 @@ export function useArticleDraft(
     setContent(draft.content);
     setKind(draft.kind);
     setImage(draft.image);
+    setSections(draft.sections);
     setStorageError(loaded.storageError);
     setLoadedKey(storageKey);
   }, [
@@ -227,6 +236,7 @@ export function useArticleDraft(
         slug,
         content,
         kind,
+        sections: uploadedSections(sections),
         image: image?.url ? image : null,
       }),
     );
@@ -245,6 +255,7 @@ export function useArticleDraft(
     content,
     kind,
     image,
+    sections,
   ]);
 
   return {
@@ -272,5 +283,8 @@ export function useArticleDraft(
     setKind,
     image,
     setImage,
+    sections,
+    setSections,
+    storageKey,
   };
 }

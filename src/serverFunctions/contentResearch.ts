@@ -22,6 +22,9 @@ import { discoverWritingPages } from "@/server/features/content/discoverClusterP
 import { loadLinkRanking } from "@/server/features/content/linkRanking";
 import { loadSiteTopicCoverage } from "@/server/features/content/siteTopicCoverage";
 import { researchWritingTopic } from "@/server/features/content/researchWritingTopic";
+import { editorialTerms } from "@/server/features/content/editorialTerms";
+import { offTopicComparison } from "@/shared/articleFocus";
+import { writingProfiles } from "@/shared/writingProfiles";
 import { positionChanges, pageIdentity } from "@/shared/articleCompetition";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { readPages } from "@/server/lib/scrape";
@@ -168,6 +171,11 @@ export const draftResearchOutline = createServerFn({ method: "POST" })
     return outlineResearch(
       { projectId, userId, userEmail, organizationId },
       { ...data, language: project.languageCode },
+      {
+        keyword: data.keyword,
+        synonyms: editorialTerms(project.domain, data.keyword),
+        comparison: data.format === writingProfiles.comparison.label,
+      },
     );
   });
 
@@ -329,9 +337,12 @@ export const researchContentTarget = createServerFn({ method: "POST" })
         .catch(() => []),
     ]);
     const discovered = mergeDiscoveredPages([...stored, ...fresh.pages]);
+    const synonyms = editorialTerms(context.project.domain, data.keyword);
     const googleIdeas = googleContentIdeas({
       seed: data.keyword,
-      phrases,
+      phrases: phrases.filter(
+        (q) => !offTopicComparison(data.keyword, q, synonyms),
+      ),
       domain: context.project.domain ?? "",
       target: data.targetPage,
       title: data.title,
@@ -368,6 +379,7 @@ export const researchContentTarget = createServerFn({ method: "POST" })
     const internalLinks = await verifyArticleLinks(candidates, data.keyword);
     return {
       ...evidence,
+      ...(synonyms.length ? { synonyms } : {}),
       ...(googleIdeas.length ? { googleIdeas } : {}),
       ...(competition.length ? { competition } : {}),
       clusterPlan,

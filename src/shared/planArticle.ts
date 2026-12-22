@@ -1,6 +1,8 @@
+import { identity, sortBy } from "remeda";
 import { getDomain } from "tldts";
 import { normalizeTopicText } from "./contentClusters";
 import type { WritingProfile } from "./writingProfiles";
+import { offTopicComparison, definitionQuery } from "./articleFocus";
 
 type Source = {
   url: string;
@@ -48,38 +50,46 @@ function terms(value: string) {
   );
 }
 
+function vote(map: Map<string, Set<string>>, label: string, domain: string) {
+  const domains = map.get(label) ?? new Set<string>();
+  domains.add(domain);
+  map.set(label, domains);
+}
+const recurring = (map: Map<string, Set<string>>) =>
+  sortBy(
+    [...map].filter(([, domains]) => domains.size >= 2),
+    (entry) => -entry[1].size,
+  )
+    .slice(0, 3)
+    .map(([label]) => label);
+const score = (q: { impressions: number; clicks: number; relevance: number }) =>
+  (q.impressions - q.clicks) * q.relevance;
 // Count independent domains, never repeated headings or subdomains as extra votes.
 export function planArticle(
   keyword: string,
   profile: WritingProfile,
   references: Source[],
   rows: Query[],
+  synonyms: readonly string[] = [],
 ) {
   const subject = terms(keyword);
+  const relevant = (text: string) =>
+    !offTopicComparison(keyword, text, synonyms, profile === "comparison");
   const headingDomains = new Set<string>();
   const votes = new Map<string, Set<string>>();
   const topics = new Map<string, Set<string>>();
-  function vote(map: Map<string, Set<string>>, label: string, domain: string) {
-    const domains = map.get(label) ?? new Set<string>();
-    domains.add(domain);
-    map.set(label, domains);
-  }
   for (const { url, structure } of references) {
     if (!structure) continue;
     const host = new URL(url).hostname;
     const domain = getDomain(host, { allowPrivateDomains: true }) ?? host;
-    if (structure.headings.some((h) => h.trim())) headingDomains.add(domain);
-    for (const format of structure.formats) vote(votes, format, domain);
-    for (const heading of structure.headings)
+    const headings = structure.headings.filter(relevant);
+    if (headings.some((h) => h.trim())) headingDomains.add(domain);
+    for (const format of structure.formats.filter(relevant))
+      vote(votes, format, domain);
+    for (const heading of headings)
       for (const term of terms(heading))
         if (!subject.has(term) && term.length >= 3) vote(topics, term, domain);
   }
-  const recurring = (map: Map<string, Set<string>>) =>
-    [...map]
-      .filter(([, domains]) => domains.size >= 2)
-      .sort((a, b) => b[1].size - a[1].size)
-      .slice(0, 3)
-      .map(([label]) => label);
 
   // Compare queries within the same project and topic. Clicks are signals of
   // observed interest, not evidence that a specific writing style worked.
@@ -95,7 +105,8 @@ export function planArticle(
   >();
   for (const row of rows) {
     const query = normalizeTopicText(row.keys?.[0] ?? "");
-    if (!subject.size || !query || row.impressions <= 0) continue;
+    if (!subject.size || !query || row.impressions <= 0 || !relevant(query))
+      continue;
     const words = terms(query);
     const matches = [...subject].filter((term) => words.has(term)).length;
     const extra = [...words].filter((word) => !subject.has(word));
@@ -111,7 +122,7 @@ export function planArticle(
       query.match(
         /(?:^| )(چرا|چطور|چگونه|کدام|چه زمانی|چقدر|چیست)(?: |$)/,
       )?.[1] ?? "";
-    const key = intent + "|" + [...words].sort().join(" ");
+    const key = intent + "|" + sortBy([...words], identity()).join(" ");
     const item = totals.get(key) ?? {
       query,
       impressions: 0,
@@ -124,20 +135,17 @@ export function planArticle(
     totals.set(key, item);
   }
   const queries = [...totals.values()];
-  const interest = queries
-    .filter((q) => q.clicks > 0)
-    .sort(
-      (a, b) =>
-        b.clicks * b.relevance - a.clicks * a.relevance ||
-        b.impressions - a.impressions,
-    )[0];
-  const candidates = queries.filter(
-    (q) => q !== interest && q.impressions >= 20 && q.impressions > q.clicks,
-  );
-  const score = (q: (typeof queries)[number]) =>
-    (q.impressions - q.clicks) * q.relevance;
-  candidates.sort(
-    (a, b) => score(b) - score(a) || b.impressions - a.impressions,
+  const interest = sortBy(
+    queries.filter((q) => q.clicks > 0),
+    (q) => -q.clicks * q.relevance,
+    (q) => -q.impressions,
+  )[0];
+  const candidates = sortBy(
+    queries.filter(
+      (q) => q !== interest && q.impressions >= 20 && q.impressions > q.clicks,
+    ),
+    (q) => -score(q),
+    (q) => -q.impressions,
   );
   const opportunity = candidates[0];
   const gap =
@@ -153,7 +161,10 @@ export function planArticle(
       : undefined;
   const formats = recurring(votes);
   const common = recurring(topics);
-  const action = nextAction[profile];
+  const action =
+    definitionQuery(keyword) && profile === "guide"
+      ? "تشخیص کاربرد موضوع در یک موقعیت واقعی"
+      : nextAction[profile];
   const summary = [
     interest &&
       `عبارت پرکلیک «${interest.query.slice(0, 80)}» با ${interest.clicks} کلیک از ${interest.impressions} نمایش`,

@@ -1,3 +1,4 @@
+import { draftPhotosSchema } from "@/server/features/wordpress/draftPhotos";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { hasOrgPermission } from "@/lib/org-permissions";
@@ -77,18 +78,14 @@ export const saveWordPressDraft = createServerFn({ method: "POST" })
         .max(180)
         .regex(/^[\p{L}\p{N}-]+$/u),
       content: z.string().min(200).max(20_000),
+      photos: draftPhotosSchema.optional(),
       kind: z.enum(["page", "post"]).default("page"),
     }),
   )
   .handler(async ({ context, data }) => {
     requireOrgPermission(context, { integration: ["manage"] });
-    return createKeywordDraft(
-      context.projectId,
-      data.keyword,
-      data.title,
-      data.content,
-      data.slug,
-      data.kind,
-      data.distinctScope ? data.reviewedLinks : undefined,
-    );
+    return createKeywordDraft(context.projectId, {
+      ...data,
+      reviewedLinks: data.distinctScope ? data.reviewedLinks : undefined,
+    });
   });
