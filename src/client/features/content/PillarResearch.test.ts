@@ -44,11 +44,12 @@ it("shows source URLs and the existing article handoff only for the active proje
     excerpt: "متن مرتبط",
   }));
   c.setQueryData(pillarStudyKey("own", keyword), {
-    search: { items: references },
+    search: { items: references, provider: "openai" },
     reading: { references, attempted: 2, topics: [] },
   });
   const html = render("own");
-  expect(html).toContain("تحقیق گسترده در وب");
+  expect(html).toContain("تحقیق گسترده در وب با OpenAI");
+  expect(html).toContain("جست‌وجوی وب OpenAI ·");
   expect(html).toContain("جمع‌بندی با ارجاع");
   expect(html).toContain('href="https://own.ir/main"');
   expect(html).toContain('href="https://one.ir/guide"');

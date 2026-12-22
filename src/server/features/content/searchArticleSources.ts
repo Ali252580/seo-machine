@@ -8,6 +8,9 @@ import { AppError } from "@/server/lib/errors";
 import { OPENAI_TEXT_MODEL, openAITextCostUsd } from "@/server/lib/text-model";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 
+import { calculateUsageCharge } from "@/server/billing/usage-cost";
+
+const searchPrice = 0.01;
 const tokens = z.number().int().nonnegative();
 const responseSchema = z.object({
   usage: z.object({
@@ -18,7 +21,21 @@ const responseSchema = z.object({
   output: z.array(
     z.object({
       type: z.string(),
-      action: z.object({ type: z.string() }).optional(),
+      action: z
+        .object({
+          type: z.string(),
+          sources: z
+            .array(
+              z.object({
+                type: z.string(),
+                url: z.string().optional(),
+                title: z.string().nullish(),
+              }),
+            )
+            .nullish(),
+        })
+        .nullish(),
+      status: z.string().optional(),
       content: z
         .array(
           z.object({
@@ -48,7 +65,13 @@ export async function searchArticleSources(
   rivals: string[] = [],
 ) {
   const balance = await checkUsageCreditsDepleted(customer);
-  if (balance.depleted) throw new AppError("INSUFFICIENT_CREDITS");
+  // Reject balances that cannot cover even one required search before
+  // sending the keyword. Final cost still uses actual tool and token usage.
+  if (
+    balance.depleted ||
+    balance.monthlyRemaining < calculateUsageCharge(searchPrice).credits
+  )
+    throw new AppError("INSUFFICIENT_CREDITS");
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
@@ -59,7 +82,14 @@ export async function searchArticleSources(
       model: OPENAI_TEXT_MODEL,
       store: false,
       reasoning: { effort: "low" },
-      tools: [{ type: "web_search", search_context_size: "medium" }],
+      tools: [
+        {
+          type: "web_search",
+          search_context_size: "medium",
+          external_web_access: true,
+        },
+      ],
+      include: ["web_search_call.action.sources"],
       tool_choice: "required",
       max_tool_calls: 2,
       max_output_tokens: 1200,
@@ -73,24 +103,40 @@ export async function searchArticleSources(
       }),
     }),
     redirect: "error",
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(30_000),
+  }).catch(() => {
+    throw new AppError("OPENAI_SEARCH_UNAVAILABLE");
   });
+  const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    const code = z
+      .object({ error: z.object({ code: z.string() }) })
+      .safeParse(body).data?.error.code;
+    if (response.status === 401 || response.status === 403)
+      throw new AppError("OPENAI_SEARCH_CONFIG");
+    if (
+      response.status === 402 ||
+      code === "insufficient_quota" ||
+      code === "billing_hard_limit_reached"
+    )
+      throw new AppError("OPENAI_SEARCH_QUOTA");
     throw new AppError(
-      response.status === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE",
+      response.status === 429 ? "RATE_LIMITED" : "OPENAI_SEARCH_UNAVAILABLE",
     );
   }
-  const parsed = responseSchema.safeParse(await response.json());
-  if (!parsed.success) throw new AppError("UPSTREAM_UNAVAILABLE");
+  const parsed = responseSchema.safeParse(body);
+  if (!parsed.success) throw new AppError("OPENAI_SEARCH_UNAVAILABLE");
   const { usage, output } = parsed.data;
   // Hosted web search charges $0.01 per search, plus the model's token usage.
-  const searches = output.filter(
+  const calls = output.filter(
     (item) =>
       item.type === "web_search_call" &&
+      (!item.status || item.status === "completed") &&
       (!item.action || item.action.type === "search"),
-  ).length;
+  );
+  if (!calls.length) throw new AppError("OPENAI_SEARCH_UNAVAILABLE");
   const costUsd =
-    searches * 0.01 +
+    calls.length * searchPrice +
     openAITextCostUsd(
       usage.input_tokens,
       usage.output_tokens,
@@ -122,15 +168,18 @@ export async function searchArticleSources(
       translatedTopic?: string;
     }
   >();
-  for (const citation of output.flatMap((item) =>
-    (item.content ?? []).flatMap((part) => part.annotations ?? []),
-  )) {
-    if (
-      citation.type !== "url_citation" ||
-      !citation.url ||
-      citation.url.length > 2048
+  // Prefer inline citations. Consulted URLs are extra candidates for
+  // independent reading, never quoted or labeled as verified here.
+  const cited = output
+    .flatMap((item) =>
+      (item.content ?? []).flatMap((part) => part.annotations ?? []),
     )
-      continue;
+    .filter((c) => c.type === "url_citation");
+  const consulted = calls
+    .flatMap((call) => call.action?.sources ?? [])
+    .filter((s) => s.type === "url");
+  for (const citation of [...cited, ...consulted]) {
+    if (!citation.url || citation.url.length > 2048) continue;
     if (!URL.canParse(citation.url)) continue;
     const url = new URL(citation.url);
     if (
@@ -141,6 +190,11 @@ export async function searchArticleSources(
     )
       continue;
     url.hash = "";
+    const tracking = Array.from(url.searchParams.keys()).filter((k) =>
+      /^(utm_|gclid$|fbclid$)/i.test(k),
+    );
+    for (const k of tracking) url.searchParams.delete(k);
+    if (results.has(url.href)) continue;
     const title = citation.title?.trim().slice(0, 180) || url.hostname;
     results.set(url.href, {
       url: url.href,
@@ -148,7 +202,7 @@ export async function searchArticleSources(
       referringDomains: null,
       ...(translation ? { translatedTopic: translation } : {}),
     });
-    if (results.size >= 8) break;
+    if (results.size >= 20) break;
   }
   return [...results.values()];
 }

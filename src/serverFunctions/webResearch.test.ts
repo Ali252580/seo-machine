@@ -2,6 +2,7 @@ import type * as Discovery from "@/server/features/content/researchDiscovery";
 import { it, vi, expect } from "vitest";
 import { searchArticleEvidence, answerResearchQuestion } from "./webResearch";
 const mock = vi.hoisted(() => ({
+  env: vi.fn(async (_key: string) => "configured"),
   organic: vi.fn(),
   web: vi.fn(),
   discover: vi.fn(async () => []),
@@ -34,7 +35,7 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 vi.mock("@/serverFunctions/middleware", () => ({ requireProjectContext: [] }));
 vi.mock("@/server/lib/runtime-env", () => ({
-  getOptionalEnvValue: async () => "configured",
+  getOptionalEnvValue: mock.env,
 }));
 vi.mock(
   "@/server/features/project-context/repositories/ProjectContextRepository",
@@ -66,12 +67,13 @@ it("uses the authorized project's competitors without paid requests in project-o
   expect(mock.discover).toHaveBeenCalledWith("chekadbam.com", base.keyword, [
     "rival.ir",
   ]);
+  expect(mock.env).not.toHaveBeenCalled();
   expect(mock.organic).not.toHaveBeenCalled();
   expect(mock.web).not.toHaveBeenCalled();
   expect(mock.answer).not.toHaveBeenCalled();
 });
-it("keeps a successful citation when organic results fail and does not fabricate a position", async () => {
-  mock.organic.mockRejectedValueOnce(new Error("provider unavailable"));
+it("uses OpenAI web search alone with the current project and never invents a position", async () => {
+  mock.discover.mockClear();
   mock.web.mockResolvedValueOnce([
     {
       url: "https://first.ir/page",
@@ -83,6 +85,16 @@ it("keeps a successful citation when organic results fail and does not fabricate
   expect(found.items).toHaveLength(1);
   expect(found.items[0].rank).toBeUndefined();
   expect(found.source).toBe("web");
+  expect(found.provider).toBe("openai");
+  expect(mock.web).toHaveBeenCalledWith(
+    "configured",
+    base.keyword,
+    expect.objectContaining({ languageCode: "fa" }),
+    expect.objectContaining({ organizationId: "org", projectId: "active" }),
+    ["rival.ir"],
+  );
+  expect(mock.organic).not.toHaveBeenCalled();
+  expect(mock.discover).not.toHaveBeenCalled();
 });
 it("checks quotes before displaying model answers and refuses repeated domains before billing", async () => {
   const sources = [
@@ -125,4 +137,16 @@ it("checks quotes before displaying model answers and refuses repeated domains b
     }),
   ).toEqual([]);
   expect(mock.answer).toHaveBeenCalledTimes(1);
+});
+
+it("does not substitute rival or paid organic data for a missing key or rejected OpenAI search", async () => {
+  mock.env.mockResolvedValueOnce("  ");
+  await expect(searchArticleEvidence({ data: base })).rejects.toMatchObject({
+    code: "OPENAI_SEARCH_CONFIG",
+  });
+  mock.web.mockRejectedValueOnce(new Error("INSUFFICIENT_CREDITS"));
+  await expect(searchArticleEvidence({ data: base })).rejects.toThrow(
+    "INSUFFICIENT_CREDITS",
+  );
+  expect(mock.organic).not.toHaveBeenCalled();
 });

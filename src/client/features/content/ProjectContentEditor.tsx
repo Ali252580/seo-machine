@@ -61,10 +61,7 @@ import {
 import { findOwnSearchResults } from "@/shared/articleSearchEvidence";
 import { clusterLinkUrlKey } from "@/shared/contentClusters";
 import { BrandBrain, brainNotes, useBrandBrain } from "./BrandBrain";
-import {
-  getErrorCode,
-  getStandardErrorMessage,
-} from "@/client/lib/error-messages";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { createSamSession } from "@/serverFunctions/sam";
 import {
   getSamVercelMessages,
@@ -230,8 +227,6 @@ export function ProjectContentEditor({
   const [serpOverlap, setSerpOverlap] = useState<{
     key: string;
     pages: { title: string; url: string }[];
-    results: ArticleSearchItem[];
-    source: "google" | "web";
   }>();
   const [unavailableSerpTopic, setUnavailableSerpTopic] = useState<string>();
   const domain = project?.domain ?? "";
@@ -343,6 +338,7 @@ export function ProjectContentEditor({
     outline: string;
     serp: ArticleSearchItem[];
     source?: "google" | "web";
+    provider?: "openai" | "project";
     synthesized: boolean;
   }>();
   const ready = proposal?.key === planKey ? proposal : undefined;
@@ -397,18 +393,14 @@ export function ProjectContentEditor({
         searchSource = reused.search.source;
       } else if (needsSearch) {
         setGenerationStage("جست‌وجوی منابع وب");
-        try {
-          const results =
-            serpOverlap?.key === topicKey
-              ? { items: serpOverlap.results, source: serpOverlap.source }
-              : await searchSources(queryClient, projectId, topic.keyword);
-          searchSource = results.source;
-          serp = results.items.filter((item) => /^https?:\/\//i.test(item.url));
-          if (!serp.length) setUnavailableSerpTopic(topicKey);
-        } catch (error) {
-          if (getErrorCode(error) === "INSUFFICIENT_CREDITS") throw error;
-          setUnavailableSerpTopic(topicKey);
-        }
+        const results = await searchSources(
+          queryClient,
+          projectId,
+          topic.keyword,
+        );
+        searchSource = results.source;
+        serp = results.items.filter((item) => /^https?:\/\//i.test(item.url));
+        if (!serp.length) setUnavailableSerpTopic(topicKey);
       }
       if (searchSource && serp.length > 0) {
         const ownResults = targetPage
@@ -417,8 +409,6 @@ export function ProjectContentEditor({
         setSerpOverlap({
           key: topicKey,
           pages: ownResults,
-          results: serp,
-          source: searchSource,
         });
         reviewedPages = pageList(coverage, evidence.pages, ownResults);
         if (ownResults.length && !cleared(reviewedPages)) {
@@ -530,6 +520,8 @@ export function ProjectContentEditor({
           outline,
           serp,
           source: searchSource,
+          provider:
+            reused?.search.provider ?? (needsSearch ? "openai" : undefined),
           synthesized: !!synthesis,
         });
         return null;
@@ -926,14 +918,19 @@ export function ProjectContentEditor({
                 <>
                   {sharedStudy && (
                     <p role="status" className="text-sm text-success">
-                      منابع تحقیق پیلار برای این عبارت آماده‌اند.
+                      منابع پیلار از{" "}
+                      {sharedStudy.search.provider === "openai"
+                        ? "جست‌وجوی وب OpenAI"
+                        : "رقبای پروژه"}{" "}
+                      آماده‌اند.
                     </p>
                   )}
                   <p className="text-xs leading-6">
-                    از حداکثر ۵ سایت مرتبط، از جمله رقبا و منابع خارجی، گزیده
-                    می‌خوانیم. نگارش پژوهشی حداقل ۲ منبع خواندنی می‌خواهد.
-                    جست‌وجوی گوگل، پژوهش وب و طرح هوشمند ممکن است جداگانه اعتبار
-                    مصرف کنند.
+                    {!sharedStudy &&
+                      needsSearch &&
+                      "جست‌وجوی وب با OpenAI اعتبار مصرف می‌کند. "}
+                    برای طراحی مقاله دست‌کم دو منبع خواندنی از سایت‌های مختلف
+                    لازم است. هزینهٔ طراحی و نگارش جداگانه محاسبه می‌شود.
                   </p>
                   <details>
                     <summary className="cursor-pointer">
@@ -1076,6 +1073,7 @@ export function ProjectContentEditor({
                     projectId={projectId}
                     keyword={topic.keyword}
                     reading={ready.reading}
+                    provider={ready.provider}
                   />
                 )}
                 {ready.reading?.references.map((r) => (
@@ -1191,7 +1189,7 @@ export function ProjectContentEditor({
               error={generate.error}
               stage={generationStage}
               research={researchProgress}
-              serpStep={needsSearch}
+              serpStep={needsSearch && !sharedStudy && !ready}
               referenceStep={researchWeb}
             />
             {needsSearch &&

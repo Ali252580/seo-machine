@@ -6,7 +6,10 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { LoadingStatus } from "@/client/components/LoadingStatus";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import {
   researchDestinations,
   type ResearchPage,
@@ -126,25 +129,51 @@ export function PillarResearch({
           disabled={run.isPending}
           onClick={() => run.mutate(false)}
         >
-          تحقیق گسترده در وب
+          تحقیق گسترده در وب با OpenAI
         </button>
         <span className="text-xs text-base-content/70">
-          تحقیق گسترده ممکن است اعتبار مصرف کند.
+          جست‌وجوی وب OpenAI از اعتبار پروژه استفاده می‌کند.
         </span>
       </div>
-      {run.isPending && <LoadingStatus>جست‌وجو و خواندن منابع…</LoadingStatus>}
-      {run.error && <p role="alert">{getStandardErrorMessage(run.error)}</p>}
+      {run.isPending && (
+        <LoadingStatus>
+          {run.variables
+            ? "در حال بررسی منابع رقبا…"
+            : "در حال جست‌وجوی وب با OpenAI و خواندن منابع…"}
+        </LoadingStatus>
+      )}
+      {run.error && (
+        <p role="alert">
+          {getStandardErrorMessage(run.error)}
+          {getErrorCode(run.error) === "INSUFFICIENT_CREDITS" && (
+            <>
+              {" "}
+              <a
+                className="link"
+                href="/billing"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                مشاهدهٔ کیف پول فضای کاری
+              </a>
+            </>
+          )}
+        </p>
+      )}
       {report.data?.reading && !run.isPending && !run.error && (
         <>
           {report.data.search.items.length === 0 ? (
             <p role="status">
-              منبعی پیدا نشد. دامنهٔ رقبا را در زمینهٔ پروژه بررسی کنید.
+              {report.data.search.provider === "openai"
+                ? "جست‌وجوی OpenAI منبع قابل استفاده‌ای برنگرداند. عبارت دقیق‌تری وارد کنید."
+                : "منبعی پیدا نشد. دامنهٔ رقبا را در زمینهٔ پروژه بررسی کنید."}
             </p>
           ) : (
             <ResearchBrief
               projectId={projectId}
               keyword={keyword}
               reading={report.data.reading}
+              provider={report.data.search.provider}
               domain={domain}
               pages={pages}
             />

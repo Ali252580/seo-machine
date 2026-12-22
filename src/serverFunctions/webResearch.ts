@@ -5,7 +5,7 @@ import { requireProjectContext } from "@/serverFunctions/middleware";
 import { editorialTerms } from "@/server/features/content/editorialTerms";
 import { collectArticleReferences } from "@/server/features/content/articleReferences";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
-import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
+import { AppError } from "@/server/lib/errors";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import {
   discoverCompetitorArticles,
@@ -26,14 +26,41 @@ export const searchArticleEvidence = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { projectId, userId, userEmail, organizationId, project } = context;
     const customer = { projectId, userId, userEmail, organizationId };
-    const [key, serpKey, rivals, tracked] = await Promise.all([
-      getOptionalEnvValue("OPENAI_API_KEY"),
-      getOptionalEnvValue("SERPAPI_API_KEY"),
-      ProjectContextRepository.listCompetitors(projectId).catch(() => []),
+    const rivals = await ProjectContextRepository.listCompetitors(
+      projectId,
+    ).catch(() => []);
+    const domains = rivals.map((r) => r.domain);
+    // Explicit web research is a single provider operation. Never mask a failed
+    // OpenAI call with an older rank observation or a paid Google query.
+    if (!data.projectOnly) {
+      const key = (await getOptionalEnvValue("OPENAI_API_KEY"))?.trim();
+      if (!key) throw new AppError("OPENAI_SEARCH_CONFIG");
+      const web = await searchArticleSources(
+        key,
+        data.keyword,
+        project,
+        customer,
+        domains,
+      );
+      return {
+        source: "web" as const,
+        provider: "openai" as const,
+        items: mergeResearchResults(
+          web,
+          web.find((row) => row.translatedTopic)?.translatedTopic,
+        ),
+      };
+    }
+    const [tracked, candidates] = await Promise.all([
       projectRivals(projectId, {
         keyword: data.keyword,
         site: project.domain ?? undefined,
       }).catch(() => []),
+      discoverCompetitorArticles(
+        project.domain ?? "",
+        data.keyword,
+        domains,
+      ).catch(() => []),
     ]);
     const saved = tracked.flatMap((r) =>
       r.hit
@@ -46,58 +73,10 @@ export const searchArticleEvidence = createServerFn({ method: "POST" })
           ]
         : [],
     );
-    // Keep web citations separate from organic positions, and reuse observed competitor URLs.
-    const organic = async () =>
-      (
-        await KeywordResearchService.getSerpAnalysis(
-          {
-            projectId,
-            locationCode: project.locationCode,
-            languageCode: project.languageCode,
-            keyword: data.keyword,
-            depth: 10,
-          },
-          customer,
-        )
-      ).items;
-    const [local, international, discovered] = await Promise.allSettled([
-      !data.projectOnly && (serpKey?.trim() || !key?.trim()) ? organic() : [],
-      !data.projectOnly && key?.trim()
-        ? searchArticleSources(
-            key.trim(),
-            data.keyword,
-            project,
-            customer,
-            rivals.map((r) => r.domain),
-          )
-        : [],
-      discoverCompetitorArticles(
-        project.domain ?? "",
-        data.keyword,
-        rivals.map((r) => r.domain),
-      ),
-    ]);
-    const google = local.status === "fulfilled" ? local.value : [];
-    const web = international.status === "fulfilled" ? international.value : [];
-    const candidates =
-      discovered.status === "fulfilled" ? discovered.value : [];
-    const rows = [
-      ...saved.slice(0, 4),
-      ...web,
-      ...google.slice(0, 10),
-      ...candidates,
-    ];
-    const translation = web.find((row) => row.translatedTopic)?.translatedTopic;
-    const items = mergeResearchResults(rows, translation);
-    if (!items.length && local.status === "rejected") throw local.reason;
-    if (!items.length && international.status === "rejected")
-      throw international.reason;
     return {
-      source:
-        web.length || saved.length || candidates.length
-          ? ("web" as const)
-          : ("google" as const),
-      items,
+      source: "web" as const,
+      provider: "project" as const,
+      items: mergeResearchResults([...saved.slice(0, 4), ...candidates]),
     };
   });
 

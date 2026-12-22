@@ -35,12 +35,14 @@ export function ResearchBrief({
   projectId,
   keyword,
   reading,
+  provider,
   domain = "",
   pages = [],
 }: {
   projectId: string;
   keyword: string;
   reading: Reading;
+  provider?: "openai" | "project";
   domain?: string;
   pages?: ResearchPage[];
 }) {
@@ -81,6 +83,10 @@ export function ResearchBrief({
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">پژوهش مستند · {keyword}</h3>
         <span className="text-xs">
+          {provider &&
+            (provider === "openai"
+              ? "جست‌وجوی وب OpenAI · "
+              : "رقبای پروژه · ")}
           {refs.length.toLocaleString("fa-IR")} منبع از{" "}
           {reading.attempted.toLocaleString("fa-IR")} صفحه
         </span>

@@ -24,11 +24,17 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "The connected DataForSEO account has a billing or balance issue.",
   DATAFORSEO_AUTH_FAILED:
     "DataForSEO rejected the API key. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password.",
+  OPENAI_SEARCH_CONFIG:
+    "اتصال به جست‌وجوی وب OpenAI برقرار نشد. مدیر سامانه کلید و دسترسی سرویس را بررسی کند.",
+  OPENAI_SEARCH_QUOTA:
+    "اعتبار یا سقف مصرف API در حساب OpenAI کافی نیست. مدیر سامانه وضعیت حساب OpenAI را بررسی کند.",
+  OPENAI_SEARCH_UNAVAILABLE:
+    "جست‌وجوی وب OpenAI کامل نشد. کمی بعد دوباره تلاش کنید.",
   IMAGE_PROVIDER_CONFIG:
     "دسترسی سرویس تصویر برقرار نیست. مدیر سایت باید کلید و اعتبار سرویس را بررسی کند.",
   IMAGE_PROMPT_REJECTED:
     "سرویس تصویر این توصیف را نپذیرفت. توصیف دیگری بنویسید.",
-  RATE_LIMITED: "Too many requests. Please wait and try again.",
+  RATE_LIMITED: "تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.",
   UPSTREAM_UNAVAILABLE:
     "The data provider is temporarily unavailable. Please retry in a moment.",
   CONFLICT: "This request conflicts with existing data.",
