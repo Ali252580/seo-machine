@@ -56,8 +56,8 @@ export function ArticlePreferences({ projectId }: { projectId: string }) {
             />
           </label>
           <p className="text-xs leading-5">
-            این بازخورد برای همهٔ اعضای پروژه ذخیره می‌شود و در نگارش‌های بعدی
-            همین سایت به کار می‌رود.
+            این بازخورد برای اعضای پروژه ذخیره و در نگارش‌های بعدی همین سایت
+            استفاده می‌شود.
           </p>
           {conflict && (
             <p role="alert">

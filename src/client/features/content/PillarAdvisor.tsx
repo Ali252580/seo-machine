@@ -194,12 +194,7 @@ export function PillarAdvisor({
     );
   if (!result.data) return null;
   if (!keyword)
-    return (
-      <p role="status">
-        هنوز موضوع مشخصی در صفحات این سایت پیدا نشد. یک عبارت را در کادر بالا
-        بررسی کنید.
-      </p>
-    );
+    return <p role="status">موضوعی پیدا نشد. یک عبارت را بررسی کنید.</p>;
   const { choices, inspected } = result.data;
   const groups = map.data?.clusters ?? [];
   const bound = groups.find((g) =>
@@ -245,8 +240,8 @@ export function PillarAdvisor({
       <SearchReview data={result.data} />
       {result.data.incomplete && choices.length > 0 && (
         <p className="text-xs text-base-content/70">
-          فقط صفحه‌هایی که متنشان خوانده شد در پیشنهاد آمده‌اند. برای بررسی
-          موارد باقی‌مانده «بررسی دوباره» را بزنید.
+          فقط صفحات خوانده‌شده پیشنهاد شده‌اند. برای بقیه «بررسی دوباره» را
+          بزنید.
         </p>
       )}
       {!choices.length && (
@@ -258,8 +253,8 @@ export function PillarAdvisor({
       )}
       {choices.filter((c) => c.metric?.clicks).length > 1 && (
         <p>
-          چند صفحه برای همین عبارت کلیک گرفته‌اند. پیش از تولید محتوای تازه،
-          هم‌پوشانی آن‌ها را بررسی کنید.
+          چند صفحه برای این عبارت کلیک گرفته‌اند. پیش از نگارش، هم‌پوشانی را
+          بررسی کنید.
         </p>
       )}
       {choices.map((choice, i) => {
@@ -377,8 +372,8 @@ export function PillarAdvisor({
       )}
       {save.data === "conflict" && (
         <p role="alert">
-          عبارت یا نشانی با گروه موجود تداخل دارد یا ظرفیت تکمیل شده است. ابتدا
-          گروه‌های نقشه را بررسی کنید.
+          عبارت یا نشانی تکراری است یا ظرفیت گروه پر شده است. نقشه را بررسی
+          کنید.
         </p>
       )}
       {(save.isError || save.data === "invalid" || save.data === "stale") && (

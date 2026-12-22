@@ -571,8 +571,8 @@ export function DomainOverviewPage({
           <h1 className="text-2xl font-semibold">نمای کلی دامنه</h1>
           <p className="text-sm text-base-content/70">
             {routeState.locationCode === IRAN_LOCATION_CODE
-              ? "عملکرد سایت متصل به پروژه را در جست‌وجوهای ایران از سرچ کنسول ببینید."
-              : "ترافیک و کلمات کلیدی تخمینی دامنه را در کشور انتخاب‌شده بررسی کنید."}
+              ? "سرچ کنسول · ایران"
+              : "برآورد ترافیک و کلمات دامنه در کشور انتخابی"}
           </p>
         </div>
 

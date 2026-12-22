@@ -71,8 +71,8 @@ export function ClusterSuggestions({
     <section className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
       <h2 className="text-lg font-bold">پیشنهادهای گروه‌بندی</h2>
       <p className="text-sm leading-7">
-        پیلار صفحهٔ مرجع یک موضوع است. برای هر صفحهٔ پشتیبان، دلیل ارتباط را
-        ببینید و پیش از ذخیره گروه را بازبینی کنید.
+        پیلار صفحهٔ اصلی موضوع است. پیش از ذخیره، ارتباط صفحات پشتیبان را بررسی
+        کنید.
       </p>
       <details className="rounded-lg border border-base-300 bg-base-100 p-4">
         <summary className="cursor-pointer font-semibold">
@@ -222,8 +222,8 @@ export function ClusterSuggestions({
         <p role="status">صفحه‌ای با این جست‌وجو پیدا نشد.</p>
       ) : !suggestions.length ? (
         <p>
-          گروه تازه‌ای با شواهد موضوعی پیدا نشد. از بخش «ساخت یا اصلاح دستی
-          گروه» استفاده کنید یا صفحات بیشتری دریافت کنید.
+          گروه تازه‌ای پیدا نشد. صفحات بیشتری دریافت کنید یا گروه را دستی
+          بسازید.
         </p>
       ) : (
         suggestions.map((cluster) => (
@@ -241,8 +241,8 @@ export function ClusterSuggestions({
             <p className="text-sm">
               {cluster.pages.length.toLocaleString("fa-IR")} زیرموضوع ·{" "}
               {categories.some((page) => page.url === cluster.pillar.url)
-                ? "این دسته نامزد پیلار است. دلیل پیشنهاد هر صفحه در فهرست آمده است."
-                : "پیش از ذخیره، دلیل پیشنهاد هر صفحه و هدف جست‌وجوی آن را بررسی کنید."}
+                ? "این دسته برای پیلار پیشنهاد شده است."
+                : "پیش از ذخیره، هدف و ارتباط هر صفحه را بررسی کنید."}
             </p>
             <ul className="max-h-72 space-y-2 overflow-y-auto text-sm">
               {cluster.pages.map((page) => (
@@ -273,8 +273,8 @@ export function ClusterSuggestions({
         ))
       )}
       <p className="text-xs text-base-content/60">
-        {available.length.toLocaleString("fa-IR")} صفحه خارج از گروه‌های فعلی.
-        گروه‌های پیشنهادی فقط از صفحات دارای متن بررسی‌شده ساخته می‌شوند.
+        {available.length.toLocaleString("fa-IR")} صفحهٔ بدون گروه. پیشنهادها بر
+        اساس متن بررسی‌شده‌اند.
       </p>
     </section>
   );

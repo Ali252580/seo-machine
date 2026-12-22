@@ -137,7 +137,7 @@ function MobileKeywordResults({ controller }: Props) {
         >
           برای{" "}
           <span className="font-medium">«{controller.searchedKeyword}»</span>
-          نتیجهٔ دقیق پیدا نشد؛ نزدیک‌ترین کلمات مرتبط نمایش داده می‌شوند.
+          نتیجهٔ دقیق پیدا نشد. عبارت‌های مشابه را می‌بینید.
         </div>
       ) : null}
 

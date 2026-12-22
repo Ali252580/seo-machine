@@ -8,7 +8,7 @@ export function GscProjectDomainRequired({
   return (
     <div className="space-y-3">
       <p className="text-sm text-base-content/70">
-        برای اتصال سرچ کنسول، ابتدا دامنهٔ همین پروژه را ثبت کنید.
+        ابتدا دامنهٔ پروژه را ثبت کنید.
       </p>
       {canManage && (
         <a

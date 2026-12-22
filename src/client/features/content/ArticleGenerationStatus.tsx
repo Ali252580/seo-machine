@@ -17,7 +17,7 @@ const steps = [
 ];
 const guidance: Record<string, string> = {
   INTERNAL_ERROR:
-    "نگارش به پایان نرسید. کمی بعد دوباره تلاش کنید؛ اگر تکرار شد، جزئیات خطا را برای پشتیبانی بفرستید.",
+    "نگارش کامل نشد. کمی بعد دوباره تلاش کنید. اگر مشکل ادامه داشت، جزئیات را برای پشتیبانی بفرستید.",
   RATE_LIMITED:
     "تعداد درخواست‌ها به سقف مجاز رسیده است. کمی صبر کنید و دوباره تلاش کنید.",
   INSUFFICIENT_CREDITS:
@@ -118,7 +118,7 @@ export function ArticleGenerationStatus({
                 ? "مطالعهٔ منابع وب برای این نگارش خاموش است."
                 : research.domains >= 2
                   ? `تیترهای ${research.domains.toLocaleString("fa-IR")} سایت برای یافتن الگوهای مشترک بررسی شد.`
-                  : "برای مقایسهٔ تیترها به دو سایت با تیترهای قابل خواندن نیاز است. نگارش بدون الگوی مشترک ادامه دارد."}
+                  : "تیترهای دو سایت برای مقایسه در دسترس نبود. نگارش بدون الگوی مشترک ادامه دارد."}
             </p>
             <p>دعوت به اقدام پیشنهادی — {research.action}</p>
           </div>
@@ -141,7 +141,7 @@ export function ArticleGenerationStatus({
         </p>
         <p>
           {isArticleNetworkError(error)
-            ? "ارتباط با سرور هنگام آماده‌سازی مقاله قطع شد. کمی بعد دوباره تلاش کنید."
+            ? "ارتباط با سرور قطع شد. کمی بعد دوباره تلاش کنید."
             : (guidance[getErrorCode(error) ?? ""] ??
               getStandardErrorMessage(error))}
         </p>

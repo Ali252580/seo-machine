@@ -86,13 +86,10 @@ export function PromptExplorerForm({
             maxLength={PROMPT_EXPLORER_MAX_PROMPT_LENGTH + 50}
             onChange={(event) => onPromptChange(event.target.value)}
             aria-invalid={promptOverLimit ? true : undefined}
-            placeholder="مثلاً برای انتخاب [نوع محصول یا خدمت] چه گزینه‌هایی پیشنهاد می‌کنی؟"
+            placeholder="سؤال مشتری را وارد کنید"
             autoFocus
           />
           <div className="flex items-center justify-between text-xs text-base-content/60">
-            <span>
-              همان سؤالی را بنویسید که مشتری ممکن است از هوش مصنوعی بپرسد.
-            </span>
             <span
               className={`tabular-nums ${promptOverLimit ? "font-medium text-error" : ""}`}
             >
@@ -118,9 +115,6 @@ export function PromptExplorerForm({
               autoComplete="off"
               spellCheck={false}
             />
-            <p className="text-xs text-base-content/60">
-              مشخص می‌شود کدام مدل در پاسخ یا منابع به این برند اشاره کرده است.
-            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -189,8 +183,8 @@ export function PromptExplorerForm({
 
         {webLocationUnavailable && (
           <p className="text-sm leading-7 text-base-content/70">
-            جست‌وجوی وب برای کشور این پروژه در سرویس فعلی در دسترس نیست. اگر وب
-            را فعال کنید، جست‌وجو برای کشور انتخاب‌شده انجام می‌شود.
+            این سرویس کشور پروژه را پوشش نمی‌دهد. جست‌وجوی وب با کشور انتخابی
+            انجام می‌شود.
           </p>
         )}
 

@@ -187,10 +187,6 @@ export function KeywordResearchPage(input: Props) {
       <div className="mx-auto flex max-w-7xl flex-col gap-5">
         <div>
           <h1 className="text-2xl font-semibold">تحقیق کلمات کلیدی</h1>
-          <p className="text-sm text-base-content/70">
-            ایده‌های کلیدی، میزان تقاضای جست‌وجو و فرصت‌های بهبود رتبه را پیدا
-            کنید.
-          </p>
         </div>
 
         <KeywordResearchSearchBar controller={controller} />

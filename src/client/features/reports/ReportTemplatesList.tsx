@@ -18,8 +18,7 @@ export function ReportTemplatesList({
   if (templates.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-base-300 px-4 py-6 text-sm text-base-content/60">
-        هنوز قالبی ثبت نشده است. برای گزارش‌های تکرارشونده، مخاطب، بخش‌ها و لحن
-        را در یک قالب ذخیره کنید.
+        هنوز قالبی ندارید. برای گزارش‌های تکراری قالب بسازید.
       </p>
     );
   }

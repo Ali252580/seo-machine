@@ -20,7 +20,7 @@ export function SavedPlanHeader({
         <p className="text-sm leading-6 text-base-content/75">
           {plans.data && !plans.data.canManage
             ? "برای ساخت برنامه به دسترسی مدیریت پروژه نیاز دارید."
-            : "از جدول تا ۵۰ عبارت هم‌موضوع انتخاب کنید و پیلار و صفحات پشتیبان را بچینید."}
+            : "برای ساخت پیلار و کلاستر تا ۵۰ عبارت هم‌موضوع انتخاب کنید."}
         </p>
       </div>
       <div className="flex gap-2 flex-wrap">

@@ -127,16 +127,20 @@ export function AuditProgressPanel({ report }: { report: Progress }) {
               );
             })}
           </div>
-          <p className="text-xs leading-6 text-base-content/70">
-            هر مورد بر اساس نوع ایراد و نشانی صفحه شمرده می‌شود. برای پیوند
-            خراب، مقصد هم بررسی می‌شود. تغییر دامنهٔ خزش یا نبود دسترسی می‌تواند
-            مانع مقایسه شود.
-          </p>
+          <details className="text-xs leading-6 text-base-content/75">
+            <summary className="cursor-pointer font-medium">
+              روش شمارش ایرادها
+            </summary>
+            <p className="text-xs leading-6 text-base-content/70">
+              هر مورد بر اساس نوع ایراد و نشانی صفحه شمرده می‌شود. برای پیوند
+              خراب، مقصد هم بررسی می‌شود. تغییر دامنهٔ خزش یا نبود دسترسی
+              می‌تواند مانع مقایسه شود.
+            </p>
+          </details>
         </>
       ) : (
         <p className="text-xs leading-6 text-base-content/70">
-          این گزارش مبنای مقایسه است. بعد از اصلاحات، ممیزی را با همین نشانی
-          شروع تکرار کنید تا تغییرات را ببینید.
+          برای مقایسه، پس از اصلاحات ممیزی را از همین نشانی تکرار کنید.
         </p>
       )}
     </section>

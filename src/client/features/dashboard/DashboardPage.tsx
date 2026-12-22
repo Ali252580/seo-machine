@@ -156,9 +156,6 @@ export function DashboardPage({ projectId }: { projectId: string }) {
               نمای کلی پروژه
             </p>
             <h1 className="mt-1 text-2xl font-bold leading-relaxed">داشبورد</h1>
-            <p className="mt-1 text-sm leading-6 text-base-content/70">
-              وضعیت اتصال‌ها، سلامت سایت و فرصت‌های بهبود را اینجا دنبال کنید.
-            </p>
           </div>
           <dl className="grid min-w-0 gap-3 rounded-lg border border-base-300 bg-base-100 p-3 text-sm sm:grid-cols-2 lg:max-w-md">
             <div className="min-w-0">
@@ -221,10 +218,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           dir="rtl"
         >
           <h2 className="font-bold">از بررسی تا پیش‌نویس</h2>
-          <p className="mt-1 text-sm leading-6 text-base-content/75">
-            از داده‌های همین پروژه شروع کنید؛ سپس دربارهٔ تغییر محتوا تصمیم
-            بگیرید.
-          </p>
+
           <nav
             className="mt-4 grid gap-3 sm:grid-cols-3"
             aria-label="اقدام‌های اصلی پروژه"

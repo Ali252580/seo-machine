@@ -176,7 +176,7 @@ export function SignupPreview({
             }
           >
             <div className="mb-4 flex items-center gap-2 text-xs font-medium text-base-content/55">
-              <span>OpenSEO MCP</span>
+              <span>SEO Machine MCP</span>
               <span aria-hidden="true">·</span>
               <span>اتصال عامل + مهارت‌های اختیاری</span>
             </div>

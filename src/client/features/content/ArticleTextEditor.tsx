@@ -329,8 +329,8 @@ export function ArticleTextEditor({
             id="article-edit-help"
             className="text-xs leading-6 text-base-content/60"
           >
-            روی متن کلیک کنید و بنویسید. دکمه‌ها بخش جدیدی به انتهای مقاله اضافه
-            می‌کنند. متن چسبانده‌شده بدون قالب‌بندی وارد می‌شود.
+            متن را مستقیم ویرایش کنید. متن جای‌گذاری‌شده بدون قالب‌بندی وارد
+            می‌شود.
           </p>
           <div
             ref={editor}

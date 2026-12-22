@@ -163,8 +163,7 @@ function ArchitectureBody({
       )}
       {proposals.length > 0 && (
         <p className="text-xs leading-6 text-base-content/70">
-          هر شاخه تا ۵۰ عبارت هم‌موضوع دارد. صفحهٔ پیلار هنگام بازبینی بررسی
-          می‌شود.
+          هر شاخه تا ۵۰ عبارت دارد. پیلار در مرحلهٔ بازبینی بررسی می‌شود.
         </p>
       )}
       {proposals.map((branch) => (
@@ -181,8 +180,8 @@ function ArchitectureBody({
             عبارت‌های بدون گروه · {number(unassigned.length)}
           </summary>
           <p>
-            برای این عبارت‌ها موضوع مشترک کافی پیدا نشد یا ظرفیت شاخه پر بود.
-            می‌توانید آن‌ها را دستی گروه‌بندی کنید.
+            موضوع مشترک پیدا نشد یا شاخه پر است. عبارت‌ها را دستی گروه‌بندی
+            کنید.
           </p>
           <p className="break-words">
             {unassigned.map((t) => t.keyword).join("، ")}

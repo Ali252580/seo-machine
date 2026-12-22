@@ -99,9 +99,8 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
     <div key={projectId} className="space-y-8">
       <div className="space-y-3 rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm">
         <p>
-          این اطلاعات فقط برای همین پروژه ذخیره می‌شود و SAM هنگام کار از آن
-          استفاده می‌کند. خانه‌های خالی به‌طور خودکار از سایت همین پروژه پر
-          می‌شوند. موارد استنباطی با عنوان «پیش‌نویس» مشخص‌اند.
+          SAM فقط در همین پروژه از این اطلاعات استفاده می‌کند. پیشنهادهای سایت
+          برای بخش‌های خالی با برچسب «پیش‌نویس» نمایش داده می‌شوند.
         </p>
         {initializationPending ? (
           <p>در حال خواندن سایت و آماده‌کردن پیش‌نویس…</p>
@@ -185,10 +184,7 @@ function CustomSections({
       />
 
       {customSections.length === 0 ? (
-        <EmptyState>
-          هنوز بخش تکمیلی برای این پروژه ثبت نشده است. SAM در صورت نیاز می‌تواند
-          آن را اضافه کند.
-        </EmptyState>
+        <EmptyState>اطلاعات تکمیلی ثبت نشده است.</EmptyState>
       ) : (
         <div className="space-y-3">
           {customSections.map((custom) =>

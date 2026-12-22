@@ -47,9 +47,7 @@ function ProjectsPage() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">پروژه‌ها</h1>
-            <p className="mt-1 text-sm text-base-content/60">
-              هر پروژه سرچ کنسول، ردیابی رتبه و ممیزی‌های مخصوص خود را دارد.
-            </p>
+
             {email && (
               <p className="mt-2 text-sm text-base-content/70">
                 {organizationName && <>فضای کاری {organizationName} · </>}

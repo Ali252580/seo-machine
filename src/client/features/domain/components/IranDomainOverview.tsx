@@ -36,9 +36,7 @@ export function IranDomainOverview({
     <section className="rounded-xl border border-base-300 bg-base-100 p-5 space-y-4">
       <h2 className="font-semibold">عملکرد سایت در جست‌وجوهای ایران</h2>
       <p className="text-sm leading-7 text-base-content/70">
-        آمار واقعی سرچ کنسول برای کل سایت متصل به این پروژه در ۲۸ روز گذشته، با
-        فیلتر ایران. برای دیدن عملکرد یک نشانی یا مسیر، فیلتر صفحه را در گزارش
-        کامل به‌کار ببرید.
+        کل سایت · ایران · ۲۸ روز گذشته. فیلتر صفحه در گزارش کامل است.
       </p>
       {projectLoading ? (
         <p role="status" className="text-sm">
@@ -50,8 +48,8 @@ export function IranDomainOverview({
         </p>
       ) : !isProjectDomain ? (
         <p role="status" className="text-sm">
-          برای دامنهٔ واردشده آمار ایران در این بخش موجود نیست. گزارش سرچ کنسول
-          فقط برای سایت متصل به همین پروژه در دسترس است.
+          برای دامنهٔ واردشده آمار ایران نداریم. فقط سایت متصل به پروژه پشتیبانی
+          می‌شود.
         </p>
       ) : query.isPending ? (
         <p role="status" className="text-sm">
@@ -78,14 +76,14 @@ export function IranDomainOverview({
           <TotalsCards report={report} />
           {report.totals.impressions === 0 ? (
             <p role="status" className="text-sm">
-              در این بازه برای ایران نمایشی ثبت نشده است. در گزارش کامل
-              می‌توانید بازه یا کشور را تغییر دهید.
+              نمایشی در ایران ثبت نشده است. بازه یا کشور را در گزارش کامل تغییر
+              دهید.
             </p>
           ) : null}
         </>
       ) : (
         <p role="status" className="text-sm">
-          برای دیدن آمار ایران، ابتدا سرچ کنسول همین پروژه را متصل کنید.
+          ابتدا سرچ کنسول همین پروژه را متصل کنید.
         </p>
       )}
       <Link
@@ -98,8 +96,7 @@ export function IranDomainOverview({
           : "اتصال و مشاهدهٔ سرچ کنسول پروژه"}
       </Link>
       <p className="text-xs leading-6 text-base-content/60">
-        آمار تخمینی ترافیک و کلمات دامنه‌های رقیب برای ایران در منبع فعلی این
-        بخش پشتیبانی نمی‌شود.
+        منبع فعلی ترافیک و کلمات رقبای ایران را پوشش نمی‌دهد.
       </p>
     </section>
   );

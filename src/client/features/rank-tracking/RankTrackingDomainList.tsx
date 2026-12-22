@@ -149,7 +149,7 @@ export function RankTrackingDomainList({
                 هنوز دامنه‌ای برای ردیابی اضافه نشده است
               </p>
               <p className="text-xs text-base-content/40">
-                برای شروع ردیابی رتبه کلمات کلیدی، یک دامنه اضافه کنید.
+                برای شروع ردیابی، دامنه را اضافه کنید.
               </p>
             </div>
           ) : filteredSummaries.length === 0 ? (

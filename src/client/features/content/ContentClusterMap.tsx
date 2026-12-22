@@ -106,8 +106,8 @@ function renderWorkspace(
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"
             >
               <p>
-                تغییرات هنوز ذخیره نشده‌اند. برای استفاده از این گروه‌ها در
-                نگارش، «ذخیرهٔ نقشه» را بزنید.
+                تغییرات ذخیره نشده‌اند. برای استفاده در نگارش، «ذخیرهٔ نقشه» را
+                بزنید.
               </p>
               <button
                 type="button"
@@ -130,8 +130,8 @@ function renderWorkspace(
               <h3 className="font-bold">هنوز گروهی در نقشه ندارید</h3>
               <p className="text-sm text-base-content/75">
                 {pages.length
-                  ? "یک صفحهٔ اصلی انتخاب کنید و صفحه‌های مرتبط را به آن وصل کنید."
-                  : "برای ساخت اولین گروه، صفحات سایت را دریافت کنید یا فایل صفحات را وارد کنید."}
+                  ? "پیلار و صفحات مرتبط را انتخاب کنید."
+                  : "برای اولین گروه، صفحات را از سایت یا فایل دریافت کنید."}
               </p>
               {query.data.canManage && (
                 <a
@@ -227,7 +227,7 @@ function renderEditor({
             className="scroll-mt-4 space-y-4 rounded-xl border border-base-300 p-4"
           >
             <summary className="cursor-pointer text-base font-semibold">
-              افزودن صفحات · دریافت از سایت یا بارگذاری فایل
+              افزودن صفحات از سایت یا فایل
             </summary>
             <ClusterPageDiscovery
               projectId={projectId}
@@ -382,8 +382,8 @@ function renderEditor({
                   انصراف از ویرایش
                 </button>
                 <p className="text-xs">
-                  می‌توانید ابتدا پیلار را به‌تنهایی ثبت کنید و بعد تا ۲۰ صفحهٔ
-                  پشتیبان به آن اضافه کنید.
+                  می‌توانید پیلار را جدا ثبت کنید و بعد تا ۲۰ صفحهٔ پشتیبان
+                  بیفزایید.
                 </p>
               </fieldset>
             )}

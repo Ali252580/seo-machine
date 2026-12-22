@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_app/")({
       {
         name: "description",
         content:
-          "OpenSEO پلتفرم تحقیق کلمات کلیدی، ردیابی رتبه، بررسی فنی سایت و تحلیل داده‌های Search Console و Google Analytics است.",
+          "با SEO Machine کلمات کلیدی، رتبه و وضعیت فنی سایت را بررسی و داده‌های سرچ کنسول و گوگل آنالیتیکس را تحلیل کنید.",
       },
     ],
   }),
@@ -91,7 +91,7 @@ function IndexRedirect() {
           <AuthConfigErrorCard
             message={getStandardErrorMessage(
               error,
-              "خطای غیرمنتظره رخ داد. گزارش‌های سرور را بررسی کنید.",
+              "خطای غیرمنتظره‌ای رخ داد. دوباره تلاش کنید.",
             )}
             onRetry={() => {
               void refetch();
@@ -105,7 +105,7 @@ function IndexRedirect() {
       return (
         <div className="flex items-center justify-center h-full p-4">
           <UnauthenticatedErrorCard
-            message="برای دسترسی به سازمان خود در OpenSEO وارد شوید."
+            message="برای دسترسی به سازمان خود وارد SEO Machine شوید."
             onRetry={() => {
               void refetch();
             }}
@@ -133,7 +133,7 @@ function IndexRedirect() {
           <p className="text-error text-center">
             {getStandardErrorMessage(
               error,
-              "خطای غیرمنتظره رخ داد. گزارش‌های سرور را بررسی کنید.",
+              "خطای غیرمنتظره‌ای رخ داد. دوباره تلاش کنید.",
             )}
           </p>
         </div>

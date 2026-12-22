@@ -96,8 +96,8 @@ export function KeywordPlanBuilder({
         ساخت برنامهٔ پیلار و کلاستر
       </h2>
       <p className="text-sm leading-6">
-        پیلار موضوع اصلی است. عبارت‌های هم‌معنی را زیر یک صفحه قرار دهید. اگر
-        نتایج گوگل یا نیاز مخاطب متفاوت است، صفحهٔ جدا انتخاب کنید.
+        عبارت‌های هم‌هدف را در یک صفحه بگنجانید. برای نیازهای متفاوت صفحهٔ جدا
+        انتخاب کنید.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid min-w-0 gap-1">
@@ -137,8 +137,7 @@ export function KeywordPlanBuilder({
         </label>
       </div>
       <p className="text-xs leading-6 opacity-75">
-        گروه‌بندی پیشنهادی از متن و هدف احتمالی عبارت‌ها به دست آمده است. تغییر
-        پیلار، گروه‌بندی را از نو می‌سازد.
+        با تغییر پیلار، گروه‌بندی پیشنهادی از نو ساخته می‌شود.
       </p>
       {!mixed && (
         <PillarAdvisor
@@ -147,11 +146,7 @@ export function KeywordPlanBuilder({
           keyword={pillar.keyword}
         />
       )}
-      {mixed && (
-        <p role="alert">
-          برای یک برنامه، عبارت‌های یک کشور و زبان را انتخاب کنید.
-        </p>
-      )}
+      {mixed && <p role="alert">عبارت‌های یک کشور و زبان را انتخاب کنید.</p>}
       <ul className="divide-y divide-base-300">
         {ordered.map((term) => {
           const hint = hints.get(term.id);

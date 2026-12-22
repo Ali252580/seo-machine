@@ -91,7 +91,6 @@ export function HomeDetails() {
         <div className="seo-centered-heading">
           <span className="seo-eyebrow">از اولین بررسی تا تصمیم بعدی</span>
           <h2>پروژهٔ سئو، با یک مسیر روشن.</h2>
-          <p>اطلاعات را جمع کنید، فرصت‌ها را بسنجید و تغییرات را دنبال کنید.</p>
         </div>
         <div className="seo-steps">
           {[
@@ -131,7 +130,7 @@ export function HomeDetails() {
               </h2>
             </div>
             <p>
-              حساب و Property را خودتان انتخاب می‌کنید. OpenSEO با مجوز شما
+              حساب و Property را خودتان انتخاب می‌کنید. SEO Machine با مجوز شما
               داده‌های فقط‌خواندنی را برای گزارش‌های پروژه دریافت می‌کند.
             </p>
           </div>
@@ -190,10 +189,6 @@ export function HomeDetails() {
             <br />
             از یک سایت تا چند مشتری.
           </h2>
-          <p>
-            با زمینهٔ هر کسب‌وکار کار کنید و گزارش‌ها و فرصت‌های آن را در فضای
-            پروژه نگه دارید.
-          </p>
         </div>
         <div className="seo-audience-list">
           <article>

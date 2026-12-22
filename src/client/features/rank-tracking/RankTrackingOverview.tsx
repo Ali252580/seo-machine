@@ -95,7 +95,7 @@ export function RankTrackingOverview({
           <div className="rounded-lg border border-dashed border-base-300 p-8 text-center text-xs text-base-content/60">
             {chartData.length === 0
               ? "هنوز تاریخچه‌ای وجود ندارد؛ یک بررسی اجرا کنید."
-              : "فعلاً فقط یک بررسی انجام شده؛ روند پس از بررسی بعدی نمایش داده می‌شود."}
+              : "روند پس از دومین بررسی نمایش داده می‌شود."}
           </div>
         ) : (
           <div

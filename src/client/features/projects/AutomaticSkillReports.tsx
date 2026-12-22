@@ -43,8 +43,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
     <section className="space-y-4 rounded-xl border border-base-300 p-4">
       <h2 className="text-xl font-bold">اجرا و گزارش مهارت‌های سئو</h2>
       <p className="text-sm leading-7">
-        مهارت را باز کنید و «اجرا» را بزنید. نتیجه و اقدام بعدی برای همین پروژه
-        ثبت می‌شود. اجرای ابزارها ممکن است از اعتبار سازمان کسر کند.
+        مهارت را انتخاب کنید و «اجرا» را بزنید. نتیجه در پروژه ثبت می‌شود و ممکن است از اعتبار سازمان کسر شود.
       </p>
       <Link
         className="link text-sm"
@@ -92,8 +91,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
             )}
             {execution.variables === skill.name && execution.data === false && (
               <p role="status">
-                بین دو اجرا برای همین پروژه دو دقیقه فاصله بگذارید و دوباره
-                تلاش کنید.
+                بین دو اجرای پروژه دو دقیقه صبر کنید.
               </p>
             )}
             {run ? (

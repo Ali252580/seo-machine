@@ -90,7 +90,7 @@ export function Ga4Card({
     return (
       <CardShell title="گوگل آنالیتیکس" stamp="نیاز به اتصال مجدد">
         <p className="text-sm text-base-content/70">
-          دسترسی حساب گوگل منقضی شده یا دسترسی به پراپرتی تغییر کرده است.
+          دسترسی گوگل منقضی یا دسترسی به این سایت تغییر کرده است.
         </p>
         <Link
           to="/p/$projectId/settings/integrations"
@@ -132,14 +132,14 @@ export function Ga4Card({
         </div>
       ) : reportQuery.isError ? (
         <p className="text-sm text-base-content/60">
-          داده‌های گوگل آنالیتیکس بارگذاری نشد. کمی بعد دوباره تلاش کنید.
+          داده‌های آنالیتیکس دریافت نشد. دوباره تلاش کنید.
         </p>
       ) : report?.connected ? (
         // Covers null (no report row) and 0: a zero-session period would
         // otherwise render an all-zero flatline chart in an empty box.
         !report.totals.sessions ? (
           <p className="text-sm text-base-content/60">
-            هنوز ترافیک جست‌وجوی ارگانیک در ۲۸ روز گذشته ثبت نشده است.
+            در ۲۸ روز گذشته ورودی ارگانیک ثبت نشده است.
           </p>
         ) : (
           <div className="space-y-4">

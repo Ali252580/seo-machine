@@ -45,8 +45,8 @@ export function SearchConsoleOnboardingStep() {
           اتصال به Google Search Console
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-base-content/60">
-          کلیک‌ها و عبارت‌های جستجوی واقعی را وارد OpenSEO و عامل هوش مصنوعی
-          کنید. این کار را بعداً نیز می‌توانید از داشبورد انجام دهید.
+          برای دیدن کلیک‌ها و عبارت‌های جست‌وجو، سرچ کنسول را اکنون یا بعداً از
+          داشبورد وصل کنید.
         </p>
       </div>
 

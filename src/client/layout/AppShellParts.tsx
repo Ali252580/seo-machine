@@ -20,8 +20,7 @@ function SeoApiStatusBanners({
             <div className="alert alert-warning">
               <AlertTriangle className="size-4 shrink-0" />
               <span className="text-sm">
-                برای استفاده از امکانات SEO Machine، کلید API سرویس DataForSEO را
-                اضافه کنید. مراحل کوتاه راه‌اندازی را در{" "}
+                کلید API سرویس DataForSEO را اضافه کنید.{" "}
                 <Link
                   {...dataforseoHelpLinkOptions}
                   className="link link-primary font-medium"
@@ -41,8 +40,7 @@ function SeoApiStatusBanners({
             <div className="alert alert-info">
               <AlertTriangle className="size-4 shrink-0" />
               <span className="text-sm">
-                وضعیت راه‌اندازی DataForSEO تأیید نشد. اگر امکانات کار نمی‌کنند،
-                مراحل راه‌اندازی را در{" "}
+                راه‌اندازی DataForSEO تأیید نشد.{" "}
                 <Link
                   {...dataforseoHelpLinkOptions}
                   className="link link-primary font-medium"
@@ -151,8 +149,7 @@ function MissingSeoSetupModal({
             id="dataforseo-setup-description"
             className="text-sm text-base-content/75"
           >
-            برای شروع استفاده از SEO Machine، کلید API سرویس DataForSEO را اضافه
-            کنید.
+            برای شروع، کلید API سرویس DataForSEO را اضافه کنید.
           </p>
         </div>
       </div>

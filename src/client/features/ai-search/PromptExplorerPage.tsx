@@ -203,31 +203,28 @@ function PromptExplorerPageInner({
       <div className="mx-auto max-w-7xl space-y-4">
         <div>
           <h1 className="text-2xl font-semibold">کاوش پرامپت</h1>
-          <p className="text-sm text-base-content/70">
-            یک سؤال واقعی مشتری را هم‌زمان در مدل‌های انتخابی بپرسید و پاسخ‌ها،
-            منابع و حضور برندتان را مقایسه کنید.
-          </p>
         </div>
 
         <div className="rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm leading-7">
-          <p className="font-medium">چطور استفاده کنم؟</p>
-          <p>
-            نمونه: «برای خرید [نوع محصول یا خدمت] چه گزینه‌هایی را پیشنهاد
-            می‌کنی و چرا؟» نام برند را برای برجسته‌سازی وارد کنید، مدل‌ها را
-            انتخاب کنید و «اجرای بررسی» را بزنید. برای هر پروژه، سؤال‌های مرتبط
-            با همان سایت را امتحان کنید.
-          </p>
+          <details>
+            <summary className="cursor-pointer font-medium">
+              راهنمای بررسی
+            </summary>
+            <p>
+              سؤال مشتری را بنویسید و مدل‌ها را انتخاب کنید. برای دیدن اشاره‌ها،
+              نام برند را هم وارد کنید.
+            </p>
+          </details>
           <p className="text-xs text-base-content/60">
-            این بررسی از سرویس DataForSEO استفاده می‌کند و ممکن است از اعتبار
-            پکیج مصرف کند. نتیجهٔ یک پرسش، رتبهٔ ثابت یا تضمین دیده‌شدن برند
-            نیست.
+            بررسی با DataForSEO ممکن است اعتبار مصرف کند. پاسخ یک پرسش، رتبهٔ
+            ثابت برند را نشان نمی‌دهد.
           </p>
         </div>
 
         {planGate.isFreePlan ? (
           <AiSearchPaidPlanGate
             feature="کاوش پرامپت"
-            description="پاسخ مدل‌های انتخابی، منابع آن‌ها و حضور برند را برای یک سؤال واقعی مشتری مقایسه کنید."
+            description="پاسخ مدل‌ها و منابعشان را برای یک سؤال مقایسه کنید."
             bullets={PROMPT_EXPLORER_BULLETS}
           />
         ) : (

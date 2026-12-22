@@ -123,7 +123,7 @@ export function AuditHealthCard({
     return (
       <CardShell title="ممیزی سایت">
         <EmptyCardBody
-          message="سایت خود را برای یافتن پیوندهای خراب، برچسب‌های ناقص و مشکلات نمایه‌سازی بررسی کنید."
+          message="برای یافتن لینک‌های خراب و مشکلات ایندکس، ممیزی را اجرا کنید."
           cta={
             <Link
               to="/p/$projectId/audit"

@@ -129,10 +129,6 @@ function SearchHistoryState({
           <p className="text-lg font-medium text-base-content/80">
             برای شروع یک کلمهٔ کلیدی وارد کنید
           </p>
-          <p className="text-sm max-w-md mx-auto">
-            برای دیدن ایده‌های مرتبط و شاخص‌های موجود در کشور انتخاب‌شده، یک
-            کلمه را جست‌وجو کنید.
-          </p>
         </section>
       )}
     </div>

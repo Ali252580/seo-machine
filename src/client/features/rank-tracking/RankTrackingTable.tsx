@@ -160,7 +160,7 @@ export function RankTrackingTable({
     return (
       <div className="rounded-xl border border-dashed border-base-300 p-10 text-center text-sm text-base-content/55">
         {totalCount === 0
-          ? "هنوز داده رتبه‌ای وجود ندارد. برای شروع «بررسی رتبه‌ها» را بزنید."
+          ? "هنوز رتبه‌ای ثبت نشده است. «بررسی رتبه‌ها» را بزنید."
           : "کلمه‌ای مطابق جستجو پیدا نشد."}
       </div>
     );

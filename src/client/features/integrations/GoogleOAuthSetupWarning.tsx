@@ -15,7 +15,7 @@ export function GoogleOAuthSetupWarning({
         <p className="font-medium">تنظیمات اتصال گوگل کامل نیست</p>
         <p className="text-base-content/70">
           پیش از اتصال {integrationName}، شناسه و کلید برنامهٔ گوگل را در
-          تنظیمات این OpenSEO وارد کنید.
+          تنظیمات SEO Machine وارد کنید.
         </p>
         <SafeExternalLink
           url={docsUrl}

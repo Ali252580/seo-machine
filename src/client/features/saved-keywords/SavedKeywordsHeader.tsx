@@ -29,10 +29,6 @@ export function SavedKeywordsHeader({
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <h1 className="text-2xl font-semibold">کلمات ذخیره‌شده</h1>
-        <p className="text-sm text-base-content/70">
-          ایده‌های تحقیق کلمات کلیدی را ذخیره کنید، با برچسب‌ها مرتب کنید و برای
-          برنامه‌ریزی محتوا به آن‌ها برگردید.
-        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

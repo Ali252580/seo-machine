@@ -305,8 +305,7 @@ export function DimensionTable({
       wrapperClassName="overflow-x-auto"
       empty={
         <p className="p-6 text-sm text-base-content/60">
-          هنوز داده‌ای برای این بازه ثبت نشده است. داده‌های سرچ کنسول با چند روز
-          تأخیر می‌رسند.
+          داده‌ای ثبت نشده است. سرچ کنسول چند روز تأخیر دارد.
         </p>
       }
     />
@@ -398,8 +397,7 @@ export function StrikingDistanceTable({
     <>
       <div className="p-4">
         <p className="mb-3 text-sm text-base-content/60">
-          عبارت‌های رتبهٔ ۵ تا ۲۰ بر اساس تعداد نمایش مرتب شده‌اند. صفحهٔ مرتبط
-          هر عبارت را برای بهبود رتبه بررسی کنید.
+          عبارت‌های رتبهٔ ۵ تا ۲۰ به ترتیب تعداد نمایش
         </p>
         <AppDataTable
           table={table}

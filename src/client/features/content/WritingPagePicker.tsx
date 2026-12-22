@@ -42,8 +42,7 @@ export function WritingPagePicker({
             صفحات سایت برای نگارش و بهبود
           </h2>
           <p className="text-sm leading-7 text-base-content/75">
-            صفحهٔ موردنظر را پیدا کنید و با SAM بهبود دهید. برای هر صفحه، یک
-            پیش‌نویس مستقل نگه داشته می‌شود.
+            پیش‌نویس هر صفحه جدا ذخیره می‌شود.
           </p>
         </div>
         {pages.data && (

@@ -714,11 +714,7 @@ export function ProjectContentEditor({
             onResearch={reviewTopic}
           />
         )}
-        <ContentEditorHeader
-          projectId={projectId}
-          targetPage={targetPage}
-          blog={blog}
-        />
+        <ContentEditorHeader projectId={projectId} targetPage={targetPage} />
         <Link
           className="btn btn-sm btn-outline"
           to="/p/$projectId/content"
@@ -902,7 +898,7 @@ export function ProjectContentEditor({
                   value={brief}
                   disabled={controlsBusy}
                   onChange={(event) => setBrief(event.target.value)}
-                  placeholder="مخاطب چه کسی است؟ چه چیزی باید یاد بگیرد یا تصمیم بگیرد؟ چه اطلاعات یا تجربهٔ مستندی دارید؟"
+                  placeholder="مخاطب چه نیازی دارد؟ چه تجربه یا مدرکی برای پاسخ دارید؟"
                 />
                 <span className="text-xs text-base-content/60">
                   این یادداشت همراه زمینهٔ همین پروژه استفاده می‌شود.{" "}
@@ -924,10 +920,10 @@ export function ProjectContentEditor({
               {researchWeb && (
                 <>
                   <p className="text-xs leading-6">
-                    گزیده‌های حداکثر پنج سایت مرتبط، از جمله رقبا و مرجع
-                    بین‌المللی در صورت دسترسی، بررسی می‌شوند. جست‌وجوی گوگل،
-                    پژوهش وب و ساخت طرح هوشمند ممکن است جداگانه اعتبار مصرف
-                    کنند. برای نگارش پژوهشی دست‌کم دو منبع خواندنی لازم است.
+                    از حداکثر ۵ سایت مرتبط، از جمله رقبا و منابع خارجی، گزیده
+                    می‌خوانیم. نگارش پژوهشی حداقل ۲ منبع خواندنی می‌خواهد.
+                    جست‌وجوی گوگل، پژوهش وب و طرح هوشمند ممکن است جداگانه اعتبار
+                    مصرف کنند.
                   </p>
                   <details>
                     <summary className="cursor-pointer">
@@ -955,10 +951,6 @@ export function ProjectContentEditor({
                 </>
               )}
             </div>
-            <p className="text-sm leading-6 text-base-content/75">
-              نویسنده با مهارت‌های سئو، هدف جست‌وجو، قالب انتخابی و شواهد همین
-              پروژه را در پیش‌نویس لحاظ می‌کند.
-            </p>
             {content &&
             generation &&
             (generation.skills?.length ||
@@ -1036,8 +1028,8 @@ export function ProjectContentEditor({
                       </ul>
                     ) : (
                       <p>
-                        منبع بیرونی با متن قابل استفاده پیدا نشد. نگارش بدون
-                        گزیدهٔ مرجع انجام شد.
+                        متن قابل استفاده‌ای پیدا نشد. نگارش بدون گزیدهٔ مرجع
+                        انجام شد.
                       </p>
                     )}
                   </details>
@@ -1052,8 +1044,7 @@ export function ProjectContentEditor({
                 </strong>
                 {ready.reading && !ready.synthesized && (
                   <p>
-                    طرح هوشمند آماده نشد. طرح پایه را با توجه به گزیده‌های زیر
-                    اصلاح کنید.
+                    طرح هوشمند آماده نشد. طرح پایه را با گزیده‌ها اصلاح کنید.
                   </p>
                 )}
                 {ready.reading && (
@@ -1186,8 +1177,7 @@ export function ProjectContentEditor({
             />
             {!generate.isPending && unavailableSerpTopic === topicKey && (
               <p role="status" className="text-sm text-base-content/70">
-                جست‌وجوی وب نتیجهٔ قابل استفاده‌ای نداشت. منابع دلخواه را بررسی
-                کنید.
+                نتیجهٔ مفیدی پیدا نشد. منابع دلخواه را بررسی کنید.
               </p>
             )}
             {review && (

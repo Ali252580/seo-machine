@@ -24,11 +24,16 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
         {q.data &&
           "· " + q.data.rows.length.toLocaleString("fa-IR") + " پیشنهاد"}
       </summary>
-      <p className="my-2 leading-6">
-        کلمات ذخیره‌شده، بهترین رتبه از آخرین بررسی هر دستگاه و آمار ۲۸ روزهٔ
-        صفحه‌ای که برای هر عبارت بیشترین نمایش را در نمونهٔ سرچ کنسول دارد. ممکن
-        است صفحه‌ای خارج از نمونه وجود داشته باشد.
-      </p>
+      <details className="text-xs leading-6 text-base-content/75">
+        <summary className="cursor-pointer font-medium">
+          رتبه و صفحهٔ هر عبارت چگونه انتخاب شده‌اند؟
+        </summary>
+        <p className="my-2 leading-6">
+          بهترین رتبه از آخرین بررسی هر دستگاه انتخاب می‌شود. آمار ۲۸ روزه مربوط
+          به صفحه‌ای است که در نمونهٔ سرچ کنسول بیشترین نمایش را برای آن عبارت
+          داشته است. نمونه ممکن است ناقص باشد.
+        </p>
+      </details>
       {q.isPending ? (
         <span role="status">بررسی داده‌های پروژه…</span>
       ) : q.isError ? (

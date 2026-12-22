@@ -2,7 +2,7 @@ import { Package } from "lucide-react";
 import { CopyButton } from "./SetupControls";
 
 export const AGENT_SETUP_DESCRIPTION =
-  "این پرامپت را در عامل خود قرار دهید تا OpenSEO به‌صورت خودکار تنظیم شود.";
+  "برای راه‌اندازی SEO Machine، متن را به دستیار بدهید.";
 
 export function AgentSetupPanel({
   prompt,
@@ -19,7 +19,7 @@ export function AgentSetupPanel({
             <Package className="size-5 text-base-content/70" />
           </span>
           <div>
-            <p className="text-sm font-medium">اتصال OpenSEO</p>
+            <p className="text-sm font-medium">اتصال SEO Machine</p>
             <p className="mt-1 text-xs text-base-content/55">
               اتصال MCP و مهارت‌های اختیاری سئو
             </p>

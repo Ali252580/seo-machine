@@ -302,7 +302,7 @@ function EmptyState({ count }: { count: number }) {
     <div className="rounded-lg border border-dashed border-base-300 p-10 text-center text-sm text-base-content/60">
       {count === 0
         ? "هنوز تاریخچه‌ای وجود ندارد؛ یک بررسی اجرا کنید."
-        : "فعلاً فقط یک بررسی انجام شده؛ نمودار پس از بررسی بعدی تکمیل می‌شود."}
+        : "نمودار پس از دومین بررسی نمایش داده می‌شود."}
     </div>
   );
 }

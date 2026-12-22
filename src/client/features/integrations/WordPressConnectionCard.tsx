@@ -47,8 +47,8 @@ export function WordPressConnectionCard({ projectId }: { projectId: string }) {
       <div>
         <h2 className="font-semibold">اتصال وردپرس</h2>
         <p className="text-sm text-base-content/65">
-          مدیر پروژه یک‌بار رمز برنامهٔ وردپرس را وصل می‌کند. عامل هوشمند فقط
-          پیش‌نویس می‌سازد؛ کاربران نیازی به اتصال جداگانه ندارند.
+          مدیر پروژه وردپرس را یک‌بار برای همه وصل می‌کند. عامل هوشمند فقط
+          پیش‌نویس می‌سازد.
         </p>
       </div>
       {status.isLoading && <p>در حال بررسی اتصال…</p>}

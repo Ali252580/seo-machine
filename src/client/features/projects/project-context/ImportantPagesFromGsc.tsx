@@ -40,7 +40,7 @@ export function ImportantPagesFromGsc({
     <section className="space-y-3" dir="rtl">
       <SectionHeader
         title="صفحات مهم"
-        hint="پنج صفحهٔ برتر همین پروژه از سرچ کنسول در سه ماه گذشته"
+        hint="۵ صفحهٔ برتر سرچ کنسول در سه ماه گذشته"
         action={
           <Link
             to="/p/$projectId/search-performance"
@@ -66,13 +66,10 @@ export function ImportantPagesFromGsc({
           {getStandardErrorMessage(query.error, "دریافت صفحات مهم ناموفق بود.")}
         </div>
       ) : !query.data?.connected ? (
-        <EmptyState>
-          برای نمایش صفحات مهم، سرچ کنسول را به همین پروژه وصل کنید.
-        </EmptyState>
+        <EmptyState>برای دیدن صفحات مهم، سرچ کنسول را وصل کنید.</EmptyState>
       ) : pages.length === 0 ? (
         <EmptyState>
-          در سه ماه گذشته صفحه‌ای از دامنهٔ این پروژه در داده‌های سرچ کنسول یافت
-          نشد.
+          در سه ماه گذشته صفحه‌ای از این دامنه در سرچ کنسول پیدا نشد.
         </EmptyState>
       ) : (
         <ol className="grid gap-3 md:grid-cols-2">
@@ -163,7 +160,7 @@ export function ImportantPagesFromGsc({
       {pages.length > 0 ? (
         <p className="flex items-center gap-1 text-xs text-base-content/50">
           <ChartNoAxesColumn className="size-3.5" aria-hidden="true" />
-          مرتب‌شده بر پایهٔ کلیک؛ عنوان‌ها از خود سایت خوانده می‌شوند.
+          به ترتیب کلیک · عنوان از سایت
         </p>
       ) : null}
     </section>

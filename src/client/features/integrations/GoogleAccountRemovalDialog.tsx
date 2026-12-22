@@ -61,7 +61,7 @@ export function GoogleAccountRemovalDialog({
     element?.showModal();
     return () => element?.close();
   }, []);
-  const name = provider === "gsc" ? "Search Console" : "Google Analytics";
+  const name = provider === "gsc" ? "سرچ کنسول" : "گوگل آنالیتیکس";
   return (
     <dialog
       ref={dialog}
@@ -74,36 +74,35 @@ export function GoogleAccountRemovalDialog({
     >
       <div className="modal-box max-w-md space-y-4">
         <h3 id={titleId} className="text-lg font-semibold">
-          Remove Google account?
+          اتصال حساب گوگل قطع شود؟
         </h3>
         <p className="break-all text-sm font-medium">{label}</p>
         <p className="text-sm text-base-content/70">
-          This removes the account’s {name} connection from OpenSEO. You can
-          reconnect it anytime.
+          اتصال {name} به SEO Machine قطع می‌شود. می‌توانید دوباره وصل شوید.
         </p>
         {impact.isPending ? (
           <p role="status" className="text-sm text-base-content/60">
-            Checking connected projects…
+            در حال بررسی پروژه‌های متصل…
           </p>
         ) : impact.isError ? (
           <div role="alert" className="text-sm">
-            <p className="text-error">Couldn't check connected projects.</p>
+            <p className="text-error">بررسی پروژه‌های متصل ناموفق بود.</p>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => void impact.refetch()}
             >
-              Try again
+              تلاش دوباره
             </button>
           </div>
         ) : impact.data.projectCount > 0 ? (
           <p className="text-sm font-medium">
-            This will also disconnect {name} from {impact.data.projectCount}{" "}
-            project{impact.data.projectCount === 1 ? "" : "s"}.
+            اتصال {name} در {impact.data.projectCount.toLocaleString("fa-IR")}{" "}
+            پروژه هم قطع می‌شود.
           </p>
         ) : (
           <p className="text-sm text-base-content/60">
-            No projects will be affected.
+            هیچ پروژه‌ای تحت تأثیر قرار نمی‌گیرد.
           </p>
         )}
         {removal.isError ? (
@@ -118,7 +117,7 @@ export function GoogleAccountRemovalDialog({
             disabled={removal.isPending}
             onClick={onClose}
           >
-            Cancel
+            انصراف
           </button>
           <button
             type="button"
@@ -128,7 +127,7 @@ export function GoogleAccountRemovalDialog({
             }
             onClick={() => removal.mutate()}
           >
-            {removal.isPending ? "Removing…" : "Remove account"}
+            {removal.isPending ? "در حال قطع اتصال…" : "قطع اتصال"}
           </button>
         </div>
       </div>

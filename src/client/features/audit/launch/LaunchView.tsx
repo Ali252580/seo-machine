@@ -42,10 +42,8 @@ function LaunchContent({
       <div className="mx-auto max-w-5xl space-y-4">
         <h1 className="text-2xl font-semibold">خزیدن و ممیزی سایت</h1>
         <p className="text-sm leading-7 text-base-content/70" dir="rtl">
-          صفحات همین پروژه از نقشهٔ سایت و لینک‌های داخلی پیدا می‌شوند.
-          عنوان‌ها، توضیحات، تیترها، تصاویر و لینک‌های خراب بررسی و نتیجه ذخیره
-          می‌شود. خزیدن با رعایت robots.txt انجام می‌شود؛ رتبهٔ گوگل را اندازه
-          نمی‌گیرد.
+          صفحات از نقشهٔ سایت و لینک‌های داخلی پیدا و با رعایت robots.txt بررسی
+          می‌شوند.
         </p>
 
         <LaunchFormCard

@@ -133,8 +133,7 @@ export function PeriodicRecommendationsCard({
             role="status"
             className="rounded-lg bg-base-200 p-3 text-sm leading-7"
           >
-            بررسی تازه شروع نشد. بین درخواست‌های بررسی این پروژه دست‌کم یک ساعت
-            فاصله لازم است.
+            بررسی تازه شروع نشد. بین دو بررسی یک ساعت فاصله لازم است.
           </p>
         )}
       {(query.isError || refresh.isError) && (
@@ -165,8 +164,7 @@ export function PeriodicRecommendationsCard({
           <RecommendationSources data={data} projectId={projectId} />
           {data.status === "error" && (
             <p role="alert" className="alert alert-warning text-sm">
-              آخرین بررسی کامل نشد. پیشنهادهای قبلی ممکن است همچنان نمایش داده
-              شوند.
+              بررسی کامل نشد. ممکن است پیشنهادهای قبلی را ببینید.
             </p>
           )}
           {data.status === "running" && (
@@ -191,7 +189,7 @@ export function PeriodicRecommendationsCard({
                 <p>
                   {data.updatedAt
                     ? "برای دیدن منابع بررسی‌شده، وضعیت منابع داده را باز کنید."
-                    : "«بررسی اکنون» را بزنید یا زمان‌بندی را برای بررسی‌های بعدی فعال کنید."}
+                    : "«بررسی اکنون» یا زمان‌بندی را انتخاب کنید."}
                 </p>
               </div>
             )

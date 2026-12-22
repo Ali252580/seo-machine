@@ -42,7 +42,7 @@ export function CompactAgentPrompt({
       {treatment === "simple" && (
         <>
           <div className="mb-5 flex items-center justify-between gap-3">
-            <span className="text-sm font-medium">OpenSEO MCP</span>
+            <span className="text-sm font-medium">SEO Machine MCP</span>
             <span className="rounded-md border border-base-300 px-2 py-1 text-xs text-base-content/60">
               اتصال عامل + مهارت‌های اختیاری
             </span>
@@ -59,11 +59,11 @@ export function CompactAgentPrompt({
                 <FileText className="size-3.5 text-base-content/60" /> Setup
                 prompt
               </span>
-              <span className="text-xs text-base-content/45">OpenSEO</span>
+              <span className="text-xs text-base-content/45">SEO Machine</span>
             </div>
             <div className="p-5">
               <p className="text-sm font-medium">
-                Set up OpenSEO in this agent.
+                Set up SEO Machine in this agent.
               </p>
               <p className="mt-2 text-xs leading-relaxed text-base-content/60">
                 Detect the agent. Install the plugin (MCP + skills).

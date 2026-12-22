@@ -93,7 +93,7 @@ export function PostSignupOnboarding({
             />
           ) : step === 2 ? (
             <OnboardingChoiceGroup
-              title="چطور با OpenSEO آشنا شدید؟"
+              title="چطور با SEO Machine آشنا شدید؟"
               options={[...SOURCE_OPTIONS]}
               selectedValues={answers.source ? [answers.source] : []}
               onToggle={(source) => updateAnswers({ source })}
@@ -108,9 +108,7 @@ export function PostSignupOnboarding({
                 عامل هوشمند داخل سایت آماده است
               </h1>
               <p className="text-sm leading-7 text-base-content/70">
-                بعد از ساخت پروژه، از بخش گفت‌وگو با SAM دربارهٔ کلمات کلیدی،
-                رقبا، رتبه‌ها و داده‌های متصل‌شده بپرسید. مهارت‌های سئو همان‌جا
-                اجرا می‌شوند؛ نیازی به نصب ابزار یا وارد کردن کلید API ندارید.
+                پس از ساخت پروژه، از SAM دربارهٔ کلمات، رقبا یا رتبه‌ها بپرسید.
               </p>
               <div className="flex items-center justify-between gap-3 pt-4">
                 <button

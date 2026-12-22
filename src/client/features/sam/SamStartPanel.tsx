@@ -39,9 +39,7 @@ export function SamStartPanel({
           دستیار سئوی پروژه
         </h1>
         <p className="text-sm leading-7 text-base-content/75">
-          SAM داده‌های در دسترس این پروژه را بررسی می‌کند و برای هر یافته یک
-          اقدام پیشنهاد می‌دهد. یک کار را انتخاب کنید تا متن درخواست را قبل از
-          ارسال ببینید.
+          یک کار انتخاب کنید تا درخواست را پیش از ارسال ببینید.
         </p>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">

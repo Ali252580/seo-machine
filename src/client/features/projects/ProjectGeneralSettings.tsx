@@ -137,8 +137,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
         <div className="flex flex-col gap-1.5">
           <ProjectMarketFields value={market} onChange={setMarket} />
           <span className="text-xs text-base-content/50">
-            داده‌های کلمات کلیدی، نتایج جست‌وجو و دامنه از این کشور و زبان
-            استفاده می‌کنند، مگر اینکه در درخواست گزینهٔ دیگری تعیین شود.
+            پیش‌فرض تحقیق کلمات، نتایج جست‌وجو و تحلیل دامنه است.
           </span>
         </div>
 

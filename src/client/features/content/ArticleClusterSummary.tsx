@@ -12,28 +12,32 @@ export function ArticleClusterSummary({
     >
       <h2 className="text-lg font-semibold">پیلار، کلاستر و لینک‌های داخلی</h2>
       <p className="text-sm leading-7">
-        هر بار یک صفحه نوشته می‌شود. پیلار، مرجع اصلی موضوع است و به مقاله‌های
-        جزئی‌تر لینک می‌دهد؛ کلاستر، یک زیرموضوع را پوشش می‌دهد و به مرجع و
-        مقاله‌های مرتبط وصل می‌شود.
+        هر بار یک صفحه نوشته می‌شود. پیلار موضوع اصلی را پوشش می‌دهد و به صفحات
+        مرتبط هر زیرموضوع لینک می‌دهد.
       </p>
       {evidence?.internalLinks && (
         <div className="space-y-2 rounded-lg bg-base-100 p-3">
           <h3 className="font-medium">لینک‌های داخلی از صفحات شناسایی‌شده</h3>
-          <p className="text-xs leading-6 text-base-content/70">
-            امتیاز اولویت از ۱۰۰: ارتباط عنوان تا ۴۰، عضویت در نقشه ۲۰،
-            مقاله‌بودن ۱۰ و فرصت رتبه تا ۳۰ امتیاز. رتبهٔ میانگین ۴ تا ۲۰ اولویت
-            تقویت بیشتری دارد؛ این امتیاز داخلی است و تضمین رشد رتبه نیست. مقصد
-            اصلی نقشه در اولویت می‌ماند.
-          </p>
+          <details className="text-xs leading-6 text-base-content/75">
+            <summary className="cursor-pointer font-medium">
+              اولویت لینک‌ها چگونه تعیین می‌شود؟
+            </summary>
+            <p className="text-xs leading-6 text-base-content/70">
+              از ۱۰۰ امتیاز، تا ۴۰ برای ارتباط عنوان، ۲۰ برای حضور در نقشه، ۱۰
+              برای مقاله و تا ۳۰ برای فرصت بهبود رتبه است. رتبه‌های ۴ تا ۲۰
+              امتیاز بیشتری می‌گیرند. مقصد اصلی نقشه اولویت دارد. این امتیاز رشد
+              رتبه را تضمین نمی‌کند.
+            </p>
+          </details>
           <p className="text-xs leading-6">
             {evidence.linkRankingStatus === "connected"
-              ? "رتبه‌ها: دادهٔ نهایی ۲۸ روز گذشتهٔ سرچ کنسول؛ حداکثر ۵۰۰۰ صفحه. نبود داده به معنی رتبهٔ صفر نیست."
-              : "دادهٔ رتبهٔ سرچ کنسول در دسترس نیست؛ اولویت فقط از ارتباط موضوعی و نقشه محاسبه شده است."}
+              ? "سرچ کنسول · ۲۸ روز نهایی · تا ۵۰۰۰ صفحه. نبود داده به معنی رتبهٔ صفر نیست."
+              : "رتبه‌ها در دسترس نیستند. اولویت بر اساس موضوع و نقشه است."}
           </p>
           <p className="text-sm">
-            {evidence.discoveredPageCount} صفحه از فهرست قبلی و بررسی تازهٔ سایت
-            بررسی شد. {evidence.internalLinks.length} مقصد مرتبط اکنون خوانده
-            شد؛ درج لینک فقط در صورت ارتباط با متن انجام می‌شود.
+            {evidence.discoveredPageCount} صفحه بررسی و{" "}
+            {evidence.internalLinks.length} مقصد مرتبط پیدا شد. لینک در صورت
+            ارتباط با متن درج می‌شود.
           </p>
           {evidence.articleDiscoveryUnavailable && (
             <p role="status" className="text-sm text-warning">
@@ -66,16 +70,14 @@ export function ArticleClusterSummary({
           </ul>
           {!evidence.internalLinks.length && (
             <p className="text-sm">
-              مقصد مرتبط و قابل خواندن پیدا نشد؛ نشانی حدسی به مقاله اضافه
-              نمی‌شود.
+              صفحهٔ مرتبط و قابل خواندن پیدا نشد. لینکی اضافه نمی‌شود.
             </p>
           )}
         </div>
       )}
       <p className="text-sm leading-7">
-        نقشه را از منوی «نقشهٔ پیلار و کلاستر» بسازید و ذخیره کنید. SAM در نگارش
-        صفحهٔ انتخاب‌شده، مقصدهای همان نقشه را در اولویت قرار می‌دهد. صفحات دیگر
-        سایت خودکار ویرایش نمی‌شوند.
+        برای اولویت دادن به لینک‌های داخلی، نقشهٔ پیلار و کلاستر را ذخیره کنید.
+        صفحات دیگر تغییر نمی‌کنند.
       </p>
       {evidence?.clusterPlan && (
         <div className="rounded-lg bg-base-100 p-3">
@@ -96,10 +98,7 @@ export function ArticleClusterSummary({
         </div>
       )}
       {!evidence ? (
-        <p role="status">
-          پس از «بررسی موضوع»، صفحات مرتبط با عنوان و کلمهٔ هدف در این بخش نمایش
-          داده می‌شوند؛ این فهرست همهٔ صفحات سایت نیست.
-        </p>
+        <p role="status">پس از «بررسی موضوع»، صفحات مرتبط را اینجا می‌بینید.</p>
       ) : (
         <>
           <h3 className="font-medium">
@@ -107,8 +106,8 @@ export function ArticleClusterSummary({
             مورد
           </h3>
           <p className="text-sm">
-            حداکثر هشت نامزد منتشرشده، در سقف طول درخواست، به SAM ارسال می‌شوند.
-            وجود در این فهرست به معنی مرتبط‌بودن قطعی یا درج لینک در خروجی نیست.
+            حداکثر هشت نامزد منتشرشده برای بررسی به SAM ارسال می‌شوند. درج لینک
+            قطعی نیست.
           </p>
           {evidence.pages.length === 0 && (
             <p>

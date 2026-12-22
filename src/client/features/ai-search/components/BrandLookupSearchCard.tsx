@@ -92,7 +92,7 @@ export function BrandLookupSearchCard({
               }
             />
             <p className="text-xs text-base-content/60">
-              برای دیدن سهم دیده‌شدن برند، حداکثر ۵ برند یا دامنهٔ رقیب وارد کنید.
+              برای مقایسه، تا ۵ برند یا دامنهٔ رقیب وارد کنید.
             </p>
           </div>
         </form>

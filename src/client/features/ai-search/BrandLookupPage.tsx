@@ -274,16 +274,12 @@ function BrandLookupPageInner({
       <div className="mx-auto max-w-7xl space-y-4">
         <div>
           <h1 className="text-2xl font-semibold">بررسی برند</h1>
-          <p className="text-sm text-base-content/70">
-            ببینید موتورهای جست‌وجوی هوش مصنوعی چگونه از برند یا دامنهٔ شما نام
-            می‌برند.
-          </p>
         </div>
 
         {planGate.isFreePlan ? (
           <AiSearchPaidPlanGate
             feature="بررسی برند"
-            description="تعداد اشاره‌ها به برند، نمونهٔ پرسش‌ها و صفحات منبع را در پاسخ‌های چت‌جی‌پی‌تی و نمای هوش مصنوعی گوگل بررسی کنید."
+            description="اشاره به برند، پرسش‌های کاربران و منابع پاسخ‌های چت‌جی‌پی‌تی و هوش مصنوعی گوگل"
             bullets={BRAND_LOOKUP_BULLETS}
           />
         ) : (

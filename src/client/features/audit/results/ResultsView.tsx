@@ -84,9 +84,7 @@ export function ResultsView({
       {activeTab === "issues" &&
         !data.progress &&
         audit.status === "completed" && (
-          <p className="text-sm">
-            مقایسه فعلاً در دسترس نیست. جزئیات این ممیزی در جدول زیر آمده است.
-          </p>
+          <p className="text-sm">مقایسه فعلاً در دسترس نیست.</p>
         )}
       <div className="card bg-base-100 border border-base-300">
         <div className="card-body gap-3">

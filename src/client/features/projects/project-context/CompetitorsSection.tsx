@@ -55,7 +55,7 @@ export function CompetitorsSection({
     <section className="space-y-3">
       <SectionHeader
         title="رقبا"
-        hint="سایت‌هایی که در نتایج جست‌وجو با این پروژه رقابت می‌کنند."
+        hint="رقبای سایت در نتایج جست‌وجو"
         action={
           <button
             type="button"
@@ -80,10 +80,7 @@ export function CompetitorsSection({
 
       {competitors.length === 0 ? (
         adding ? null : (
-          <EmptyState>
-            هنوز رقیبی برای این پروژه ثبت نشده است. می‌توانید سایت‌های رقیب را
-            اضافه کنید یا از SAM بخواهید آن‌ها را بررسی و پیشنهاد کند.
-          </EmptyState>
+          <EmptyState>رقیب اضافه کنید یا از SAM پیشنهاد بگیرید.</EmptyState>
         )
       ) : (
         <ul className={listClass}>

@@ -29,8 +29,7 @@ export function SamSetupGate({
             عامل هوشمند موقتاً در دسترس نیست
           </h1>
           <p className="text-sm leading-7 text-base-content/70">
-            لطفاً کمی بعد دوباره تلاش کنید. برای استفاده از SAM نیازی به تنظیم
-            کلید یا اتصال حساب جداگانه ندارید.
+            کمی بعد دوباره تلاش کنید. نیازی به کلید یا حساب جداگانه نیست.
           </p>
           <p className="text-xs text-base-content/50" dir="ltr">
             {errorCode}

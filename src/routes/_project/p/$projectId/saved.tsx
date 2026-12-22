@@ -191,9 +191,7 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
       <main className="p-4 md:p-6" dir="rtl">
         <h1 className="mb-4 text-2xl font-semibold">کلمات ذخیره‌شده</h1>
         <div role="alert" className="alert alert-error">
-          <span>
-            دریافت کلمات انجام نشد. این پیام به معنی حذف‌شدن کلمات شما نیست.
-          </span>
+          <span>دریافت کلمات ناموفق بود. دوباره تلاش کنید.</span>
           <button
             type="button"
             className="btn btn-sm"

@@ -41,10 +41,6 @@ function ReportsPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">گزارش‌ها</h1>
-            <p className="text-sm text-base-content/70">
-              گزارش عملکرد بسازید، گزارش‌های قبلی را بخوانید یا یک بررسی سفارشی
-              درخواست کنید.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link

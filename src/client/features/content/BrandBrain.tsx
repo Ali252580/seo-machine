@@ -91,8 +91,7 @@ export function BrandBrain({
             {value("business_overview").replace(
               /\(inferred\)/gi,
               "(برداشت اولیه)",
-            ) ||
-              "اطلاعات کسب‌وکار و مخاطب را وارد کنید تا طرح مقاله متناسب با سایت شما باشد."}
+            ) || "برای طرح دقیق‌تر، کسب‌وکار و مخاطب را معرفی کنید."}
           </p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs text-base-content/75">
             <span>

@@ -26,8 +26,7 @@ export function ReportsList({
         <FileText className="mx-auto size-8 text-primary" aria-hidden="true" />
         <h2 className="text-lg font-semibold">هنوز گزارشی ذخیره نشده است</h2>
         <p className="mx-auto max-w-lg text-sm leading-7 text-base-content/70">
-          اولین گزارش عملکرد را از بخش بالا بسازید. گزارش‌های سفارشی دستیار هم
-          در همین فهرست قرار می‌گیرند.
+          هنوز گزارشی ندارید. اولین گزارش را از بخش بالا بسازید.
         </p>
       </section>
     );

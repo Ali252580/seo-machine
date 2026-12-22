@@ -123,8 +123,7 @@ function BillingPage() {
         {unlimited ? (
           <>
             <p className="text-sm">
-              استفادهٔ شما از اعتبار فضای کاری کسر نمی‌شود. سرویس‌های متصل
-              سهمیهٔ جداگانه دارند.
+              از اعتبار شما کسر نمی‌شود. سرویس‌های متصل سهمیهٔ جدا دارند.
             </p>
             <Link className="btn btn-primary btn-sm" to="/admin/billing">
               موجودی کاربران و سرویس‌ها
@@ -140,8 +139,7 @@ function BillingPage() {
               </p>
             ) : (
               <p className="text-xs">
-                نرخ ریالی در دسترس نیست. تعداد اعتبار قابل استفاده نمایش داده
-                شده است.
+                نرخ ریال در دسترس نیست. موجودی به اعتبار نمایش داده می‌شود.
               </p>
             )}
             <p className="text-sm text-base-content/70">
@@ -187,8 +185,8 @@ function BillingPage() {
             </div>
             {zarinpalEnabled && (
               <p className="text-xs">
-                مبلغ‌ها تقریبی‌اند. مبلغ نهایی درگاه با نرخ تتر در زمان سفارش
-                تعیین می‌شود.
+                مبلغ‌ها تقریبی‌اند. مبلغ نهایی با نرخ تتر هنگام سفارش تعیین
+                می‌شود.
               </p>
             )}
           </section>
@@ -203,7 +201,7 @@ function BillingPage() {
                 <h2 className="font-semibold">پرداخت ریالی</h2>
                 <p className="text-sm text-base-content/60">
                   {zarinpalEnabled
-                    ? "پرداخت با زرین‌پال. قیمت بسته در زمان سفارش با نرخ تتر محاسبه می‌شود."
+                    ? "پرداخت با زرین‌پال با نرخ تتر هنگام سفارش."
                     : "پرداخت با کارت بانکی."}
                 </p>
                 <button

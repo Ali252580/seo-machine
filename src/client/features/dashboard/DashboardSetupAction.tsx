@@ -19,10 +19,10 @@ import { markDashboardCompetitorClicked } from "@/serverFunctions/dashboard";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
 import { parseResearchTarget } from "@/shared/researchScope";
 
-const projectPrompt = `Use OpenSEO to set up a separate project for each website below. List my existing projects first and reuse matches so you don’t create duplicates. Set the country and language for each site, and ask me about anything missing.
+const projectPrompt = `در SEO Machine برای هر سایت یک پروژه بساز. ابتدا پروژه‌های موجود را بررسی کن و پروژهٔ تکراری نساز. کشور و زبان هر سایت را تنظیم کن و اگر اطلاعاتی کم است از من بپرس.
 
-Replace this list with my websites:
-- Project name — website — country — language`;
+فهرست سایت‌ها را اینجا جایگزین کنید.
+- نام پروژه، نشانی سایت، کشور، زبان`;
 
 export function DashboardSetupAction({
   step,
@@ -69,12 +69,11 @@ export function DashboardSetupAction({
     return (
       <div className="max-w-2xl space-y-4">
         <p className="text-sm leading-relaxed text-base-content/65">
-          Paste this prompt into your agent to automatically configure OpenSEO
-          for you.
+          برای راه‌اندازی، این متن را به دستیار خود بدهید.
         </p>
         <div className="flex flex-col gap-4 rounded-lg border border-base-300 bg-base-200/25 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium">OpenSEO MCP</p>
+            <p className="text-sm font-medium">SEO Machine MCP</p>
             <p className="mt-1 text-xs text-base-content/60">
               اتصال عامل + مهارت‌های اختیاری سئو
             </p>
@@ -83,8 +82,8 @@ export function DashboardSetupAction({
             <CopyButton
               primary
               value={prompt}
-              label="Copy setup prompt"
-              successMessage="Setup prompt copied"
+              label="کپی متن راه‌اندازی"
+              successMessage="متن راه‌اندازی کپی شد"
               onCopy={() =>
                 captureClientEvent("onboarding:setup_prompt_copy", {
                   source: "dashboard",
@@ -99,7 +98,7 @@ export function DashboardSetupAction({
           rel="noreferrer"
           className="inline-block text-xs text-base-content/60 underline decoration-base-content/25 underline-offset-4 hover:text-base-content"
         >
-          Manual setup instructions
+          راهنمای راه‌اندازی دستی
         </a>
       </div>
     );
@@ -107,8 +106,7 @@ export function DashboardSetupAction({
     return (
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-base-content/65">
-          Explore a competitor’s domain to discover the topics they rank for and
-          the websites linking to them.
+          کلمات و بک‌لینک‌های رقیب را بررسی کنید.
         </p>
         <button
           type="button"
@@ -116,7 +114,7 @@ export function DashboardSetupAction({
           disabled={competitor.isPending}
           onClick={() => competitor.mutate()}
         >
-          Open domain lookup
+          بررسی دامنه
         </button>
       </div>
     );
@@ -135,10 +133,10 @@ export function DashboardSetupAction({
     return (
       <p className="text-sm text-base-content/65">
         {org.isPending
-          ? "Checking workspace permissions…"
+          ? "در حال بررسی دسترسی…"
           : org.isError
             ? getStandardErrorMessage(org.error)
-            : "Ask a workspace owner or admin to help with this step."}
+            : "از مالک یا مدیر فضای کاری کمک بگیرید."}
       </p>
     );
   if (step === "gsc")
@@ -156,35 +154,33 @@ export function DashboardSetupAction({
     return (
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-base-content/65">
-          Keep each website’s research, rankings, and connections in its own
-          project. Use the project switcher in the sidebar → New project
-          anytime.
+          برای هر سایت پروژهٔ جدا بسازید.
         </p>
         <button
           type="button"
           className="btn btn-primary btn-sm"
           onClick={() => setShowModal(true)}
         >
-          Create another project
+          ساخت پروژهٔ دیگر
         </button>
         <details className="rounded-lg border border-base-300 p-4">
           <summary className="cursor-pointer text-sm font-medium">
-            Have a list of websites? Let your agent set them up.
+            راه‌اندازی چند سایت با دستیار
           </summary>
           <div className="mt-3 space-y-3">
             <p className="text-sm text-base-content/65">
               <Link to="/ai" className="link">
-                Connect your agent
+                دستیار را وصل کنید
               </Link>
-              , then paste this prompt with your list of websites.
+              و این متن را همراه فهرست سایت‌ها به آن بدهید.
             </p>
             <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-base-content/65">
               {projectPrompt}
             </pre>
             <CopyButton
               value={projectPrompt}
-              label="Copy project prompt"
-              successMessage="Project prompt copied"
+              label="کپی متن ساخت پروژه"
+              successMessage="متن ساخت پروژه کپی شد"
             />
           </div>
         </details>
@@ -196,15 +192,14 @@ export function DashboardSetupAction({
   return (
     <div className="space-y-4">
       <p className="text-sm leading-relaxed text-base-content/65">
-        Bring a teammate into your workspace to share projects, research, and
-        results.
+        برای همکاری در پروژه‌ها هم‌تیمی خود را دعوت کنید.
       </p>
       <button
         type="button"
         className="btn btn-primary btn-sm"
         onClick={() => setShowModal(true)}
       >
-        Invite a teammate
+        دعوت هم‌تیمی
       </button>
       {showModal && (
         <InviteTeammateModal
@@ -250,15 +245,12 @@ function WebsiteForm({
           queryKey: ["projectAccess", project.id],
         }),
       ]);
-      toast.success("Website saved");
+      toast.success("سایت ذخیره شد");
       onComplete();
     },
     onError: (error) =>
       toast.error(
-        getStandardErrorMessage(
-          error,
-          "Couldn’t save your website. Try again.",
-        ),
+        getStandardErrorMessage(error, "سایت ذخیره نشد. دوباره تلاش کنید."),
       ),
   });
   const form = useForm({
@@ -282,8 +274,7 @@ function WebsiteForm({
       }}
     >
       <p className="text-sm leading-relaxed text-base-content/65">
-        Add the website for this project and choose the country your customers
-        search from. You can change these in project settings anytime.
+        نشانی سایت و کشور مخاطبان را وارد کنید.
       </p>
       <form.Field
         name="domain"
@@ -296,7 +287,7 @@ function WebsiteForm({
       >
         {(field) => (
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">Website</span>
+            <span className="font-medium">نشانی سایت</span>
             <input
               type="text"
               required
@@ -333,7 +324,7 @@ function WebsiteForm({
             className="btn btn-primary btn-sm"
             disabled={!canSubmit || isSubmitting || save.isPending}
           >
-            {save.isPending ? "Saving…" : "Save website"}
+            {save.isPending ? "در حال ذخیره…" : "ذخیرهٔ سایت"}
           </button>
         )}
       </form.Subscribe>

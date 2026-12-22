@@ -53,8 +53,7 @@ export function AutoTopic({
             پیشنهاد موضوع برای سایت
           </h3>
           <p className="text-sm leading-5 text-base-content/75">
-            با بررسی اطلاعات پروژه و محتوای سایت،
-            موضوعی برای نوشتن پیشنهاد می‌کنیم.
+            پیشنهاد موضوع بر اساس اطلاعات پروژه و محتوای سایت
           </p>
         </div>
         <button

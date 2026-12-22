@@ -109,7 +109,7 @@ function DesktopKeywordPanel({ controller }: Props) {
           role="status"
         >
           برای <span className="font-medium">«{searchedKeyword}»</span> نتیجهٔ
-          دقیق پیدا نشد؛ نزدیک‌ترین کلمات مرتبط نمایش داده می‌شوند.
+          دقیق پیدا نشد. عبارت‌های مشابه را می‌بینید.
           {lastUsedFallback ? (
             <span className="text-base-content/75">
               {" "}

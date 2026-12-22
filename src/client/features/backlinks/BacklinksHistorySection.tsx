@@ -27,7 +27,7 @@ export function BacklinksHistorySection({
       <section className="rounded-2xl border border-dashed border-base-300 bg-base-100/70 p-6 text-center text-base-content/55 space-y-2">
         <Link2 className="size-9 mx-auto opacity-35" />
         <p className="text-base font-medium text-base-content/80">
-          برای دیدن لینک‌های ورودی، نشانی سایت یا یک صفحه را وارد کنید.
+          دامنه یا نشانی صفحه را وارد کنید.
         </p>
       </section>
     );

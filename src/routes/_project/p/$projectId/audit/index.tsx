@@ -200,10 +200,7 @@ function AuditDetail({
             <AlertCircle className="size-5" />
             <div className="space-y-1">
               <p className="font-medium">پوشش این ممیزی محدود است.</p>
-              <p>
-                نشانی شروع، وضعیت دسترسی صفحه و جزئیات خزش را بررسی کنید. نتیجه
-                فقط صفحات بررسی‌شده را پوشش می‌دهد.
-              </p>
+              <p>گزارش فقط صفحات بررسی‌شده را پوشش می‌دهد.</p>
             </div>
           </div>
         )}

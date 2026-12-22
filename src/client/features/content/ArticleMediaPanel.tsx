@@ -93,7 +93,7 @@ export function ArticleMediaPanel({
       setExportError("");
     } catch {
       setExportError(
-        "این قالب با ساختار سادهٔ خروجی OpenSEO سازگار نیست. هیچ محتوایی تغییر نکرد.",
+        "این قالب با ساختار سادهٔ خروجی SEO Machine سازگار نیست. هیچ محتوایی تغییر نکرد.",
       );
     }
   }
@@ -118,8 +118,8 @@ export function ArticleMediaPanel({
         </select>
       </label>
       <p className="text-xs leading-6 text-base-content/70">
-        برای هر بخش که توضیح تصویری لازم دارد یک عکس انتخاب کنید. برای نمونه‌کار
-        واقعی، عکس خود پروژه را بگذارید. هر بار ساخت تصویر اعتبار مصرف می‌کند.
+        برای نمونه‌کار از عکس واقعی پروژه استفاده کنید. هر بار ساخت تصویر اعتبار
+        مصرف می‌کند.
       </p>
       <PhotoEditor
         onBusy={setBusy}
@@ -144,8 +144,8 @@ export function ArticleMediaPanel({
         </details>
       )}
       <p className="text-xs leading-6 text-base-content/70">
-        فقط عکس‌های تأییدشده و بارگذاری‌شده در همین وردپرس به پیش‌نویس تازه و
-        خروجی المنتور می‌روند. عکس‌های محلی را پیش از بستن صفحه دانلود کنید.
+        فقط عکس‌های تأییدشده و بارگذاری‌شده در همین وردپرس وارد پیش‌نویس جدید و
+        المنتور می‌شوند. عکس‌های محلی را پیش از خروج دانلود کنید.
       </p>
       <div className="flex flex-wrap gap-2">
         <button

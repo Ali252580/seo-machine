@@ -204,8 +204,7 @@ export function RankTrackingDomainDetail({
         <div className="alert alert-warning text-sm py-2">
           <AlertTriangle className="size-4" />
           <span>
-            مهلت این بررسی گذشته است. با «بررسی رتبه‌ها» می‌توانید دوباره تلاش
-            کنید.
+            مهلت بررسی تمام شد. «بررسی رتبه‌ها» را دوباره بزنید.
           </span>
         </div>
       )}
@@ -404,8 +403,7 @@ export function RankTrackingDomainDetail({
               className="rounded-lg border border-error/30 bg-error/5 p-5 text-sm"
             >
               <p>
-                دریافت رتبه‌ها انجام نشد. این خطا به معنی نبود کلمه یا افت رتبه
-                نیست.
+                رتبه‌ها دریافت نشدند. این خطا نشانهٔ افت رتبه نیست.
               </p>
               <button
                 type="button"

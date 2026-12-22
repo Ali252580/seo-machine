@@ -104,17 +104,12 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
             maxLength={255}
             className="input input-bordered w-full"
           />
-          <span className="text-xs text-base-content/50">
-            پس از ساخت پروژه می‌توانید Search Console را وصل و ردیابی رتبه را
-            تنظیم کنید.
-          </span>
         </label>
 
         <div className="flex flex-col gap-1.5">
           <ProjectMarketFields value={market} onChange={setMarket} />
           <span className="text-xs text-base-content/50">
-            داده‌های کلمات کلیدی، نتایج جستجو و دامنه به‌طور پیش‌فرض از این کشور
-            و زبان استفاده می‌کنند. بعداً می‌توانید آن‌ها را در تنظیمات پروژه
+            کشور و زبان پیش‌فرض تحقیق کلمات و تحلیل دامنه را بعداً هم می‌توانید
             تغییر دهید.
           </span>
         </div>

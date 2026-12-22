@@ -53,7 +53,7 @@ export function ProductPreview() {
     <div className="seo-preview">
       <div className="seo-preview-bar">
         <span>
-          <strong dir="ltr">OpenSEO</strong>
+          <strong dir="ltr">SEO Machine</strong>
           <span aria-hidden="true">/</span> پروژهٔ آموزش سئو
         </span>
         <span className="seo-example">پیش‌نمایش · دادهٔ نمونه</span>

@@ -112,7 +112,7 @@ export function ReportTemplateForm({
           {(field) => (
             <Labelled
               label="توضیحات"
-              hint="به عامل هوشمند بگویید این قالب برای چه گزارشی مناسب است."
+              hint="این قالب برای چه گزارشی مناسب است؟"
               error={getFieldError(field.state.meta.errors)}
             >
               <input
@@ -130,7 +130,7 @@ export function ReportTemplateForm({
           {(field) => (
             <Labelled
               label="دستور نگارش"
-              hint="لحن کلی پروژه را در بخش «زمینهٔ پروژه ← ترجیحات نگارش» تنظیم کنید."
+              hint="لحن پیش‌فرض را در ترجیحات نگارش پروژه تنظیم کنید."
               error={getFieldError(field.state.meta.errors)}
             >
               <textarea

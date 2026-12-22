@@ -5,11 +5,9 @@ import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 export function ContentEditorHeader({
   projectId,
   targetPage,
-  blog = false,
 }: {
   projectId: string;
   targetPage?: string;
-  blog?: boolean;
 }) {
   const project = useProjectMarket(projectId);
   return (
@@ -48,13 +46,6 @@ export function ContentEditorHeader({
               )}
             </dl>
           )}
-          <p className="mt-1 hidden text-sm leading-5 text-base-content/75 sm:block">
-            {blog
-              ? "موضوع مقاله را انتخاب کنید، پیش‌نویس بسازید و آن را بازبینی کنید."
-              : targetPage
-                ? "صفحهٔ موجود را با داده‌های جست‌وجو و مهارت‌های SAM بررسی و پیش‌نویس بهبود را بازبینی کنید."
-                : "محتوای تازه بنویسید، صفحات سایت را بهبود دهید یا پیش‌نویس قبلی را ادامه دهید."}
-          </p>
         </div>
         <nav
           aria-label="ابزارهای مرتبط با محتوا"

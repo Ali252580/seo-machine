@@ -90,8 +90,7 @@ export function ClusterOverview({
         >
           <h2 className="font-bold">ابتدا دامنهٔ این پروژه را ثبت کنید</h2>
           <p className="text-sm leading-7">
-            برای تشخیص صفحه‌های همین سایت، دریافت نقشه و وارد کردن فایل به دامنه
-            نیاز داریم.
+            برای یافتن صفحات و خواندن نقشه یا فایل، دامنهٔ پروژه را ثبت کنید.
           </p>
           {query.data?.canManage ? (
             <a

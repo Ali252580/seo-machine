@@ -5,25 +5,19 @@ import { getLastProjectId } from "@/client/lib/active-project";
 import { getProjects } from "@/serverFunctions/projects";
 
 const SKILLS = [
-  [
-    "technical-indexability",
-    "موانع ایندکس و نشانی‌های canonical را بررسی می‌کند.",
-  ],
-  [
-    "internal-link-architecture",
-    "برای پیلار و کلاستر، لینک داخلی مستند پیشنهاد می‌دهد.",
-  ],
+  ["technical-indexability", "بررسی موانع ایندکس و نشانی اصلی صفحات"],
+  ["internal-link-architecture", "پیشنهاد لینک داخلی بین پیلار و کلاسترها"],
   ["seo-coach", "وضعیت سایت و گام بعدی را توضیح می‌دهد."],
-  ["seo-project-setup", "هدف‌ها، رقبا و صفحات مهم پروژه را ثبت می‌کند."],
+  ["seo-project-setup", "ثبت اهداف، رقبا و صفحات مهم"],
   ["seo-audit", "سایت را بررسی و مشکلات مهم را مشخص می‌کند."],
   ["keyword-research", "فرصت‌های کلمات کلیدی را پیدا می‌کند."],
-  ["keyword-clustering", "کلمات را براساس هدف جست‌وجو گروه‌بندی می‌کند."],
+  ["keyword-clustering", "گروه‌بندی کلمات بر اساس هدف جست‌وجو"],
   ["competitive-landscape", "رقبای بازار را بررسی می‌کند."],
-  ["competitor-analysis", "محتوا و بک‌لینک‌های یک رقیب را بررسی می‌کند."],
+  ["competitor-analysis", "تحلیل محتوا و بک‌لینک‌های رقیب"],
   ["link-prospecting", "فرصت‌های دریافت لینک را پیدا می‌کند."],
   [
     "local-seo",
-    "سئوی محلی: بررسی پروفایل کسب‌وکار و جایگاه آن در نقشهٔ گوگل برای یک خدمت و محدودهٔ مشخص.",
+    "بررسی پروفایل کسب‌وکار و جایگاه آن در نقشهٔ گوگل برای خدمت و محدودهٔ انتخابی",
   ],
 ] as const;
 
@@ -109,9 +103,6 @@ function AiPage() {
 
         <section className="rounded-xl border border-base-300 p-4">
           <h2 className="font-semibold">مهارت‌های آماده</h2>
-          <p className="mt-2 text-sm text-base-content/60">
-            کافی است کار موردنظر را در گفت‌وگو توضیح دهید.
-          </p>
           <ul className="mt-5 space-y-3 text-sm">
             {SKILLS.map(([name, description]) => (
               <li
@@ -128,8 +119,8 @@ function AiPage() {
           <div className="mt-5 rounded-lg bg-base-200 p-4 text-sm leading-7">
             <h3 className="font-semibold">نمونهٔ درخواست برای سئوی محلی</h3>
             <p className="mt-1 text-base-content/70">
-              پروژه را انتخاب کنید، «شروع گفت‌وگو» را بزنید و این درخواست را با
-              نام کسب‌وکار، خدمت و شهر خودتان بنویسید.
+              پس از انتخاب پروژه، نام کسب‌وکار، خدمت و شهر را در این درخواست
+              جایگزین کنید.
             </p>
             <p className="mt-2">
               «بررسی کن [نام کسب‌وکار] برای [خدمت] در [شهر] در نقشهٔ گوگل چطور

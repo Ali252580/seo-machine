@@ -301,10 +301,6 @@ function RankTrackingConfigModalContent({
               </option>
             ))}
           </select>
-          <div className="mt-1.5 text-xs text-base-content/50">
-            زبان کشور به‌صورت پیش‌فرض انتخاب می‌شود. زبانی را انتخاب کنید که
-            مشتریان شما با آن جستجو می‌کنند.
-          </div>
         </div>
 
         <div className="form-control">
@@ -329,10 +325,6 @@ function RankTrackingConfigModalContent({
             <option value="desktop">فقط دسکتاپ</option>
             <option value="mobile">فقط موبایل</option>
           </select>
-          <div className="mt-1.5 text-xs text-base-content/50">
-            بیشتر جستجوهای گوگل از موبایل انجام می‌شوند؛ گزینه مناسب کاربران خود
-            را انتخاب کنید.
-          </div>
           {devices === "both" && (
             <div className="mt-1.5 flex items-start gap-1.5 text-xs text-info">
               <Info className="size-3.5 shrink-0 mt-0.5" />

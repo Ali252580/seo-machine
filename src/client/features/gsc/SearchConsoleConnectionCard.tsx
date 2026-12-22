@@ -292,8 +292,7 @@ export function SearchConsoleConnectionCard({
       ) : null}
       {connectionQuery.isSuccess && !selfHostedNeedsSetup && !canManage ? (
         <p className="mt-3 text-sm text-base-content/60">
-          برای تغییر اتصال این پروژه از مالک یا مدیر سازمان بخواهید آن را
-          انجام دهد.
+          فقط مالک یا مدیر سازمان می‌تواند اتصال را تغییر دهد.
         </p>
       ) : null}
     </IntegrationConnectionCard>

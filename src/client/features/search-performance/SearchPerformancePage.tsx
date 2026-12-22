@@ -481,7 +481,7 @@ export function SearchPerformancePage({
             )}
             {suggestionsQuery.data?.connected && suggestions.length === 0 && (
               <p className="text-sm text-base-content/70">
-                در داده‌های فعلی، گروهی از صفحه‌ها با مسیر مشترک پیدا نشد.
+                در این گزارش مسیر مشترکی پیدا نشد.
               </p>
             )}
             <div className="grid items-end gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
@@ -534,7 +534,7 @@ export function SearchPerformancePage({
               id="page-regex-help"
               className="text-xs leading-6 text-base-content/70"
             >
-              الگو روی نشانی کامل صفحه با قواعد RE2 گوگل اعمال می‌شود.
+              الگوی RE2 روی نشانی کامل صفحه اعمال می‌شود.
             </p>
             {pageRegex && !focusedPage && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg bg-base-200 p-2 text-sm">
@@ -611,7 +611,7 @@ export function SearchPerformancePage({
           "invalidPageRegex" in report &&
           report.invalidPageRegex ? (
           <p role="alert" className="alert alert-error text-sm">
-            گوگل این الگوی Regex را نپذیرفت. ساختار RE2 را بررسی کنید.
+            گوگل الگو را نپذیرفت. ساختار RE2 را بررسی کنید.
           </p>
         ) : !report?.connected ? (
           <div className="max-w-2xl">
@@ -664,8 +664,8 @@ export function SearchPerformancePage({
             )}
             {(!report.hasCurrentData || !report.hasPreviousData) && (
               <p className="text-sm leading-7 text-base-content/70">
-                دادهٔ نهایی سرچ کنسول برای هر دو دوره در دسترس نیست. بازه یا
-                فیلترها را بررسی کنید.
+                دادهٔ نهایی برای مقایسه کافی نیست. بازه یا فیلترها را بررسی
+                کنید.
               </p>
             )}
             <div
@@ -738,10 +738,7 @@ export function SearchPerformancePage({
                     role="alert"
                     className="flex flex-wrap items-center gap-2 p-4 text-sm"
                   >
-                    <p>
-                      داده‌های مقایسه دریافت نشد. اتصال سرچ کنسول را بررسی کنید
-                      یا دوباره تلاش کنید.
-                    </p>
+                    <p>مقایسه دریافت نشد. اتصال سرچ کنسول را بررسی کنید.</p>
                     <button
                       className="btn btn-outline btn-sm"
                       type="button"
@@ -756,7 +753,7 @@ export function SearchPerformancePage({
                 <>
                   <p className="px-4 pt-3 text-sm text-base-content/70">
                     تا ۱۰۰ عبارت با میانگین جایگاه ۵ تا ۲۰ برای بهترین صفحهٔ
-                    مشاهده‌شده در داده‌های فعلی.
+                    مشاهده‌شده
                   </p>
                   <StrikingDistanceTable
                     projectId={projectId}
@@ -783,8 +780,7 @@ export function SearchPerformancePage({
                     tableData?.connected &&
                     tableRows.length === 0 ? (
                       <p className="text-sm leading-7 text-base-content/70">
-                        نشانی مطابقی پیدا نشد. الگو، کشور یا بازهٔ زمانی را
-                        تغییر دهید.
+                        نشانی پیدا نشد. الگو، کشور یا بازه را تغییر دهید.
                       </p>
                     ) : (
                       <DimensionTable
@@ -795,7 +791,7 @@ export function SearchPerformancePage({
                   </div>
                   {tableRows.length > 1 && (hasNextPage || page > 1) && (
                     <p className="px-4 pb-2 text-xs text-base-content/70">
-                      مرتب‌سازی ستون‌ها فقط روی ردیف‌های همین صفحه اعمال می‌شود.
+                      مرتب‌سازی فقط برای ردیف‌های همین صفحه است.
                     </p>
                   )}
                   <TablePagination

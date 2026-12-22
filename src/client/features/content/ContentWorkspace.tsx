@@ -238,9 +238,8 @@ export function ContentWorkspace({
                   نگارش از کلمات کلیدی ذخیره‌شده
                 </h3>
                 <p className="text-sm">
-                  این کلمات نامزد بررسی‌اند؛ گپ نسبت به رقبا و نبود محتوای مشابه
-                  هنوز تأیید نشده است. هنگام نگارش، شواهد و محتوای مشابه بررسی
-                  می‌شوند.
+                  هنوز مشخص نیست کدام موضوع در سایت شما یا رقبا پوشش داده شده
+                  است.
                 </p>
                 {keywords.isLoading && <p>در حال دریافت کلمات کلیدی…</p>}
                 {keywords.isError && (
@@ -256,9 +255,7 @@ export function ContentWorkspace({
                 )}
                 {keywords.data && !keywords.data.rows.length && (
                   <p>
-                    هنوز کلمه‌ای ذخیره نشده است. در بخش تحقیق کلمات کلیدی، موضوع
-                    کسب‌وکار را جست‌وجو و کلمات موردنظر را ذخیره کنید؛ داشتن
-                    صفحهٔ قبلی لازم نیست.{" "}
+                    کلمه‌ای ذخیره نشده است.{" "}
                     <Link
                       className="link link-primary"
                       to="/p/$projectId/keywords"
@@ -295,8 +292,7 @@ export function ContentWorkspace({
                 </ul>
                 {(keywords.data?.totalCount ?? 0) > 50 && (
                   <p className="text-xs">
-                    ۵۰ کلمهٔ اخیر نمایش داده می‌شود؛ برای دیدن سایر کلمات به
-                    فهرست کلمات ذخیره‌شده بروید.
+                    ۵۰ کلمهٔ اخیر. فهرست کامل در «کلمات ذخیره‌شده» است.
                   </p>
                 )}
               </section>
@@ -315,10 +311,6 @@ export function ContentWorkspace({
               <h2 className="text-lg font-bold sm:text-xl">
                 پیش‌نویس‌های قبلی
               </h2>
-              <p className="text-sm leading-6 text-base-content/75">
-                از جایی که متوقف شدید ادامه دهید؛ پیش‌نویس را برای بازبینی و
-                ویرایش باز کنید.
-              </p>
             </div>
             <span className="badge badge-outline h-auto shrink-0 border-base-300 px-3 py-2 text-xs">
               {drafts.length.toLocaleString("fa-IR")} پیش‌نویس
@@ -326,10 +318,7 @@ export function ContentWorkspace({
           </header>
           <div className="flex items-start gap-2 border-y border-base-300 bg-base-200/60 px-5 py-3 text-xs leading-6 text-base-content/75 sm:px-6">
             <HardDrive size={16} aria-hidden="true" className="mt-1 shrink-0" />
-            <p>
-              ذخیره‌شده در همین مرورگر؛ وضعیت انتشار در سایت از این فهرست مشخص
-              نیست.
-            </p>
+            <p>ذخیره در همین مرورگر · وضعیت انتشار نامشخص</p>
           </div>
           {storageError && (
             <p
@@ -348,9 +337,6 @@ export function ContentWorkspace({
               />
               <p className="font-medium">
                 پیش‌نویس قبلی در این مرورگر پیدا نشد.
-              </p>
-              <p className="text-sm text-base-content/75">
-                با شروع نگارش، پیش‌نویس شما در این بخش قرار می‌گیرد.
               </p>
             </div>
           )}

@@ -317,11 +317,16 @@ function AdminBillingPage() {
         quote={data.walletQuote}
         onSaved={refreshWallet}
       />
-      <p className="text-xs leading-6 text-base-content/60">
-        موجودی‌ها مقدار فعلی هستند؛ فروش و مصرف مربوط به بازهٔ انتخاب‌شده‌اند.
-        ثبت جزئیات مصرف از نصب این نسخه شروع می‌شود. حاشیهٔ مصرف، سود خالص نیست.
-        هزینهٔ رتبه‌یابی بر اساس نرخ هر جست‌وجو تخمین زده می‌شود.
-      </p>
+      <details className="text-xs leading-6 text-base-content/75">
+        <summary className="cursor-pointer font-medium">
+          جزئیات محاسبهٔ هزینه و مصرف
+        </summary>
+        <p className="text-xs leading-6 text-base-content/60">
+          موجودی‌ها فعلی‌اند. فروش و مصرف مربوط به بازهٔ انتخابی‌اند. جزئیات
+          مصرف از زمان نصب این نسخه ثبت شده‌اند. حاشیهٔ مصرف، سود خالص نیست.
+          هزینهٔ رتبه‌یابی بر اساس نرخ هر جست‌وجو برآورد می‌شود.
+        </p>
+      </details>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
@@ -594,8 +599,8 @@ function AdminBillingPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-base-content/60">
-          {data.usageCount.toLocaleString("fa-IR")} ثبت مصرف در بازه؛ آخرین ۵۰۰
-          ثبت برای نمایش و خروجی. جست‌وجو روی همین ثبت‌ها اعمال می‌شود.
+          {data.usageCount.toLocaleString("fa-IR")} رکورد در این بازه. جست‌وجو و
+          خروجی به ۵۰۰ رکورد آخر محدود است.
         </p>
         <button
           type="button"

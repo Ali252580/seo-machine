@@ -83,7 +83,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                     className="mt-1.5 text-xs leading-6 text-base-content/70"
                   >
                     تا {MAX_KEYWORDS_PER_SUBMIT.toLocaleString("fa-IR")} عبارت
-                    بنویسید و با «،» یا خط جدید جدا کنید. برای رفتن به خط بعد از{" "}
+                    را با «،» یا خط جدید جدا کنید. برای خط جدید از{" "}
                     <bdi>Shift + Enter</bdi> استفاده کنید.
                   </p>
                   {keywordError && (
@@ -194,22 +194,21 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                       </span>
                     </label>
                     <p className="mt-1 text-xs leading-6 text-base-content/70">
-                      با فعال کردن این گزینه، حجم جست‌وجوی عبارت‌های مشابه
-                      جداگانه تخمین زده می‌شود و مصرف اعتبار دو برابر خواهد شد.
+                      برآورد جداگانهٔ حجم عبارت‌های مشابه، مصرف اعتبار را دو
+                      برابر می‌کند.
                     </p>
                   </div>
                 )}
               </controlsForm.Field>
             ) : locationField.state.value === 2364 ? (
               <p className="text-xs leading-6 text-base-content/70">
-                نتایج زنده با SerpApi از تهران، ایران بررسی می‌شوند و ممکن است
-                اعتبار مصرف کنند. پیشنهادهای هنگام تایپ و حجم ماهانه در سطح
-                کشورند.
+                نتایج زندهٔ تهران از SerpApi ممکن است اعتبار مصرف کنند.
+                پیشنهادها و حجم ماهانه در سطح ایران‌اند.
               </p>
             ) : (
               <p className="text-xs leading-6 text-base-content/70">
-                در این کشور، پیشنهادها و حجم تخمینی از Google Ads می‌آیند. سختی
-                رتبه‌گیری ارگانیک ممکن است در دسترس نباشد.
+                پیشنهادها و حجم تخمینی از Google Ads هستند. سختی رتبه‌گیری ممکن
+                است موجود نباشد.
               </p>
             )
           }

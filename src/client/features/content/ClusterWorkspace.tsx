@@ -50,9 +50,6 @@ export function ClusterWorkspace({
             <Network size={20} className="text-primary" aria-hidden="true" />
             گروه‌های موضوعی
           </h3>
-          <p className="mt-1 text-xs text-base-content/65">
-            یک گروه را انتخاب کنید؛ صفحات و ارتباط‌های همان گروه را ببینید.
-          </p>
         </div>
         <span
           className={`badge badge-outline ${saved ? "badge-success" : "badge-warning"}`}
@@ -180,7 +177,7 @@ export function ClusterWorkspace({
                     aria-hidden="true"
                     className="w-6 shrink-0 border-t-2 border-dashed border-primary/60"
                   />
-                  خط‌چین‌ها مسیرهای پیشنهادی لینک‌سازی را نشان می‌دهند.
+                  خط‌چین‌ها لینک‌های پیشنهادی‌اند.
                 </p>
               </>
             ) : (

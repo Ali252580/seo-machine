@@ -192,8 +192,7 @@ export function ArticlePreview({
         </p>
       ) : !content.trim() ? (
         <p className="rounded-lg border border-dashed border-base-300 p-6 text-sm leading-7 text-base-content/70">
-          پس از نگارش یا واردکردن متن، پیش‌نمایش مقاله اینجا نمایش داده می‌شود.
-          ابتدا کلمهٔ هدف و عنوان را در فرم وارد کنید.
+          پس از نگارش یا واردکردن متن، پیش‌نمایش را می‌بینید.
         </p>
       ) : (
         <>

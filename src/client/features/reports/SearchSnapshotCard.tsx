@@ -32,10 +32,6 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
           <h2 id="snapshot-heading" className="font-semibold">
             گزارش عملکرد جست‌وجوی گوگل
           </h2>
-          <p className="mt-1 text-sm leading-7 text-base-content/75">
-            کلیک، نمایش، نرخ کلیک و میانگین جایگاه سایت را با دورهٔ قبل مقایسه
-            کنید و ببینید کدام صفحه ارزش بازبینی دارد.
-          </p>
         </div>
       </div>
       <form
@@ -84,8 +80,7 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
         </button>
       </form>
       <p className="text-xs leading-6 text-base-content/70">
-        بازه تا سه روز پیش محاسبه می‌شود تا گوگل فرصت نهایی‌کردن داده‌ها را
-        داشته باشد. ساخت گزارش آن را عمومی نمی‌کند.
+        گزارش تا سه روز پیش را پوشش می‌دهد و پس از ساخت خصوصی می‌ماند.
       </p>
       <div
         aria-live="polite"

@@ -45,8 +45,8 @@ export function KeywordGap({
     <section className="space-y-3 rounded-lg border border-primary/30 p-4">
       <h3 className="font-semibold">فرصت‌های محتوا از مقایسه با رقیب</h3>
       <p className="text-sm">
-        ۱۰۰ کلمهٔ پرترافیک هر دامنه در بازار پروژه مقایسه می‌شود. دریافت داده
-        ممکن است اعتبار مصرف کند؛ نتایج کش‌شده ممکن است تا ۱۲ ساعت قبل باشند.
+        مقایسهٔ ۱۰۰ کلمهٔ پرترافیک هر دامنه ممکن است اعتبار مصرف کند. داده‌ها
+        ممکن است تا ۱۲ ساعت قبل باشند.
       </p>
       <form
         className="flex flex-wrap gap-2"

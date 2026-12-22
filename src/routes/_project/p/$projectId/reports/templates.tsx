@@ -89,10 +89,6 @@ function ProjectTemplates({ projectId }: { projectId: string }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">قالب‌های گزارش</h1>
-            <p className="text-sm text-base-content/70">
-              از یک نمونهٔ آماده شروع کنید یا برای گزارش‌های تکرارشوندهٔ پروژه
-              قالب خودتان را بسازید.
-            </p>
           </div>
           <button
             type="button"

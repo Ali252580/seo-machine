@@ -73,9 +73,6 @@ export function DashboardOnboarding({
         <h2 className="text-lg font-semibold">
           فضای کاری خود را راه‌اندازی کنید
         </h2>
-        <p className="mt-1 text-sm text-base-content/65">
-          وب‌سایت را اضافه کنید، ابزارها را وصل کنید و هم‌تیمی‌ها را دعوت کنید.
-        </p>
       </header>
       {remaining.map((item) => {
         const active = selected === item.id;

@@ -51,8 +51,8 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
         </Link>
       </div>
       <p className="text-sm leading-7 text-base-content/70">
-        بیشترین افت کلیک صفحات در ایران، از مقایسهٔ ۲۸ روز اخیر با ۲۸ روز قبل.
-        صفحه باید در هر دو دوره داده داشته باشد و دست‌کم ۵ کلیک افت کرده باشد.
+        ایران · ۲۸ روز اخیر در مقایسه با ۲۸ روز قبل · حداقل ۵ کلیک افت و داده در
+        هر دو دوره
       </p>
       {query.isPending ? (
         <p role="status" className="text-sm">
@@ -70,12 +70,10 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
           </button>
         </div>
       ) : !report ? (
-        <p className="text-sm">
-          برای دیدن اقدام‌ها، سرچ کنسول را از صفحهٔ گزارش متصل کنید.
-        </p>
+        <p className="text-sm">سرچ کنسول را از صفحهٔ گزارش وصل کنید.</p>
       ) : losses.length === 0 ? (
         <p className="text-sm">
-          در داده‌های قابل مقایسه، صفحه‌ای با این میزان افت پیدا نشد.
+          صفحه‌ای با این میزان افت در داده‌های قابل مقایسه پیدا نشد.
         </p>
       ) : (
         <ul className="space-y-3">
@@ -83,10 +81,10 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
             if (!previous || !current || clickChange === null) return null;
             const instruction =
               lossSignal === "impressions"
-                ? "عبارت‌های افت‌کرده را بررسی کنید و ببینید آیا نمایش از این صفحه به صفحهٔ دیگری منتقل شده است."
+                ? "بررسی کنید آیا نمایش عبارت‌های افت‌کرده به صفحهٔ دیگری منتقل شده است."
                 : lossSignal === "ctr"
-                  ? "عبارت‌هایی را پیدا کنید که با جایگاه مشابه، نرخ کلیک پایین‌تری دارند و عنوان و توضیح متای صفحه را با همان عبارت‌ها بسنجید."
-                  : "عبارت‌های افت‌کرده، تغییر جایگاه و نرخ کلیک را برای همین صفحه بررسی کنید.";
+                  ? "برای عبارت‌هایی با جایگاه مشابه و افت نرخ کلیک، عنوان و توضیحات متا را بررسی کنید."
+                  : "تغییر جایگاه و نرخ کلیک عبارت‌های افت‌کرده را بررسی کنید.";
             const brief = `سرچ کنسول ایران، ${formatPersianDate(report.periods.current.startDate)} تا ${formatPersianDate(report.periods.current.endDate)}: کلیک از ${previous.clicks} به ${current.clicks} و نمایش از ${previous.impressions} به ${current.impressions} رسیده است. ${instruction}`;
 
             return (

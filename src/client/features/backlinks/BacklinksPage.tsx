@@ -184,10 +184,6 @@ export function BacklinksPage({
       <div className="mx-auto max-w-7xl space-y-4">
         <div>
           <h1 className="text-2xl font-semibold">بک‌لینک‌ها</h1>
-          <p className="text-sm text-base-content/70">
-            سایت‌های لینک‌دهنده، تغییرات اخیر بک‌لینک‌ها و صفحاتی را که لینک
-            دریافت می‌کنند بررسی کنید.
-          </p>
         </div>
 
         <BacklinksSearchCard
