@@ -16,6 +16,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/serverFunctions/keywordPlans", () => ({}));
 vi.mock("@/serverFunctions/contentClusters", () => ({}));
 vi.mock("@/serverFunctions/keywordPillar", () => ({}));
+vi.mock("@/serverFunctions/webResearch", () => ({}));
 vi.mock("./KeywordArchitecture", () => ({ KeywordArchitecture: () => null }));
 vi.mock("./contentWorkspaceData", () => ({}));
 vi.mock("@/client/components/table/url", () => ({
@@ -26,6 +27,7 @@ const title = "تراس سبز";
 const page = { title, url: "https://example.org/main" };
 const alias = { title, url: "https://example.org/alias" };
 vi.mock("@tanstack/react-query", () => ({
+  skipToken: Symbol("skip"),
   useQueryClient: () => ({}),
   useMutation: () => ({}),
   useQuery: ({ queryKey: [key] }: { queryKey: string[] }) => {

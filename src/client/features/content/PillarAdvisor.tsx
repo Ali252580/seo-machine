@@ -1,3 +1,4 @@
+import { PillarResearch, useStudyMembers } from "./PillarResearch";
 import { LoadingStatus } from "@/client/components/LoadingStatus";
 import {
   ProposalSources,
@@ -141,6 +142,12 @@ export function PillarAdvisor({
     refetchOnWindowFocus: false,
   });
   const keyword = result.data?.keyword ?? requested;
+  const studyMembers = useStudyMembers(
+    projectId,
+    keyword,
+    map.data?.domain,
+    result.data?.inspected,
+  );
   const save = useMutation({
     mutationFn: ({
       choice: { page, aliases },
@@ -238,6 +245,15 @@ export function PillarAdvisor({
         </button>
       </p>
       <SearchReview data={result.data} />
+      <PillarResearch
+        key={JSON.stringify([projectId, keyword])}
+        keyword={keyword}
+        projectId={projectId}
+        domain={map.data?.domain}
+        pages={inspected}
+        bound={bound}
+        choices={choices}
+      />
       {result.data.incomplete && choices.length > 0 && (
         <p className="text-xs text-base-content/70">
           فقط صفحات خوانده‌شده پیشنهاد شده‌اند. برای بقیه «بررسی دوباره» را
@@ -322,7 +338,7 @@ export function PillarAdvisor({
                 {(!bound || existing === bound) && (
                   <PillarGroupPreview
                     key={page.url + ":" + result.dataUpdatedAt}
-                    members={choice.members ?? []}
+                    members={studyMembers(choice.members)}
                     groups={groups}
                     existing={existing}
                     selected={selected}

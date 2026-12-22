@@ -1,6 +1,6 @@
 import { projectSuggestions } from "@/server/features/keywords/services/research/project-suggestions";
 import { googleContentIdeas } from "@/shared/googleContentIdeas";
-import { projectRivals } from "@/server/features/rank-tracking/services/competitionReport";
+
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { ContentResearchService } from "@/server/features/content/ContentResearchService";
@@ -31,118 +31,6 @@ import { writingProfiles } from "@/shared/writingProfiles";
 import { positionChanges, pageIdentity } from "@/shared/articleCompetition";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { readPages } from "@/server/lib/scrape";
-import { collectArticleReferences } from "@/server/features/content/articleReferences";
-import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
-import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
-import { searchArticleSources } from "@/server/features/content/searchArticleSources";
-
-export const searchArticleEvidence = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
-  .validator(
-    z.object({
-      projectId: z.string().min(1),
-      keyword: z.string().trim().min(2).max(100),
-    }),
-  )
-  .handler(async ({ context, data }) => {
-    const { projectId, userId, userEmail, organizationId, project } = context;
-    const customer = { projectId, userId, userEmail, organizationId };
-    const [key, serpKey, rivals, tracked] = await Promise.all([
-      getOptionalEnvValue("OPENAI_API_KEY"),
-      getOptionalEnvValue("SERPAPI_API_KEY"),
-      ProjectContextRepository.listCompetitors(projectId).catch(() => []),
-      projectRivals(projectId, {
-        keyword: data.keyword,
-        site: project.domain ?? undefined,
-      }).catch(() => []),
-    ]);
-    const saved = tracked.flatMap((r) =>
-      r.hit
-        ? [
-            {
-              url: r.hit.url,
-              title: r.hit.title || r.keyword,
-              referringDomains: null,
-            },
-          ]
-        : [],
-    );
-    // Keep web citations separate from organic positions, and reuse observed competitor URLs.
-    const organic = async () =>
-      (
-        await KeywordResearchService.getSerpAnalysis(
-          {
-            projectId,
-            locationCode: project.locationCode,
-            languageCode: project.languageCode,
-            keyword: data.keyword,
-            depth: 10,
-          },
-          customer,
-        )
-      ).items;
-    const [local, international] = await Promise.allSettled([
-      serpKey?.trim() || !key?.trim() ? organic() : [],
-      key?.trim()
-        ? searchArticleSources(
-            key.trim(),
-            data.keyword,
-            project,
-            customer,
-            rivals.map((r) => r.domain),
-          )
-        : [],
-    ]);
-    const google = local.status === "fulfilled" ? local.value : [];
-    const web = international.status === "fulfilled" ? international.value : [];
-    const rows = [...saved.slice(0, 4), ...web, ...google.slice(0, 10)];
-    const translation = web.find((row) => row.translatedTopic)?.translatedTopic;
-    const items = [...new Map(rows.map((row) => [row.url, row])).values()]
-      .slice(0, 20)
-      .map((row) => ({ ...row, translatedTopic: translation }));
-    if (!items.length && local.status === "rejected") throw local.reason;
-    if (!items.length && international.status === "rejected")
-      throw international.reason;
-    return {
-      source:
-        web.length || saved.length ? ("web" as const) : ("google" as const),
-      items,
-    };
-  });
-
-export const readArticleReferences = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
-  .validator(
-    z.object({
-      projectId: z.string().min(1),
-      keyword: z.string().trim().min(2).max(100),
-      selected: z.array(z.string().url().max(2048)).max(3),
-      results: z
-        .array(
-          z.object({
-            url: z.string().url().max(2048),
-            title: z.string().max(200),
-            referringDomains: z.number().nonnegative().nullable(),
-            rank: z.number().int().nonnegative().optional(),
-            description: z.string().max(400).optional(),
-            translatedTopic: z.string().max(90).optional(),
-          }),
-        )
-        .max(20),
-    }),
-  )
-  .handler(async ({ context, data }) => {
-    const competitors = await ProjectContextRepository.listCompetitors(
-      context.projectId,
-    );
-    return collectArticleReferences(context.project.domain ?? "", {
-      ...data,
-      deep: true,
-      competitors: competitors.map((c) => c.domain),
-    });
-  });
-
 export const draftResearchOutline = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(

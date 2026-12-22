@@ -31,6 +31,57 @@ function usefulPassage(text: string, deep = false) {
       ))
   );
 }
+function evidenceSections(
+  $: ReturnType<typeof load>,
+  root: ReturnType<ReturnType<typeof load>>,
+) {
+  // Keep a short supporting passage with its own heading. Never attribute a
+  // paragraph from the next section to the heading above it.
+  const sections: { heading: string; text: string }[] = [];
+  let heading = "";
+  root.find("h2,h3,p,td,li").each((_, el) => {
+    const block = $(el);
+    const text = block.text().replace(/\s+/gu, " ").trim();
+    if (block.is("h2,h3")) {
+      heading =
+        /اشتراک گذاری|دیدگاه|تاریخ انتشار|مقالات مرتبط|مطالب مرتبط|تماس با|post date|related posts/i.test(
+          text,
+        )
+          ? ""
+          : text.slice(0, 96);
+      return;
+    }
+    if (
+      !heading ||
+      !usefulPassage(text, true) ||
+      block.find("a").text().length > text.length / 2
+    )
+      return;
+    if (
+      !sections.some(
+        (s) => s.heading === heading || s.text === text.slice(0, 320),
+      )
+    )
+      sections.push({ heading, text: text.slice(0, 320) });
+    heading = "";
+    if (sections.length >= 14) return false;
+  });
+
+  return sections;
+}
+function competitorHost(name: string) {
+  try {
+    return [
+      new URL(name.includes("://") ? name : "https://" + name).hostname.replace(
+        /^www\./,
+        "",
+      ),
+    ];
+  } catch {
+    return [];
+  }
+}
+
 export async function collectArticleReferences(
   domain: string,
   data: SourceInput,
@@ -45,17 +96,7 @@ export async function collectArticleReferences(
         new URL(domain.includes("://") ? domain : "https://" + domain).hostname,
       )
     : "";
-  const competitorHosts = (data.competitors ?? []).flatMap((name) => {
-    try {
-      return [
-        new URL(
-          name.includes("://") ? name : "https://" + name,
-        ).hostname.replace(/^www\./, ""),
-      ];
-    } catch {
-      return [];
-    }
-  });
+  const competitorHosts = (data.competitors ?? []).flatMap(competitorHost);
   const candidates = sortBy(
     [
       ...data.selected.map((url) => ({
@@ -212,7 +253,7 @@ export async function collectArticleReferences(
             const vendorPage =
               commercePath.test(decodedPath(new URL(c.url))) || siteCatalog;
             $(
-              "script,style,noscript,nav,footer,header,aside,form,[hidden]",
+              "script,style,noscript,nav,footer,header,aside,form,[hidden],.related-posts,.related-post,.ad-related,.related,.yarpp-related,.elementor-widget-posts,.comments,.comment-list,.post-navigation",
             ).remove();
             const main = $("article,main,[role=main]").first();
             const root = main.length ? main : $("body");
@@ -228,6 +269,7 @@ export async function collectArticleReferences(
               )
             )
               return [];
+            const sections = evidenceSections($, root);
             const parts = root
               .find("p, li, blockquote, td")
               .toArray()
@@ -300,6 +342,7 @@ export async function collectArticleReferences(
             return [
               {
                 language,
+                sections,
                 url: c.url,
                 title: title || c.host,
                 reason:
@@ -324,9 +367,14 @@ export async function collectArticleReferences(
   if (data.deep && references.length < limit) {
     const bilingual = translations.length > 0 && /[آ-ی]/u.test(data.keyword);
     const extra: typeof candidates = [];
+    // A failed first URL must not disqualify the competitor's entire domain.
+    const attemptedUrls = new Set(batch.map((c) => c.url));
+    for (const c of batch)
+      if (!references.some((r) => r.url === c.url)) seen.delete(c.host);
     function reserve(candidate: (typeof candidates)[number]) {
       if (
         !candidate.topical ||
+        attemptedUrls.has(candidate.url) ||
         seen.has(candidate.host) ||
         extra.length >= Math.min(2, limit - references.length)
       )
@@ -344,7 +392,7 @@ export async function collectArticleReferences(
         if (extra.length > initial) break;
       }
     }
-    if (references.length < 2) candidates.forEach(reserve);
+    candidates.forEach(reserve);
     attempted += extra.length;
     references.push(...(await readBatch(extra)));
   }

@@ -40,6 +40,11 @@ function terms(value: string) {
             "است",
             "چیست",
             "چگونه",
+            "what",
+            "how",
+            "are",
+            "this",
+            "that",
             "the",
             "of",
             "and",
@@ -70,9 +75,15 @@ export function planArticle(
   profile: WritingProfile,
   references: Source[],
   rows: Query[],
-  synonyms: readonly string[] = [],
+  focus:
+    | readonly string[]
+    | { synonyms: readonly string[]; sharedSections: string[] } = [],
 ) {
+  const synonyms = "synonyms" in focus ? focus.synonyms : focus;
+  const sharedSections =
+    "sharedSections" in focus ? focus.sharedSections : undefined;
   const subject = terms(keyword);
+  const subjectVariants = terms([keyword, ...synonyms].join(" "));
   const relevant = (text: string) =>
     !offTopicComparison(keyword, text, synonyms, profile === "comparison");
   const headingDomains = new Set<string>();
@@ -88,7 +99,8 @@ export function planArticle(
       vote(votes, format, domain);
     for (const heading of headings)
       for (const term of terms(heading))
-        if (!subject.has(term) && term.length >= 3) vote(topics, term, domain);
+        if (!subjectVariants.has(term) && term.length >= 3)
+          vote(topics, term, domain);
   }
 
   // Compare queries within the same project and topic. Clicks are signals of
@@ -160,7 +172,7 @@ export function planArticle(
         )
       : undefined;
   const formats = recurring(votes);
-  const common = recurring(topics);
+  const common = sharedSections ?? recurring(topics);
   const action =
     definitionQuery(keyword) && profile === "guide"
       ? "تشخیص کاربرد موضوع در یک موقعیت واقعی"
@@ -171,7 +183,11 @@ export function planArticle(
     opportunity &&
       `فرصت بررسی «${opportunity.query.slice(0, 80)}» با ${opportunity.impressions} نمایش و ${opportunity.clicks} کلیک`,
     formats.length ? "قالب‌های مشترک در چند سایت: " + formats.join("، ") : "",
-    common.length ? "واژه‌های مشترک تیترها: " + common.join("، ") : "",
+    common.length
+      ? (sharedSections
+          ? "موضوعات مشترک برای بررسی: "
+          : "واژه‌های مشترک تیترها: ") + common.join("، ")
+      : "",
     gap &&
       `بخشی از عبارت «${gap.query.slice(0, 80)}» در تیترهای نمونهٔ ${headingDomains.size} دامنه دیده نشد. نیاز خواننده را بررسی کن و فقط با شواهد کافی پاسخ بده.`,
     "اقدام پیشنهادی: " + action,

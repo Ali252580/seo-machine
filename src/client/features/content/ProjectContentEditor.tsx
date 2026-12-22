@@ -21,6 +21,14 @@ import { ArticlePreview } from "@/client/features/content/ArticlePreview";
 import { completeArticleLinks } from "@/shared/completeArticleLinks";
 import { fallbackOutline } from "./fallbackOutline";
 import { planArticle } from "@/shared/planArticle";
+import { ResearchBrief } from "./ResearchBrief";
+import {
+  recentStudy,
+  searchSources,
+  studySources,
+  type Reading,
+} from "./researchQueries";
+import { researchNotes, writingSources } from "@/shared/researchDigest";
 import { ArticlePreferences } from "./ArticlePreferences";
 import { ArticleTextEditor } from "./ArticleTextEditor";
 import { confirmArticleReplacement } from "./confirmArticleReplacement";
@@ -37,9 +45,7 @@ import {
   checkTopicCoverage,
   draftResearchOutline,
   readMergeSource,
-  readArticleReferences,
   researchContentTarget,
-  searchArticleEvidence,
 } from "@/serverFunctions/contentResearch";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { ArticleCompetitionPanel } from "./ArticleCompetitionPanel";
@@ -68,6 +74,7 @@ import {
   saveWordPressDraft,
 } from "@/serverFunctions/wordpress";
 
+import type { searchArticleEvidence } from "@/serverFunctions/webResearch";
 type ArticleSearchItem = Awaited<
   ReturnType<typeof searchArticleEvidence>
 >["items"][number];
@@ -311,7 +318,10 @@ export function ProjectContentEditor({
         !drafts.some((d) => d.exact) &&
         (coverageStatus === "clear" || approved))),
   );
-  type Reading = Awaited<ReturnType<typeof readArticleReferences>>;
+  const sharedStudy =
+    researchWeb && !selectedReferences.length
+      ? recentStudy(queryClient, projectId, topic.keyword)
+      : undefined;
   const planKey = JSON.stringify([
     topicKey,
     kind,
@@ -372,18 +382,23 @@ export function ProjectContentEditor({
             "بررسی صفحات سایت کامل نشد. پس از برقراری دسترسی، بررسی و نگارش را دوباره اجرا کنید.",
           );
       }
+      const reused =
+        researchWeb && !selectedReferences.length
+          ? recentStudy(queryClient, projectId, topic.keyword)
+          : undefined;
       if (ready) {
         serp = ready.serp;
         searchSource = ready.source;
+      } else if (reused) {
+        serp = reused.search.items;
+        searchSource = reused.search.source;
       } else if (needsSearch) {
         setGenerationStage("جست‌وجوی منابع وب");
         try {
           const results =
             serpOverlap?.key === topicKey
               ? { items: serpOverlap.results, source: serpOverlap.source }
-              : await searchArticleEvidence({
-                  data: { projectId, keyword: topic.keyword },
-                });
+              : await searchSources(queryClient, projectId, topic.keyword);
           searchSource = results.source;
           serp = results.items.filter((item) => /^https?:\/\//i.test(item.url));
           if (!serp.length) setUnavailableSerpTopic(topicKey);
@@ -409,47 +424,21 @@ export function ProjectContentEditor({
           );
         }
       }
-      let reading = ready?.reading;
+      let reading = ready?.reading ?? reused?.reading;
       if (
         !ready &&
+        !reading &&
         researchWeb &&
         (serp.length > 0 || selectedReferences.length > 0)
       ) {
         setGenerationStage("مطالعهٔ منابع");
-        const results = serp
-          .filter((r) => r.url.length <= 2048)
-          .slice(0, 20)
-          .map((r) => ({
-            url: r.url,
-            title: r.title.slice(0, 200),
-            referringDomains: r.referringDomains ?? null,
-            rank: "rank" in r ? r.rank : undefined,
-            translatedTopic:
-              "translatedTopic" in r && typeof r.translatedTopic === "string"
-                ? r.translatedTopic
-                : undefined,
-            description:
-              "description" in r ? (r.description ?? "").slice(0, 400) : "",
-          }));
-        reading = await queryClient.fetchQuery({
-          queryKey: [
-            "articleReferences",
-            projectId,
-            topic.keyword,
-            selectedReferences,
-            results,
-          ],
-          staleTime: 15 * 60 * 1000,
-          queryFn: () =>
-            readArticleReferences({
-              data: {
-                projectId,
-                keyword: topic.keyword,
-                selected: selectedReferences,
-                results,
-              },
-            }),
-        });
+        reading = await studySources(
+          queryClient,
+          projectId,
+          topic.keyword,
+          serp,
+          selectedReferences,
+        );
       }
       if (researchWeb && (reading?.references.length ?? 0) < 2)
         throw new Error(
@@ -471,8 +460,16 @@ export function ProjectContentEditor({
           evidence.searchConsole.status === "connected"
             ? evidence.searchConsole.rows
             : [],
-          evidence.synonyms,
+          reading
+            ? {
+                synonyms: evidence.synonyms ?? [],
+                sharedSections: reading.topics.map((t) => t.term),
+              }
+            : evidence.synonyms,
         );
+      const selectedSources = reading
+        ? writingSources(reading.references, reading.topics)
+        : [];
       setResearchProgress({
         results: serp.length,
         read: reading?.references.length ?? 0,
@@ -492,10 +489,15 @@ export function ProjectContentEditor({
             brief,
             brand,
             evidence: (
+              (reading.topics.length
+                ? "موضوعات مشترک برای بررسی: " +
+                  researchNotes(reading.topics, reading.references) +
+                  "\n"
+                : "") +
               googleIdeaBrief(evidence.googleIdeas, !!targetPage) +
               plan.summary.join("\n")
             ).slice(0, 1200),
-            sources: reading.references.map((r) => ({
+            sources: selectedSources.map((r) => ({
               host: new URL(r.url).hostname,
               title: r.title,
               excerpt: r.excerpt.slice(0, 1000),
@@ -566,7 +568,7 @@ export function ProjectContentEditor({
                     ],
                   }
                 : undefined,
-            reading?.references,
+            selectedSources,
             searchSource,
             draftStructure.outline,
             plan,
@@ -919,6 +921,11 @@ export function ProjectContentEditor({
               </label>
               {researchWeb && (
                 <>
+                  {sharedStudy && (
+                    <p role="status" className="text-sm text-success">
+                      منابع تحقیق پیلار برای این عبارت آماده‌اند.
+                    </p>
+                  )}
                   <p className="text-xs leading-6">
                     از حداکثر ۵ سایت مرتبط، از جمله رقبا و منابع خارجی، گزیده
                     می‌خوانیم. نگارش پژوهشی حداقل ۲ منبع خواندنی می‌خواهد.
@@ -1058,6 +1065,13 @@ export function ProjectContentEditor({
                       .filter((r) => r.language === "en")
                       .length.toLocaleString("fa-IR")}
                   </p>
+                )}
+                {ready.reading && (
+                  <ResearchBrief
+                    projectId={projectId}
+                    keyword={topic.keyword}
+                    reading={ready.reading}
+                  />
                 )}
                 {ready.reading?.references.map((r) => (
                   <details
