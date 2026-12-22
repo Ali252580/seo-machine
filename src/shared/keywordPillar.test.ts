@@ -45,6 +45,36 @@ it("groups canonical aliases and excludes brand suffix, other projects and check
   });
   expect(rankPillars("روف گاردن", domain, inventory, [])).toEqual([]);
 });
+it("breaks verified ties with the primary topic before word count, preserving query evidence", () => {
+  const info = {
+    bodyKind: "text" as const,
+    bodyTerms: ["تراس", "سبز"],
+  };
+  const general = {
+    ...other,
+    ...info,
+    title: "تراس سبز چیست؟",
+    bodyWords: 450,
+  };
+  const local = {
+    ...page,
+    ...info,
+    title: "زیباترین تراس‌های سبز تهران » تراس سبز",
+    bodyWords: 950,
+  };
+  const empty = {
+    ...general,
+    url: "https://example.org/empty",
+    bodyTerms: ["باران"],
+  };
+  const rank = (metrics: ReturnType<typeof metric>[]) =>
+    rankPillars(term, domain, [local, empty, general], metrics, {
+      verified: true,
+      priority: () => 3,
+    }).map((item) => item.page.url);
+  expect(rank([])).toEqual([general.url, local.url]);
+  expect(rank([metric(local.url, 12)])).toEqual([local.url, general.url]);
+});
 it("shows a portfolio click leader separately and prefers an on-topic article", () => {
   const portfolio: DiscoveredClusterPage = { ...other, pageType: "portfolio" };
   const result = rankPillars(

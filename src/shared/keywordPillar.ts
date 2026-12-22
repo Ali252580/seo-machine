@@ -164,6 +164,16 @@ export function rankPillars(
     0,
     ...Array.from(groups.keys(), (id) => counts.get(id)?.clicks ?? 0),
   );
+  // Break ties between verified pages only. A matching heading alone cannot
+  // qualify a page, and a longer subtopic is not necessarily a better hub.
+  const subject = topicKey(normalizeTopicText(keyword));
+  const matchesHeading = (page: Page) =>
+    Number(
+      options.verified &&
+        !!subject &&
+        topicKey(normalizeTopicText(page.title.split(/[|｜»]/u)[0])) ===
+          subject,
+    );
   const choices = sort(
     Array.from(groups.values()).flatMap((item) => {
       const metric = counts.get(key(item.page.url)) ?? null;
@@ -192,6 +202,7 @@ export function rankPillars(
       (b.metric?.impressions ?? 0) - (a.metric?.impressions ?? 0) ||
       (options.priority?.(b.page.url) ?? 0) -
         (options.priority?.(a.page.url) ?? 0) ||
+      matchesHeading(b.page) - matchesHeading(a.page) ||
       (options.verified
         ? (b.page.bodyWords ?? 0) - (a.page.bodyWords ?? 0)
         : a.page.url.length - b.page.url.length),
