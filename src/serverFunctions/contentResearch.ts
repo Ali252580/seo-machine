@@ -22,7 +22,10 @@ import { discoverWritingPages } from "@/server/features/content/discoverClusterP
 import { loadLinkRanking } from "@/server/features/content/linkRanking";
 import { loadSiteTopicCoverage } from "@/server/features/content/siteTopicCoverage";
 import { researchWritingTopic } from "@/server/features/content/researchWritingTopic";
-import { editorialTerms } from "@/server/features/content/editorialTerms";
+import {
+  editorialTerms,
+  projectWritingNote,
+} from "@/server/features/content/editorialTerms";
 import { offTopicComparison } from "@/shared/articleFocus";
 import { writingProfiles } from "@/shared/writingProfiles";
 import { positionChanges, pageIdentity } from "@/shared/articleCompetition";
@@ -151,6 +154,7 @@ export const draftResearchOutline = createServerFn({ method: "POST" })
       brief: z.string().max(400),
       brand: z.array(z.string().max(400)).max(4),
       evidence: z.string().max(1200),
+      currentPageText: z.string().max(1800).optional(),
       sources: z
         .array(
           z.object({
@@ -170,7 +174,11 @@ export const draftResearchOutline = createServerFn({ method: "POST" })
       await import("@/server/features/content/outlineResearch");
     return outlineResearch(
       { projectId, userId, userEmail, organizationId },
-      { ...data, language: project.languageCode },
+      {
+        ...data,
+        language: project.languageCode,
+        projectNote: projectWritingNote(project.domain, data.keyword),
+      },
       {
         keyword: data.keyword,
         synonyms: editorialTerms(project.domain, data.keyword),
@@ -338,6 +346,10 @@ export const researchContentTarget = createServerFn({ method: "POST" })
     ]);
     const discovered = mergeDiscoveredPages([...stored, ...fresh.pages]);
     const synonyms = editorialTerms(context.project.domain, data.keyword);
+    const projectNote = projectWritingNote(
+      context.project.domain,
+      data.keyword,
+    );
     const googleIdeas = googleContentIdeas({
       seed: data.keyword,
       phrases: phrases.filter(
@@ -379,6 +391,7 @@ export const researchContentTarget = createServerFn({ method: "POST" })
     const internalLinks = await verifyArticleLinks(candidates, data.keyword);
     return {
       ...evidence,
+      ...(projectNote ? { projectNote } : {}),
       ...(synonyms.length ? { synonyms } : {}),
       ...(googleIdeas.length ? { googleIdeas } : {}),
       ...(competition.length ? { competition } : {}),

@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import {
+  projectWritingNote,
   topicFocus,
   distinctTopics,
   editorialTerms,
@@ -98,4 +99,11 @@ it("keeps distractors out of the outline even when repeated on several sites", (
   expect(plan.interest).toBe("اجزای روف گاردن");
   expect(plan.topics).not.toContain("تراس");
   expect(plan.summary.join(" ")).not.toContain("تراس");
+});
+it("keeps the confirmed drip system local to the relevant Chekadbam topics", () => {
+  expect(projectWritingNote(domain, query)).toContain(
+    "آبیاری قطره‌ای اتوماتیک",
+  );
+  expect(projectWritingNote("other.ir", query)).toBe("");
+  expect(projectWritingNote(domain, "نورپردازی ویلا")).toBe("");
 });

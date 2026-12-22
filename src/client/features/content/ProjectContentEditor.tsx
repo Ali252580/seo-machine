@@ -488,6 +488,7 @@ export function ProjectContentEditor({
             keyword: topic.keyword,
             title: topic.title,
             format: activeWritingProfile.label,
+            currentPageText: evidence.existingPage?.text?.slice(0, 1800),
             brief,
             brand,
             evidence: (
@@ -1289,6 +1290,11 @@ export function ProjectContentEditor({
               structure={draftStructure}
               keyword={keyword}
               comparison={profile === "comparison"}
+              evidence={research}
+              references={
+                ready?.reading?.references ?? generation?.reading?.references
+              }
+              targetPage={targetPage}
               alt={image?.alt}
             />
           </div>

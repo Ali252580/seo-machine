@@ -1,3 +1,4 @@
+import { KeywordReview, type ReviewSources } from "./KeywordReview";
 import { editingNotes } from "./articleEditing";
 import { Link } from "@tanstack/react-router";
 import type { inspectArticleDraft } from "@/shared/articleDraft";
@@ -9,7 +10,8 @@ export function SeoReview({
   alt,
   keyword,
   comparison,
-}: {
+  ...sources
+}: ReviewSources & {
   projectId: string;
   title: string;
   structure: ReturnType<typeof inspectArticleDraft>;
@@ -40,6 +42,12 @@ export function SeoReview({
         )}
       </summary>
       <div className="mt-3 space-y-3">
+        <KeywordReview
+          {...sources}
+          keyword={keyword}
+          title={title}
+          structure={structure}
+        />
         {notes.length > 0 && (
           <div className="rounded-lg bg-base-200/60 p-3">
             <h3 className="font-semibold">پیشنهادهای ویرایش همین متن</h3>

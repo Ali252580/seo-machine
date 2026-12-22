@@ -16,10 +16,25 @@ export function editorialTerms(domain: string | null, subject: string) {
   return terms.some((term) => text.includes(" " + term + " ")) ? terms : [];
 }
 
+export function projectWritingNote(domain: string | null, subject: string) {
+  if (!domain || !sameSitePage("https://chekadbam.com/", domain)) return "";
+  if (
+    !editorialTerms(domain, subject).length &&
+    !normalizeTopicText(subject).includes("آبیاری")
+  )
+    return "";
+  return "در توضیح روش آبیاری چکادبام، مبنا آبیاری قطره‌ای اتوماتیک است. برای هر نمونه‌کار فقط مشخصات مستند همان پروژه را بیان کن. نوع تجهیزات، دبی و زمان‌بندی را حدس نزن.";
+}
+
 export function topicFocus(domain: string | null, keyword: string) {
   const terms = editorialTerms(domain, keyword);
   return {
-    instruction: focusInstruction(keyword, terms),
+    instruction: [
+      focusInstruction(keyword, terms),
+      projectWritingNote(domain, keyword),
+    ]
+      .filter(Boolean)
+      .join(" "),
     rejects: (text: string) => offTopicComparison(keyword, text, terms),
   };
 }

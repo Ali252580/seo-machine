@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { articleChecklist } from "@/shared/articleChecklist";
+import { FormulaGuide } from "./FormulaGuide";
 import { getProjectContext } from "@/serverFunctions/projectContext";
 import { PROSE_MAX_CHARS } from "@/types/schemas/projectContext";
 import {
@@ -28,13 +28,9 @@ export function ArticlePreferences({ projectId }: { projectId: string }) {
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary className="cursor-pointer font-medium">
-        چک‌لیست نگارش و بازخورد برای مقاله‌های بعدی
+        فرمول نگارش، انتخاب تیترها و بازخورد پروژه
       </summary>
-      <ol className="mt-3 list-decimal space-y-1 ps-5 leading-6 text-base-content/80">
-        {articleChecklist.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ol>
+      <FormulaGuide />
       {context.isError ? (
         <button
           type="button"
