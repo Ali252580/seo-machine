@@ -27,9 +27,6 @@ export function BrainMatches({
       <div className="font-medium">
         پیشنهادهای حافظهٔ پروژه برای «{keyword}»
       </div>
-      {data.aliases.length > 0 && (
-        <div>هم‌معنی‌های تأییدشده · {data.aliases.join("، ")}</div>
-      )}
       {data.pages.slice(0, 4).map((page) => (
         <div key={page.url} className="flex items-center gap-2 min-w-0">
           <a
@@ -56,20 +53,19 @@ export function BrainMatches({
 export function ProjectBrainPanel({ projectId }: { projectId: string }) {
   const query = useBrain(projectId, "");
   const client = useQueryClient();
-  const [rules, setRules] = useState<string>();
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [confirm, setConfirm] = useState(false);
   const data = query.data;
   const save = useMutation({
     retry: false,
-    mutationFn: (mode: "index" | "rules" | "clear") =>
+    mutationFn: (mode: "index" | "clear") =>
       saveBrain({
         data: {
           projectId,
           mode,
           version: data?.updated ?? "",
-          rules: rules ?? data?.rules ?? "",
+          rules: data?.rules ?? "",
         },
       }),
     onSuccess: async (next) => {
@@ -77,7 +73,6 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
         ...data,
         ...next,
       });
-      setRules(undefined);
       setConfirm(false);
       await Promise.all([
         client.invalidateQueries({ queryKey: ["semanticBrain", projectId] }),
@@ -187,29 +182,6 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
             عنوان‌ها، واژه‌های صفحات و کلمات ذخیره‌شدهٔ تازه یا تغییرکرده برای
             پردازش به OpenAI ارسال می‌شوند. جست‌وجو در حافظه رایگان است.
           </p>
-          <details>
-            <summary className="cursor-pointer">
-              واژه‌های هم‌معنی این سایت
-            </summary>
-            <label className="block my-2">
-              هر گروه در یک خط، با علامت = بین عبارت‌ها
-              <textarea
-                disabled={pending}
-                className="textarea textarea-bordered w-full mt-2"
-                rows={3}
-                maxLength={2000}
-                value={rules ?? data.rules}
-                onChange={(e) => setRules(e.target.value)}
-              />
-            </label>
-            <button
-              className="btn btn-sm"
-              disabled={pending || rules === undefined}
-              onClick={() => save.mutate("rules")}
-            >
-              ذخیرهٔ واژه‌ها
-            </button>
-          </details>
         </>
       )}
       {pending && (
@@ -254,8 +226,8 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
             (confirm ? (
               <div className="my-2 space-x-2">
                 <p>
-                  نمایه و واژه‌های هم‌معنی این پروژه پاک می‌شوند. صفحات و کلمات
-                  ذخیره‌شده باقی می‌مانند.
+                  حافظهٔ این پروژه پاک می‌شود. صفحات و کلمات ذخیره‌شده باقی
+                  می‌مانند.
                 </p>
                 <button
                   disabled={pending}
