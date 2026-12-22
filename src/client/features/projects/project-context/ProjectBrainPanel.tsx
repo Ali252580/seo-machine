@@ -8,7 +8,9 @@ function useBrain(projectId: string, keyword: string) {
   return useQuery({
     queryKey: ["semanticBrain", projectId, keyword],
     queryFn: () => getBrain({ data: { projectId, keyword } }),
-    staleTime: 60000,
+    staleTime: keyword ? 60000 : 0,
+    refetchInterval: (query) =>
+      query.state.data?.setup === "running" ? 3500 : false,
     retry: false,
   });
 }
@@ -88,7 +90,8 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
       ]);
     },
   });
-  const pending = save.isPending;
+  const running = data?.setup === "running";
+  const pending = save.isPending || running;
   if (query.isPending) return <p role="status">در حال خواندن حافظهٔ پروژه…</p>;
   if (!data)
     return (
@@ -157,7 +160,7 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
           {term && <BrainMatches projectId={projectId} keyword={term} />}
         </div>
       )}
-      {data.canEdit && data.domain && (
+      {data.canEdit && data.domain && !running && (
         <>
           <div className="flex flex-wrap gap-2 items-center">
             <button
@@ -187,10 +190,15 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
       {pending && (
         <p role="status">
           <span className="loading loading-spinner loading-sm" /> در حال{" "}
-          {save.variables === "index"
+          {running || save.variables === "index"
             ? "بررسی صفحات و ساخت حافظه با OpenAI"
             : "ثبت تغییرات"}
           …
+        </p>
+      )}
+      {!pending && !save.error && data.setup && data.setup !== "running" && (
+        <p role="alert" className="text-error">
+          {getStandardErrorMessage(new Error(data.setup))}
         </p>
       )}
       {save.error && (

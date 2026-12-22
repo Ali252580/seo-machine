@@ -3,6 +3,8 @@ import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
 import { mcpResponse } from "@/server/mcp/formatters";
+import { startProjectBrain } from "@/server/features/content/startProjectBrain";
+import { INITIAL_BRAIN_BATCHES } from "@/shared/brainSetup";
 import { type ToolContext } from "@/server/mcp/context";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { buildDashboardUrl } from "@/server/mcp/urls";
@@ -103,7 +105,9 @@ export const createProjectTool = {
   config: {
     title: "Create project",
     description:
-      "Create a new project in the user's organization. Uses no credits — does not call DataForSEO. Provide a name, and optionally a domain and default market (locationCode/languageCode; a languageCode requires a locationCode). Returns the created {id, name, domain, locationCode, languageCode, url}; pass the returned `id` as `projectId` to other OpenSEO tools. Call list_projects first to avoid creating a duplicate.",
+      "Create a new project in the user's organization. With a domain, automatic OpenAI indexing of site titles and terms uses up to " +
+      INITIAL_BRAIN_BATCHES +
+      " credits. Provide a name, and optionally a domain and default market (locationCode/languageCode; a languageCode requires a locationCode). Returns the created {id, name, domain, locationCode, languageCode, url}; pass the returned `id` as `projectId` to other OpenSEO tools. Call list_projects first to avoid creating a duplicate.",
     inputSchema,
     outputSchema: {
       project: z
@@ -151,6 +155,7 @@ export const createProjectTool = {
       target.organizationId,
       input,
     );
+    await startProjectBrain(project, context.auth);
     return mcpResponse({
       text: `Created project ${project.id}  ${project.name}${
         project.domain ? ` (${project.domain})` : ""

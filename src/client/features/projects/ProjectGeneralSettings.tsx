@@ -1,3 +1,4 @@
+import { brainSetupNotice } from "@/shared/brainSetup";
 import * as React from "react";
 import { ProjectAutomationSettings } from "./ProjectAutomationSettings";
 import { useNavigate } from "@tanstack/react-router";
@@ -69,6 +70,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
       if (updated.domain !== project.domain) {
         await Promise.all(
           [
+            "semanticBrain",
             "gscConnection",
             "gscSites",
             "searchPerformance",
@@ -134,6 +136,9 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
           />
         </label>
 
+        {!project.domain && domain.trim() && (
+          <p className="text-xs text-base-content/70">{brainSetupNotice}</p>
+        )}
         <div className="flex flex-col gap-1.5">
           <ProjectMarketFields value={market} onChange={setMarket} />
           <span className="text-xs text-base-content/50">

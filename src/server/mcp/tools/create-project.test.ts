@@ -3,10 +3,14 @@ import { createProjectTool } from "./create-project";
 import { makeToolContext } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
+  startProjectBrain: vi.fn(),
   createProject: vi.fn(),
   listMembershipsForUser: vi.fn(),
 }));
 
+vi.mock("@/server/features/content/startProjectBrain", () => ({
+  startProjectBrain: mocks.startProjectBrain,
+}));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
     createProject: mocks.createProject,
@@ -45,6 +49,10 @@ describe("create_project MCP tool", () => {
       domain: "acme.com",
       locationCode: 2840,
     });
+    expect(mocks.startProjectBrain).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "project_new", domain: "acme.com" }),
+      expect.objectContaining({ organizationId: "org_123" }),
+    );
     expect(result.structuredContent?.project).toMatchObject({
       id: "project_new",
       name: "Acme",

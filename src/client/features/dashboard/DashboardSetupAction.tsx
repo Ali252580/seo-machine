@@ -1,3 +1,4 @@
+import { brainSetupNotice } from "@/shared/brainSetup";
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -239,6 +240,9 @@ function WebsiteForm({
           queryKey: ["dashboardActivation", project.id],
         }),
         queryClient.invalidateQueries({
+          queryKey: ["semanticBrain", project.id],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ["dashboardOverview", project.id],
         }),
         queryClient.invalidateQueries({
@@ -274,7 +278,8 @@ function WebsiteForm({
       }}
     >
       <p className="text-sm leading-relaxed text-base-content/65">
-        نشانی سایت و کشور مخاطبان را وارد کنید.
+        نشانی سایت و کشور مخاطبان را وارد کنید.{" "}
+        {!project.domain && brainSetupNotice}
       </p>
       <form.Field
         name="domain"

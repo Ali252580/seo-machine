@@ -6,6 +6,7 @@ import { hasOrgPermission } from "@/lib/org-permissions";
 import { AppError } from "@/server/lib/errors";
 import {
   readBrain,
+  brainSetupStatus,
   updateBrain,
   overview,
   brainEvidence,
@@ -15,8 +16,14 @@ export const getBrain = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(base.extend({ keyword: z.string().trim().max(180).default("") }))
   .handler(async ({ context, data }) => {
-    const index = await readBrain(context.projectId, context.project.domain);
+    const [setup, index] = await Promise.all([
+      data.keyword
+        ? null
+        : brainSetupStatus(context.projectId, context.project.domain),
+      readBrain(context.projectId, context.project.domain),
+    ]);
     return {
+      setup,
       domain: context.project.domain,
       canEdit: hasOrgPermission(context.role, { integration: ["manage"] }),
       ...overview(index),

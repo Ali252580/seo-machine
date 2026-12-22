@@ -1,3 +1,4 @@
+import { AppError } from "@/server/lib/errors";
 import type * as BrainService from "./projectBrain";
 import { readFileSync } from "node:fs";
 import { createClient } from "@libsql/client";
@@ -10,10 +11,17 @@ vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
 vi.mock("./keywordPillar", () => ({
   inspectClusterBatch: async (pages: unknown[]) => pages,
 }));
+const state = vi.hoisted(() => ({
+  urls: ["https://example.ir/راهنمای-کاشت/", "https://unrelated.ir/never/"],
+  domain: "example.ir",
+}));
+vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
+  ProjectRepository: {
+    getProjectForOrganization: async () => ({ domain: state.domain }),
+  },
+}));
 vi.mock("./projectSiteIndex", () => ({
-  projectSiteIndex: async () => ({
-    urls: ["https://example.ir/راهنمای-کاشت/", "https://unrelated.ir/never/"],
-  }),
+  projectSiteIndex: async () => ({ urls: state.urls }),
 }));
 vi.mock("@/server/features/keywords/services/research/saved-keywords", () => ({
   getSavedKeywords: async () => ({
@@ -61,14 +69,14 @@ const customer = {
 const domain = "example.ir";
 it("persists reusable vectors only in the active project, rejects stale saves and preserves prior data", async () => {
   const { embedProject } = await import("./embedProject");
-  const state = await service.updateBrain(
+  const result = await service.updateBrain(
     customer,
     domain,
     "آبیاری = آبدهی",
     "",
     "index",
   );
-  expect(state).toMatchObject({
+  expect(result).toMatchObject({
     pages: 1,
     keywords: 1,
     indexed: 2,
@@ -87,8 +95,8 @@ it("persists reusable vectors only in the active project, rejects stale saves an
   const again = await service.updateBrain(
     customer,
     domain,
-    state.rules,
-    state.updated,
+    result.rules,
+    result.updated,
     "index",
   );
   expect(again.runs).toBe(1);
@@ -140,4 +148,54 @@ it("persists reusable vectors only in the active project, rejects stale saves an
   });
   await service.updateBrain(customer, domain, "", again.updated, "clear");
   expect(await service.readBrain("one", domain)).toBeUndefined();
+});
+it("indexes a new project in bounded batches and skips repeat initialization", async () => {
+  const { embedProject } = await import("./embedProject");
+  vi.mocked(embedProject).mockClear();
+  const jobs: Promise<void>[] = [];
+  const target = { ...customer, projectId: "two" };
+  const oldUrls = state.urls;
+  state.urls = Array.from(
+    { length: 450 },
+    (_, i) => "https://example.ir/topic-" + i,
+  );
+  try {
+    await service.initializeBrain(target, domain, (job) => jobs.push(job));
+    await Promise.all(jobs);
+    const index = await service.readBrain("two", domain);
+    expect(service.overview(index)).toMatchObject({
+      indexed: 451,
+      runs: 2,
+      credits: 2,
+    });
+    expect(await service.brainSetupStatus("two", domain)).toBeNull();
+    await service.initializeBrain(target, domain, (job) => jobs.push(job));
+    await Promise.all(jobs);
+    expect(embedProject).toHaveBeenCalledTimes(2);
+    expect(await service.readBrain("one", domain)).toBeUndefined();
+  } finally {
+    state.urls = oldUrls;
+    await client.execute(
+      "DELETE FROM project_context_sections WHERE project_id='two'",
+    );
+  }
+});
+
+it("keeps the project usable on provider failure and releases the lock for retry", async () => {
+  const { embedProject } = await import("./embedProject");
+  vi.mocked(embedProject).mockRejectedValueOnce(
+    new AppError("OPENAI_SEARCH_QUOTA"),
+  );
+  const jobs: Promise<void>[] = [];
+  await service.initializeBrain(customer, domain, (job) => jobs.push(job));
+  await Promise.all(jobs);
+  expect(await service.readBrain("one", domain)).toBeUndefined();
+  expect(await service.brainSetupStatus("one", domain)).toBe(
+    "OPENAI_SEARCH_QUOTA",
+  );
+  expect(await service.brainSetupStatus("one", "other.ir")).toBeNull();
+  const saved = await service.updateBrain(customer, domain, "", "", "index");
+  expect(saved.indexed).toBe(2);
+  expect(await service.brainSetupStatus("one", domain)).toBeNull();
+  await service.updateBrain(customer, domain, "", saved.updated, "clear");
 });

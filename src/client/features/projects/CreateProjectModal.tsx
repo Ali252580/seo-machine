@@ -1,3 +1,4 @@
+import { brainSetupNotice } from "@/shared/brainSetup";
 import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -106,6 +107,9 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
           />
         </label>
 
+        {domain.trim() && (
+          <p className="text-xs text-base-content/70">{brainSetupNotice}</p>
+        )}
         <div className="flex flex-col gap-1.5">
           <ProjectMarketFields value={market} onChange={setMarket} />
           <span className="text-xs text-base-content/50">
