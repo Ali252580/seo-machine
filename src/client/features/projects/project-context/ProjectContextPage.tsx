@@ -1,3 +1,4 @@
+import { ProjectBrainPanel } from "./ProjectBrainPanel";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
@@ -97,6 +98,7 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
     // key remounts the whole page when the project switches under it, so no
     // draft, open form, or edit state can carry over to another project.
     <div key={projectId} className="space-y-8">
+      <ProjectBrainPanel projectId={projectId} />
       <div className="space-y-3 rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm">
         <p>
           SAM فقط در همین پروژه از این اطلاعات استفاده می‌کند. پیشنهادهای سایت

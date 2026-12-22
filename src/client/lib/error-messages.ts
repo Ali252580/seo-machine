@@ -24,8 +24,10 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "The connected DataForSEO account has a billing or balance issue.",
   DATAFORSEO_AUTH_FAILED:
     "DataForSEO rejected the API key. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password.",
+  EMBEDDING_FAILED:
+    "پردازش حافظهٔ پروژه کامل نشد. دسترسی به صفحات و سرویس OpenAI را بررسی کنید.",
   OPENAI_SEARCH_CONFIG:
-    "اتصال به جست‌وجوی وب OpenAI برقرار نشد. مدیر سامانه کلید و دسترسی سرویس را بررسی کند.",
+    "اتصال به OpenAI برقرار نشد. مدیر سامانه کلید و دسترسی سرویس را بررسی کند.",
   OPENAI_SEARCH_QUOTA:
     "اعتبار یا سقف مصرف API در حساب OpenAI کافی نیست. مدیر سامانه وضعیت حساب OpenAI را بررسی کند.",
   OPENAI_SEARCH_UNAVAILABLE:

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, notLike, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { runBatch } from "@/db/runBatch";
 import {
@@ -51,7 +51,12 @@ async function listSections(projectId: string) {
   return db
     .select()
     .from(projectContextSections)
-    .where(eq(projectContextSections.projectId, projectId))
+    .where(
+      and(
+        eq(projectContextSections.projectId, projectId),
+        notLike(projectContextSections.key, "system:semantic-index-%"),
+      ),
+    )
     .orderBy(asc(projectContextSections.key));
 }
 
