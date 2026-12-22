@@ -7,6 +7,16 @@ import { normalizeTopicText } from "@/shared/contentClusters";
 
 type Search = Awaited<ReturnType<typeof searchArticleEvidence>>;
 export type Reading = Awaited<ReturnType<typeof readArticleReferences>>;
+export function distinctReferenceSites(urls: string[]) {
+  try {
+    return (
+      new Set(urls.map((url) => new URL(url).hostname.replace(/^www\./, "")))
+        .size === urls.length
+    );
+  } catch {
+    return false;
+  }
+}
 const fresh = 15 * 60 * 1000;
 const key = (projectId: string, keyword: string) =>
   ["topicStudy", projectId, normalizeTopicText(keyword)] as const;

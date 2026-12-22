@@ -1,3 +1,4 @@
+import { portfolioArchive } from "@/shared/portfolioLinks";
 import { load } from "cheerio";
 import { isArchive, pathType, type PageType } from "@/shared/clusterPageType";
 
@@ -51,6 +52,8 @@ export function inspectPageType(
       "post-type-archive-portfolio",
     )
   )
+    return "portfolioCategory";
+  if (portfolioArchive({ url, title: $("h1").first().text() }))
     return "portfolioCategory";
   if (has("category", "blog", "tag")) return "articleCategory";
   if (

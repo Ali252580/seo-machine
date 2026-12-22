@@ -157,7 +157,10 @@ export function buildArticlePrompt(
       title: { rendered: page.title },
       status: "publish",
       excerpt: page.excerpt,
-      purpose: linkPurpose(page),
+      purpose:
+        page.pageType === "portfolioCategory"
+          ? "دیدن نمونه‌کارهای مرتبط در بخش مثال‌ها؛ مشخصات پروژه را حدس نزن"
+          : linkPurpose(page),
       anchors: page.anchors?.slice(0, 2),
     })) ?? [...mapped, ...evidence.pages];
     for (const page of candidates) {

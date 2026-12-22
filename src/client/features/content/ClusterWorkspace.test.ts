@@ -4,6 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ClusterWorkspace } from "./ClusterWorkspace";
 
+vi.mock("./PillarResearch", () => ({
+  PillarResearch: ({ keyword }: { keyword: string }) =>
+    createElement("p", {}, "پژوهش " + keyword),
+}));
 const state = vi.hoisted(() => ({ values: ["", "", "pages"], index: 0 }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof React>()),
@@ -43,6 +47,17 @@ const render = (saved = true) =>
     createElement(ClusterWorkspace, {
       clusters,
       projectId: "project",
+      domain: "site.test",
+      inventory: [
+        {
+          title: "نمونه کارهای روف گاردن",
+          url: "https://site.test/category/نمونه-پروژه-روف-گاردن/",
+        },
+        {
+          title: "نمونه کارهای دیوار سبز",
+          url: "https://site.test/category/نمونه-پروژه-دیوار-سبز/",
+        },
+      ],
       disabled: false,
       saved,
       onEdit: vi.fn(),
@@ -56,6 +71,9 @@ beforeEach(() => {
 it("shows only the active group's pages and writing actions", () => {
   const html = render();
   expect(html).toContain("زهکشی");
+  expect(html).toContain("پژوهش روف گاردن");
+  expect(html).toContain("نمونه کارهای روف گاردن");
+  expect(html).not.toContain("نمونه کارهای دیوار سبز");
   expect(html).not.toContain("آبیاری");
   expect(html).not.toContain("نگارش و بهبود");
   expect(html).toContain("روف گاردن چیست");

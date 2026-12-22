@@ -153,6 +153,8 @@ function renderWorkspace(
           )}
           {clusters.length > 0 && (
             <ClusterWorkspace
+              domain={query.data.domain}
+              inventory={query.data.pages}
               clusters={clusters.map((group) => ({
                 pillar: withEvidence(group.pillar),
                 pages: group.pages.map(withEvidence),

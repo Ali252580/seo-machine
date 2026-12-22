@@ -160,7 +160,7 @@ export const getWritingPages = createServerFn({ method: "POST" })
               sameSitePage(page.url, context.project.domain ?? "") &&
               isEditorialPage(page.url),
           )
-          .map((page) => [page.url, page]),
+          .map((page) => [clusterLinkUrlKey(page.url) ?? page.url, page]),
       ).values(),
     ];
   });

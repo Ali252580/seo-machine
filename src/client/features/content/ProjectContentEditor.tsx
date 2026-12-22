@@ -24,6 +24,7 @@ import { planArticle } from "@/shared/planArticle";
 import { ResearchBrief } from "./ResearchBrief";
 import {
   recentStudy,
+  distinctReferenceSites,
   searchSources,
   studySources,
   type Reading,
@@ -244,6 +245,7 @@ export function ProjectContentEditor({
   ];
   const badReferences =
     selectedReferences.length > 3 ||
+    !distinctReferenceSites(selectedReferences) ||
     selectedReferences.some((s) => {
       try {
         const u = new URL(s);
@@ -258,7 +260,8 @@ export function ProjectContentEditor({
         return true;
       }
     });
-  const needsSearch = researchWeb;
+  const needsSearch =
+    researchWeb && (!targetPage || selectedReferences.length < 2);
   const reviewCoverage = review?.coverage;
   function pageList(
     coverage: typeof reviewCoverage,
@@ -937,7 +940,9 @@ export function ProjectContentEditor({
                       معرفی منابع دلخواه
                     </summary>
                     <label className="mt-2 grid gap-1">
-                      نشانی صفحهٔ تخصصی، هر خط یک نشانی
+                      حداکثر ۳ نشانی از سایت‌های مختلف، هر خط یک نشانی.{" "}
+                      {targetPage &&
+                        "با دو یا سه نشانی، جست‌وجوی تازه انجام نمی‌شود."}
                       <textarea
                         dir="ltr"
                         className="textarea textarea-bordered w-full"
@@ -951,7 +956,7 @@ export function ProjectContentEditor({
                     </label>
                     {badReferences && (
                       <p role="alert">
-                        حداکثر سه نشانی کامل http یا https وارد کنید.
+                        حداکثر سه نشانی کامل از سایت‌های متفاوت وارد کنید.
                       </p>
                     )}
                   </details>
@@ -1189,11 +1194,13 @@ export function ProjectContentEditor({
               serpStep={needsSearch}
               referenceStep={researchWeb}
             />
-            {!generate.isPending && unavailableSerpTopic === topicKey && (
-              <p role="status" className="text-sm text-base-content/70">
-                نتیجهٔ مفیدی پیدا نشد. منابع دلخواه را بررسی کنید.
-              </p>
-            )}
+            {needsSearch &&
+              !generate.isPending &&
+              unavailableSerpTopic === topicKey && (
+                <p role="status" className="text-sm text-base-content/70">
+                  نتیجهٔ مفیدی پیدا نشد. منابع دلخواه را بررسی کنید.
+                </p>
+              )}
             {review && (
               <ArticleCompetitionPanel
                 projectId={projectId}

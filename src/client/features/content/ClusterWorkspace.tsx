@@ -1,3 +1,6 @@
+import { portfolioFor } from "@/shared/portfolioLinks";
+import { pillarSeed } from "@/shared/googleContentIdeas";
+import { PillarResearch } from "./PillarResearch";
 import { ClusterGoogleIdeas } from "./ClusterGoogleIdeas";
 import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
@@ -11,6 +14,8 @@ import { ClusterLinkPlan } from "./ClusterLinkPlan";
 
 export function ClusterWorkspace({
   clusters,
+  domain,
+  inventory = [],
   projectId,
   disabled,
   saved,
@@ -18,6 +23,8 @@ export function ClusterWorkspace({
   onRemove,
 }: {
   clusters: ContentCluster[];
+  domain?: string | null;
+  inventory?: ContentCluster["pages"];
   projectId: string;
   disabled: boolean;
   saved: boolean;
@@ -35,6 +42,13 @@ export function ClusterWorkspace({
   );
   const active =
     filtered.find((cluster) => cluster.pillar.url === selected) ?? filtered[0];
+  const keyword = active
+    ? active.pillar.pillarTopics?.[0] || pillarSeed(active.pillar)
+    : "";
+  const portfolio =
+    active &&
+    domain &&
+    portfolioFor(domain, keyword, inventory, active.pillar.url);
   const matchUrl =
     term && active
       ? [active.pillar, ...active.pages].find(matches)?.url
@@ -136,6 +150,32 @@ export function ClusterWorkspace({
                 </button>
               </div>
             </div>
+            {portfolio && (
+              <div className="my-3 rounded-lg bg-base-200 p-3 text-sm">
+                <span>نمونه‌کارهای مرتبط · </span>
+                <a
+                  className="link link-primary"
+                  href={portfolio.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {portfolio.title.split(/[|«»]/)[0]}
+                </a>
+              </div>
+            )}
+            {saved && domain && (
+              <div className="my-3 text-sm">
+                <PillarResearch
+                  key={JSON.stringify([projectId, keyword, active.pillar.url])}
+                  projectId={projectId}
+                  keyword={keyword}
+                  domain={domain}
+                  pages={[active.pillar, ...active.pages, ...inventory]}
+                  choices={[]}
+                  bound={active}
+                />
+              </div>
+            )}
             {saved && (
               <ClusterGoogleIdeas projectId={projectId} cluster={active} />
             )}

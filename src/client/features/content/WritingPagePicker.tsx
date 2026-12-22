@@ -1,3 +1,7 @@
+import {
+  clusterLinkUrlKey,
+  matchesClusterPage,
+} from "@/shared/contentClusters";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -26,10 +30,11 @@ export function WritingPagePicker({
     queryFn: () => getWritingPages({ data: { projectId } }),
   });
   const filtered = (pages.data ?? []).filter((page) =>
-    `${page.title} ${page.url}`
-      .toLocaleLowerCase()
-      .includes(search.trim().toLocaleLowerCase()),
+    matchesClusterPage(page, search),
   );
+  const active = filtered.find(
+    (p) => clusterLinkUrlKey(p.url) === clusterLinkUrlKey(targetPage ?? ""),
+  )?.url;
   return (
     <section
       className="overflow-hidden rounded-xl border border-base-300 bg-base-100"
@@ -111,11 +116,11 @@ export function WritingPagePicker({
         {filtered.map((page) => (
           <li key={page.url}>
             <Link
-              className={`group flex min-w-0 flex-col gap-3 px-5 py-4 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-5 sm:px-6 ${targetPage === page.url ? "bg-primary/5" : "hover:bg-base-200/70"}`}
+              className={`group flex min-w-0 flex-col gap-3 px-5 py-4 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-5 sm:px-6 ${active === page.url ? "bg-primary/5" : "hover:bg-base-200/70"}`}
               to="/p/$projectId/content"
               params={{ projectId }}
               search={{ page: page.url, title: page.title.slice(0, 180) }}
-              aria-current={targetPage === page.url ? "page" : undefined}
+              aria-current={active === page.url ? "page" : undefined}
             >
               <FileText
                 size={20}
@@ -131,13 +136,13 @@ export function WritingPagePicker({
                   className="block truncate text-right text-xs leading-6 text-base-content/70"
                   title={page.url}
                 >
-                  {page.url}
+                  {clusterLinkUrlKey(page.url) ?? page.url}
                 </span>
               </span>
               <span
-                className={`flex shrink-0 items-center gap-2 self-start text-xs font-medium sm:self-center ${targetPage === page.url ? "text-primary" : "rounded-lg border border-base-300 px-3 py-2.5 text-base-content group-hover:border-primary group-hover:text-primary"}`}
+                className={`flex shrink-0 items-center gap-2 self-start text-xs font-medium sm:self-center ${active === page.url ? "text-primary" : "rounded-lg border border-base-300 px-3 py-2.5 text-base-content group-hover:border-primary group-hover:text-primary"}`}
               >
-                {targetPage === page.url ? (
+                {active === page.url ? (
                   <>
                     <Check size={16} aria-hidden="true" />
                     صفحهٔ انتخاب‌شده

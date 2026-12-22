@@ -48,7 +48,17 @@ export function ArticleClusterSummary({
           <ul className="space-y-2">
             {evidence.internalLinks.map((page) => (
               <li key={page.url}>
-                {page.title}
+                {page.pageType === "portfolioCategory" && (
+                  <span className="badge badge-sm me-2">نمونه‌کار مرتبط</span>
+                )}
+                <a
+                  className="link link-primary"
+                  href={page.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {page.title.split(/[|«»]/)[0]}
+                </a>
                 {page.anchors?.length ? (
                   <p className="text-xs leading-6">
                     عبارت‌های پیشنهادی برای لینک‌سازی: {page.anchors.join("، ")}
@@ -62,9 +72,6 @@ export function ArticleClusterSummary({
                       : "بدون دادهٔ رتبه"}
                   </p>
                 )}
-                <span dir="ltr" className="block break-all text-xs">
-                  {page.url}
-                </span>
               </li>
             ))}
           </ul>
@@ -88,10 +95,14 @@ export function ArticleClusterSummary({
           <ul className="mt-2 space-y-2">
             {evidence.clusterPlan.targets.map((page) => (
               <li key={page.url}>
-                {page.title}
-                <span dir="ltr" className="block break-all text-xs">
-                  {page.url}
-                </span>
+                <a
+                  className="link link-primary"
+                  href={page.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {page.title}
+                </a>
               </li>
             ))}
           </ul>

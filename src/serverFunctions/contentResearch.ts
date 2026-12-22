@@ -16,6 +16,7 @@ import {
 import {
   sameSitePage,
   clusterLinkTargets,
+  clusterLinkUrlKey,
   mergeDiscoveredPages,
 } from "@/shared/contentClusters";
 import { discoverWritingPages } from "@/server/features/content/discoverClusterPages";
@@ -189,20 +190,20 @@ export const researchContentTarget = createServerFn({ method: "POST" })
       targetPage: data.targetPage,
     });
     const clusters = await readContentClusters(context.projectId);
+    const targetKey = clusterLinkUrlKey(data.targetPage ?? "");
+    const isTarget = (page: { url: string }) =>
+      !!targetKey && clusterLinkUrlKey(page.url) === targetKey;
     const cluster = clusters.find(
-      (item) =>
-        item.pillar.url === data.targetPage ||
-        item.pages.some((page) => page.url === data.targetPage),
+      (item) => isTarget(item.pillar) || item.pages.some(isTarget),
     );
     const clusterPlan = cluster
       ? {
-          role:
-            cluster.pillar.url === data.targetPage
-              ? ("pillar" as const)
-              : ("cluster" as const),
+          role: isTarget(cluster.pillar)
+            ? ("pillar" as const)
+            : ("cluster" as const),
           targets: clusterLinkTargets(cluster, data.targetPage ?? "").filter(
             (page) =>
-              page.url !== data.targetPage &&
+              !isTarget(page) &&
               sameSitePage(page.url, context.project.domain ?? ""),
           ),
         }
@@ -257,6 +258,7 @@ export const researchContentTarget = createServerFn({ method: "POST" })
     });
     const candidates = selectArticleLinks({
       domain: context.project.domain ?? "",
+      keyword: data.keyword,
       topic: `${data.keyword} ${data.title}`,
       target: data.targetPage,
       mapped: clusterPlan?.targets ?? [],

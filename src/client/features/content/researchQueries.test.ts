@@ -2,10 +2,19 @@ import { it, expect, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import {
   recentStudy,
+  distinctReferenceSites,
   pillarStudyKey,
   searchSources,
   studySources,
 } from "./researchQueries";
+it("rejects duplicate hosts before a manual research request", () => {
+  expect(
+    distinctReferenceSites(["https://a.com/post", "https://www.a.com/guide"]),
+  ).toBe(false);
+  expect(
+    distinctReferenceSites(["https://a.com/post", "https://b.com/guide"]),
+  ).toBe(true);
+});
 const calls = vi.hoisted(() => ({
   search: vi.fn(async () => ({ items: [], source: "web" })),
   read: vi.fn(async () => ({ references: [], attempted: 0, topics: [] })),
