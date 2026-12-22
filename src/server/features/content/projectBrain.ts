@@ -5,18 +5,21 @@ import { AppError } from "@/server/lib/errors";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { getSavedKeywords } from "@/server/features/keywords/services/research/saved-keywords";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
-import { clusterSearchTopic, sameSitePage } from "@/shared/contentClusters";
+import {
+  clusterSearchTopic,
+  sameSitePage,
+  isEditorialPage,
+  type DiscoveredClusterPage,
+} from "@/shared/contentClusters";
 import { projectSiteIndex } from "./projectSiteIndex";
 import { readContentClusters, readDiscoveredPages } from "./contentClusters";
-import { editorialTerms } from "./editorialTerms";
+
 import { embedProject } from "./embedProject";
 import {
   batch,
   embeddingModel,
   indexSchema,
   inventory,
-  matches,
-  synonymsFor,
   type Index,
 } from "./semanticIndex";
 
@@ -42,26 +45,7 @@ export async function readBrain(id: string, domain?: string | null) {
     return;
   return index;
 }
-export function brainEvidence(index: Index | undefined, keyword: string) {
-  const aliases = index ? synonymsFor(index.rules, keyword) : [];
-  const related = matches(
-    index,
-    keyword,
-    index ? editorialTerms(index.domain, keyword) : [],
-  );
-  const pages = related
-    .flatMap((r) =>
-      r.url
-        ? [{ url: r.url, title: r.title, kind: r.kind, semantic: r.semantic }]
-        : [],
-    )
-    .slice(0, 6);
-  const terms = related
-    .filter((r) => !r.url)
-    .map((r) => r.title)
-    .slice(0, 8);
-  return { aliases, pages, terms };
-}
+export { brainEvidence } from "./brainContext";
 export function overview(index?: Index) {
   const docs = index?.docs ?? [];
   return {
@@ -102,13 +86,31 @@ async function collect(id: string, domain: string, old?: Index) {
   }));
   if (!sitePages.length && old?.docs.length)
     throw new AppError("EMBEDDING_FAILED");
-  const pages = [
-    ...groups.flatMap((g) => [g.pillar, ...g.pages]),
-    ...stored,
+  const priority: DiscoveredClusterPage[] = [
+    ...groups.map((g) => g.pillar),
     ...keys.map((k) => ({
       url: k.url,
       title: k.topic || clusterSearchTopic(k.url),
     })),
+    ...groups.flatMap((g) => g.pages),
+  ];
+  const targets = priority
+    .filter(
+      (p) =>
+        sameSitePage(p.url, domain) &&
+        isEditorialPage(p.url) &&
+        !new URL(p.url).search,
+    )
+    .slice(0, 6);
+  const heads = targets.length
+    ? await import("./keywordPillar")
+        .then((m) => m.inspectClusterBatch(targets))
+        .catch(() => [])
+    : [];
+  const pages = [
+    ...heads.filter((p) => p.bodyKind),
+    ...priority,
+    ...stored,
     ...sitePages,
   ];
   const keywords = [

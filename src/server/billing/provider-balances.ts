@@ -126,7 +126,7 @@ export async function getProviderBalances() {
     {
       name: "OpenAI",
       env: "OPENAI_API_KEY",
-      uses: "نگارش، جست‌وجوی منابع، طرح مقاله و دستیار سئو",
+      uses: "حافظهٔ معنایی پروژه، نگارش، جست‌وجوی منابع، تصویر، طرح مقاله و دستیار سئو",
       unit: "usd",
       scope: "هزینهٔ ثبت‌شده در دفتر مصرف",
     },

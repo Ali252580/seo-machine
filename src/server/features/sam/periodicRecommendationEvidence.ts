@@ -37,6 +37,7 @@ type GscRow = {
 };
 
 type JoinedRow = {
+  hasAnalytics?: boolean;
   page: string;
   impressions: number;
   clicks: number;
@@ -340,6 +341,7 @@ export async function collectRecommendationEvidence(
             clicks: row.clicks,
             position: row.position,
             score: row.score,
+            hasAnalytics: !!row.ga4,
             sessions: row.ga4?.sessions ?? 0,
             engagementRate: row.ga4?.engagementRate,
             keyEvents: row.ga4?.keyEvents ?? 0,

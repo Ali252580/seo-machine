@@ -173,6 +173,26 @@ const language = (p: Page) =>
   new URL(p.url).pathname
     .match(/^\/([a-z]{2}(?:-[a-z]{2})?)\//i)?.[1]
     ?.toLowerCase() ?? "";
+function memberSupport({
+  enough,
+  direct,
+  related,
+  count,
+  specific,
+  keyword,
+}: {
+  enough: boolean;
+  direct: boolean;
+  related: boolean;
+  count: number;
+  specific: boolean;
+  keyword: string;
+}) {
+  return (
+    (enough && (direct || (related && count >= 3))) ||
+    (specific && count >= 3 && topicKey(keyword).split(" ").length <= 2)
+  );
+}
 export function suggestedMembers(
   domain: string,
   keyword: string,
@@ -180,10 +200,12 @@ export function suggestedMembers(
     pillar,
     aliases,
     analysis,
+    semantic,
   }: {
     pillar: Page;
     aliases: string[];
     analysis?: ReturnType<typeof pillarInsights>;
+    semantic?: (url: string) => boolean;
   },
   checked: Page[],
   groups: ContentCluster[],
@@ -224,19 +246,23 @@ export function suggestedMembers(
       page.gsc?.terms.some((t) => querySet.has(normalizeTopicText(t)));
     const tokens = new Set(label(page).split(" "));
     const direct = supportsTopic(page, keyword);
+    const related = !!semantic?.(page.url);
     const specific =
       core.length > 0 &&
       core.every((t) => tokens.has(t) && page.bodyTerms?.includes(t));
     const common = terms((page.bodyTerms ?? []).join(" ")).filter(
       (t) => t.length >= 4 && anchor.has(t) && !core.includes(t),
     );
+    const enough = !!(specific || shared || insight?.topic);
     if (
-      !(
-        (direct && (specific || shared || insight?.topic)) ||
-        (specific &&
-          common.length >= 3 &&
-          topicKey(keyword).split(" ").length <= 2)
-      )
+      !memberSupport({
+        enough,
+        direct,
+        related,
+        count: common.length,
+        specific,
+        keyword,
+      })
     )
       return [];
     const reason = insight?.topic
@@ -250,8 +276,9 @@ export function suggestedMembers(
       {
         page: clusterPageSchema.parse(page),
         insight: insight ?? null,
-        reason,
+        reason: related ? reason + " · تأیید معنایی" : reason,
         score:
+          Number(related) * 2 +
           (analysis?.priority(page.url) ?? 0) +
           Number(!!insight?.action.focus) * 3 +
           Number(!!insight?.action.lowCtr) * 2 +

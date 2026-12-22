@@ -81,6 +81,14 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
       setConfirm(false);
       await Promise.all([
         client.invalidateQueries({ queryKey: ["semanticBrain", projectId] }),
+        client.invalidateQueries({
+          queryKey: ["pillarAdvice", projectId],
+          refetchType: "none",
+        }),
+        client.invalidateQueries({
+          queryKey: ["topicStudy", projectId],
+          refetchType: "none",
+        }),
         client.invalidateQueries({ queryKey: ["billing-account"] }),
       ]);
     },

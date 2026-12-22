@@ -1,3 +1,6 @@
+import { sameSitePage } from "@/shared/contentClusters";
+import { weeklyBrain } from "./weeklyBrain";
+import { optionalBrain } from "../content/brainContext";
 import { reviewStoredTopic } from "@/server/features/content/editorialTerms";
 import {
   and,
@@ -49,6 +52,7 @@ import {
   buildRecommendationCandidates,
   collectRecommendationEvidence,
   type RecommendationCandidate,
+  type RecommendationEvidence,
 } from "./periodicRecommendationEvidence";
 import { getAutomaticSkillRuns } from "./automaticSkills";
 
@@ -98,29 +102,11 @@ export async function getPeriodicRecommendations(projectId: string) {
         .where(eq(projects.id, projectId))
         .limit(1)
     : [];
-  let siteHost: string | null = null;
-  try {
-    if (project?.domain) {
-      siteHost = new URL(
-        project.domain.includes("://")
-          ? project.domain
-          : `https://${project.domain}`,
-      ).hostname.replace(/^www\./, "");
-    }
-  } catch {
-    /* Invalid project domains cannot be used to fetch page titles. */
-  }
-  // A public page read is limited to URLs on the selected project's domain.
-  const titleUrls = missing.flatMap((item) => {
-    try {
-      const url = new URL(item.page!);
-      return siteHost && url.hostname.replace(/^www\./, "") === siteHost
-        ? [url.href]
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const titleUrls = missing.flatMap((item) =>
+    item.page && project?.domain && sameSitePage(item.page, project.domain)
+      ? [item.page]
+      : [],
+  );
   const livePages = titleUrls.length
     ? (await readPages([...new Set(titleUrls)], 5)).pages
     : [];
@@ -206,6 +192,7 @@ async function finish(
 async function buildAutomaticActionPlans(
   projectId: string,
   candidates: RecommendationCandidate[],
+  observations: RecommendationEvidence,
 ): Promise<{
   items: PeriodicRecommendations["items"];
   pagesRead: number;
@@ -233,7 +220,7 @@ async function buildAutomaticActionPlans(
   };
   const balance = await checkUsageCreditsDepleted(customer);
   if (balance.depleted) return null;
-  const [context, pageRead, skillRuns] = await Promise.all([
+  const [context, pageRead, skillRuns, memory] = await Promise.all([
     ProjectContextService.getProjectContext(projectId),
     readPages(projectPageUrls(owner.domain, candidates), 3),
     getAutomaticSkillRuns(projectId).catch((error) => {
@@ -243,6 +230,7 @@ async function buildAutomaticActionPlans(
       );
       return [];
     }),
+    optionalBrain(projectId, owner.domain),
   ]);
   const skills = await getActiveSamSkillSource();
   const instructions = await Promise.all(
@@ -257,6 +245,9 @@ async function buildAutomaticActionPlans(
       planningRequirements:
         "For every plan include planning: {priority: high|medium|low, priorityReason: Persian string <=500 chars, effort: small|medium|large, dependencies: up to 5 Persian strings <=300 chars, reviewAfterDays: integer 7-90}. These are estimates, not measured outcomes. Prioritize using supplied evidence and the project's business goal; explain the tradeoff and uncertainty. Never invent a baseline or expected uplift. Define successMeasure using an available metric, its observed baseline if supplied, and a comparable source/device/time window after implementation. Dependencies must name missing access, evidence or prerequisite work. For keep, propose monitoring, not edits. Do not claim follow-up has been scheduled. Treat this as an evidence-led phased SEO plan: resolve prerequisites, improve existing pages, then measure before expanding.",
       candidates,
+      signals: weeklyBrain(memory, observations, candidates),
+      signalUsage:
+        "Review the existing page before proposing new content. Treat relatedPages as unverified link opportunities. Match signals only by candidateId. Distinguish GSC average position from tracked rank. Never infer causes from keyword similarity or convert missing analytics to zero. Provide a review step before any CMS change.",
       skillReportUsage:
         "Use recent skill reports only when they support a supplied candidate. Tie any suggested step to evidence for that page or query. Use partial reports to identify checks or prerequisites and preserve their stated limits. If a report conflicts with current measurements, prefer the current measurements.",
       skillReports: skillRuns
@@ -342,7 +333,7 @@ export async function refreshPeriodicRecommendations(
     let analysis: PeriodicRecommendations["analysis"] = "rules";
     try {
       const selected = editorial.length
-        ? await buildAutomaticActionPlans(projectId, editorial)
+        ? await buildAutomaticActionPlans(projectId, editorial, evidence)
         : null;
       if (selected) {
         items = [...technical, ...selected.items];

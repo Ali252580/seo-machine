@@ -1,3 +1,7 @@
+import {
+  optionalBrain,
+  brainEvidence,
+} from "@/server/features/content/brainContext";
 import { projectRivals } from "@/server/features/rank-tracking/services/competitionReport";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -35,12 +39,19 @@ export const searchArticleEvidence = createServerFn({ method: "POST" })
     if (!data.projectOnly) {
       const key = (await getOptionalEnvValue("OPENAI_API_KEY"))?.trim();
       if (!key) throw new AppError("OPENAI_SEARCH_CONFIG");
+      const memory = brainEvidence(
+        await optionalBrain(projectId, project.domain),
+        data.keyword,
+      );
       const web = await searchArticleSources(
         key,
         data.keyword,
         project,
         customer,
-        domains,
+        {
+          rivals: domains,
+          memory: { aliases: memory.aliases, terms: memory.terms },
+        },
       );
       return {
         source: "web" as const,
@@ -114,7 +125,16 @@ export const readArticleReferences = createServerFn({ method: "POST" })
       },
     );
     const references = distinctReferences(result.references);
-    const aliases = editorialTerms(context.project.domain, data.keyword);
+    const memory = brainEvidence(
+      await optionalBrain(context.projectId, context.project.domain),
+      data.keyword,
+    );
+    const aliases = [
+      ...new Set([
+        ...editorialTerms(context.project.domain, data.keyword),
+        ...memory.aliases,
+      ]),
+    ];
     const topics = researchDigest(
       data.keyword,
       references,
@@ -150,7 +170,16 @@ export const answerResearchQuestion = createServerFn({ method: "POST" })
       await import("@/server/features/content/outlineResearch");
     const { answerInstructions, parseResearchAnswer } =
       await import("@/server/features/content/researchAnswer");
-    const terms = editorialTerms(project.domain, data.keyword);
+    const memory = brainEvidence(
+      await optionalBrain(projectId, project.domain),
+      data.keyword,
+    );
+    const terms = [
+      ...new Set([
+        ...editorialTerms(project.domain, data.keyword),
+        ...memory.aliases,
+      ]),
+    ];
     const text = await runResearchModel(
       { projectId, userId, userEmail, organizationId },
       {

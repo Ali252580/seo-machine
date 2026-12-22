@@ -60,6 +60,9 @@ vi.mock(
 vi.mock("@/server/features/content/outlineResearch", () => ({
   runResearchModel: mock.answer,
 }));
+vi.mock("@/server/features/content/projectBrain", () => ({
+  readBrain: vi.fn(async () => undefined),
+}));
 const base = { projectId: "active", keyword: "روف گاردن" };
 it("uses the authorized project's competitors without paid requests in project-only mode", async () => {
   await searchArticleEvidence({ data: { ...base, projectOnly: true } });
@@ -91,7 +94,7 @@ it("uses OpenAI web search alone with the current project and never invents a po
     base.keyword,
     expect.objectContaining({ languageCode: "fa" }),
     expect.objectContaining({ organizationId: "org", projectId: "active" }),
-    ["rival.ir"],
+    { rivals: ["rival.ir"], memory: { aliases: [], terms: [] } },
   );
   expect(mock.organic).not.toHaveBeenCalled();
   expect(mock.discover).not.toHaveBeenCalled();

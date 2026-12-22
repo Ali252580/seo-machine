@@ -205,6 +205,7 @@ export function matches(
   const docs = index.docs.filter((d) => d.eligible);
   const anchor =
     docs.find((d) => d.vector && d.text === q) ??
+    docs.find((d) => d.vector && d.topics?.some((t) => terms.includes(t))) ??
     docs.find((d) => d.vector && terms.includes(norm(d.title)));
   const ranked = docs.flatMap((d) => {
     if (!d.url && d.text === q) return [];

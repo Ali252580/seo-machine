@@ -1,3 +1,4 @@
+import { optionalBrain, matchingUrls } from "./brainContext";
 import {
   automaticTopics,
   inspectionList,
@@ -77,7 +78,7 @@ export async function findPillars(
   const source = projectSearch(projectId, domain);
   const getReport = async (keyword: string) =>
     loadPillarReport(await source, domain, keyword);
-  const [stored, clusters, site, initial, queries] = await Promise.all([
+  const [stored, clusters, site, initial, queries, memory] = await Promise.all([
     readDiscoveredPages(projectId),
     readContentClusters(projectId),
     limited<Awaited<ReturnType<typeof projectSiteIndex>>>(
@@ -87,6 +88,7 @@ export async function findPillars(
     ),
     requested ? getReport(requested) : null,
     requested ? [] : source.then(leadingQueries),
+    optionalBrain(projectId, domain),
   ]);
   const inventory: DiscoveredClusterPage[] = [
     ...site.urls.map((url) => ({
@@ -103,6 +105,7 @@ export async function findPillars(
     ? []
     : automaticTopics(domain, inventory, saved, queries, clusters);
   const keyword = requested || topics[0] || "";
+  const semantic = matchingUrls(memory, keyword);
   const report = initial ?? (await getReport(keyword));
   const before = pillarInsights(report, []);
   const candidates = searchInventory(report, domain, inventory).map(
@@ -118,7 +121,10 @@ export async function findPillars(
     domain,
     keyword,
     candidates,
-    first.map((item) => item.page),
+    [
+      ...first.map((item) => item.page),
+      ...candidates.filter((p) => semantic(p.url)).slice(0, 3),
+    ],
     before.priority,
   );
   const checked = await inspectCandidates(shortlist);
@@ -152,7 +158,7 @@ export async function findPillars(
   const analysis = pillarInsights(report, checked);
   const withEvidence = checked.map(analysis.enrich);
   const choices = rankPillars(keyword, domain, withEvidence, report.metrics, {
-    priority: analysis.priority,
+    priority: (url) => analysis.priority(url) + (semantic(url) ? 1 : 0),
     verified: true,
   }).map(({ page, aliases, ...evidence }) => ({
     ...evidence,
@@ -172,7 +178,7 @@ export async function findPillars(
     members: suggestedMembers(
       domain,
       keyword,
-      { pillar: page, aliases, analysis },
+      { pillar: page, aliases, analysis, semantic },
       withEvidence,
       clusters,
     ),

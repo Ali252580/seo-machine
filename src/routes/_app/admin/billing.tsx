@@ -8,6 +8,7 @@ import { WalletRateSettings } from "@/client/features/billing/WalletRateSettings
 import { normalizeAmount, creditAmount, walletLabel } from "@/shared/wallet";
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/billing";
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
+import { OpenAIProjects } from "@/client/features/billing/OpenAIProjects";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -388,6 +389,10 @@ function AdminBillingPage() {
           accountId={accountId}
           costs={data.report.byProvider}
         />
+        <OpenAIProjects
+          rows={data.openAIProjects ?? []}
+          rate={data.walletRialsPerDollar}
+        />
         <AdminWritingModel key={accountId} accountId={accountId} />
       </section>
       <AdminTable title="فروش بسته‌های شارژ">
@@ -459,7 +464,18 @@ function AdminBillingPage() {
               <td>{row.name}</td>
               <td dir="ltr">{row.ownerEmail ?? "—"}</td>
               <td>{row.memberCount.toLocaleString("fa-IR")}</td>
-              <td>{row.projectCount.toLocaleString("fa-IR")}</td>
+              <td>
+                {row.projectCount.toLocaleString("fa-IR")}
+                <div className="text-xs">
+                  {data.projects
+                    .filter((p) => p.organizationId === row.id && !p.archivedAt)
+                    .map((p) => (
+                      <bdi key={p.id} className="block">
+                        {p.domain || p.name}
+                      </bdi>
+                    ))}
+                </div>
+              </td>
               <td>
                 <div dir="ltr">{usd(row.balanceUsd)}</div>
                 {data.walletRialsPerDollar ? (

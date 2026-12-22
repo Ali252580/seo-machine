@@ -1,3 +1,4 @@
+import { openAIProjects } from "./openAIProjects";
 import { getWalletQuote } from "./wallet-exchange-rate";
 import { and, desc, eq, gte, lt, max } from "drizzle-orm";
 import { z } from "zod";
@@ -331,6 +332,7 @@ export async function getAdminBillingOverview(
     report,
     range: data,
     // Return only a bounded detail feed. Totals above cover the full range.
+    openAIProjects: openAIProjects(usage, projectRows),
     usageCount: usage.length,
     usage: usage.slice(0, 500).map((row) => ({
       ...row,

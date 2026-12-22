@@ -1,3 +1,7 @@
+import {
+  optionalBrain,
+  brainEvidence,
+} from "@/server/features/content/brainContext";
 import { projectSuggestions } from "@/server/features/keywords/services/research/project-suggestions";
 import { googleContentIdeas } from "@/shared/googleContentIdeas";
 
@@ -61,16 +65,26 @@ export const draftResearchOutline = createServerFn({ method: "POST" })
     const { projectId, userId, userEmail, organizationId, project } = context;
     const { outlineResearch } =
       await import("@/server/features/content/outlineResearch");
+    const brain = brainEvidence(
+      await optionalBrain(projectId, project.domain),
+      data.keyword,
+    );
     return outlineResearch(
       { projectId, userId, userEmail, organizationId },
       {
         ...data,
+        projectMemory: brain,
         language: project.languageCode,
         projectNote: projectWritingNote(project.domain, data.keyword),
       },
       {
         keyword: data.keyword,
-        synonyms: editorialTerms(project.domain, data.keyword),
+        synonyms: [
+          ...new Set([
+            ...editorialTerms(project.domain, data.keyword),
+            ...brain.aliases,
+          ]),
+        ],
         comparison: data.format === writingProfiles.comparison.label,
       },
     );
@@ -208,37 +222,50 @@ export const researchContentTarget = createServerFn({ method: "POST" })
           ),
         }
       : null;
-    const [phrases, stored, fresh, ranking, competition] = await Promise.all([
-      projectSuggestions(
-        {
-          projectId: context.projectId,
-          locationCode: context.project.locationCode,
-          languageCode: context.project.languageCode,
-        },
-        data.keyword,
-      ).catch(() => []),
-      readDiscoveredPages(context.projectId),
-      discoverWritingPages({
-        id: context.projectId,
-        domain: context.project.domain,
-      }),
-      loadLinkRanking(context.projectId),
-      import("@/server/features/rank-tracking/services/competitionReport")
-        .then(({ articleRivals }) =>
-          articleRivals(
-            context.projectId,
-            data.keyword,
-            context.project.domain ?? undefined,
-          ),
-        )
-        .catch(() => []),
-    ]);
+    const [phrases, stored, fresh, ranking, competition, memory] =
+      await Promise.all([
+        projectSuggestions(
+          {
+            projectId: context.projectId,
+            locationCode: context.project.locationCode,
+            languageCode: context.project.languageCode,
+          },
+          data.keyword,
+        ).catch(() => []),
+        readDiscoveredPages(context.projectId),
+        discoverWritingPages({
+          id: context.projectId,
+          domain: context.project.domain,
+        }),
+        loadLinkRanking(context.projectId),
+        import("@/server/features/rank-tracking/services/competitionReport")
+          .then(({ articleRivals }) =>
+            articleRivals(
+              context.projectId,
+              data.keyword,
+              context.project.domain ?? undefined,
+            ),
+          )
+          .catch(() => []),
+        optionalBrain(context.projectId, context.project.domain),
+      ]);
     const discovered = mergeDiscoveredPages([...stored, ...fresh.pages]);
-    const synonyms = editorialTerms(context.project.domain, data.keyword);
-    const projectNote = projectWritingNote(
-      context.project.domain,
-      data.keyword,
-    );
+    const brain = brainEvidence(memory, data.keyword);
+    const synonyms = [
+      ...new Set([
+        ...editorialTerms(context.project.domain, data.keyword),
+        ...brain.aliases,
+      ]),
+    ];
+    const projectNote = [
+      projectWritingNote(context.project.domain, data.keyword),
+      brain.terms.length
+        ? "عبارت‌های مرتبط از حافظهٔ این پروژه، فقط در صورت ارتباط با نیاز خواننده و بدون ادعای حجم جست‌وجو: " +
+          brain.terms.join("، ")
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
     const googleIdeas = googleContentIdeas({
       seed: data.keyword,
       phrases: phrases.filter(
@@ -262,6 +289,7 @@ export const researchContentTarget = createServerFn({ method: "POST" })
       topic: `${data.keyword} ${data.title}`,
       target: data.targetPage,
       mapped: clusterPlan?.targets ?? [],
+      semanticUrls: brain.pages.filter((p) => p.semantic).map((p) => p.url),
       rankRows: ranking.rows,
       queries: ranking.queries,
       pages: [

@@ -132,7 +132,8 @@ export function PillarResearch({
           تحقیق گسترده در وب با OpenAI
         </button>
         <span className="text-xs text-base-content/70">
-          جست‌وجوی وب OpenAI از اعتبار پروژه استفاده می‌کند.
+          جست‌وجوی وب با توجه به کلمات مرتبط پروژه، تا ۴ بار از ابزار جست‌وجوی
+          OpenAI استفاده می‌کند و هزینه دارد.
         </span>
       </div>
       {run.isPending && (

@@ -36,8 +36,10 @@ export function selectArticleLinks(input: {
   pages: LinkPage[];
   mapped: { url: string; title: string }[];
   queries?: { keys?: string[]; impressions: number }[];
+  semanticUrls?: string[];
   rankRows?: { keys?: string[]; position: number; impressions: number }[];
 }) {
+  const semantic = new Set(input.semanticUrls?.map(normalize));
   const mapped = new Map(
     input.mapped.map((page, index) => [normalize(page.url), index]),
   );
@@ -118,7 +120,8 @@ export function selectArticleLinks(input: {
       Math.min(40, relevance * 10) +
         (mapped.has(url) ? 20 : 0) +
         (article ? 10 : 0) +
-        opportunity,
+        opportunity +
+        Number(semantic.has(url)) * 12,
     );
     if (input.rankRows) score = mapped.get(url) === 0 ? 101 : linkScore;
     unique.set(url, {

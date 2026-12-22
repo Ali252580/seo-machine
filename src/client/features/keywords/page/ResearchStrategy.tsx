@@ -1,3 +1,4 @@
+import { BrainMatches } from "@/client/features/projects/project-context/ProjectBrainPanel";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -44,6 +45,7 @@ export function ResearchStrategy({
           کلمات ذخیره‌شده و برنامهٔ محتوا
         </Link>
       </div>
+      <BrainMatches projectId={projectId} keyword={seed} />
       {choices.length > 0 && (
         <details>
           <summary className="cursor-pointer text-sm font-medium text-primary">
