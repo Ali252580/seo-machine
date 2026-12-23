@@ -46,6 +46,18 @@ function candidates(advice: Advice, groups: ContentCluster[]) {
     if (!list.some((q) => identity(p) === identity(q))) list.push(p);
   };
   choices.forEach((c) => add(c.page));
+  groups
+    .filter(
+      (g) =>
+        choices.some((c) => identity(c.page) === identity(g.pillar)) ||
+        g.pillar.pillarTopics?.some(
+          (t) => normalizeTopicText(t) === normalizeTopicText(advice.keyword),
+        ),
+    )
+    .forEach((g) => {
+      add(g.pillar);
+      g.pages.forEach(add);
+    });
   choices.forEach((c) => c.members.forEach((m) => add(m.page)));
   advice.inspected
     .filter(
@@ -178,6 +190,9 @@ export async function buildBlueprint(
             ? signals(c)
             : JSON.stringify({
                 id: i,
+                existing: groups.some((g) =>
+                  g.pages.some((q) => identity(q) === identity(p)),
+                ),
                 reason: m?.reason,
                 topic: m?.insight?.topic,
                 conflict: m?.insight?.review,
@@ -190,7 +205,10 @@ export async function buildBlueprint(
       })),
       themes: terms.slice(0, 12).map((t) => t.slice(0, 80)),
     },
-  }).catch(() => null);
+  }).catch(() => {
+    issues.push("درخواست تحلیل نهایی به نتیجه نرسید.");
+    return null;
+  });
   if (!decision)
     issues.push(
       "تحلیل نهایی مهارت‌های سئو تکمیل نشد. این پیش‌نویس از تطبیق صفحات و شواهد در دسترس ساخته شده است.",
@@ -274,8 +292,11 @@ export async function buildBlueprint(
   ).filter(
     (m) =>
       !m.insight?.review &&
+      !/^(?:فروشگاه|سبد خرید|حساب کاربری|تماس با ما|shop|cart)(?:\s*[|»]|$)/i.test(
+        m.page.title.trim(),
+      ) &&
       !excluded.has(identity(m.page)) &&
-      (!decision || m.score > 0),
+      (!decision ? m.score > 0 : selected.has(identity(m.page))),
   );
   const pages = [
     ...(existing?.pages ?? []),

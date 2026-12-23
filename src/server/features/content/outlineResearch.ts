@@ -1,5 +1,6 @@
 import { articleFormulaText } from "@/shared/articleFormula";
-import { generateText } from "ai";
+import { decisionShape } from "@/shared/clusterBlueprint";
+import { generateText, Output } from "ai";
 import { getTextModel } from "@/server/lib/text-model";
 import { textModelCostUsd } from "@/server/lib/openrouter-cost";
 import {
@@ -45,6 +46,7 @@ export async function runResearchModel(
   evidence: object,
   operation: "article_outline" | "research_answer",
   system: string,
+  kind?: "cluster",
 ) {
   const model = await getTextModel();
   if (!model) return null;
@@ -55,9 +57,12 @@ export async function runResearchModel(
     model: selected,
     system,
     prompt: JSON.stringify(evidence),
-    maxOutputTokens: 850,
+    ...(kind === "cluster" && model.provider === "openai"
+      ? { output: Output.object({ schema: decisionShape }) }
+      : {}),
+    maxOutputTokens: kind === "cluster" ? 1500 : 850,
     maxRetries: 0,
-    abortSignal: AbortSignal.timeout(25000),
+    abortSignal: AbortSignal.timeout(kind === "cluster" ? 45000 : 25000),
   }).catch(() => null);
   if (!response) return null;
   const costUsd = textModelCostUsd(model.provider, response.providerMetadata);

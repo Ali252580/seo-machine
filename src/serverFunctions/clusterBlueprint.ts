@@ -99,6 +99,7 @@ export const decideBlueprint = createServerFn({ method: "POST" })
       { ...evidence, google: google.slice(0, 32) },
       "article_outline",
       cluster.body + "\n" + rivals.body + "\n" + decisionInstructions,
+      "cluster",
     );
     return parseDecision(raw);
   });
