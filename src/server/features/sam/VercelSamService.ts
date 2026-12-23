@@ -262,7 +262,10 @@ export async function sendVercelSamMessage(
           : 6_000
         : 2_000,
       abortSignal: AbortSignal.timeout(article ? 90_000 : 50_000),
-      onStepFinish: async (step: { providerMetadata?: unknown }) => {
+      onStepFinish: async (step: {
+        providerMetadata?: unknown;
+        response?: { modelId?: string };
+      }) => {
         // Charge every model step before another step can run. Shared MCP
         // tools account for their own paid provider calls separately.
         const cost = textModelCostUsd(
@@ -282,7 +285,11 @@ export async function sendVercelSamMessage(
           creditFeature: "agent",
           costUsd: cost,
           monthlyRemaining: remaining,
-          properties: { provider: textModel.provider, turn_id: turnId },
+          properties: {
+            provider: textModel.provider,
+            turn_id: turnId,
+            model: step.response?.modelId,
+          },
         });
         remaining -= charged.monthlyCredits + charged.topupCredits;
         phase = "generate";
@@ -291,6 +298,7 @@ export async function sendVercelSamMessage(
     if (writing) {
       const planned = await generateText({
         ...request,
+        model: textModel.model("low", "article_plan"),
         system: writing.planningSystem,
         maxRetries: 0,
         maxOutputTokens: 1_800,
@@ -334,9 +342,7 @@ export async function sendVercelSamMessage(
       userMessage,
       assistantMessage,
       finishReason: result.finishReason,
-      generation: {
-        ...(writing ? { skills: writing.skills } : {}),
-      },
+      generation: writing ? { skills: writing.skills } : {},
     };
   } catch (error) {
     const cause = RetryError.isInstance(error) ? error.lastError : error;

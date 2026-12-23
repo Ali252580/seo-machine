@@ -5,7 +5,7 @@ import {
   type BillingCustomerContext,
 } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
-import { OPENAI_TEXT_MODEL, openAITextCostUsd } from "@/server/lib/text-model";
+import { stageModels, openAITextCostUsd } from "@/server/lib/text-model";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 
 import { calculateUsageCharge } from "@/server/billing/usage-cost";
@@ -83,7 +83,7 @@ export async function searchArticleSources(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: OPENAI_TEXT_MODEL,
+      model: stageModels.article_source_search,
       store: false,
       reasoning: { effort: "low" },
       tools: [
@@ -147,6 +147,7 @@ export async function searchArticleSources(
       usage.input_tokens,
       usage.output_tokens,
       usage.input_tokens_details?.cached_tokens ?? 0,
+      stageModels.article_source_search,
     );
   await trackUsageCreditSpend({
     customer,
@@ -154,7 +155,11 @@ export async function searchArticleSources(
     creditFeature: "agent",
     costUsd,
     monthlyRemaining: balance.monthlyRemaining,
-    properties: { provider: "openai", operation: "article_source_search" },
+    properties: {
+      provider: "openai",
+      operation: "article_source_search",
+      model: stageModels.article_source_search,
+    },
   });
 
   const translation = output

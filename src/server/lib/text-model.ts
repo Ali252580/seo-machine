@@ -5,6 +5,25 @@ import { getEnvValueSync, getOptionalEnvValue } from "./runtime-env";
 
 const APINEX_MODEL = "free/qwen-3.8-max";
 export const OPENAI_TEXT_MODEL = "gpt-5.4-mini";
+// Standard USD per million input, cached input and output tokens.
+const rates = {
+  "gpt-5.4-mini": [0.75, 0.075, 4.5],
+  "gpt-5.4": [2.5, 0.25, 15],
+} as const;
+type ModelId = keyof typeof rates;
+export const stageModels = {
+  keyword_ranking: OPENAI_TEXT_MODEL,
+  topic_discovery: OPENAI_TEXT_MODEL,
+  headline: OPENAI_TEXT_MODEL,
+  article_source_search: OPENAI_TEXT_MODEL,
+  research_answer: "gpt-5.4",
+  article_outline: OPENAI_TEXT_MODEL,
+  article_plan: OPENAI_TEXT_MODEL,
+  article_write: "gpt-5.4",
+  review: OPENAI_TEXT_MODEL,
+  assistant: OPENAI_TEXT_MODEL,
+} as const satisfies Record<string, ModelId>;
+type Stage = keyof typeof stageModels;
 const freeUsage = z.object({ usage: z.object({ cost_tokens: z.literal(0) }) });
 const openAIUsage = z.object({
   usage: z.object({
@@ -20,13 +39,16 @@ export function openAITextCostUsd(
   input: number,
   output: number,
   cachedInput: number,
+  model: ModelId = OPENAI_TEXT_MODEL,
 ) {
   const cached = Math.min(input, cachedInput);
-  // Standard API prices in USD per million tokens for GPT-5.4 mini.
-  return ((input - cached) * 0.75 + cached * 0.075 + output * 4.5) / 1_000_000;
+  const [normal, hit, generated] = rates[model];
+  return (
+    ((input - cached) * normal + cached * hit + output * generated) / 1_000_000
+  );
 }
 
-function openAICost(body: unknown) {
+function openAICost(body: unknown, model: ModelId) {
   const parsed = openAIUsage.safeParse(body);
   if (!parsed.success) return undefined;
   const usage = parsed.data.usage;
@@ -36,6 +58,7 @@ function openAICost(body: unknown) {
         usage.prompt_tokens,
         usage.completion_tokens,
         usage.prompt_tokens_details?.cached_tokens ?? 0,
+        model,
       ),
     },
   };
@@ -52,37 +75,45 @@ function selectModel(
   routerKey?: string,
   routerModel?: string,
   openAIKey?: string,
-  openAIReasoning: "none" | "low" = "none",
+  defaultStage: Stage = "assistant",
 ) {
   if (openAIKey?.trim()) {
-    const openai = createOpenAICompatible({
-      name: "openai",
-      baseURL: "https://api.openai.com/v1",
-      apiKey: openAIKey.trim(),
-      includeUsage: true,
-      supportsStructuredOutputs: true,
-      transformRequestBody: ({ max_tokens, ...body }) => ({
-        ...body,
-        max_completion_tokens: max_tokens,
-        reasoning_effort: openAIReasoning,
-      }),
-      metadataExtractor: {
-        extractMetadata: async ({ parsedBody }) => openAICost(parsedBody),
-        createStreamExtractor: () => {
-          let metadata: ReturnType<typeof openAICost>;
-          return {
-            processChunk(chunk) {
-              metadata = openAICost(chunk) ?? metadata;
-            },
-            buildMetadata: () => metadata,
-          };
-        },
-      },
-      fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
-    });
+    const key = openAIKey.trim();
     return {
       provider: "openai" as const,
-      model: () => openai.chatModel(OPENAI_TEXT_MODEL),
+      model: (_effort: "low" | "max", stage: Stage = defaultStage) => {
+        const modelId = stageModels[stage];
+        const openai = createOpenAICompatible({
+          name: "openai",
+          baseURL: "https://api.openai.com/v1",
+          apiKey: key,
+          includeUsage: true,
+          supportsStructuredOutputs: true,
+          transformRequestBody: ({ max_tokens, ...body }) => ({
+            ...body,
+            max_completion_tokens: max_tokens,
+            reasoning_effort:
+              stage === "article_write" || stage === "article_plan"
+                ? "low"
+                : "none",
+          }),
+          metadataExtractor: {
+            extractMetadata: async ({ parsedBody }) =>
+              openAICost(parsedBody, modelId),
+            createStreamExtractor: () => {
+              let metadata: ReturnType<typeof openAICost>;
+              return {
+                processChunk(chunk) {
+                  metadata = openAICost(chunk, modelId) ?? metadata;
+                },
+                buildMetadata: () => metadata,
+              };
+            },
+          },
+          fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
+        });
+        return openai.chatModel(modelId);
+      },
     };
   }
   if (apinexKey) {
@@ -130,7 +161,13 @@ function readTextModelSettings() {
 
 export async function getTextModel({ article = false } = {}) {
   const [apinex, router, model, openai] = await readTextModelSettings();
-  return selectModel(apinex, router, model, openai, article ? "low" : "none");
+  return selectModel(
+    apinex,
+    router,
+    model,
+    openai,
+    article ? "article_write" : "assistant",
+  );
 }
 
 export async function listTextModels() {

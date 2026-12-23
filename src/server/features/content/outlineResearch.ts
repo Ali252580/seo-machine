@@ -50,8 +50,9 @@ export async function runResearchModel(
   if (!model) return null;
   const balance = await checkUsageCreditsDepleted(customer);
   if (balance.depleted) throw new AppError("INSUFFICIENT_CREDITS");
+  const selected = model.model("low", operation);
   const response = await generateText({
-    model: model.model("low"),
+    model: selected,
     system,
     prompt: JSON.stringify(evidence),
     maxOutputTokens: 850,
@@ -67,7 +68,11 @@ export async function runResearchModel(
     creditFeature: "agent",
     costUsd,
     monthlyRemaining: balance.monthlyRemaining,
-    properties: { provider: model.provider, operation },
+    properties: {
+      provider: model.provider,
+      operation,
+      model: selected.modelId,
+    },
   });
   return response.finishReason === "stop" ? response.text.trim() : null;
 }
