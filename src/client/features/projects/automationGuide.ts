@@ -1,0 +1,77 @@
+import type { AutomaticSkill, SkillRun } from "@/shared/automaticSkills";
+
+export const tasks = {
+  "seo-project-setup": [
+    "شناخت سایت",
+    "سرچ کنسول را بررسی می‌کند و تا ۱۵ صفحهٔ مهم جدید به شناخت‌نامه اضافه می‌کند.",
+  ],
+  "seo-coach": [
+    "افت کلیک و رتبه",
+    "عملکرد صفحات را با ۲۸ روز قبل مقایسه می‌کند و اولویت بهبود می‌دهد.",
+  ],
+  "seo-audit": [
+    "مشکلات فنی",
+    "خطاهای ثبت‌شده و نمونه‌ای از صفحات سایت را بررسی می‌کند.",
+  ],
+  "competitive-landscape": [
+    "پیدا کردن رقبا",
+    "در وب دنبال کسب‌وکارهای مشابه می‌گردد و نشانی آن‌ها را پیشنهاد می‌دهد.",
+  ],
+  "competitor-analysis": [
+    "مقایسه با رقبای ثبت‌شده",
+    "خدمات و محتوای سایت را با حداکثر سه رقیب شناخت‌نامه مقایسه می‌کند.",
+  ],
+  "keyword-research": [
+    "انتخاب موضوع مقاله",
+    "موضوعی متناسب با سایت پیشنهاد می‌دهد و صفحات مشابه را بررسی می‌کند.",
+  ],
+  "keyword-clustering": [
+    "گروه‌بندی کلمات",
+    "کلمات ذخیره‌شده را به صفحه‌های پیشنهادی مرتبط می‌کند.",
+  ],
+  "link-prospecting": [
+    "فرصت‌های لینک‌سازی",
+    "سایت‌های مناسب برای دریافت لینک را پیشنهاد می‌دهد.",
+  ],
+  "local-seo": [
+    "جست‌وجوی محلی",
+    "وضعیت کسب‌وکار را در محدودهٔ خدمات ثبت‌شده بررسی می‌کند.",
+  ],
+} as const satisfies Record<AutomaticSkill, readonly [string, string]>;
+
+export const groups = [
+  {
+    title: "وضعیت سایت",
+    skills: ["seo-project-setup", "seo-coach", "seo-audit"],
+  },
+  { title: "رقبا", skills: ["competitive-landscape", "competitor-analysis"] },
+  {
+    title: "محتوا و رشد",
+    skills: [
+      "keyword-research",
+      "keyword-clustering",
+      "link-prospecting",
+      "local-seo",
+    ],
+  },
+] as const;
+export const statuses = {
+  reviewed: "بررسی شد",
+  partial: "بررسی ناقص",
+  needs_input: "نیاز به اطلاعات",
+  error: "اجرا نشد",
+};
+export function guide(runs: SkillRun[]) {
+  const byName = new Map(runs.map((r) => [r.name, r]));
+  const order = groups.flatMap((g) => [...g.skills]);
+  const next = order.find((name) => byName.get(name)?.status !== "reviewed");
+  const latest = runs.reduce<SkillRun | undefined>(
+    (best, r) => (!best || r.updatedAt > best.updatedAt ? r : best),
+    undefined,
+  );
+  return {
+    next,
+    latest,
+    complete: runs.filter((r) => r.status === "reviewed").length,
+  };
+}

@@ -10,12 +10,8 @@ import {
 import { Markdown } from "@/client/components/Markdown";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
-const labels = {
-  reviewed: "بررسی ثبت شد",
-  partial: "بررسی محدود",
-  needs_input: "نیازمند اطلاعات",
-  error: "تکمیل نشد",
-};
+import { useState, useRef } from "react";
+import { guide, groups, statuses, tasks } from "./automationGuide";
 export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const settings = useQuery({
@@ -44,105 +40,280 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
       ]);
     },
   });
-  return (
-    <section className="space-y-2 rounded-xl border border-base-300 p-3">
-      <h2 className="text-lg font-bold">اجرا و گزارش مهارت‌های سئو</h2>
-      <p className="text-xs leading-6">
-        مهارت را انتخاب کنید و «اجرا» را بزنید. نتیجه در پروژه ثبت می‌شود و ممکن
-        است از اعتبار سازمان کسر شود.
-      </p>
-      <Link
-        className="link text-sm"
-        to="/p/$projectId/context"
-        params={{ projectId }}
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState<AutomaticSkill>();
+  function show(name: AutomaticSkill) {
+    if (!dialog.current || dialog.current.closest("[hidden]")) return;
+    setSelected(name);
+    dialog.current.showModal();
+  }
+  if (query.isPending || settings.isPending)
+    return <p role="status">در حال دریافت گزارش‌ها…</p>;
+  if (query.error || settings.error)
+    return (
+      <div role="alert">
+        {getStandardErrorMessage(query.error || settings.error)}{" "}
+        <button
+          className="btn btn-sm"
+          onClick={() => {
+            void query.refetch();
+            void settings.refetch();
+          }}
+        >
+          تلاش مجدد
+        </button>
+      </div>
+    );
+  const runs = query.data ?? [];
+  const { next, latest, complete } = guide(runs);
+  const find = (name?: AutomaticSkill) => runs.find((r) => r.name === name);
+  const current = find(selected);
+  const previous = find(next);
+  const manage = settings.data?.canManage;
+  const issue = execution.error
+    ? getStandardErrorMessage(execution.error)
+    : execution.data === false
+      ? "گزارش جدید ثبت نشد. اگر همین حالا بررسی دیگری اجرا کرده‌اید، دو دقیقه صبر کنید."
+      : null;
+  function start(name: AutomaticSkill, primary = false) {
+    if (!manage) return null;
+    const label =
+      name === "seo-project-setup"
+        ? "اجرا و ثبت صفحات"
+        : find(name)
+          ? "اجرای دوباره"
+          : "اجرا";
+    return (
+      <button
+        className={
+          "btn min-h-10 " + (primary ? "btn-primary" : "btn-sm btn-outline")
+        }
+        aria-label={label + " برای " + tasks[name][0]}
+        disabled={execution.isPending}
+        onClick={() => {
+          dialog.current?.close();
+          execution.mutate(name, {
+            onSuccess: (ok) => {
+              if (ok) show(name);
+            },
+          });
+        }}
       >
-        تکمیل هدف‌ها، رقبا و صفحات مهم در زمینهٔ پروژه
-      </Link>
-      {query.isPending && <p role="status">در حال دریافت گزارش‌ها…</p>}
-      {query.error && (
-        <div role="alert">
-          <p>{getStandardErrorMessage(query.error)}</p>
-          <button className="btn btn-sm" onClick={() => void query.refetch()}>
-            تلاش مجدد
-          </button>
-        </div>
-      )}
-      {automaticSkills.map((skill) => {
-        const run = query.data?.find((item) => item.name === skill.name);
-        return (
-          <details
-            key={skill.name}
-            className="rounded-lg border border-base-300 px-3 py-2"
+        {execution.isPending && execution.variables === name
+          ? "در حال اجرا…"
+          : label}
+      </button>
+    );
+  }
+  function report(name: AutomaticSkill, primary = false) {
+    return (
+      <button
+        className={
+          primary
+            ? "btn btn-primary"
+            : "btn btn-sm btn-ghost text-primary min-h-10"
+        }
+        aria-label={"مشاهدهٔ گزارش " + tasks[name][0]}
+        onClick={() => show(name)}
+      >
+        {primary ? "مشاهدهٔ گزارش" : "گزارش"}
+      </button>
+    );
+  }
+  return (
+    <section className="space-y-4">
+      <div className="rounded-2xl bg-primary/5 border border-primary/20 p-4 space-y-3">
+        <div className="flex flex-wrap gap-2 justify-between text-xs">
+          <span>
+            {complete.toLocaleString("fa")} از{" "}
+            {automaticSkills.length.toLocaleString("fa")} بررسی کامل شده
+          </span>
+          <Link
+            className="link"
+            to="/p/$projectId/recommendations"
+            params={{ projectId }}
+            hash="seo-schedule"
           >
-            <summary className="cursor-pointer leading-7">
-              {skill.title}{" "}
-              <span className="badge badge-outline ms-2">
-                {run ? labels[run.status] : "هنوز اجرا نشده"}
-              </span>
-            </summary>
-            {skill.name === "seo-project-setup" && (
-              <p className="text-xs leading-6 mt-2">
-                اجرای دستی تا ۱۵ صفحهٔ کلیدی جدید را به شناخت‌نامه اضافه می‌کند.
-                اطلاعات قبلی تغییر نمی‌کند.
+            اجرای روزانه {settings.data?.skillsEnabled ? "روشن" : "خاموش"} است
+          </Link>
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold text-lg">
+              {next
+                ? "قدم بعدی · " + tasks[next][0]
+                : "همهٔ بررسی‌ها کامل شده‌اند"}
+            </h2>
+            {next && (
+              <p className="text-sm leading-6 mt-1">
+                {previous
+                  ? statuses[previous.status] +
+                    ". برای دیدن علت، گزارش را باز کنید."
+                  : tasks[next][1]}
               </p>
             )}
-            {settings.data?.canManage && (
-              <button
-                type="button"
-                className="btn btn-sm btn-outline my-2"
-                disabled={execution.isPending}
-                onClick={() => execution.mutate(skill.name)}
+          </div>
+          {next
+            ? previous
+              ? report(next, true)
+              : start(next, true)
+            : latest && report(latest.name, true)}
+        </div>
+        {issue && execution.variables === next && (
+          <p role="alert" className="text-sm">
+            {issue}
+          </p>
+        )}
+        {latest && (
+          <button
+            className="text-start text-xs leading-6 underline underline-offset-4"
+            onClick={() => show(latest.name)}
+          >
+            آخرین اجرا · {tasks[latest.name][0]} · {statuses[latest.status]} ·{" "}
+            {formatPersianDate(latest.updatedAt, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </button>
+        )}
+      </div>
+      <p className="text-xs leading-6">
+        {manage
+          ? "اجرای بررسی‌ها ممکن است از اعتبار سازمان کم کند. مشاهدهٔ گزارش رایگان است."
+          : "فقط مدیر یا مالک حساب می‌تواند بررسی‌ها را اجرا کند."}
+      </p>
+      {groups.map((group) => (
+        <div key={group.title}>
+          <div className="mb-1 flex justify-between items-center">
+            <h3 className="font-bold">{group.title}</h3>
+            {group.title === "رقبا" && (
+              <Link
+                className="link text-xs"
+                to="/p/$projectId/context"
+                params={{ projectId }}
               >
-                {execution.isPending && execution.variables === skill.name
-                  ? "در حال اجرا…"
-                  : skill.name === "seo-project-setup"
-                    ? "اجرا و ثبت صفحات جدید"
-                    : run
-                      ? "اجرای دوباره"
-                      : "اجرا"}
-              </button>
+                ویرایش رقبا
+              </Link>
             )}
-            {execution.variables === skill.name && execution.error && (
-              <p role="alert">{getStandardErrorMessage(execution.error)}</p>
-            )}
-            {execution.variables === skill.name && execution.data === false && (
-              <p role="status">بین دو اجرای پروژه دو دقیقه صبر کنید.</p>
-            )}
-            {run ? (
-              <>
-                <p className="mb-3 text-xs">
-                  آخرین اجرا:{" "}
-                  {formatPersianDate(run.updatedAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </p>
-                <div className="max-w-full overflow-x-auto text-sm [overflow-wrap:anywhere]">
-                  <Markdown>{run.report}</Markdown>
+          </div>
+          <div className="divide-y divide-base-300 rounded-xl border border-base-300">
+            {group.skills.map((name) => {
+              const run = find(name);
+              return (
+                <div key={name} className="px-3 py-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-sm font-semibold">
+                          {tasks[name][0]}
+                        </h4>
+                        <span
+                          className={
+                            "text-xs " +
+                            (!run
+                              ? "text-base-content/60"
+                              : run.status === "reviewed"
+                                ? "text-success"
+                                : "font-semibold text-base-content")
+                          }
+                        >
+                          {run ? statuses[run.status] : "اجرا نشده"}
+                        </span>
+                        {run && (
+                          <span className="text-xs text-base-content/65">
+                            {formatPersianDate(run.updatedAt, {
+                              dateStyle: "short",
+                            })}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs leading-6 text-base-content/75">
+                        {tasks[name][1]}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 gap-2 justify-end">
+                      {run && report(name)}
+                      {start(name)}
+                    </div>
+                  </div>
+                  {issue && execution.variables === name && (
+                    <p role="alert" className="text-sm mt-2">
+                      {issue}
+                    </p>
+                  )}
                 </div>
-                {run.writingTopic && (
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <dialog
+        className="modal"
+        aria-labelledby="report-title"
+        ref={dialog}
+        onClose={() => setSelected(undefined)}
+      >
+        <div className="modal-box max-w-3xl p-0">
+          <div className="flex items-center justify-between bg-base-100 sticky top-0 p-4 border-b border-base-300">
+            <h2 className="font-bold" id="report-title">
+              {selected && tasks[selected][0]}
+            </h2>
+            <button
+              className="btn btn-sm"
+              onClick={() => dialog.current?.close()}
+            >
+              بستن
+            </button>
+          </div>
+          {current && (
+            <div className="space-y-4 p-4">
+              <p className="text-xs">
+                {statuses[current.status]} ·{" "}
+                {formatPersianDate(current.updatedAt, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {current.writingTopic && (
                   <Link
-                    className="btn btn-sm btn-outline mt-3"
+                    className="btn btn-sm"
                     to="/p/$projectId/content"
                     params={{ projectId }}
                     search={{ mode: "article" }}
                     hash="topic-research"
                   >
-                    بررسی نتیجه در بخش مقالات
+                    بررسی موضوع مقاله
                   </Link>
                 )}
-                <details className="mt-3 text-xs text-base-content/60">
-                  <summary className="cursor-pointer">جزئیات اجرا</summary>
-                  ابزارهای فراخوانی‌شده (شامل تلاش ناموفق):{" "}
-                  {run.tools.join("، ") || "تحلیل زمینهٔ ذخیره‌شده"}
-                </details>
-              </>
-            ) : (
-              <p className="text-sm">گزارش این مهارت هنوز ثبت نشده است.</p>
-            )}
-          </details>
-        );
-      })}
+                {[
+                  "competitor-analysis",
+                  "competitive-landscape",
+                  "seo-project-setup",
+                  "local-seo",
+                ].includes(current.name) && (
+                  <Link
+                    className="btn btn-sm"
+                    to="/p/$projectId/context"
+                    params={{ projectId }}
+                  >
+                    ویرایش اطلاعات سایت و رقبا
+                  </Link>
+                )}
+              </div>
+              <div className="overflow-x-auto text-sm [overflow-wrap:anywhere]">
+                <Markdown>{current.report}</Markdown>
+              </div>
+              <details className="text-xs">
+                <summary className="cursor-pointer">
+                  ابزارهای استفاده‌شده
+                </summary>
+                {current.tools.join("، ") || "ابزاری ثبت نشده است"}
+              </details>
+            </div>
+          )}
+        </div>
+      </dialog>
     </section>
   );
 }

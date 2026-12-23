@@ -45,7 +45,7 @@ export function ProjectAutomationSettings({
           >
             {settings.data.enabled
               ? "بررسی هفتگی فعال است"
-              : "بررسی خودکار خاموش است"}
+              : "بررسی هفتگی خاموش است"}
           </span>
         )}
       </div>
@@ -83,7 +83,7 @@ export function ProjectAutomationSettings({
             }
             onChange={(event) => saveSkills.mutate(event.target.checked)}
           />
-          اجرای خودکار ۹ مهارت سئو
+          بررسی روزانهٔ سایت، رقبا و محتوا (هر روز حداکثر یک مورد)
         </label>
         <label className="flex items-center gap-3 text-sm">
           <input

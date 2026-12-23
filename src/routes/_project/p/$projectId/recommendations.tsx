@@ -9,19 +9,22 @@ export const Route = createFileRoute("/_project/p/$projectId/recommendations")({
   component: RecommendationsPage,
 });
 const tabs = [
-  ["seo-skill-results", "مهارت‌ها"],
+  ["seo-skill-results", "اجرا و گزارش"],
   ["seo-proposals", "پیشنهادها"],
   ["search-console-actions", "سرچ کنسول"],
   ["architecture-queue", "صف محتوا"],
-  ["opportunities", "فرصت‌ها"],
+  ["opportunities", "فرصت کلمات"],
   ["seo-schedule", "زمان‌بندی"],
 ] as const;
 function RecommendationsPage() {
   const { projectId } = Route.useParams();
   const hash = useLocation({ select: (l) => l.hash });
-  const active = hash.startsWith("plan-")
-    ? "architecture-queue"
-    : (tabs.find(([id]) => id === hash)?.[0] ?? "seo-skill-results");
+  const active =
+    hash === "seo-skills"
+      ? "seo-schedule"
+      : hash.startsWith("plan-")
+        ? "architecture-queue"
+        : (tabs.find(([id]) => id === hash)?.[0] ?? "seo-skill-results");
   return (
     <main className="h-full overflow-auto px-3 py-4 pb-24 md:px-6" dir="rtl">
       <div className="mx-auto max-w-5xl space-y-3">
