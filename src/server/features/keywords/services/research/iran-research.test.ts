@@ -8,10 +8,23 @@ import {
   ideaSources,
 } from "@/shared/iranKeywordResearch";
 import {
+  savedSearchInput,
+  iranSiteStats,
   iranSearchInput,
   mergeIranIdeas,
   readIranSample,
 } from "./iran-research";
+it("limits the GSC sample by topic and keeps zero clicks for exact matches", () => {
+  const filters = savedSearchInput("p", ["روف گاردن", "تراس سبز"]).filters;
+  expect(filters?.[1].expression).toBe("(?i)(گاردن|تراس)");
+  const stats = iranSiteStats({
+    start: "a",
+    end: "b",
+    rows: [{ keys: ["تراس سبز"], impressions: 4, clicks: 0, position: 3 }],
+  });
+  expect(stats.get("تراس سبز")?.siteStats.clicks).toBe(0);
+  expect(stats.get("تراس")).toBeUndefined();
+});
 const getPerformance = vi.hoisted(() => vi.fn());
 vi.mock("@/server/features/gsc/services/GscService", () => ({
   GscService: { getPerformance },

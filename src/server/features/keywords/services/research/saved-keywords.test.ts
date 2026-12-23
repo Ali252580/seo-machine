@@ -81,6 +81,32 @@ describe("saved keyword service", () => {
     expect(mocks.addTagsToSavedKeywords).not.toHaveBeenCalled();
   });
 
+  it("groups the full filtered project across pages", async () => {
+    mocks.listSavedKeywordsByProject.mockResolvedValue({
+      rows: [],
+      totalCount: 0,
+      tags: [],
+    });
+    const { getSavedKeywords } = await import("./saved-keywords");
+    await getSavedKeywords({
+      projectId: "project_1",
+      tagIds: ["tag_1"],
+      page: 2,
+      pageSize: 50,
+      sort: "createdAt",
+      order: "desc",
+      topicView: true,
+    });
+    expect(mocks.listSavedKeywordsByProject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectId: "project_1",
+        tagIds: ["tag_1"],
+        page: undefined,
+        pageSize: undefined,
+      }),
+    );
+  });
+
   it("maps paged saved keyword rows with attached tags", async () => {
     mocks.listSavedKeywordsByProject.mockResolvedValue({
       totalCount: 1,

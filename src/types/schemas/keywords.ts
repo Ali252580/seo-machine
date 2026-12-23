@@ -79,6 +79,7 @@ export const removeSavedKeywordsSchema = z.object({
 });
 
 export const getSavedKeywordsSchema = z.object({
+  topicView: z.boolean().optional(),
   projectId: z.string().min(1),
   search: z.string().trim().max(200).optional(),
   includeTerms: z.array(z.string().trim().min(1)).max(20).optional(),
@@ -100,6 +101,7 @@ export const getSavedKeywordsSchema = z.object({
 });
 
 export const exportSavedKeywordsSchema = getSavedKeywordsSchema.omit({
+  topicView: true,
   page: true,
   pageSize: true,
 });

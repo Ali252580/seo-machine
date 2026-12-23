@@ -1,3 +1,8 @@
+import { SignalNote } from "@/client/features/saved-keywords/SavedSignals";
+import {
+  KeywordViewSwitch,
+  SavedKeywordTopics,
+} from "@/client/features/saved-keywords/SavedKeywordTopics";
 import { copyTextToClipboard } from "@/client/lib/clipboard";
 import { KeywordPlanBuilder } from "@/client/features/saved-keywords/KeywordPlanBuilder";
 import { useKeywordPlans } from "@/client/features/content/KeywordPlans";
@@ -56,6 +61,7 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
   const [planning, setPlanning] = useState<SavedKeywordRow[] | null>(null);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [grouped, setGrouped] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] =
     useState<(typeof SAVED_KEYWORD_PAGE_SIZES)[number]>(50);
@@ -107,19 +113,31 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
       projectId,
       ...appliedFilters,
       tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+      topicView: grouped,
       page,
       pageSize,
       sort,
       order,
     }),
-    [appliedFilters, order, page, pageSize, projectId, selectedTagIds, sort],
+    [
+      appliedFilters,
+      grouped,
+      order,
+      page,
+      pageSize,
+      projectId,
+      selectedTagIds,
+      sort,
+    ],
   );
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
-    queryKey: ["savedKeywords", projectId, queryInput],
+    queryKey: ["savedKeywords", projectId, grouped, queryInput],
     queryFn: () => getSavedKeywords({ data: queryInput }),
     placeholderData: (previous, previousQuery) =>
-      keepPreviousProjectData(projectId, previous, previousQuery),
+      previousQuery?.queryKey[2] === grouped
+        ? keepPreviousProjectData(projectId, previous, previousQuery)
+        : undefined,
   });
 
   const savedKeywords = data?.rows ?? [];
@@ -269,26 +287,48 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
             {removeError ? (
               <RemoveSavedKeywordsError message={removeError} />
             ) : null}
-            {!isLoading && (
-              <SavedKeywordsStatus
-                totalCount={totalCount}
-                isFetching={isFetching && !isLoading}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <KeywordViewSwitch
+                grouped={grouped}
+                change={(next) => {
+                  if (grouped === next) return;
+                  setGrouped(next);
+                  setPage(1);
+                  if (totalCount > pageSize) setRowSelection({});
+                }}
+              />
+              {!isLoading && (
+                <SavedKeywordsStatus
+                  totalCount={totalCount}
+                  isFetching={isFetching && !isLoading}
+                />
+              )}
+            </div>
+            {!isLoading && <SignalNote rows={savedKeywords} />}
+            {grouped && !isLoading && savedKeywords.length ? (
+              <SavedKeywordTopics
+                key={JSON.stringify(queryInput)}
+                rows={savedKeywords}
+                selection={rowSelection}
+                setSelection={setRowSelection}
+                busy={isFetching}
+              />
+            ) : (
+              <SavedKeywordsTable
+                projectId={projectId}
+                rows={savedKeywords}
+                rowSelection={rowSelection}
+                sorting={sorting}
+                isLoading={isLoading}
+                hasActiveFilters={hasActiveFilters}
+                onClearFilters={handleClearAllFilters}
+                onRowSelectionChange={setRowSelection}
+                onSortingChange={handleSortingChange}
               />
             )}
-            <SavedKeywordsTable
-              projectId={projectId}
-              rows={savedKeywords}
-              rowSelection={rowSelection}
-              sorting={sorting}
-              isLoading={isLoading}
-              hasActiveFilters={hasActiveFilters}
-              onClearFilters={handleClearAllFilters}
-              onRowSelectionChange={setRowSelection}
-              onSortingChange={handleSortingChange}
-            />
           </div>
 
-          {totalCount > 0 && (
+          {!grouped && totalCount > 0 && (
             <SavedKeywordsPagination
               page={page}
               pageSize={pageSize}

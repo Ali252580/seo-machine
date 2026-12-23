@@ -137,8 +137,9 @@ export async function getSavedKeywords(input: GetSavedKeywordsInput): Promise<{
     maxDifficulty: input.maxDifficulty,
     tagIds: input.tagIds,
     tagNames: input.tagNames,
-    page: input.page,
-    pageSize: input.pageSize,
+    // Form topics over the full filtered result, not just the visible table page.
+    page: input.topicView ? undefined : input.page,
+    pageSize: input.topicView ? undefined : input.pageSize,
     sort: input.sort,
     order: input.order,
   });

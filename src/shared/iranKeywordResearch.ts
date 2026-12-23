@@ -64,9 +64,13 @@ export function iranIntent(s: string): KeywordResearchRow["intent"] {
   if (commercial(term)) return "commercial";
   if (
     question(term) ||
-    /(?:^| )(?:آموزش|راهنمای|نحوه|روش|مراحل|معنی|انواع)(?: |$)/u.test(term)
+    /(?:^| )(?:عکس|تصویر|تصاویر|نمونه|ایده|زیباترین|مزایا|معایب|آموزش|راهنما|راهنمای|نحوه|روش|مراحل|معنی|انواع)(?: |$)/u.test(
+      term,
+    )
   )
     return "informational";
+  if (/(?:^| )(?:اجرای|طراحی|پیمانکار|مجری|شرکت)(?: |$)/u.test(term))
+    return "commercial";
   return "unknown";
 }
 

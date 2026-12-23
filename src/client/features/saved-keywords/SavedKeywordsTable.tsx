@@ -1,6 +1,6 @@
 import {
   createColumnHelper,
-  type ColumnDef,
+  type TableOptions,
   type OnChangeFn,
   type RowSelectionState,
   type SortingState,
@@ -15,8 +15,8 @@ import {
 } from "@/client/components/table/AppDataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { DifficultyBadge } from "@/client/features/domain/components/DifficultyBadge";
-import { IntentBadge } from "@/client/features/keywords/components";
-import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
+import { SavedIntent, SavedSignals } from "./SavedSignals";
+import type { SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
 import {
   formatSavedKeywordDate,
@@ -47,25 +47,43 @@ export function SavedKeywordsTable({
   onSortingChange: OnChangeFn<SortingState>;
 }) {
   const selectAnchorRef = useSelectionAnchor();
-  const columns = useMemo<ColumnDef<SavedKeywordRow>[]>(
+  const columns = useMemo<TableOptions<SavedKeywordRow>["columns"]>(
     () => [
       makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
       columnHelper.accessor("keyword", {
         header: ({ column }) => (
           <SortableHeader column={column} label="کلمه کلیدی" />
         ),
-        cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
+        cell: ({ row }) => (
+          <div className="min-w-32 max-w-72 whitespace-normal [overflow-wrap:anywhere]">
+            <bdi className="font-medium">{row.original.keyword}</bdi>
+            <SavedSignals row={row.original} />
+          </div>
         ),
+      }),
+      columnHelper.accessor("intent", {
+        header: () => "هدف جست‌وجو",
+        cell: ({ row }) => <SavedIntent row={row.original} />,
+        enableSorting: false,
       }),
       columnHelper.accessor("searchVolume", {
         header: ({ column }) => (
-          <SortableHeader column={column} label="حجم جستجو" />
+          <SortableHeader
+            column={column}
+            label="حجم تخمینی"
+            helpText="تعداد جست‌وجوی ماهانه در کشور انتخاب‌شده"
+          />
         ),
         cell: ({ getValue }) => formatSavedKeywordNumber(getValue()),
       }),
       columnHelper.accessor("cpc", {
-        header: ({ column }) => <SortableHeader column={column} label="CPC" />,
+        header: ({ column }) => (
+          <SortableHeader
+            column={column}
+            label="هزینهٔ کلیک (CPC)"
+            helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی به دلار"
+          />
+        ),
         cell: ({ getValue }) => {
           const value = getValue();
           return value == null ? "-" : `$${value.toFixed(2)}`;
@@ -75,7 +93,7 @@ export function SavedKeywordsTable({
         header: ({ column }) => (
           <SortableHeader
             column={column}
-            label="رقابت"
+            label="رقابت تبلیغاتی"
             helpText="رقابت تبلیغاتی بین صفر تا یک است. عدد بزرگ‌تر به معنی رقابت بیشتر تبلیغ‌دهندگان است."
           />
         ),
@@ -88,18 +106,11 @@ export function SavedKeywordsTable({
         header: ({ column }) => (
           <SortableHeader
             column={column}
-            label="سختی"
+            label="سختی ارگانیک"
             helpText="برآورد دشواری رسیدن به ده نتیجهٔ اول گوگل از صفر تا صد است."
           />
         ),
         cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
-      }),
-      columnHelper.accessor("intent", {
-        header: () => "هدف جست‌وجو",
-        cell: ({ getValue }) => (
-          <IntentBadge intent={normalizeIntent(getValue())} />
-        ),
-        enableSorting: false,
       }),
       columnHelper.display({
         id: "tags",
@@ -132,7 +143,18 @@ export function SavedKeywordsTable({
   const table = useAppTable({
     data: rows,
     columns,
-    state: { rowSelection, sorting },
+    state: {
+      rowSelection,
+      sorting,
+      columnVisibility: {
+        searchVolume: rows.some((r) => r.searchVolume != null),
+        cpc: rows.some((r) => r.cpc != null),
+        competition: rows.some((r) => r.competition != null),
+        keywordDifficulty: rows.some((r) => r.keywordDifficulty != null),
+        tags: rows.some((r) => r.tags.length),
+        fetchedAt: rows.some((r) => r.fetchedAt != null),
+      },
+    },
     onRowSelectionChange,
     onSortingChange,
     getRowId: (row) => row.id,
@@ -155,19 +177,6 @@ export function SavedKeywordsTable({
       }
     />
   );
-}
-
-function normalizeIntent(value: string | null): KeywordIntent {
-  switch (value) {
-    case "informational":
-    case "commercial":
-    case "transactional":
-    case "navigational":
-    case "unknown":
-      return value;
-    default:
-      return "unknown";
-  }
 }
 
 function TagList({ tags }: { tags: SavedKeywordRow["tags"] }) {

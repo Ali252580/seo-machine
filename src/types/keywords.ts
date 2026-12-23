@@ -33,6 +33,7 @@ export type KeywordResearchRow = {
 };
 
 export type SavedKeywordRow = {
+  siteStats?: KeywordResearchRow["siteStats"];
   id: string;
   projectId: string;
   keyword: string;

@@ -95,10 +95,32 @@ export const getSavedKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(getSavedKeywordsSchema)
   .handler(async ({ data, context }) => {
-    return KeywordResearchService.getSavedKeywords({
+    const result = await KeywordResearchService.getSavedKeywords({
       ...data,
       projectId: context.projectId,
     });
+    if (
+      data.topicView !== undefined &&
+      result.rows.some((row) => row.locationCode === 2364)
+    ) {
+      const { readIranSample, iranSiteStats } =
+        await import("@/server/features/keywords/services/research/iran-research");
+      const { phraseKey } = await import("@/shared/iranKeywordResearch");
+      const stats = iranSiteStats(
+        await readIranSample(
+          context.projectId,
+          context.project.domain,
+          result.rows
+            .filter((r) => r.locationCode === 2364)
+            .map((r) => r.keyword),
+        ),
+      );
+      for (const row of result.rows) {
+        if (row.locationCode === 2364)
+          row.siteStats = stats.get(phraseKey(row.keyword))?.siteStats;
+      }
+    }
+    return result;
   });
 
 export const exportSavedKeywords = createServerFn({ method: "POST" })
