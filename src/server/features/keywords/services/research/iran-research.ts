@@ -1,3 +1,4 @@
+import { sort } from "remeda";
 import {
   phraseKey,
   iranIntent,
@@ -18,9 +19,10 @@ export type IranSample = {
   }[];
 };
 function topicPattern(seed: string) {
-  const longest = phraseKey(seed)
-    .match(/[\p{L}\p{N}]+/gu)
-    ?.toSorted((a, b) => b.length - a.length)[0];
+  const longest = sort(
+    phraseKey(seed).match(/[\p{L}\p{N}]+/gu) ?? [],
+    (a, b) => b.length - a.length,
+  )[0];
   return longest
     ?.slice(0, 100)
     .replace(/ی/g, "[یيى]")
@@ -185,14 +187,13 @@ export function mergeIranIdeas(
     const row = rows.get(key);
     if (row) row.siteStats = stats.siteStats;
   }
-  return [...rows.values()]
-    .toSorted(
-      (a, b) =>
-        Number(phraseKey(b.keyword) === seedKey) -
-          Number(phraseKey(a.keyword) === seedKey) ||
-        (b.siteStats?.impressions ?? 0) - (a.siteStats?.impressions ?? 0) ||
-        Number(!!b.fromGoogleSuggest) - Number(!!a.fromGoogleSuggest) ||
-        (b.searchVolume ?? -1) - (a.searchVolume ?? -1),
-    )
-    .slice(0, limit);
+  return sort(
+    [...rows.values()],
+    (a, b) =>
+      Number(phraseKey(b.keyword) === seedKey) -
+        Number(phraseKey(a.keyword) === seedKey) ||
+      (b.siteStats?.impressions ?? 0) - (a.siteStats?.impressions ?? 0) ||
+      Number(!!b.fromGoogleSuggest) - Number(!!a.fromGoogleSuggest) ||
+      (b.searchVolume ?? -1) - (a.searchVolume ?? -1),
+  ).slice(0, limit);
 }
