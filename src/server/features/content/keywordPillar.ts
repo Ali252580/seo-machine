@@ -15,7 +15,7 @@ import {
 import { pillarInsights, searchInventory } from "./pillarInsights";
 import { projectSiteIndex } from "./projectSiteIndex";
 import { readPages } from "@/server/lib/scrape";
-import { rankPillars } from "@/shared/keywordPillar";
+import { rankPillars, primarySubject } from "@/shared/keywordPillar";
 import {
   clusterSearchTopic,
   clusterLinkUrlKey,
@@ -124,6 +124,7 @@ export async function findPillars(
     keyword,
     candidates,
     [
+      ...candidates.filter((p) => primarySubject(keyword, p, true)).slice(0, 4),
       ...first.map((item) => item.page),
       ...candidates.filter((p) => semantic(p.url)).slice(0, 3),
     ],
@@ -162,6 +163,7 @@ export async function findPillars(
   const choices = rankPillars(keyword, domain, withEvidence, report.metrics, {
     priority: (url) => analysis.priority(url) + (semantic(url) ? 1 : 0),
     verified: true,
+    limit: 8,
   }).map(({ page, aliases, ...evidence }) => ({
     ...evidence,
     aliases: aliases.slice(0, 20),

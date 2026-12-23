@@ -36,6 +36,7 @@ vi.mock("@/serverFunctions/clusterBlueprint", () => ({
     choices: [
       {
         page: hub,
+        primary: true,
         priority: 3,
         aliases: [],
         members: [support, conflict].map((page) => ({ page, reason: "مرتبط" })),
@@ -109,4 +110,40 @@ it("surfaces missing sources and preserves other groups", async () => {
     mergeBlueprint([old], { pillar: hub, pages: r.pages, planned: r.planned }),
   ).toEqual([old, expect.objectContaining({ planned: r.planned })]);
   expect(parseDecision('{"pillar":"https://other.ir"}')).toBeNull();
+});
+
+it("can propose a verified guide already in a gallery and move it only on confirmation", async () => {
+  const gallery = {
+    title: "نمونه کارهای روف گاردن",
+    url: "https://site.ir/gallery",
+  };
+  const original = {
+    pillar: gallery,
+    pages: [hub, conflict],
+    planned: ["تصاویر جدید"],
+  };
+  search.mockResolvedValue({ items: [] });
+  decide.mockResolvedValue({
+    pillar: 0,
+    members: [1],
+    gaps: [],
+    reason: "انتخاب",
+  });
+  const result = await buildBlueprint(
+    new QueryClient(),
+    "id",
+    hub.title,
+    { groups: [original], inventory: [] },
+    () => {},
+  );
+  expect(result.pillar).toEqual(hub);
+  const updated = mergeBlueprint([original], {
+    pillar: hub,
+    pages: result.pages,
+  });
+  expect(updated).toEqual([
+    { ...original, pages: [conflict] },
+    { pillar: hub, pages: [support] },
+  ]);
+  expect(original.pages).toEqual([hub, conflict]);
 });

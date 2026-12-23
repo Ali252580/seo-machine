@@ -102,6 +102,16 @@ export function mergeBlueprint(
   group: ContentCluster,
 ) {
   const old = groups.find((g) => identity(g.pillar) === identity(group.pillar));
-  if (!old) return [...groups, group];
+  if (!old) {
+    const key = identity(group.pillar);
+    return [
+      ...groups.map((g) =>
+        g.pages.some((p) => identity(p) === key)
+          ? { ...g, pages: g.pages.filter((p) => identity(p) !== key) }
+          : g,
+      ),
+      group,
+    ];
+  }
   return groups.map((g) => (g === old ? { ...old, ...group } : g));
 }

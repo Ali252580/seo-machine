@@ -35,6 +35,31 @@ function RelatedPages({ result: r }: { result: Blueprint }) {
     </>
   );
 }
+function downloadDraft(draft: object) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(draft, null, 2)], { type: "application/json" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "cluster.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function TransferNotice({
+  source,
+  pillar,
+}: {
+  source: ContentCluster;
+  pillar: Page;
+}) {
+  return (
+    <p className="alert alert-warning leading-7">
+      با تأیید شما، «{pillar?.title}» از زیرمجموعهٔ «
+      {source.pillar.title.split(/[|»]/)[0]}» خارج می‌شود و پیلار گروه جدید
+      خواهد شد. بقیهٔ صفحات گروه قبلی حفظ می‌شوند.
+    </p>
+  );
+}
 type MapState = ReturnType<typeof useClusterMap>;
 export function BlueprintEditor({
   result: r,
@@ -92,6 +117,13 @@ export function BlueprintEditor({
         planned,
       }
     : undefined;
+  const source =
+    pillar &&
+    map.clusters.find(
+      (g) =>
+        g.pages.some((q) => identity(q) === identity(pillar)) &&
+        (!r.existing || identity(r.existing.pillar) !== identity(g.pillar)),
+    );
   const invalid =
     blocked ||
     stale ||
@@ -131,7 +163,9 @@ export function BlueprintEditor({
             aria-label={"تبدیل به پیلار " + p.title}
             onClick={() => {
               if (pillar) {
-                change(pillar, i);
+                if (source)
+                  setMembers(members.filter((_, index) => index !== i));
+                else change(pillar, i);
                 setPillar(p);
               }
             }}
@@ -293,6 +327,7 @@ export function BlueprintEditor({
       >
         افزودن موضوع
       </button>
+      {source && pillar && <TransferNotice source={source} pillar={pillar} />}
       {stale && (
         <p role="alert">نقشه تغییر کرده است. پیش از ذخیره دوباره بررسی کنید.</p>
       )}
@@ -315,35 +350,21 @@ export function BlueprintEditor({
         >
           {map.save.isPending
             ? "در حال ذخیره…"
-            : r.existing
-              ? "ذخیرهٔ تغییرات گروه"
-              : "تأیید و ذخیره در نقشه"}
+            : source
+              ? "تأیید انتقال صفحه و ذخیرهٔ گروه"
+              : r.existing
+                ? "ذخیرهٔ تغییرات گروه"
+                : "تأیید و ذخیره در نقشه"}
         </button>
         <button
           className="btn btn-ghost"
           onClick={() => {
-            const url = URL.createObjectURL(
-              new Blob(
-                [
-                  JSON.stringify(
-                    {
-                      group,
-                      keyword: topic,
-                      planned,
-                      sources: r.references.map((s) => s.url),
-                    },
-                    null,
-                    2,
-                  ),
-                ],
-                { type: "application/json" },
-              ),
-            );
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "cluster.json";
-            a.click();
-            URL.revokeObjectURL(url);
+            downloadDraft({
+              group,
+              keyword: topic,
+              planned,
+              sources: r.references.map((s) => s.url),
+            });
           }}
         >
           <Download size={15} />

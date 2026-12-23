@@ -43,9 +43,7 @@ function related(keyword: string, terms: string[]) {
 function candidates(advice: Advice, groups: ContentCluster[]) {
   const taken = new Set(groups.flatMap((g) => g.pages.map(identity)));
   const choices = advice.choices.filter(
-    (c) =>
-      !taken.has(identity(c.page)) &&
-      (c.approved || (!c.narrow && c.priority >= 2)),
+    (c) => c.primary || (c.approved && !taken.has(identity(c.page))),
   );
   const list: Page[] = [];
   const add = (p: Page) => {
@@ -84,6 +82,20 @@ function describePick(
   const name = "«" + pillar.title.split(/[|»｜]/)[0].trim() + "»";
   if (!pick || identity(pillar) !== identity(pick.page) || pick.approved)
     return name + " قبلاً برای این گروه تأیید شده است.";
+  if (pick.primary)
+    return (
+      name +
+      " موضوع «" +
+      keyword +
+      "» را در عنوان اصلی و متن صفحه پوشش می‌دهد." +
+      (pick.metric
+        ? " در سرچ کنسول برای همین عبارت " +
+          pick.metric.clicks.toLocaleString("fa") +
+          " کلیک و " +
+          pick.metric.impressions.toLocaleString("fa") +
+          " نمایش دارد."
+        : "")
+    );
   if (pick.metric)
     return (
       name +
@@ -248,7 +260,7 @@ export async function buildBlueprint(
     choices.find(
       (c) => decision?.pillar != null && list[decision.pillar] === c.page,
     ) ??
-    choices[0];
+    (choices.length === 1 ? choices[0] : undefined);
   const existing = groups.find(
     (g) =>
       g.pillar.pillarTopics?.some(

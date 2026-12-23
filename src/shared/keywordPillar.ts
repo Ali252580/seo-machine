@@ -31,12 +31,35 @@ function addMetric(previous: Metric | undefined, next: Metric, url: string) {
       impressions,
   };
 }
+// A subtopic can earn clicks for the head query without being the hub.
+export function primarySubject(
+  keyword: string,
+  page: Page,
+  includeSlug = false,
+) {
+  const subject = topicKey(normalizeTopicText(keyword));
+  const title = page.title.split(/[|｜»]/u)[0].trim();
+  const headings = [title, title.split(/[؟?:؛]|\s+[–—-]\s+/u)[0]];
+  if (includeSlug) headings.push(clusterSearchTopic(page.url));
+  return (
+    !!subject &&
+    headings.some(
+      (h) =>
+        topicKey(
+          normalizeTopicText(h).replace(
+            /^(?:راهنمای جامع|راهنمای کامل|همه چیز درباره) /u,
+            "",
+          ),
+        ) === subject,
+    )
+  );
+}
 function relevance(page: Page, keyword: string, verified = false) {
   const type = pageTypeOf(page);
   const goal = formatFor(keyword);
   // Titles and slugs only select a shortlist to read. Recommendations require body or query evidence.
   const labels = verified
-    ? []
+    ? [page.title.split(/[|｜»]/u)[0]]
     : [
         ...page.title.split(/[|｜»]/u)[0].split(/\s+[–—-]\s+/u),
         clusterSearchTopic(page.url),
@@ -164,16 +187,6 @@ export function rankPillars(
     0,
     ...Array.from(groups.keys(), (id) => counts.get(id)?.clicks ?? 0),
   );
-  // Break ties between verified pages only. A matching heading alone cannot
-  // qualify a page, and a longer subtopic is not necessarily a better hub.
-  const subject = topicKey(normalizeTopicText(keyword));
-  const matchesHeading = (page: Page) =>
-    Number(
-      options.verified &&
-        !!subject &&
-        topicKey(normalizeTopicText(page.title.split(/[|｜»]/u)[0])) ===
-          subject,
-    );
   const choices = sort(
     Array.from(groups.values()).flatMap((item) => {
       const metric = counts.get(key(item.page.url)) ?? null;
@@ -193,16 +206,21 @@ export function rankPillars(
           : metric?.clicks
             ? 4
             : item.fit;
-      return [{ ...item, metric, most, priority }];
+      const primary =
+        !item.narrow &&
+        primarySubject(keyword, item.page, !options.verified) &&
+        (!options.verified || item.fit === 3);
+      return [{ ...item, metric, most, priority, primary }];
     }),
     (a, b) =>
+      Number(b.approved) - Number(a.approved) ||
+      Number(b.primary) - Number(a.primary) ||
       b.priority - a.priority ||
       (b.metric?.clicks ?? 0) - (a.metric?.clicks ?? 0) ||
       b.fit - a.fit ||
       (b.metric?.impressions ?? 0) - (a.metric?.impressions ?? 0) ||
       (options.priority?.(b.page.url) ?? 0) -
         (options.priority?.(a.page.url) ?? 0) ||
-      matchesHeading(b.page) - matchesHeading(a.page) ||
       (options.verified
         ? (b.page.bodyWords ?? 0) - (a.page.bodyWords ?? 0)
         : a.page.url.length - b.page.url.length),

@@ -45,7 +45,7 @@ it("groups canonical aliases and excludes brand suffix, other projects and check
   });
   expect(rankPillars("روف گاردن", domain, inventory, [])).toEqual([]);
 });
-it("breaks verified ties with the primary topic before word count, preserving query evidence", () => {
+it("keeps subtopics below a verified primary heading even with more traffic", () => {
   const info = {
     bodyKind: "text" as const,
     bodyTerms: ["تراس", "سبز"],
@@ -73,7 +73,7 @@ it("breaks verified ties with the primary topic before word count, preserving qu
       priority: () => 3,
     }).map((item) => item.page.url);
   expect(rank([])).toEqual([general.url, local.url]);
-  expect(rank([metric(local.url, 12)])).toEqual([local.url, general.url]);
+  expect(rank([metric(local.url, 12)])).toEqual([general.url, local.url]);
 });
 it("shows a portfolio click leader separately and prefers an on-topic article", () => {
   const portfolio: DiscoveredClusterPage = { ...other, pageType: "portfolio" };
@@ -135,4 +135,38 @@ it("routes a confirmed page to the existing-content queue instead of creating a 
     transitionExecution(context, { type: "prepare", target: approved.url })
       ?.active?.target,
   ).toBe(approved.url);
+});
+
+it("separates a broad guide from related pages and verifies its body", () => {
+  const topic = "روف گاردن";
+  const make = (path: string, title: string) => ({
+    title,
+    url: "https://example.org/" + path,
+    bodyKind: "text" as const,
+    bodyTerms: topic.split(" "),
+  });
+  const guide = make("guide", "روف گاردن چیست؟ » نام سایت");
+  const local = make("cities", "روف گاردن، ایده آل برای کلان شهرها");
+  const cost = make("cost", "هزینه اجرای روف گاردن");
+  const weak = { ...make("false", "روف گاردن"), bodyTerms: ["خرید"] };
+  const list = rankPillars(
+    topic,
+    domain,
+    [weak, local, cost, guide],
+    [metric(local.url, 31), metric(cost.url, 50), metric(weak.url, 60)],
+    { verified: true, limit: 8 },
+  );
+  expect(list.filter((p) => p.primary).map((p) => p.page.url)).toEqual([
+    guide.url,
+  ]);
+  expect(list[0].page.url).toBe(guide.url);
+  expect(
+    rankPillars(
+      "هزینه اجرای روف گاردن",
+      domain,
+      [{ ...cost, bodyTerms: ["قیمت", "اجرای", "روف", "گاردن"] }],
+      [],
+      { verified: true },
+    )[0]?.primary,
+  ).toBe(true);
 });
