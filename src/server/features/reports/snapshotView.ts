@@ -1,5 +1,10 @@
 import { load } from "cheerio";
 import css from "./snapshotView.css?raw";
+import trendsCss from "./trends.css?raw";
+import font from "./vazirmatn/font.base64?raw";
+import license from "./vazirmatn/LICENSE?raw";
+import { trendView } from "./trendView";
+import type { Trends } from "./snapshotTrends";
 
 const escapeText = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -50,7 +55,7 @@ function metric([label, current, previous]: string[], i: number) {
 
 // Upgrade only the built-in Persian snapshot at read time. Other documents
 // stay intact. All display strings from the saved document are plain text.
-export function snapshotView(html: string) {
+export function snapshotView(html: string, trends?: Trends | null) {
   if (
     html.length > 250000 ||
     !html.includes("گزارش عملکرد سایت") ||
@@ -118,11 +123,12 @@ export function snapshotView(html: string) {
       return `<section><h2>${icon(4)}${escapeText(h)}</h2>${parts}</section>`;
     })
     .join("");
-  return `<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeText(title)}</title><style>${css}</style></head>
+  return `<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeText(title)}</title><style>/* ${license} */@font-face{font-family:Vazirmatn;src:url(data:font/woff2;base64,${font}) format("woff2");font-weight:100 900;font-display:swap}${css}
+${trendsCss}</style></head>
 <body><main><header><div class="top"><bdi>${escapeText(site)}</bdi><span dir="ltr">Google Search Console</span></div>
 <h1>${title.split(" · ").map(escapeText).join("<span class=separator> · </span>")}</h1><p>${escapeText($("header p").last().text())}</p>
 <div class="verdict">${escapeText($("main>.lead").text())}</div></header>
 <div class="caption"><h2>مقایسهٔ شاخص‌ها</h2><div class="legend"><span>بازهٔ انتخابی</span><span>دورهٔ قبل</span></div></div>
-<div class="metrics">${rows.map(metric).join("")}</div>${sections}
+<div class="metrics">${rows.map(metric).join("")}</div>${trends === undefined ? "" : trendView(trends)}${sections}
 <footer>${escapeText($("footer").text())}</footer></main></body></html>`;
 }

@@ -83,7 +83,25 @@ async function handleReportRequest(
   // the browser's print dialog itself.
   const print = new URL(request.url).searchParams.get("print") === "1";
 
-  return reportDocumentResponse(snapshotView(html), {
+  // Only authenticated project members can request additional Search Console
+  // data. Public share links continue to show only what was already saved.
+  let trends;
+  if (
+    html.includes("گزارش عملکرد سایت") &&
+    html.includes("مقایسهٔ شاخص‌ها") &&
+    html.length <= 250000
+  ) {
+    const metadata = await ReportRepository.getReport(projectId, reportId);
+    if (
+      metadata?.skill === "search-performance" &&
+      metadata.createdBy === "OpenSEO"
+    ) {
+      trends = await import("@/server/features/reports/snapshotTrends")
+        .then(({ readTrends }) => readTrends(projectId, html))
+        .catch(() => null);
+    }
+  }
+  return reportDocumentResponse(snapshotView(html, trends), {
     print,
     cacheControl: "private, no-store",
   });
