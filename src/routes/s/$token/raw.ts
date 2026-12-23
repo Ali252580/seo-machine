@@ -1,4 +1,5 @@
 import { waitUntil } from "cloudflare:workers";
+import { snapshotView } from "@/server/features/reports/snapshotView";
 import { createFileRoute } from "@tanstack/react-router";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 import {
@@ -112,7 +113,7 @@ async function handleSharedReportRequest(
     })(),
   );
 
-  return reportDocumentResponse(html, {
+  return reportDocumentResponse(snapshotView(html), {
     cacheControl: EDGE_CACHE_CONTROL,
     noindex: true,
   });

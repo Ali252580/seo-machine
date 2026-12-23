@@ -82,7 +82,10 @@ export function ReportsList({
                 <div className="min-w-0 space-y-1 text-xs leading-5 text-base-content/75">
                   {report.templateName || report.skill ? (
                     <p className="font-medium wrap-anywhere">
-                      {report.templateName ?? report.skill}
+                      {report.templateName ??
+                        (report.skill === "search-performance"
+                          ? "عملکرد جست‌وجوی گوگل"
+                          : report.skill)}
                     </p>
                   ) : null}
                   <p className="wrap-anywhere">

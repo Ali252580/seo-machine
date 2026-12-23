@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { snapshotView } from "@/server/features/reports/snapshotView";
 import { createFileRoute } from "@tanstack/react-router";
 import { isHostedAuthMode } from "@/lib/auth-mode";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
@@ -7,7 +8,7 @@ import { ReportRepository } from "@/server/features/reports/repositories/ReportR
 import { asAppError } from "@/server/lib/errors";
 import { reportDocumentResponse, textResponse } from "@/shared/report-sandbox";
 
-// The report viewer: the stored document, served byte for byte from the app's
+// The report viewer: the stored document, with a visual layout for built-in snapshots, from the app's
 // own origin and locked down by REPORT_CSP. A raw-Response route, so no React
 // and no `_authenticated` guard runs — this handler does its own auth.
 
@@ -82,7 +83,7 @@ async function handleReportRequest(
   // the browser's print dialog itself.
   const print = new URL(request.url).searchParams.get("print") === "1";
 
-  return reportDocumentResponse(html, {
+  return reportDocumentResponse(snapshotView(html), {
     print,
     cacheControl: "private, no-store",
   });

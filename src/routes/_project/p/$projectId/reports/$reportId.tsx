@@ -3,7 +3,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ChevronLeft,
+  ChevronRight,
+  ChartNoAxesCombined,
   ExternalLink,
   FileDown,
   Globe,
@@ -132,7 +133,7 @@ function ReportDetailPage() {
               {/* A deleted report and another project's report are the
                   same answer on purpose, so ids cannot be probed. */}
               {getErrorCode(reportQuery.error) === "NOT_FOUND"
-                ? "This report does not exist or you do not have access to it."
+                ? "گزارش پیدا نشد یا اجازهٔ مشاهدهٔ آن را ندارید."
                 : getStandardErrorMessage(
                     reportQuery.error,
                     "بارگیری گزارش ناموفق بود",
@@ -144,7 +145,7 @@ function ReportDetailPage() {
             params={{ projectId }}
             className="btn btn-ghost btn-sm"
           >
-            &larr; Back to reports
+            بازگشت به گزارش‌ها
           </Link>
         </div>
       </div>
@@ -173,7 +174,7 @@ function ReportDetailPage() {
             onClick={() => setExpanded(false)}
           >
             <Minimize2 className="size-4" />
-            Exit
+            خروج از تمام‌صفحه
           </button>
         </div>
         <div className="min-h-0 flex-1 p-2">
@@ -188,138 +189,122 @@ function ReportDetailPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 px-4 py-4 md:px-6">
-      <div className="space-y-3">
-        <Link
-          to="/p/$projectId/reports"
-          params={{ projectId }}
-          className="inline-flex items-center gap-1 text-sm text-base-content/60 transition-colors hover:text-base-content"
-        >
-          <ChevronLeft className="size-4" />
-          Reports
-        </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div
+      dir="rtl"
+      className="flex h-full min-h-0 flex-col gap-2 p-2 md:p-4 pb-20 md:pb-4"
+    >
+      <div className="rounded-2xl bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-3 items-center min-w-0">
+          <span className="hidden sm:grid place-items-center size-11 shrink-0 rounded-xl bg-primary/10 text-primary">
+            <ChartNoAxesCombined />
+          </span>
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold">{report.title}</h1>
-            <dl className="mt-1.5 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
-              <div className="flex items-baseline gap-1.5">
-                <dt className="text-base-content/50">ایجادکننده</dt>
-                <dd>{formatCreatedBy(report)}</dd>
-              </div>
-              <div className="flex items-baseline gap-1.5">
-                <dt className="text-base-content/50">Type</dt>
-                {/* As in the list's Type column: the template name when the
-                    report followed one, else the skill, else an em dash. */}
-                <dd>{report.templateName ?? report.skill ?? "—"}</dd>
-              </div>
-              <div className="flex items-baseline gap-1.5">
-                <dt className="text-base-content/50">آخرین به‌روزرسانی</dt>
-                <dd>
-                  <time
-                    dateTime={report.updatedAt}
-                    title={formatRelativeTime(report.updatedAt)}
-                  >
-                    {formatPersianDate(report.updatedAt, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </time>
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Share links are hosted-only (see shareAccess.ts), so a
-                self-hosted deployment keeps Export as its primary action
-                rather than offering a button the server would refuse. The
-                icon carries the state: a globe once a public link is live, a
-                lock while only members can open it. */}
-            {hosted ? (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm gap-1.5"
-                onClick={() => setShowShare(true)}
+            <div className="flex gap-2 items-center text-xs text-base-content/70">
+              <Link
+                to="/p/$projectId/reports"
+                params={{ projectId }}
+                className="inline-flex items-center gap-1 text-primary"
               >
-                {report.shareToken ? (
-                  <Globe className="size-4" />
-                ) : (
-                  <Lock className="size-4" />
-                )}
-                Share
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm gap-1.5"
-                onClick={exportPdf}
-              >
-                <FileDown className="size-4" />
-                Export
-              </button>
-            )}
-            <PortalMenu
-              ariaLabel="عملیات گزارش"
-              triggerClassName="btn btn-ghost btn-sm btn-square"
-              triggerContent={<MoreHorizontal className="size-4" />}
-              menuClassName="w-52"
+                <ChevronRight className="size-4" />
+                گزارش‌ها
+              </Link>
+              <span> / </span>
+              <span className="truncate">
+                {report.templateName ??
+                  (report.skill === "search-performance"
+                    ? "سرچ کنسول"
+                    : (report.skill ?? "گزارش سایت"))}
+              </span>
+            </div>
+            <h1
+              className={
+                report.skill === "search-performance"
+                  ? "sr-only"
+                  : "mt-1 text-sm sm:text-base font-bold wrap-anywhere"
+              }
             >
-              {(close) => (
-                <>
-                  {hosted ? (
-                    <li>
-                      <button
-                        onClick={() => {
-                          close();
-                          exportPdf();
-                        }}
-                      >
-                        <FileDown className="size-4" />
-                        Export
-                      </button>
-                    </li>
-                  ) : null}
-                  <li>
-                    <button
-                      onClick={() => {
-                        close();
-                        setExpanded(true);
-                      }}
-                    >
-                      <Maximize2 className="size-4" />
-                      Full screen
-                    </button>
-                  </li>
-                  <li>
-                    <a
-                      href={`/r/${report.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={close}
-                    >
-                      <ExternalLink className="size-4" />
-                      Open in new tab
-                    </a>
-                  </li>
-                  <li role="separator" className="mx-1 my-1 h-px bg-base-300" />
-                  <li>
-                    <button
-                      className="text-error"
-                      onClick={() => {
-                        close();
-                        setShowDelete(true);
-                      }}
-                    >
-                      <Trash2 className="size-4" />
-                      Delete
-                    </button>
-                  </li>
-                </>
-              )}
-            </PortalMenu>
+              {report.title}
+            </h1>
+            <p className="text-xs text-base-content/70 mt-1 hidden sm:block wrap-anywhere">
+              <bdi>{formatCreatedBy(report)}</bdi> · آخرین تغییر{" "}
+              <time
+                dateTime={report.updatedAt}
+                title={formatRelativeTime(report.updatedAt)}
+              >
+                {formatPersianDate(report.updatedAt, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </time>
+            </p>
           </div>
         </div>
+        <div className="flex w-full sm:w-auto justify-between gap-1 items-center">
+          <button
+            className="btn btn-primary btn-sm min-h-10 px-2 gap-1"
+            onClick={exportPdf}
+          >
+            <FileDown className="size-4" />
+            خروجی PDF
+          </button>
+          {hosted && (
+            <button
+              className="btn btn-sm min-h-10 px-2 gap-1"
+              onClick={() => setShowShare(true)}
+            >
+              {report.shareToken ? (
+                <Globe className="size-4" />
+              ) : (
+                <Lock className="size-4" />
+              )}
+              اشتراک
+            </button>
+          )}
+          <button
+            className="btn btn-ghost btn-sm btn-square size-10"
+            aria-label="تمام‌صفحه"
+            title="تمام‌صفحه"
+            onClick={() => setExpanded(true)}
+          >
+            <Maximize2 className="size-4" />
+          </button>
+          <PortalMenu
+            ariaLabel="عملیات گزارش"
+            triggerClassName="btn btn-ghost btn-sm btn-square"
+            triggerContent={<MoreHorizontal className="size-4" />}
+            menuClassName="w-52"
+          >
+            {(close) => (
+              <>
+                <li>
+                  <a
+                    href={`/r/${report.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={close}
+                  >
+                    <ExternalLink className="size-4" />
+                    باز کردن در زبانهٔ جدید
+                  </a>
+                </li>
+                <li role="separator" className="mx-1 my-1 h-px bg-base-300" />
+                <li>
+                  <button
+                    className="text-error"
+                    onClick={() => {
+                      close();
+                      setShowDelete(true);
+                    }}
+                  >
+                    <Trash2 className="size-4" />
+                    حذف گزارش
+                  </button>
+                </li>
+              </>
+            )}
+          </PortalMenu>
+        </div>
       </div>
-
       <div className="min-h-0 flex-1">
         <ReportViewer src={`/r/${report.id}`} title={report.title} />
       </div>

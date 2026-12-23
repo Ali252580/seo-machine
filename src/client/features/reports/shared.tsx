@@ -138,9 +138,9 @@ export function ShareReportModal({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
+      toast.success("لینک کپی شد");
     } catch {
-      toast.error("Clipboard not available");
+      toast.error("کپی لینک امکان‌پذیر نیست");
     }
   };
 
@@ -153,7 +153,7 @@ export function ShareReportModal({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 id="share-report-title" className="text-base font-semibold">
-            Share
+            اشتراک گزارش
           </h3>
           <p className="truncate text-sm text-base-content/60">
             {report.title}
@@ -162,7 +162,7 @@ export function ShareReportModal({
         <button
           type="button"
           className="btn btn-ghost btn-sm btn-square -mr-2 -mt-1"
-          aria-label="Close"
+          aria-label="بستن"
           onClick={onClose}
         >
           <X className="size-4" />
@@ -172,11 +172,11 @@ export function ShareReportModal({
       <div className="rounded-lg border border-base-300">
         <label className="flex cursor-pointer items-center justify-between gap-4 p-4">
           <span className="min-w-0">
-            <span className="block text-sm font-medium">Public link</span>
+            <span className="block text-sm font-medium">لینک عمومی</span>
             <span className="block text-xs text-base-content/60">
               {shared
-                ? "Anyone with the link can view. No sign-in needed."
-                : "Only members of your organization can open it. A link that was open can keep loading for up to a minute."}
+                ? "هر کسی با این لینک، بدون ورود به حساب، می‌تواند گزارش را ببیند."
+                : "فقط اعضای سازمان به گزارش دسترسی دارند. غیرفعال شدن لینک قبلی ممکن است یک دقیقه طول بکشد."}
             </span>
           </span>
           <input
@@ -196,7 +196,7 @@ export function ShareReportModal({
               <input
                 readOnly
                 value={url}
-                aria-label="Share link"
+                aria-label="لینک اشتراک"
                 onFocus={(event) => event.target.select()}
                 className="input input-sm input-bordered min-w-0 flex-1 basis-64 text-sm"
               />
@@ -205,8 +205,8 @@ export function ShareReportModal({
                   href={url}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="Open link"
-                  title="Open"
+                  aria-label="باز کردن لینک"
+                  title="باز کردن"
                   className="btn btn-sm btn-ghost rounded-r-none border border-r-0 border-base-300"
                 >
                   <ExternalLink className="size-4" />
@@ -217,14 +217,15 @@ export function ShareReportModal({
                   className="btn btn-sm btn-primary rounded-l-none"
                 >
                   <Copy className="size-4" />
-                  Copy link
+                  کپی لینک
                 </button>
               </div>
             </div>
             <p className="text-xs text-base-content/50">
-              Shows the latest saved version. Hidden from search engines.
+              آخرین نسخهٔ ذخیره‌شده نمایش داده می‌شود. از موتورهای جست‌وجو پنهان
+              است.
               {report.sharedAt
-                ? ` Link created ${formatRelativeTime(report.sharedAt)}.`
+                ? ` زمان ساخت لینک · ${formatRelativeTime(report.sharedAt)}.`
                 : ""}
             </p>
           </div>
@@ -235,7 +236,10 @@ export function ShareReportModal({
           the toggle that would not move. */}
       {mutation.isError ? (
         <p className="text-sm text-error">
-          {getStandardErrorMessage(mutation.error, "Failed to update sharing")}
+          {getStandardErrorMessage(
+            mutation.error,
+            "تغییر وضعیت اشتراک انجام نشد",
+          )}
         </p>
       ) : null}
     </Modal>
