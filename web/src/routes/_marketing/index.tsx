@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LandingPage } from "@/components/landing-page";
 import { buildPageSeo } from "@/lib/seo";
 
-const homeTitle = "OpenSEO | پلتفرم متن‌باز سئو";
+const homeTitle = "SEO Machine | پلتفرم تحلیل و مدیریت سئو";
 const homeDescription =
   "OpenSEO جایگزین متن‌باز Ahrefs و Semrush است؛ با تحقیق کلمات کلیدی، بررسی بک‌لینک، ردیابی رتبه و ممیزی سایت. هزینه بر اساس مصرف است و می‌توانید آن را روی سرور خودتان میزبانی کنید یا از طریق MCP به عامل‌های هوش مصنوعی وصل کنید.";
 

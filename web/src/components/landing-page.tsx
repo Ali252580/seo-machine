@@ -220,7 +220,7 @@ function Hero() {
           className="itc-subhead itc-muted itc-hero-subtitle"
           style={{ maxWidth: 640, margin: "24px auto 0" }}
         >
-          بدون دادهٔ باکیفیت، هوش مصنوعی فقط پیشنهادهای کلی می‌دهد. OpenSEO
+          بدون دادهٔ باکیفیت، هوش مصنوعی فقط پیشنهادهای کلی می‌دهد. SEO Machine
           کمک می‌کند شما و عامل هوش مصنوعی‌تان با هم روی استراتژی سئو و محتوای
           متناسب با کسب‌وکارتان کار کنید.
         </p>
@@ -364,7 +364,7 @@ function ProductSection() {
     <section className="itc-section itc-section-demo">
       <Container>
         <div className="itc-narrow">
-          <h2 className="itc-display-lg">OpenSEO را در عمل ببینید</h2>
+          <h2 className="itc-display-lg">SEO Machine را در عمل ببینید</h2>
           <p className="itc-subhead itc-muted" style={{ margin: "20px 0 0" }}>
             تحقیق کلمات کلیدی، تحلیل رقبا، بک‌لینک‌ها، ردیابی رتبه، ممیزی فنی
             و دیده‌شدن در جستجوی هوش مصنوعی؛ همگی بر پایهٔ داده‌های واقعی
@@ -436,7 +436,7 @@ function McpSection() {
             <p className="itc-body-lg itc-muted" style={{ margin: "20px 0 0" }}>
               به‌جای حدس، دادهٔ واقعی سئو را در اختیار عامل خود بگذارید.
               عامل می‌تواند کلمات کلیدی، رقبا، بک‌لینک‌ها و عملکرد
-              Google Search Console را بررسی کند و شما نتیجه را در OpenSEO ببینید.
+              Google Search Console را بررسی کند و شما نتیجه را در SEO Machine ببینید.
             </p>
             <div className="itc-agent-icons">
               {MCP_CLIENTS.map(({ name, Icon }) => (

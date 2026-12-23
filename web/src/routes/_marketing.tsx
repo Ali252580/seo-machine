@@ -166,7 +166,7 @@ function MarketingLayout() {
               to="/"
               className="text-sm font-semibold hover:opacity-80 transition-opacity"
             >
-              OpenSEO
+              SEO Machine
             </Link>
 
             <div className="hidden items-center justify-center gap-5 md:flex">
@@ -218,7 +218,7 @@ function MarketingLayout() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex h-11 items-center justify-center rounded-xl bg-neutral-950 px-3 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
                 >
-                  شروع با OpenSEO
+                  شروع با SEO Machine
                 </a>
                 <a
                   href={appUrl("/sign-in")}
