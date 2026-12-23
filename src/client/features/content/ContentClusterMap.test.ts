@@ -66,6 +66,7 @@ vi.mock("@tanstack/react-query", () => ({
     };
   },
 }));
+vi.mock("./ClusterBuilder", () => ({ ClusterBuilder: () => null }));
 vi.mock("./PillarResearch", () => ({ PillarResearch: () => null }));
 vi.mock("./PillarAdvisor", () => ({ PillarSearch: () => null }));
 vi.mock("./KeywordArchitecture", () => ({ KeywordArchitecture: () => null }));

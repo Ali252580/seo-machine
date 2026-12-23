@@ -1,6 +1,7 @@
 import { portfolioFor } from "@/shared/portfolioLinks";
 import { pillarSeed } from "@/shared/googleContentIdeas";
-import { PillarResearch } from "./PillarResearch";
+import { Link } from "@tanstack/react-router";
+import { contentTopicSearch } from "./contentWorkspaceData";
 import { ClusterGoogleIdeas } from "./ClusterGoogleIdeas";
 import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
@@ -19,6 +20,7 @@ export function ClusterWorkspace({
   projectId,
   disabled,
   saved,
+  onResearch,
   onEdit,
   onRemove,
 }: {
@@ -28,13 +30,14 @@ export function ClusterWorkspace({
   projectId: string;
   disabled: boolean;
   saved: boolean;
+  onResearch?: (topic: string) => void;
   onEdit: (cluster: ContentCluster) => void;
   onRemove: (url: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [view, setView] = useState<"pages" | "map">("map");
-  const term = search.trim();
+  const filterText = search.trim();
   const matches = (page: ContentCluster["pillar"]) =>
     matchesClusterPage(page, search);
   const filtered = clusters.filter((cluster) =>
@@ -50,7 +53,7 @@ export function ClusterWorkspace({
     domain &&
     portfolioFor(domain, keyword, inventory, active.pillar.url);
   const matchUrl =
-    term && active
+    filterText && active
       ? [active.pillar, ...active.pages].find(matches)?.url
       : undefined;
   return (
@@ -163,19 +166,47 @@ export function ClusterWorkspace({
                 </a>
               </div>
             )}
-            {saved && domain && (
-              <div className="my-3 text-sm">
-                <PillarResearch
-                  key={JSON.stringify([projectId, keyword, active.pillar.url])}
-                  projectId={projectId}
-                  keyword={keyword}
-                  domain={domain}
-                  pages={[active.pillar, ...active.pages, ...inventory]}
-                  choices={[]}
-                  bound={active}
-                />
-              </div>
+            {saved && !disabled && (
+              <a
+                className="btn btn-sm btn-outline my-2"
+                href="#cluster-builder"
+                onClick={() => onResearch?.(keyword)}
+              >
+                پژوهش {keyword}
+              </a>
             )}
+            {active.planned?.length ? (
+              <div className="my-3 rounded-xl bg-primary/5 p-3 text-sm">
+                <h4 className="font-bold mb-2">
+                  موضوع‌های پیشنهادی برای نگارش
+                </h4>
+                {active.planned.map((term) => (
+                  <div
+                    key={term}
+                    className="flex items-center justify-between gap-2 py-1"
+                  >
+                    <span>{term}</span>
+                    {saved && (
+                      <Link
+                        className="btn btn-sm btn-outline"
+                        to="/p/$projectId/content"
+                        params={{ projectId }}
+                        search={{
+                          ...contentTopicSearch(term),
+                          brief:
+                            "زیرموضوع پیلار " +
+                            active.pillar.title +
+                            " · " +
+                            active.pillar.url,
+                        }}
+                      >
+                        بررسی و نگارش
+                      </Link>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : null}
             {saved && (
               <ClusterGoogleIdeas projectId={projectId} cluster={active} />
             )}

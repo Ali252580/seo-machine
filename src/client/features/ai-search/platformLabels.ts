@@ -4,15 +4,15 @@ import type {
 } from "@/types/schemas/ai-search";
 
 const MENTION_PLATFORM_LABELS: Record<"chat_gpt" | "google", string> = {
-  chat_gpt: "ChatGPT",
-  google: "Google AI Overview",
+  chat_gpt: "دستیار ۱",
+  google: "خلاصهٔ جست‌وجو",
 };
 
 const MODEL_LABELS: Record<PromptExplorerModel, string> = {
-  chat_gpt: "ChatGPT",
-  claude: "Claude",
-  gemini: "Gemini",
-  perplexity: "Perplexity",
+  chat_gpt: "دستیار ۱",
+  claude: "دستیار ۲",
+  gemini: "دستیار ۳",
+  perplexity: "دستیار ۴",
 };
 
 /**
@@ -55,7 +55,7 @@ export const PLATFORM_DOT_CLASS: Record<"chat_gpt" | "google", string> = {
 };
 
 export const PLATFORM_SHORT_LABEL: Record<"chat_gpt" | "google", string> = {
-  chat_gpt: "ChatGPT",
+  chat_gpt: "دستیار ۱",
   google: "Google",
 };
 

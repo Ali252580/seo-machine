@@ -1,30 +1,32 @@
 import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { FolderTree, ListTree, Upload } from "lucide-react";
+import { ClusterBuilder } from "./ClusterBuilder";
 import { KeywordPlans } from "./KeywordPlans";
 import { ClusterGroupImport } from "./ClusterGroupImport";
 import { mergeDiscoveredPages } from "@/shared/contentClusters";
 import { mapMessage } from "./useClusterChanges";
 import type { useClusterMap } from "./useClusterMap";
-export function ClusterOverview({
-  projectId,
-  query,
-  pages,
-  clusters,
-  draft,
-  pillarUrl,
-  selected,
-  setPages,
-  editCluster,
-  cannotEdit,
-  missingDomain,
-  begin,
-  setDraft,
-  save,
-  discovery,
-  suggestionsRef,
-  editor,
-  error,
-}: ReturnType<typeof useClusterMap>) {
+export function ClusterOverview(map: ReturnType<typeof useClusterMap>) {
+  const {
+    projectId,
+    query,
+    pages,
+    clusters,
+    draft,
+    pillarUrl,
+    selected,
+    setPages,
+    editCluster,
+    cannotEdit,
+    missingDomain,
+    begin,
+    setDraft,
+    save,
+    discovery,
+    suggestionsRef,
+    editor,
+    error,
+  } = map;
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-linear-to-l from-primary/10 via-base-100 to-base-100 p-4 sm:p-6">
@@ -66,22 +68,33 @@ export function ClusterOverview({
         )}
       </header>
       {query.data && (
-        <KeywordPlans
-          projectId={projectId}
-          inventory={pages}
-          domain={query.data.domain ?? ""}
-          clusters={clusters}
-          onMap={
-            cannotEdit || draft || pillarUrl
-              ? undefined
-              : (cluster, inspected) => {
-                  setPages((current) =>
-                    mergeDiscoveredPages([...current, ...inspected]),
-                  );
-                  editCluster(cluster);
-                }
-          }
-        />
+        <>
+          {query.data.canManage && !missingDomain && (
+            <ClusterBuilder map={map} />
+          )}
+          <details className="text-sm">
+            <summary className="cursor-pointer font-semibold">
+              برنامه‌های ذخیره‌شده و ابزارهای دستی
+            </summary>
+            <KeywordPlans
+              compact
+              projectId={projectId}
+              inventory={pages}
+              domain={query.data.domain ?? ""}
+              clusters={clusters}
+              onMap={
+                cannotEdit || draft || pillarUrl
+                  ? undefined
+                  : (cluster, inspected) => {
+                      setPages((current) =>
+                        mergeDiscoveredPages([...current, ...inspected]),
+                      );
+                      editCluster(cluster);
+                    }
+              }
+            />
+          </details>
+        </>
       )}
       {missingDomain && (
         <section

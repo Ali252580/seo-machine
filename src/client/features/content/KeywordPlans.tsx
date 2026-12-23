@@ -30,6 +30,7 @@ export function useKeywordPlans(projectId: string) {
   });
 }
 type Props = {
+  compact?: boolean;
   projectId: string;
   inventory: DiscoveredClusterPage[];
   domain: string;
@@ -48,7 +49,7 @@ export function KeywordPlans(props: Props) {
   if (query.isError)
     return (
       <>
-        {props.domain && (
+        {!props.compact && props.domain && (
           <PillarSearch
             projectId={projectId}
             keyword=""
@@ -103,7 +104,7 @@ export function KeywordPlans(props: Props) {
           </select>
         </label>
       )}
-      {!!props.domain && (
+      {!props.compact && !!props.domain && (
         <PillarSearch
           key={projectId + ":" + (plan?.id ?? "")}
           projectId={projectId}

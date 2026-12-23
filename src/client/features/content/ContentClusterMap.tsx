@@ -53,6 +53,7 @@ function renderWorkspace(
     closeEditor,
     busy,
     saveGroup,
+    researchTopic,
     withEvidence,
     editingUrl,
   }: ReturnType<typeof useClusterMap>,
@@ -130,8 +131,8 @@ function renderWorkspace(
               <h3 className="font-bold">هنوز گروهی در نقشه ندارید</h3>
               <p className="text-sm text-base-content/75">
                 {pages.length
-                  ? "پیلار و صفحات مرتبط را انتخاب کنید."
-                  : "برای اولین گروه، صفحات را از سایت یا فایل دریافت کنید."}
+                  ? "از بالای صفحه تحقیق را شروع کنید یا گروهی دستی بسازید."
+                  : "با شروع تحقیق، صفحات سایت خودکار بررسی می‌شوند."}
               </p>
               {query.data.canManage && (
                 <a
@@ -156,12 +157,14 @@ function renderWorkspace(
               domain={query.data.domain}
               inventory={query.data.pages}
               clusters={clusters.map((group) => ({
+                ...group,
                 pillar: withEvidence(group.pillar),
                 pages: group.pages.map(withEvidence),
               }))}
               projectId={projectId}
               disabled={cannotEdit}
               saved={draft === null}
+              onResearch={(term) => researchTopic.current?.(term)}
               onEdit={editCluster}
               onRemove={(url) => {
                 if (cannotEdit || draft) return;
@@ -221,10 +224,6 @@ function renderEditor({
           <details
             ref={discovery}
             key={query.data ? "loaded" : "loading"}
-            open={
-              query.data?.pages.length === 0 &&
-              query.data?.clusters.length === 0
-            }
             id="cluster-discovery"
             className="scroll-mt-4 space-y-4 rounded-xl border border-base-300 p-4"
           >

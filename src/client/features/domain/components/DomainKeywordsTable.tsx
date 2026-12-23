@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import {
   createColumnHelper,
-  type ColumnDef,
+  type TableOptions,
   type RowSelectionState,
 } from "@tanstack/react-table";
 import {
@@ -53,7 +53,7 @@ function DomainKeywordsTableComponent({
       ) as RowSelectionState,
     [selectedKeywords],
   );
-  const columns = useMemo<ColumnDef<KeywordRow>[]>(
+  const columns = useMemo<TableOptions<KeywordRow>["columns"]>(
     () => [
       makeSelectionColumn<KeywordRow>(selectAnchorRef),
       keywordColumnHelper.accessor("keyword", {

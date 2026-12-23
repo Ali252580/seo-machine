@@ -50,6 +50,7 @@ export function useClusterMap(projectId: string) {
     ...evidenceByUrl.get(page.url),
     ...page,
   });
+  const researchTopic = useRef<((term: string) => void) | null>(null);
   const editor = useRef<HTMLDetailsElement>(null);
   const discovery = useRef<HTMLDetailsElement>(null);
   const closeEditor = () => {
@@ -134,7 +135,20 @@ export function useClusterMap(projectId: string) {
             : "";
     setValidationError(message);
     if (message || !pillar) return;
-    const next = [...otherClusters, { pillar, pages: chosen }];
+    const previous = clusters.find((g) => g.pillar.url === editingUrl);
+    const next = [
+      ...otherClusters,
+      {
+        ...previous,
+        pillar: {
+          ...pillar,
+          ...(previous?.pillar.pillarTopics
+            ? { pillarTopics: previous.pillar.pillarTopics }
+            : {}),
+        },
+        pages: chosen,
+      },
+    ];
     begin();
     setDraft(next);
     setEditingUrl(pillar.url);
@@ -160,6 +174,7 @@ export function useClusterMap(projectId: string) {
     setDraft,
     save,
     discovery,
+    researchTopic,
     suggestionsRef,
     editor,
     error,

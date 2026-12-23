@@ -20,7 +20,7 @@ export const ONBOARDING_OPTION_LABELS: Readonly<Record<string, string>> = {
   "My own side project": "پروژه شخصی خودم",
   "I'm exploring before choosing a project": "هنوز در حال بررسی هستم",
   "Friend or colleague": "دوست یا همکار",
-  "AI (Claude, ChatGPT, etc)": "هوش مصنوعی (Claude، ChatGPT و غیره)",
+  "AI (Claude, ChatGPT, etc)": "هوش مصنوعی",
   Other: "سایر",
 };
 

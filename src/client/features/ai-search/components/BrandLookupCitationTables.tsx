@@ -33,8 +33,7 @@ function HeaderWithHelp({
   );
 }
 
-const PLATFORM_HELP =
-  "Which AI surface produced the answer — ChatGPT or Google AI Overview.";
+const PLATFORM_HELP = "منبع پاسخ در جست‌وجو یا گفت‌وگو";
 
 /**
  * Platform indicator used only when a table actually spans >1 platform. A dot +

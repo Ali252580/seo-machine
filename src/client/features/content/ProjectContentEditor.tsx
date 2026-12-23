@@ -920,7 +920,7 @@ export function ProjectContentEditor({
                     <p role="status" className="text-sm text-success">
                       منابع پیلار از{" "}
                       {sharedStudy.search.provider === "openai"
-                        ? "جست‌وجوی وب OpenAI"
+                        ? "جست‌وجوی وب"
                         : "رقبای پروژه"}{" "}
                       آماده‌اند.
                     </p>
@@ -928,7 +928,7 @@ export function ProjectContentEditor({
                   <p className="text-xs leading-6">
                     {!sharedStudy &&
                       needsSearch &&
-                      "جست‌وجوی وب با OpenAI اعتبار مصرف می‌کند. "}
+                      "جست‌وجوی وب اعتبار مصرف می‌کند. "}
                     برای طراحی مقاله دست‌کم دو منبع خواندنی از سایت‌های مختلف
                     لازم است. هزینهٔ طراحی و نگارش جداگانه محاسبه می‌شود.
                   </p>

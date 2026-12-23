@@ -52,7 +52,6 @@ function ModelResultCard({
       >
         <ModelHeader
           model={modelResult.model}
-          modelName={null}
           tokens={null}
           webSearch={false}
           brandMentioned={null}
@@ -73,7 +72,6 @@ function ModelResultCard({
     >
       <ModelHeader
         model={modelResult.model}
-        modelName={modelResult.modelName}
         tokens={modelResult.outputTokens}
         webSearch={modelResult.webSearch}
         brandMentioned={modelResult.brandMentioned}
@@ -173,7 +171,6 @@ function CitationsList({
 
 function ModelHeader({
   model,
-  modelName,
   tokens,
   webSearch,
   brandMentioned,
@@ -181,7 +178,6 @@ function ModelHeader({
   status,
 }: {
   model: PromptExplorerModelResult["model"];
-  modelName: string | null;
   tokens: number | null;
   webSearch: boolean;
   brandMentioned: boolean | null;
@@ -194,9 +190,7 @@ function ModelHeader({
       <div className="flex flex-wrap items-center gap-2">
         <span className={`size-2 rounded-full ${accent.dot}`} />
         <h3 className="text-sm font-semibold">{formatModelLabel(model)}</h3>
-        {modelName ? (
-          <code className="text-xs text-base-content/50">{modelName}</code>
-        ) : null}
+
         {status === "error" ? (
           <span className="badge badge-error badge-sm">Error</span>
         ) : null}

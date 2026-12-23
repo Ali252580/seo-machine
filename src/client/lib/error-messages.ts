@@ -25,13 +25,12 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   DATAFORSEO_AUTH_FAILED:
     "DataForSEO rejected the API key. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password.",
   EMBEDDING_FAILED:
-    "پردازش حافظهٔ پروژه کامل نشد. دسترسی به صفحات و سرویس OpenAI را بررسی کنید.",
+    "پردازش حافظهٔ پروژه کامل نشد. دسترسی به صفحات و سرویس تحلیل را بررسی کنید.",
   OPENAI_SEARCH_CONFIG:
-    "اتصال به OpenAI برقرار نشد. مدیر سامانه کلید و دسترسی سرویس را بررسی کند.",
+    "اتصال به سرویس جست‌وجو برقرار نشد. مدیر سامانه کلید و دسترسی سرویس را بررسی کند.",
   OPENAI_SEARCH_QUOTA:
-    "اعتبار یا سقف مصرف API در حساب OpenAI کافی نیست. مدیر سامانه وضعیت حساب OpenAI را بررسی کند.",
-  OPENAI_SEARCH_UNAVAILABLE:
-    "جست‌وجوی وب OpenAI کامل نشد. کمی بعد دوباره تلاش کنید.",
+    "اعتبار یا سقف مصرف API در حساب سرویس جست‌وجو کافی نیست. مدیر سامانه وضعیت حساب سرویس جست‌وجو را بررسی کند.",
+  OPENAI_SEARCH_UNAVAILABLE: "جست‌وجوی وب کامل نشد. کمی بعد دوباره تلاش کنید.",
   IMAGE_PROVIDER_CONFIG:
     "دسترسی سرویس تصویر برقرار نیست. مدیر سایت باید کلید و اعتبار سرویس را بررسی کند.",
   IMAGE_PROMPT_REJECTED:

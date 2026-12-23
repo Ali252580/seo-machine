@@ -170,9 +170,9 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
               onClick={() => save.mutate("index")}
             >
               {!data.total
-                ? "ساخت حافظه با OpenAI"
+                ? "ساخت حافظه"
                 : remaining
-                  ? "ادامهٔ پردازش با OpenAI"
+                  ? "ادامهٔ پردازش"
                   : "به‌روزرسانی حافظه"}
             </button>
             <span className="text-xs">
@@ -183,7 +183,7 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
           </div>
           <p className="text-xs text-base-content/75">
             عنوان‌ها، واژه‌های صفحات و کلمات ذخیره‌شدهٔ تازه یا تغییرکرده برای
-            پردازش به OpenAI ارسال می‌شوند. جست‌وجو در حافظه رایگان است.
+            پردازش به سرویس تحلیل ارسال می‌شوند. جست‌وجو در حافظه رایگان است.
           </p>
         </>
       )}
@@ -191,7 +191,7 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
         <p role="status">
           <span className="loading loading-spinner loading-sm" /> در حال{" "}
           {running || save.variables === "index"
-            ? "بررسی صفحات و ساخت حافظه با OpenAI"
+            ? "بررسی صفحات و ساخت حافظه"
             : "ثبت تغییرات"}
           …
         </p>
@@ -226,7 +226,7 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
             {data.credits.toLocaleString("fa")} اعتبار
           </p>
           <p>
-            <bdi>{data.model}</bdi> · هزینهٔ سرویس{" "}
+            هزینهٔ پردازش{" "}
             {data.costUsd.toLocaleString("fa", { maximumFractionDigits: 8 })}{" "}
             دلار
           </p>

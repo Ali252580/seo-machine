@@ -10,11 +10,11 @@ export function OpenAIProjects({
   return (
     <details className="rounded-xl border border-base-300 p-4">
       <summary className="font-semibold cursor-pointer">
-        مصرف OpenAI به تفکیک پروژه در بازهٔ انتخابی
+        مصرف هوش مصنوعی به تفکیک پروژه در بازهٔ انتخابی
       </summary>
       {!rows.length ? (
         <p className="mt-2 text-sm">
-          در این بازه هزینه‌ای برای OpenAI ثبت نشده است.
+          در این بازه هزینه‌ای برای پردازش ثبت نشده است.
         </p>
       ) : (
         <div className="mt-3 space-y-3">

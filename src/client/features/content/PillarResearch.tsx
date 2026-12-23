@@ -129,18 +129,17 @@ export function PillarResearch({
           disabled={run.isPending}
           onClick={() => run.mutate(false)}
         >
-          تحقیق گسترده در وب با OpenAI
+          تحقیق گسترده در وب
         </button>
         <span className="text-xs text-base-content/70">
-          جست‌وجوی وب با توجه به کلمات مرتبط پروژه، تا ۴ بار از ابزار جست‌وجوی
-          OpenAI استفاده می‌کند و هزینه دارد.
+          این تحقیق تا چهار جست‌وجوی وب انجام می‌دهد و اعتبار مصرف می‌کند.
         </span>
       </div>
       {run.isPending && (
         <LoadingStatus>
           {run.variables
             ? "در حال بررسی منابع رقبا…"
-            : "در حال جست‌وجوی وب با OpenAI و خواندن منابع…"}
+            : "در حال جست‌وجوی وب و خواندن منابع…"}
         </LoadingStatus>
       )}
       {run.error && (
@@ -166,7 +165,7 @@ export function PillarResearch({
           {report.data.search.items.length === 0 ? (
             <p role="status">
               {report.data.search.provider === "openai"
-                ? "جست‌وجوی OpenAI منبع قابل استفاده‌ای برنگرداند. عبارت دقیق‌تری وارد کنید."
+                ? "جست‌وجوی وب منبع قابل استفاده‌ای برنگرداند. عبارت دقیق‌تری وارد کنید."
                 : "منبعی پیدا نشد. دامنهٔ رقبا را در زمینهٔ پروژه بررسی کنید."}
             </p>
           ) : (

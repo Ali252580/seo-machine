@@ -248,7 +248,7 @@ export function ApiKeySettings() {
                 </span>
                 <input
                   className="input input-sm input-bordered w-full"
-                  placeholder="Claude Code on laptop"
+                  placeholder="دستیار روی لپ‌تاپ"
                   value={name}
                   maxLength={MAX_KEY_NAME_LENGTH}
                   onChange={(event) => setName(event.currentTarget.value)}

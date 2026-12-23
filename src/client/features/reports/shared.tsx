@@ -23,15 +23,8 @@ export const reportsQueryKey = (projectId: string) =>
 export const reportQueryKey = (projectId: string, reportId: string) =>
   ["report", projectId, reportId] as const;
 
-/**
- * "Ben · Claude Code". The person is the half that means something (it comes
- * from the session); the client half is a self-reported hint, so it stands
- * alone when the user cannot be resolved.
- */
 export function formatCreatedBy(report: ReportListItem): string {
-  return report.createdByName
-    ? `${report.createdByName} · ${report.createdBy}`
-    : report.createdBy;
+  return report.createdByName || "تیم پروژه";
 }
 
 /**

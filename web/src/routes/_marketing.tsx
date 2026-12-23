@@ -386,7 +386,7 @@ function FeatureDropdown() {
                     OpenSEO MCP
                   </span>
                   <span className="mt-0.5 block text-xs leading-relaxed text-neutral-600">
-                    اتصال Claude، Codex و دیگر عامل‌ها.
+                    اتصال دستیارهای سازگار با MCP.
                   </span>
                 </a>
                 <a

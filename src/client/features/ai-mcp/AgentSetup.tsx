@@ -38,7 +38,7 @@ export function AgentSetup({
         <p className="mt-3 text-pretty text-sm leading-relaxed text-base-content/60">
           {intent === "yes"
             ? AGENT_SETUP_DESCRIPTION
-            : "مانند Claude، نسخه دسکتاپ ChatGPT یا Grok Bot."}
+            : "می‌توانید یک دستیار سازگار با MCP را به پروژه وصل کنید."}
         </p>
       </div>
       {intent === "yes" ? (

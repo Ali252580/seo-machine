@@ -84,9 +84,7 @@ export function ResearchBrief({
         <h3 className="font-semibold">پژوهش مستند · {keyword}</h3>
         <span className="text-xs">
           {provider &&
-            (provider === "openai"
-              ? "جست‌وجوی وب OpenAI · "
-              : "رقبای پروژه · ")}
+            (provider === "openai" ? "جست‌وجوی وب · " : "رقبای پروژه · ")}
           {refs.length.toLocaleString("fa-IR")} منبع از{" "}
           {reading.attempted.toLocaleString("fa-IR")} صفحه
         </span>

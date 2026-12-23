@@ -74,6 +74,7 @@ export async function findPillars(
   domain: string,
   requested: string,
   saved: string[] = [],
+  additional: DiscoveredClusterPage[] = [],
 ) {
   const source = projectSearch(projectId, domain);
   const getReport = async (keyword: string) =>
@@ -98,6 +99,7 @@ export async function findPillars(
         clusterSearchTopic(url).slice(0, 180) ||
         domain,
     })),
+    ...additional,
     ...stored.map((p) => ({ ...p, gsc: undefined })),
     ...clusters.flatMap((c) => [c.pillar, ...c.pages]),
   ];

@@ -24,6 +24,7 @@ export const contentClustersSchema = z
     z.object({
       pillar: clusterPageSchema.extend({ pillarTopics: pillarTopicsSchema }),
       pages: z.array(clusterPageSchema).max(20),
+      planned: z.array(z.string().trim().min(2).max(100)).max(20).optional(),
     }),
   )
   .max(20);

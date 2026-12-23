@@ -51,7 +51,7 @@ export function SignupPreview({
     screen === "goal"
       ? "Pick up to three things you want to work on."
       : screen === "agent"
-        ? "Like Claude, ChatGPT Desktop, or Grok Bot."
+        ? "Connect an assistant that supports MCP."
         : screen === "prompt"
           ? AGENT_SETUP_DESCRIPTION
           : "Your dashboard is next. Finish your project setup there.";

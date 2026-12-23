@@ -25,7 +25,7 @@ it("keeps memory actions available without a manual synonym editor", () => {
     indexed: 0,
   };
   client.setQueryData(key, base);
-  expect(render()).toContain("ساخت حافظه با OpenAI");
+  expect(render()).toContain("ساخت حافظه");
   expect(render()).not.toContain("<textarea");
   client.setQueryData(key, {
     ...base,
