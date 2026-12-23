@@ -149,7 +149,7 @@ function Pricing() {
       },
       {
         key: "ai",
-        label: "ChatGPT brand checks",
+        label: "AI brand checks",
         detail: `${inputs.aiScans.toLocaleString()} checks this month`,
         credits: inputs.aiScans * CREDITS_PER_UNIT.aiCitation,
       },
@@ -216,7 +216,7 @@ function Pricing() {
         <ul className="mt-4 space-y-2">
           {[
             "Keyword research, backlinks, rank tracking, and site audits",
-            "Works inside Claude, Cursor, and ChatGPT",
+            "Works with compatible MCP clients",
             "Google Search Console data is free and doesn't touch your $10",
             "Includes $10 of usage every month",
             "Buy extra usage anytime; it never expires",
@@ -299,7 +299,7 @@ function Pricing() {
                 onChange={(v) => set("backlinks", v)}
               />
               <Slider
-                label="ChatGPT brand checks / month"
+                label="AI brand checks / month"
                 hint="This is the expensive one, about $1.09 each."
                 value={inputs.aiScans}
                 min={0}

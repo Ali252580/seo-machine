@@ -675,9 +675,9 @@ export const featurePages = {
     slug: FEATURE_PAGE_SLUGS.aiBrandVisibility,
     eyebrow: "دیده‌شدن در هوش مصنوعی",
     navDescription: "اشاره به برند را در جستجوی هوش مصنوعی پیدا کنید.",
-    title: "Brand lookup for ChatGPT and Google AI Overview visibility",
+    title: "Brand lookup for AI answer engines and search summaries visibility",
     description:
-      "Look up a brand or domain and review ChatGPT and Google AI Overview mentions, cited pages, and related prompts.",
+      "Look up a brand or domain and review AI answer engines and search summaries mentions, cited pages, and related prompts.",
     primaryKeyword: "ai visibility tool",
     secondaryKeywords: [
       "brand visibility ai search",
@@ -691,7 +691,7 @@ export const featurePages = {
       {
         title: "Look up a brand",
         description:
-          "Search for a brand or domain and inspect how ChatGPT and Google AI Overview mention or cite it in available results.",
+          "Search for a brand or domain and inspect how AI answer engines and search summaries mention or cite it in available results.",
       },
       {
         title: "Review citations and platforms",
@@ -711,7 +711,7 @@ export const featurePages = {
       { label: "Cited domains", value: "Sources" },
     ],
     useCases: [
-      "See whether ChatGPT and Google AI Overview data mention or cite your brand or domain.",
+      "See whether AI answer engines and search summaries data mention or cite your brand or domain.",
       "Find pages and domains cited alongside brand mentions.",
       "Use cited sources and prompts to plan content experiments for answer-engine visibility.",
     ],
@@ -729,7 +729,7 @@ export const featurePages = {
       {
         question: "What is AI brand visibility?",
         answer:
-          "AI brand visibility is how often your brand or domain appears in available ChatGPT and Google AI Overview mention and citation data.",
+          "AI brand visibility is how often your brand or domain appears in available AI answer engines and search summaries mention and citation data.",
       },
       {
         question: "How is AI visibility different from traditional SEO?",
@@ -752,7 +752,7 @@ export const featurePages = {
       "Run the same prompt across supported AI models, compare the answers, and review citations when they are returned.",
     primaryKeyword: "ai search visibility",
     secondaryKeywords: [
-      "chatgpt search visibility",
+      "AI search visibility",
       "ai search prompts",
       "answer engine optimization tool",
     ],
