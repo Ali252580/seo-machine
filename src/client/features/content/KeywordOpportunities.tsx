@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { clusterSearchTopic } from "@/shared/contentClusters";
 import { useState } from "react";
 import { getKeywordOpportunities } from "@/serverFunctions/contentResearch";
 import { contentTopicSearch } from "./contentWorkspaceData";
@@ -18,12 +19,12 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
       (filter === "page" ? r.page : filter === "new" ? !r.page : r.saved),
   );
   return (
-    <details className="rounded-xl border border-base-300 bg-base-100 p-4 text-sm">
-      <summary className="cursor-pointer font-semibold">
+    <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4 text-sm">
+      <h2 className="font-semibold">
         فرصت‌های محتوا{" "}
         {q.data &&
           "· " + q.data.rows.length.toLocaleString("fa-IR") + " پیشنهاد"}
-      </summary>
+      </h2>
       <details className="text-xs leading-6 text-base-content/75">
         <summary className="cursor-pointer font-medium">
           رتبه و صفحهٔ هر عبارت چگونه انتخاب شده‌اند؟
@@ -31,7 +32,8 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
         <p className="my-2 leading-6">
           بهترین رتبه از آخرین بررسی هر دستگاه انتخاب می‌شود. آمار ۲۸ روزه مربوط
           به صفحه‌ای است که در نمونهٔ سرچ کنسول بیشترین نمایش را برای آن عبارت
-          داشته است. نمونه ممکن است ناقص باشد.
+          داشته است. تطبیق موضوعی فقط یک پیشنهاد است. پیدا نشدن صفحه در این
+          نمونه به معنی نبودن آن در سایت نیست.
         </p>
       </details>
       {q.isPending ? (
@@ -46,7 +48,7 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
             {[
               ["all", "همه"],
               ["page", "بهبود صفحه"],
-              ["new", "بدون صفحهٔ شناسایی‌شده"],
+              ["new", "نیازمند بررسی"],
               ["saved", "ذخیره‌شده"],
             ].map(([value, label]) => (
               <button
@@ -70,6 +72,19 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
               >
                 <div className="min-w-0 break-words">
                   <strong>{r.keyword}</strong>
+                  {r.page && (
+                    <p className="text-xs leading-6">
+                      <a
+                        className="link link-primary"
+                        href={r.page}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {clusterSearchTopic(r.page) || new URL(r.page).hostname}
+                      </a>{" "}
+                      · {r.source}
+                    </p>
+                  )}
                   <p className="text-xs leading-6">
                     {r.reason}
                     {r.impressions !== null &&
@@ -98,7 +113,7 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
                     brief: r.reason,
                   }}
                 >
-                  {r.page ? "بهبود همین صفحه" : "بررسی موضوع تازه"}
+                  {r.page ? "بررسی همین صفحه" : "بررسی پوشش موضوع"}
                 </Link>
               </div>
             ))}
@@ -117,6 +132,6 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
           </div>
         </>
       )}
-    </details>
+    </section>
   );
 }
