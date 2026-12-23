@@ -91,6 +91,7 @@ const SUMMARY_HEAD_CHARS = 300;
 
 export function toModelOutput(result: CallToolResult): {
   summary: string;
+  isError?: boolean;
   data?: CallToolResult["structuredContent"];
 } {
   const text = (result.content ?? [])
@@ -99,6 +100,7 @@ export function toModelOutput(result: CallToolResult): {
     )
     .map((part) => part.text)
     .join("\n");
+  if (result.isError) return { summary: text.slice(0, 1000), isError: true };
   const data = result.structuredContent;
   // A text-only response still gets a `{ meta }` structuredContent when it
   // carries a deep link; that is not a second copy of the text.

@@ -4,6 +4,7 @@ import { requireProjectContext } from "./middleware";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import {
+  AUTO_PAGES_KEY,
   getAutomationEnabled,
   setAutomationEnabled,
   SKILL_AUTOMATION_KEY,
@@ -21,6 +22,7 @@ export const getProjectAutomation = createServerFn({ method: "POST" })
   .validator(input)
   .handler(async ({ context }) => ({
     enabled: await getAutomationEnabled(context.projectId),
+    autoPages: await getAutomationEnabled(context.projectId, AUTO_PAGES_KEY),
     skillsEnabled: await getAutomationEnabled(
       context.projectId,
       SKILL_AUTOMATION_KEY,
@@ -45,10 +47,15 @@ export const getProjectSkillRuns = createServerFn({ method: "POST" })
 
 export const runProjectSkill = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(input.extend({ skill: skillRunSchema.shape.name }))
+  .validator(
+    input.extend({
+      skill: skillRunSchema.shape.name,
+      saveNewPages: z.boolean().default(false),
+    }),
+  )
   .handler(({ context, data }) => {
     requireOrgPermission(context, { integration: ["manage"] });
-    return runAutomaticSkill(context.projectId, data.skill);
+    return runAutomaticSkill(context.projectId, data.skill, data.saveNewPages);
   });
 
 export const getArticleTopicAutomation = createServerFn({ method: "POST" })
@@ -74,6 +81,17 @@ export const getArticleTopicAutomation = createServerFn({ method: "POST" })
     };
   });
 
+export const saveAutoPages = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input.extend({ enabled: z.boolean() }))
+  .handler(({ context, data }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    return setAutomationEnabled(
+      context.projectId,
+      data.enabled,
+      AUTO_PAGES_KEY,
+    );
+  });
 export const saveProjectSkillAutomation = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input.extend({ enabled: z.boolean() }))

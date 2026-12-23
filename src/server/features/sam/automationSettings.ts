@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { projectContextSections } from "@/db/schema";
 
 // Internal key cannot be edited through the public project-memory schema.
+export const AUTO_PAGES_KEY = "system:auto-key-pages";
 export const AUTOMATION_KEY = "system:weekly-seo-automation";
 export const SKILL_AUTOMATION_KEY = "system:seo-skill-automation";
 

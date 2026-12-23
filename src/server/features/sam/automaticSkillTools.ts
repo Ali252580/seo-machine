@@ -8,8 +8,17 @@ const performance = [
   "get_rank_tracker",
 ];
 const allowed: Record<AutomaticSkill, string[]> = {
-  "seo-project-setup": [...reading, "list_saved_keywords"],
-  "seo-coach": [...performance, "get_audit_issues"],
+  "seo-project-setup": [
+    ...reading,
+    "list_saved_keywords",
+    "get_search_console_performance",
+  ],
+  "seo-coach": [
+    ...performance,
+    "get_audit_issues",
+    "compare_search_console_pages",
+    "get_search_opportunities",
+  ],
   "seo-audit": [
     ...reading,
     "get_audit_issues",
@@ -26,12 +35,15 @@ const allowed: Record<AutomaticSkill, string[]> = {
     "get_serp_results",
   ],
   "keyword-clustering": [
+    "list_content_clusters",
     ...reading,
     "list_saved_keywords",
     "get_search_console_performance",
     "get_serp_results",
   ],
   "competitive-landscape": [
+    "list_saved_keywords",
+    "get_search_console_performance",
     ...reading,
     "find_serp_competitors",
     "get_serp_results",
@@ -39,6 +51,7 @@ const allowed: Record<AutomaticSkill, string[]> = {
     "get_ranked_keywords",
   ],
   "competitor-analysis": [
+    "list_saved_keywords",
     ...reading,
     "get_domain_overview",
     "get_ranked_keywords",
@@ -46,12 +59,14 @@ const allowed: Record<AutomaticSkill, string[]> = {
     "get_serp_results",
   ],
   "link-prospecting": [
+    "list_saved_keywords",
     ...reading,
     "get_serp_results",
     "get_backlinks_profile",
     "get_backlinks_overview",
   ],
   "local-seo": [
+    "search_serp_locations",
     ...reading,
     "search_local_businesses",
     "get_local_serp_results",
@@ -83,8 +98,9 @@ export function automaticSkillTools(
   name: AutomaticSkill,
   beforeCall: () => Promise<void>,
   used: string[],
+  failures: Set<string> = new Set(),
 ): ToolSet {
-  let busy = false;
+  let tail = Promise.resolve();
   return Object.fromEntries(
     allowed[name].flatMap((toolName) => {
       const base = all[toolName];
@@ -99,18 +115,38 @@ export function automaticSkillTools(
               args: unknown,
               options: Parameters<typeof execute>[1],
             ) => {
-              if (busy || used.length >= 4)
-                return {
-                  error:
-                    "Automatic run limit reached; summarize available evidence.",
-                };
-              busy = true;
+              const previous = tail;
+              let release!: () => void;
+              tail = new Promise<void>((resolve) => {
+                release = resolve;
+              });
+              await previous;
               try {
+                if (options.abortSignal?.aborted || used.length >= 4) {
+                  failures.add(toolName);
+                  return {
+                    error:
+                      "Automatic run limit reached; summarize available evidence.",
+                  };
+                }
                 await beforeCall();
                 used.push(toolName);
-                return await execute(boundedSkillArgs(toolName, args), options);
+                const result = await execute(
+                  boundedSkillArgs(toolName, args),
+                  options,
+                );
+                if (
+                  !result ||
+                  (typeof result === "object" &&
+                    (("error" in result && result.error) ||
+                      ("blocked" in result && result.blocked) ||
+                      ("connected" in result && result.connected === false) ||
+                      ("isError" in result && result.isError)))
+                )
+                  failures.add(toolName);
+                return result;
               } finally {
-                busy = false;
+                release();
               }
             },
           },

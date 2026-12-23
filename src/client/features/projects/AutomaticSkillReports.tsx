@@ -29,8 +29,13 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   });
   const execution = useMutation({
     mutationFn: (skill: AutomaticSkill) =>
-      runProjectSkill({ data: { projectId, skill } }),
+      runProjectSkill({
+        data: { projectId, skill, saveNewPages: skill === "seo-project-setup" },
+      }),
     onSuccess: async () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["projectContext", projectId],
+      });
       await Promise.all([
         query.refetch(),
         queryClient.invalidateQueries({
@@ -40,10 +45,11 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
     },
   });
   return (
-    <section className="space-y-4 rounded-xl border border-base-300 p-4">
-      <h2 className="text-xl font-bold">اجرا و گزارش مهارت‌های سئو</h2>
-      <p className="text-sm leading-7">
-        مهارت را انتخاب کنید و «اجرا» را بزنید. نتیجه در پروژه ثبت می‌شود و ممکن است از اعتبار سازمان کسر شود.
+    <section className="space-y-2 rounded-xl border border-base-300 p-3">
+      <h2 className="text-lg font-bold">اجرا و گزارش مهارت‌های سئو</h2>
+      <p className="text-xs leading-6">
+        مهارت را انتخاب کنید و «اجرا» را بزنید. نتیجه در پروژه ثبت می‌شود و ممکن
+        است از اعتبار سازمان کسر شود.
       </p>
       <Link
         className="link text-sm"
@@ -66,7 +72,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
         return (
           <details
             key={skill.name}
-            className="rounded-lg border border-base-300 p-3"
+            className="rounded-lg border border-base-300 px-3 py-2"
           >
             <summary className="cursor-pointer leading-7">
               {skill.title}{" "}
@@ -74,6 +80,12 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
                 {run ? labels[run.status] : "هنوز اجرا نشده"}
               </span>
             </summary>
+            {skill.name === "seo-project-setup" && (
+              <p className="text-xs leading-6 mt-2">
+                اجرای دستی تا ۱۵ صفحهٔ کلیدی جدید را به شناخت‌نامه اضافه می‌کند.
+                اطلاعات قبلی تغییر نمی‌کند.
+              </p>
+            )}
             {settings.data?.canManage && (
               <button
                 type="button"
@@ -83,23 +95,31 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
               >
                 {execution.isPending && execution.variables === skill.name
                   ? "در حال اجرا…"
-                  : run ? "اجرای دوباره" : "اجرا"}
+                  : skill.name === "seo-project-setup"
+                    ? "اجرا و ثبت صفحات جدید"
+                    : run
+                      ? "اجرای دوباره"
+                      : "اجرا"}
               </button>
             )}
             {execution.variables === skill.name && execution.error && (
               <p role="alert">{getStandardErrorMessage(execution.error)}</p>
             )}
             {execution.variables === skill.name && execution.data === false && (
-              <p role="status">
-                بین دو اجرای پروژه دو دقیقه صبر کنید.
-              </p>
+              <p role="status">بین دو اجرای پروژه دو دقیقه صبر کنید.</p>
             )}
             {run ? (
               <>
                 <p className="mb-3 text-xs">
-                  آخرین اجرا: {formatPersianDate(run.updatedAt, { dateStyle: "medium", timeStyle: "short" })}
+                  آخرین اجرا:{" "}
+                  {formatPersianDate(run.updatedAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
                 </p>
-                <Markdown>{run.report}</Markdown>
+                <div className="max-w-full overflow-x-auto text-sm [overflow-wrap:anywhere]">
+                  <Markdown>{run.report}</Markdown>
+                </div>
                 {run.writingTopic && (
                   <Link
                     className="btn btn-sm btn-outline mt-3"
@@ -111,15 +131,14 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
                     بررسی نتیجه در بخش مقالات
                   </Link>
                 )}
-                <p className="mt-3 text-xs text-base-content/60">
+                <details className="mt-3 text-xs text-base-content/60">
+                  <summary className="cursor-pointer">جزئیات اجرا</summary>
                   ابزارهای فراخوانی‌شده (شامل تلاش ناموفق):{" "}
                   {run.tools.join("، ") || "تحلیل زمینهٔ ذخیره‌شده"}
-                </p>
+                </details>
               </>
             ) : (
-              <p className="text-sm">
-                گزارش این مهارت هنوز ثبت نشده است.
-              </p>
+              <p className="text-sm">گزارش این مهارت هنوز ثبت نشده است.</p>
             )}
           </details>
         );

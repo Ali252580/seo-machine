@@ -4,6 +4,7 @@ import {
   getProjectAutomation,
   saveProjectAutomation,
   saveProjectSkillAutomation,
+  saveAutoPages,
 } from "@/serverFunctions/automation";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
@@ -21,6 +22,11 @@ export function ProjectAutomationSettings({
   const save = useMutation({
     mutationFn: (enabled: boolean) =>
       saveProjectAutomation({ data: { projectId, enabled } }),
+    onSuccess: () => client.invalidateQueries({ queryKey }),
+  });
+  const pages = useMutation({
+    mutationFn: (enabled: boolean) =>
+      saveAutoPages({ data: { projectId, enabled } }),
     onSuccess: () => client.invalidateQueries({ queryKey }),
   });
   const saveSkills = useMutation({
@@ -79,6 +85,24 @@ export function ProjectAutomationSettings({
           />
           اجرای خودکار ۹ مهارت سئو
         </label>
+        <label className="flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="toggle toggle-sm toggle-primary"
+            checked={settings.data?.autoPages ?? false}
+            disabled={
+              !settings.data?.canManage ||
+              !settings.data.skillsEnabled ||
+              pages.isPending ||
+              settings.isFetching
+            }
+            onChange={(event) => pages.mutate(event.target.checked)}
+          />
+          افزودن صفحات کلیدی جدید در اجرای زمان‌بندی‌شدهٔ شناخت پروژه
+        </label>
+        {pages.error && (
+          <p role="alert">{getStandardErrorMessage(pages.error)}</p>
+        )}
         <p className="text-sm leading-7">
           موضوع پیشنهادی تحقیق کلمات و صفحات مشابه را در{" "}
           <Link
@@ -101,9 +125,9 @@ export function ProjectAutomationSettings({
             زمان‌بندی و محدودیت هر اجرا
           </summary>
           <p>
-            در هر نوبت روزانه حداکثر یک مهارت با ۴ درخواست ابزار و ۵ مرحلهٔ مدل
-            اجرا می‌شود. دور اول حداقل ۹ نوبت زمان می‌برد. بررسی مجدد گزارش‌ها
-            زودتر از ۳۰ روز و موارد ناقص یا ناموفق زودتر از ۷ روز انجام نمی‌شود.
+            در هر نوبت روزانه حداکثر یک مهارت با بودجهٔ محدود درخواست‌ها اجرا
+            می‌شود. دور اول حداقل ۹ نوبت زمان می‌برد. بررسی مجدد گزارش‌ها زودتر
+            از ۳۰ روز و موارد ناقص یا ناموفق زودتر از ۷ روز انجام نمی‌شود.
             هدف‌ها و رقبای پیشنهادی را در زمینهٔ پروژه ثبت کنید.
           </p>
         </details>
