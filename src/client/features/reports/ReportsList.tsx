@@ -75,7 +75,7 @@ export function ReportsList({
                 <Link
                   to="/p/$projectId/reports/$reportId"
                   params={{ projectId, reportId: report.id }}
-                  className="link link-hover rounded font-medium leading-6 wrap-anywhere focus-visible:outline-2 focus-visible:outline-primary"
+                  className="link link-hover rounded font-medium motion-safe:transition-colors hover:text-primary leading-6 wrap-anywhere focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {report.title}
                 </Link>

@@ -1,3 +1,4 @@
+import { GradientText, Squares } from "../../../../../../web/src/react-bits";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -193,7 +194,8 @@ function ReportDetailPage() {
       dir="rtl"
       className="flex h-full min-h-0 flex-col gap-2 p-2 md:p-4 pb-20 md:pb-4"
     >
-      <div className="rounded-2xl bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="bits-spot relative isolate overflow-hidden rounded-2xl bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
+        <Squares />
         <div className="flex gap-3 items-center min-w-0">
           <span className="hidden sm:grid place-items-center size-11 shrink-0 rounded-xl bg-primary/10 text-primary">
             <ChartNoAxesCombined />
@@ -209,11 +211,13 @@ function ReportDetailPage() {
                 گزارش‌ها
               </Link>
               <span> / </span>
-              <span className="truncate">
-                {report.templateName ??
-                  (report.skill === "search-performance"
-                    ? "سرچ کنسول"
-                    : (report.skill ?? "گزارش سایت"))}
+              <span className="truncate text-sm font-bold">
+                <GradientText>
+                  {report.templateName ??
+                    (report.skill === "search-performance"
+                      ? "سرچ کنسول"
+                      : (report.skill ?? "گزارش سایت"))}
+                </GradientText>
               </span>
             </div>
             <h1
