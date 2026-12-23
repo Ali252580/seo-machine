@@ -1,3 +1,4 @@
+import { SearchAlerts } from "@/client/features/search-performance/SearchAlerts";
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DashboardOnboarding } from "./DashboardOnboarding";
@@ -182,6 +183,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           </dl>
         </header>
 
+        {gscConnected && <SearchAlerts projectId={projectId} compact />}
         <WorkspaceMergeBanner />
 
         {overviewQuery.isError && (

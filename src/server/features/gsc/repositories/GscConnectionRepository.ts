@@ -41,6 +41,8 @@ async function upsert(input: {
     .onConflictDoUpdate({
       target: gscConnections.projectId,
       set: {
+        monitorNextAt: null,
+        monitorState: null,
         siteUrl: input.siteUrl,
         organizationId: input.organizationId,
         connectedByUserId: input.connectedByUserId,

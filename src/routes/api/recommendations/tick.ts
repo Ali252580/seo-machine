@@ -1,3 +1,4 @@
+import { scheduledSearchMonitor } from "@/server/features/gsc/searchMonitor";
 import { createFileRoute } from "@tanstack/react-router";
 import { withPgClient } from "@/db";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/api/recommendations/tick")({
         }
         if (process.env.VERCEL === "1" || process.env.AUDIT_RUNNER === "node") {
           const { waitUntil } = await import("cloudflare:workers");
+          waitUntil(scheduledSearchMonitor());
           waitUntil(
             withPgClient(async () => {
               const { runPendingNodeAudits } =

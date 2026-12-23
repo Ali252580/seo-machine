@@ -24,6 +24,8 @@ export const gscConnections = sqliteTable(
     connectedByUserId: text("connected_by_user_id").notNull(),
     gscAccountId: text("gsc_account_id"),
     connectedAccountEmail: text("connected_account_email"),
+    monitorNextAt: text("monitor_next_at"),
+    monitorState: text("monitor_state"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),

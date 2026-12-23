@@ -1,3 +1,4 @@
+import { scheduledSearchMonitor } from "@/server/features/gsc/searchMonitor";
 import { createFileRoute } from "@tanstack/react-router";
 import { withPgClient } from "@/db";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/api/rank-tracking/tick")({
         }
         if (process.env.VERCEL !== "1")
           return new Response(null, { status: 404 });
+        const { waitUntil } = await import("cloudflare:workers");
+        waitUntil(scheduledSearchMonitor());
         const result = await withPgClient(() =>
           runScheduledRankChecks("vercel"),
         );

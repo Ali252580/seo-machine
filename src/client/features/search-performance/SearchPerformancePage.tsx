@@ -1,3 +1,4 @@
+import { SearchAlerts } from "@/client/features/search-performance/SearchAlerts";
 import { SearchPagePriorities } from "./SearchPagePriorities";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { useEffect, useState } from "react";
@@ -345,6 +346,7 @@ export function SearchPerformancePage({
             )}
           </div>
         </header>
+        {report?.connected && <SearchAlerts projectId={projectId} />}
 
         <div
           id="search-performance-filters"

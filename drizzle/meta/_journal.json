@@ -379,6 +379,13 @@
       "when": 1796310216766,
       "tag": "0053_account_project_preference",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1798027798090,
+      "tag": "0054_gsc_monitor",
+      "breakpoints": true
     }
   ]
 }
