@@ -11,6 +11,30 @@ import {
 import type { useClusterMap } from "./useClusterMap";
 import { contentTopicSearch } from "./contentWorkspaceData";
 
+function RelatedPages({ result: r }: { result: Blueprint }) {
+  return (
+    <>
+      {" "}
+      {!!r.relatedPages.length && (
+        <section className="rounded-xl bg-base-200 p-3 space-y-2">
+          <h4 className="font-bold">برای این عبارت‌ها صفحهٔ مرتبط پیدا شد</h4>
+          <p>قبل از ساخت صفحهٔ جدید، محتوای فعلی را بررسی کنید.</p>
+          {r.relatedPages.map(({ term, url }) => (
+            <a
+              key={term}
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="block link link-primary"
+            >
+              {term} · بررسی صفحه
+            </a>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
 type MapState = ReturnType<typeof useClusterMap>;
 export function BlueprintEditor({
   result: r,
@@ -238,6 +262,7 @@ export function BlueprintEditor({
           ))}
         </select>
       </div>
+      <RelatedPages result={r} />
       <h4 className="font-bold">موضوع‌های پیشنهادی برای نگارش</h4>
       {ideas.map((idea, i) => (
         <div key={i} className="flex gap-2 items-center">

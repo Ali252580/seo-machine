@@ -26,6 +26,7 @@ vi.mock("@/serverFunctions/clusterBlueprint", () => ({
     domain: "site.ir",
     keyword: hub.title,
     keywords: ["گیاهان روف گاردن"],
+    knownPages: [support],
     inspected: [],
     search: { conflicts: [{ pages: [conflict] }] },
     status: "connected",
@@ -71,7 +72,12 @@ it("synthesizes both studies and project data without assigning competing URLs",
   decide.mockResolvedValue({
     pillar: 0,
     members: [1, 2, 39],
-    gaps: ["زهکشی روف گاردن", support.title, "https://other.ir"],
+    gaps: [
+      "قیمت روف گاردن در تهران",
+      "زهکشی روف گاردن",
+      support.title,
+      "https://other.ir",
+    ],
     reason: "تحلیل",
   });
   const r = await run();
@@ -80,6 +86,10 @@ it("synthesizes both studies and project data without assigning competing URLs",
   expect(input.saved).toHaveLength(1);
   expect(input.planned).toHaveLength(1);
   expect(r.pages).toEqual([support]);
+  expect(r.relatedPages).toContainEqual({
+    term: "قیمت روف گاردن در تهران",
+    url: conflict.url,
+  });
   expect(r.planned).toEqual(["زهکشی روف گاردن"]);
   expect(r.issues).toEqual([]);
 });

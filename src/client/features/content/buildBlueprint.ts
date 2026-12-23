@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { relevantSupport } from "@/shared/clusterEvidence";
+import { pageMatcher } from "@/shared/pageMatcher";
 import { sort } from "remeda";
 import {
   prepareBlueprint,
@@ -303,15 +304,28 @@ export async function buildBlueprint(
     ...members.map((m) => m.page),
   ].slice(0, 20);
   const suggestions = decision?.gaps ?? [...planned, ...saved];
-  const gaps = uncovered(keyword, suggestions, [
+  const allPages = [
     ...inventory,
     ...list,
     ...a.inspected,
-  ]).slice(0, 6);
+    ...a.knownPages,
+    ...groups.flatMap((g) => [g.pillar, ...g.pages]),
+  ];
+  const match = pageMatcher(domain, allPages);
+  const relatedPages = [
+    ...new Set([...suggestions, ...saved, ...planned]),
+  ].flatMap((term) => {
+    const found = match(term);
+    return found?.related ? [{ term, url: found.url }] : [];
+  });
+  const gaps = uncovered(keyword, suggestions, allPages)
+    .filter((t) => !match(t))
+    .slice(0, 6);
   return {
     keyword,
     domain,
     issues,
+    relatedPages,
     reason: decision?.reason ?? "",
     topics: a.topics,
     options,

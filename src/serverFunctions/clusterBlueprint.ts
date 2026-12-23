@@ -71,6 +71,10 @@ export const prepareBlueprint = createServerFn({ method: "POST" })
       keywords,
       storedCount: saved?.totalCount ?? null,
       wpCount: pages.length,
+      knownPages: pages.map((p) => ({
+        url: p.url,
+        title: p.title?.slice(0, 180) ?? "",
+      })),
     };
   });
 export const decideBlueprint = createServerFn({ method: "POST" })
