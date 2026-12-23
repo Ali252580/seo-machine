@@ -13,7 +13,12 @@ import {
   distinctReferences,
   researchDigest,
 } from "@/shared/researchDigest";
-import { identity, uncovered, type Page } from "@/shared/clusterBlueprint";
+import {
+  identity,
+  intentLabel,
+  uncovered,
+  type Page,
+} from "@/shared/clusterBlueprint";
 import {
   normalizeTopicText,
   clusterLinkUrlKey,
@@ -69,6 +74,30 @@ function candidates(advice: Advice, groups: ContentCluster[]) {
     )
     .forEach(add);
   return { choices, list: list.slice(0, 40) };
+}
+function describePick(
+  pillar: Page | undefined,
+  pick: Choice | undefined,
+  keyword: string,
+) {
+  if (!pillar) return "هنوز صفحهٔ مناسبی برای پیلار پیدا نشده است.";
+  const name = "«" + pillar.title.split(/[|»｜]/)[0].trim() + "»";
+  if (!pick || identity(pillar) !== identity(pick.page) || pick.approved)
+    return name + " قبلاً برای این گروه تأیید شده است.";
+  if (pick.metric)
+    return (
+      name +
+      " برای جست‌وجوی «" +
+      keyword +
+      "» در سرچ کنسول " +
+      pick.metric.impressions.toLocaleString("fa") +
+      " نمایش و " +
+      pick.metric.clicks.toLocaleString("fa") +
+      " کلیک داشته است."
+    );
+  if (pick.fit === 3)
+    return "موضوع «" + keyword + "» در متن اصلی " + name + " بررسی شده است.";
+  return "پیلار پیشنهادی برای «" + keyword + "» صفحهٔ " + name + " است.";
 }
 function signals(choice?: Choice) {
   return JSON.stringify({
@@ -315,18 +344,18 @@ export async function buildBlueprint(
   const relatedPages = [
     ...new Set([...suggestions, ...saved, ...planned]),
   ].flatMap((term) => {
-    const found = match(term);
+    const found = match(term) ?? match(intentLabel(term));
     return found?.related ? [{ term, url: found.url }] : [];
   });
   const gaps = uncovered(keyword, suggestions, allPages)
-    .filter((t) => !match(t))
+    .filter((t) => !match(t) && !match(intentLabel(t)))
     .slice(0, 6);
   return {
     keyword,
     domain,
     issues,
     relatedPages,
-    reason: decision?.reason ?? "",
+    reason: describePick(pillar, pick, keyword),
     topics: a.topics,
     options,
     choices,

@@ -26,7 +26,10 @@ vi.mock("@/serverFunctions/clusterBlueprint", () => ({
     domain: "site.ir",
     keyword: hub.title,
     keywords: ["گیاهان روف گاردن"],
-    knownPages: [support],
+    knownPages: [
+      support,
+      { url: "https://site.ir/photos", title: "نمونه کارهای روف گاردن" },
+    ],
     inspected: [],
     search: { conflicts: [{ pages: [conflict] }] },
     status: "connected",
@@ -73,6 +76,8 @@ it("synthesizes both studies and project data without assigning competing URLs",
     pillar: 0,
     members: [1, 2, 39],
     gaps: [
+      "معنی/چیست روف گاردن",
+      "تصاویر و نمونه روف گاردن",
       "قیمت روف گاردن در تهران",
       "زهکشی روف گاردن",
       support.title,
@@ -85,6 +90,7 @@ it("synthesizes both studies and project data without assigning competing URLs",
   expect(input.references).toHaveLength(2);
   expect(input.saved).toHaveLength(1);
   expect(input.planned).toHaveLength(1);
+  expect(r.reason).toContain(hub.title);
   expect(r.pages).toEqual([support]);
   expect(r.relatedPages).toContainEqual({
     term: "قیمت روف گاردن در تهران",
