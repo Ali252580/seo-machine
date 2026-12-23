@@ -2,6 +2,14 @@ import { z } from "zod";
 import { TAG_COLOR_KEYS } from "@/shared/tag-colors";
 import { booleanSearchParamSchema } from "@/types/schemas/domain";
 
+export const publicTerms = z
+  .array(z.string().trim().min(1).max(100))
+  .min(1)
+  .max(10);
+export const publicIdeaInput = z.object({
+  projectId: z.string().min(1),
+  terms: publicTerms,
+});
 const savedKeywordTagSchema = z.string().trim().min(1).max(64);
 const tagColorSchema = z.enum(TAG_COLOR_KEYS);
 const savedKeywordSortFields = [

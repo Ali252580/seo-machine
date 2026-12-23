@@ -1,3 +1,4 @@
+import { PublicIdeas } from "@/client/features/keywords/page/PublicIdeas";
 import { SignalNote } from "@/client/features/saved-keywords/SavedSignals";
 import {
   KeywordViewSwitch,
@@ -55,6 +56,17 @@ function SavedKeywordsRoute() {
   return <SavedKeywordsPage key={projectId} projectId={projectId} />;
 }
 
+function tagsForRows(selectedRows: SavedKeywordRow[]) {
+  const map = new Map<string, SavedKeywordTag>();
+  for (const row of selectedRows) {
+    for (const tag of row.tags) {
+      if (!map.has(tag.id)) map.set(tag.id, tag);
+    }
+  }
+  return sortArray([...map.values()], (a, b) =>
+    a.normalizedName.localeCompare(b.normalizedName),
+  );
+}
 function SavedKeywordsPage({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
   const plans = useKeywordPlans(projectId);
@@ -155,17 +167,7 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
     if (!isFetching) setPlanning(selectedRows);
   };
 
-  const selectedRowTags = useMemo<SavedKeywordTag[]>(() => {
-    const map = new Map<string, SavedKeywordTag>();
-    for (const row of selectedRows) {
-      for (const tag of row.tags) {
-        if (!map.has(tag.id)) map.set(tag.id, tag);
-      }
-    }
-    return sortArray([...map.values()], (a, b) =>
-      a.normalizedName.localeCompare(b.normalizedName),
-    );
-  }, [selectedRows]);
+  const selectedRowTags = tagsForRows(selectedRows);
 
   useEffect(() => {
     setRowSelection({});
@@ -304,6 +306,12 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
                 />
               )}
             </div>
+            {!isFetching && (
+              <PublicIdeas
+                projectId={projectId}
+                terms={selectedRows.map((r) => r.keyword)}
+              />
+            )}
             {!isLoading && <SignalNote rows={savedKeywords} />}
             {grouped && !isLoading && savedKeywords.length ? (
               <SavedKeywordTopics

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+  publicIdeaInput,
   deleteSavedKeywordTagSchema,
   researchKeywordsSchema,
   saveKeywordsSchema,
@@ -22,6 +23,19 @@ function shouldUseKeywordE2eFixtures() {
 async function getKeywordE2eFixtures() {
   return import("../../e2e/fixtures/keyword-research-fixtures");
 }
+
+export const getPublicIdeas = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(publicIdeaInput)
+  .handler(async ({ data }) => {
+    const { analyzePublicTerms } =
+      await import("@/server/features/keywords/services/research/publicIdeas");
+    try {
+      return await analyzePublicTerms(data.terms);
+    } catch {
+      return { status: "unavailable" as const, items: [] };
+    }
+  });
 
 export const researchKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
