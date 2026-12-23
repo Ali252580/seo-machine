@@ -61,7 +61,7 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
   const [planning, setPlanning] = useState<SavedKeywordRow[] | null>(null);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
-  const [grouped, setGrouped] = useState(true);
+  const [grouped, setGrouped] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] =
     useState<(typeof SAVED_KEYWORD_PAGE_SIZES)[number]>(50);
