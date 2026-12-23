@@ -8,13 +8,21 @@ import { SearchConsoleActions } from "@/client/features/projects/SearchConsoleAc
 export const Route = createFileRoute("/_project/p/$projectId/recommendations")({
   component: RecommendationsPage,
 });
+import {
+  ClipboardList,
+  Lightbulb,
+  ChartNoAxesCombined,
+  ListOrdered,
+  Search,
+  CalendarClock,
+} from "lucide-react";
 const tabs = [
-  ["seo-skill-results", "اجرا و گزارش"],
-  ["seo-proposals", "پیشنهادها"],
-  ["search-console-actions", "سرچ کنسول"],
-  ["architecture-queue", "صف محتوا"],
-  ["opportunities", "فرصت کلمات"],
-  ["seo-schedule", "زمان‌بندی"],
+  ["seo-skill-results", "اجرا و گزارش", ClipboardList],
+  ["seo-proposals", "پیشنهادها", Lightbulb],
+  ["search-console-actions", "سرچ کنسول", ChartNoAxesCombined],
+  ["architecture-queue", "صف محتوا", ListOrdered],
+  ["opportunities", "فرصت کلمات", Search],
+  ["seo-schedule", "زمان‌بندی", CalendarClock],
 ] as const;
 function RecommendationsPage() {
   const { projectId } = Route.useParams();
@@ -31,9 +39,9 @@ function RecommendationsPage() {
         <h1 className="text-xl font-bold sm:text-2xl">خودکارسازی سئو</h1>
         <nav
           aria-label="بخش‌های خودکارسازی"
-          className="grid grid-cols-3 gap-1 rounded-xl bg-base-200 p-1 sm:grid-cols-6"
+          className="grid grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 shadow-sm sm:grid-cols-6"
         >
-          {tabs.map(([id, label]) => (
+          {tabs.map(([id, label, Icon]) => (
             <Link
               key={id}
               to="/p/$projectId/recommendations"
@@ -42,10 +50,17 @@ function RecommendationsPage() {
               hashScrollIntoView={false}
               aria-current={active === id ? "page" : undefined}
               className={
-                "btn btn-sm min-h-11 h-auto px-1 text-xs sm:text-sm " +
-                (active === id ? "btn-primary" : "btn-ghost")
+                "flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 rounded-xl py-2 min-h-12 text-xs xl:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
+                (active === id
+                  ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/25 font-bold"
+                  : "text-base-content/75 hover:bg-base-200 hover:text-base-content")
               }
             >
+              <Icon
+                size={18}
+                strokeWidth={active === id ? 2.3 : 1.75}
+                aria-hidden="true"
+              />
               {label}
             </Link>
           ))}

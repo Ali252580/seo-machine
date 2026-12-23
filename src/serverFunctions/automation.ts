@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { searchSetupPages } from "@/server/features/sam/runProjectSetup";
 import { z } from "zod";
 import { requireProjectContext } from "./middleware";
 import { requireOrgPermission } from "@/server/auth/org-gate";
@@ -17,6 +18,16 @@ import { skillRunSchema } from "@/shared/automaticSkills";
 import { reviewStoredTopic } from "@/server/features/content/editorialTerms";
 
 const input = z.object({ projectId: z.string().min(1) });
+export const checkSetupSearchConsole = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input)
+  .handler(async ({ context }) => {
+    const domain = context.project.domain;
+    if (!domain) return "دامنهٔ پروژه ثبت نشده است.";
+    const { note } = await searchSetupPages(context.projectId, domain);
+    return note;
+  });
+
 export const getProjectAutomation = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   createColumnHelper,
-  type ColumnDef,
+  type TableOptions,
   type SortingState,
 } from "@tanstack/react-table";
 import { ExternalLink } from "lucide-react";
@@ -89,7 +89,7 @@ function buildPagesColumns({
 }: {
   canonicalHost: string;
   missingTitlePageIds: Set<string>;
-}): ColumnDef<PageRow>[] {
+}): TableOptions<PageRow>["columns"] {
   return [
     pageColumnHelper.accessor("url", {
       header: ({ column }) => <SortableHeader column={column} label="URL" />,

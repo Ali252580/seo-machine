@@ -1,8 +1,13 @@
 import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { automaticSkills, type AutomaticSkill } from "@/shared/automaticSkills";
 import {
+  automaticSkills,
+  type AutomaticSkill,
+  type SkillRun,
+} from "@/shared/automaticSkills";
+import {
+  checkSetupSearchConsole,
   getProjectAutomation,
   getProjectSkillRuns,
   runProjectSkill,
@@ -12,6 +17,59 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 import { useState, useRef } from "react";
 import { guide, groups, statuses, tasks } from "./automationGuide";
+function ReportBody({
+  current,
+  projectId,
+}: {
+  current: SkillRun;
+  projectId: string;
+}) {
+  return (
+    <div className="space-y-4 p-4">
+      <p className="text-xs">
+        {statuses[current.status]} ·{" "}
+        {formatPersianDate(current.updatedAt, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {current.writingTopic && (
+          <Link
+            className="btn btn-sm"
+            to="/p/$projectId/content"
+            params={{ projectId }}
+            search={{ mode: "article" }}
+            hash="topic-research"
+          >
+            بررسی موضوع مقاله
+          </Link>
+        )}
+        {[
+          "competitor-analysis",
+          "competitive-landscape",
+          "seo-project-setup",
+          "local-seo",
+        ].includes(current.name) && (
+          <Link
+            className="btn btn-sm"
+            to="/p/$projectId/context"
+            params={{ projectId }}
+          >
+            ویرایش اطلاعات سایت و رقبا
+          </Link>
+        )}
+      </div>
+      <div className="overflow-x-auto text-sm [overflow-wrap:anywhere]">
+        <Markdown>{current.report}</Markdown>
+      </div>
+      <details className="text-xs">
+        <summary className="cursor-pointer">ابزارهای استفاده‌شده</summary>
+        {current.tools.join("، ") || "ابزاری ثبت نشده است"}
+      </details>
+    </div>
+  );
+}
 export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const settings = useQuery({
@@ -22,6 +80,9 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
     queryKey: ["automaticSkillRuns", projectId],
     queryFn: () => getProjectSkillRuns({ data: { projectId } }),
     refetchInterval: 60000,
+  });
+  const check = useMutation({
+    mutationFn: () => checkSetupSearchConsole({ data: { projectId } }),
   });
   const execution = useMutation({
     mutationFn: (skill: AutomaticSkill) =>
@@ -186,6 +247,15 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
         <div key={group.title}>
           <div className="mb-1 flex justify-between items-center">
             <h3 className="font-bold">{group.title}</h3>
+            {group.title === "وضعیت سایت" && (
+              <button
+                className="btn btn-ghost btn-sm text-primary text-xs"
+                disabled={check.isPending}
+                onClick={() => check.mutate()}
+              >
+                {check.isPending ? "در حال دریافت…" : "تست اتصال سرچ کنسول"}
+              </button>
+            )}
             {group.title === "رقبا" && (
               <Link
                 className="link text-xs"
@@ -196,6 +266,21 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
               </Link>
             )}
           </div>
+          {group.title === "وضعیت سایت" && (check.data || check.error) && (
+            <p
+              role="status"
+              className="text-sm mb-2 p-3 rounded-xl bg-base-200"
+            >
+              {check.error ? getStandardErrorMessage(check.error) : check.data}{" "}
+              <Link
+                to="/p/$projectId/search-performance"
+                params={{ projectId }}
+                className="link text-primary"
+              >
+                گزارش عملکرد
+              </Link>
+            </p>
+          )}
           <div className="divide-y divide-base-300 rounded-xl border border-base-300">
             {group.skills.map((name) => {
               const run = find(name);
@@ -265,53 +350,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
               بستن
             </button>
           </div>
-          {current && (
-            <div className="space-y-4 p-4">
-              <p className="text-xs">
-                {statuses[current.status]} ·{" "}
-                {formatPersianDate(current.updatedAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {current.writingTopic && (
-                  <Link
-                    className="btn btn-sm"
-                    to="/p/$projectId/content"
-                    params={{ projectId }}
-                    search={{ mode: "article" }}
-                    hash="topic-research"
-                  >
-                    بررسی موضوع مقاله
-                  </Link>
-                )}
-                {[
-                  "competitor-analysis",
-                  "competitive-landscape",
-                  "seo-project-setup",
-                  "local-seo",
-                ].includes(current.name) && (
-                  <Link
-                    className="btn btn-sm"
-                    to="/p/$projectId/context"
-                    params={{ projectId }}
-                  >
-                    ویرایش اطلاعات سایت و رقبا
-                  </Link>
-                )}
-              </div>
-              <div className="overflow-x-auto text-sm [overflow-wrap:anywhere]">
-                <Markdown>{current.report}</Markdown>
-              </div>
-              <details className="text-xs">
-                <summary className="cursor-pointer">
-                  ابزارهای استفاده‌شده
-                </summary>
-                {current.tools.join("، ") || "ابزاری ثبت نشده است"}
-              </details>
-            </div>
-          )}
+          {current && <ReportBody current={current} projectId={projectId} />}
         </div>
       </dialog>
     </section>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   createColumnHelper,
-  type ColumnDef,
+  type TableOptions,
   type SortingState,
 } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
@@ -119,7 +119,7 @@ function buildPerformanceColumns({
 }: {
   auditId: string;
   projectId: string;
-}): ColumnDef<PerformanceRowData>[] {
+}): TableOptions<PerformanceRowData>["columns"] {
   return [
     performanceColumnHelper.accessor("pagePath", {
       header: ({ column }) => <SortableHeader column={column} label="URL" />,

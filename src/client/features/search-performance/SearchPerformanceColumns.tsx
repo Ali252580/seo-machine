@@ -1,5 +1,5 @@
 import { ExternalUrlCell, shortPageLabel } from "@/client/components/table/url";
-import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
+import { createColumnHelper, type TableOptions } from "@tanstack/react-table";
 import type { MutableRefObject } from "react";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
@@ -57,7 +57,7 @@ const dimensionHelper = createColumnHelper<DimensionRow>();
 
 export function buildDimensionColumns(
   keyLabel: string,
-): ColumnDef<DimensionRow>[] {
+): TableOptions<DimensionRow>["columns"] {
   return [
     dimensionHelper.accessor("key", {
       enableSorting: false,
@@ -108,7 +108,7 @@ const strikingHelper = createColumnHelper<StrikingRow>();
 
 export function buildStrikingColumns(
   anchorRef: MutableRefObject<SelectionAnchor | null>,
-): ColumnDef<StrikingRow>[] {
+): TableOptions<StrikingRow>["columns"] {
   return [
     makeSelectionColumn<StrikingRow>(anchorRef),
     strikingHelper.accessor("query", {

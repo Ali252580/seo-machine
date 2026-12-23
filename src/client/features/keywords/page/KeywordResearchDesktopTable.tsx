@@ -5,7 +5,7 @@ import type { KeywordResearchControllerState } from "./types";
 import { useMemo } from "react";
 import {
   createColumnHelper,
-  type ColumnDef,
+  type TableOptions,
   type RowSelectionState,
 } from "@tanstack/react-table";
 import {
@@ -66,7 +66,7 @@ export function KeywordResearchDesktopTable({
   );
   const iran = !!filteredRows[0]?.iranResearch;
   const hasVolume = filteredRows.some((row) => row.searchVolume != null);
-  const columns = useMemo<ColumnDef<KeywordResearchRow>[]>(
+  const columns = useMemo<TableOptions<KeywordResearchRow>["columns"]>(
     () => [
       makeSelectionColumn<KeywordResearchRow>(selectAnchorRef),
       keywordColumnHelper.accessor("keyword", {

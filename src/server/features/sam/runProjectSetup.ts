@@ -29,7 +29,7 @@ type Params = {
   canSave: () => Promise<boolean>;
 };
 const count = (n: number) => n.toLocaleString("fa-IR");
-async function search(projectId: string, domain: string) {
+export async function searchSetupPages(projectId: string, domain: string) {
   const source = await projectSearch(projectId, domain);
   const rows = await source.fetchRows({
     dateRange: "last_28_days",
@@ -128,7 +128,7 @@ export async function runProjectSetup(
   used.push("get_search_console_performance", "map_links");
   const [context, gsc] = await Promise.all([
     ProjectContextService.getProjectContext(projectId),
-    search(projectId, domain),
+    searchSetupPages(projectId, domain),
   ]);
   const known = new Set(context.keyPages.map((p) => pageKey(p.url, domain)));
   const set = await collectSetupPages(
@@ -150,7 +150,19 @@ export async function runProjectSetup(
       status: "partial",
       report: [summary, gsc.note, "هیچ صفحه‌ای اضافه نشد."].join("\n\n"),
     };
-  const chosen = await classify(set, args);
+  const chosen = await classify(set, args).catch((error: unknown) => {
+    console.error("[setup] page classification failed", { projectId, error });
+    return null;
+  });
+  if (!chosen)
+    return {
+      status: "partial",
+      report: [
+        summary,
+        gsc.note,
+        "انتخاب صفحات با هوش مصنوعی تکمیل نشد. صفحه‌ای ثبت نشده است.",
+      ].join("\n\n"),
+    };
   const fresh = chosen.filter((p) => !known.has(pageKey(p.url, domain)));
   const save = await args.canSave();
   const additions = fresh.slice(0, Math.max(0, 100 - context.keyPages.length));
