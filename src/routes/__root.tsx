@@ -10,6 +10,8 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { QueryClientProvider } from "@tanstack/react-query";
 import * as React from "react";
+import { mountSpotlight } from "../../web/src/react-bits";
+import bitsCss from "../../web/src/react-bits/theme.css?url";
 import { DefaultCatchBoundary } from "@/client/components/DefaultCatchBoundary";
 import { captureGoogleLinkError } from "@/client/features/integrations/googleLinkError";
 import { ExportToSheetsModal } from "@/client/components/table/ExportToSheetsModal";
@@ -65,6 +67,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: bitsCss },
       {
         rel: "apple-touch-icon",
         sizes: "180x180",
@@ -114,6 +117,7 @@ function PostHogBootstrap() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  React.useEffect(mountSpotlight, []);
   const showDevtools =
     import.meta.env.DEV && import.meta.env.VITE_SHOW_DEVTOOLS !== "false";
 
@@ -125,7 +129,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         />
         <HeadContent />
       </head>
-      <body>
+      <body data-bits="app">
         <ClientOnly>
           <QueryClientProvider client={queryClient}>
             <>

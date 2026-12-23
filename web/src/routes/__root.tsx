@@ -5,6 +5,8 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import * as React from "react";
+import { mountSpotlight } from "../react-bits";
+import bitsCss from "../react-bits/theme.css?url";
 import appCss from "@/styles/app.css?url";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
 
@@ -21,6 +23,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: bitsCss },
       { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
       {
         rel: "apple-touch-icon",
@@ -54,6 +57,7 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  React.useEffect(mountSpotlight, []);
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <head>
@@ -65,7 +69,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           }}
         />
       </head>
-      <body className="flex flex-col min-h-screen bg-fd-background text-fd-foreground">
+      <body data-bits="site" className="flex flex-col min-h-screen bg-fd-background text-fd-foreground">
         <RootProvider search={{ enabled: false }}>{children}</RootProvider>
         <Scripts />
       </body>

@@ -1,3 +1,4 @@
+import { GradientText, Squares } from "../../../../web/src/react-bits";
 import { useRef } from "react";
 import {
   ArrowLeft,
@@ -152,11 +153,15 @@ export function PublicHomePage() {
       </header>
 
       <section className="seo-hero seo-container" id="home-content">
+        <Squares />
         <div className="seo-hero-copy">
           <div className="seo-eyebrow">
             <Sparkles size={16} /> فضای کاری سئو برای سایت شما
           </div>
-          <h1>بدانید چه چیزی را بهتر کنید؛ از داده تا محتوا.</h1>
+          <h1>
+            بدانید چه چیزی را بهتر کنید؛{" "}
+            <GradientText>از داده تا محتوا.</GradientText>
+          </h1>
           <p>
             عملکرد سایت را بررسی کنید، اولویت‌ها را مشخص کنید و با SAM پیش‌نویس
             بسازید.

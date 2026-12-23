@@ -1,3 +1,4 @@
+import { GradientText, Squares } from "../react-bits";
 /**
  * Canonical marketing landing page.
  *
@@ -198,6 +199,7 @@ function ArrowCta({
 function Hero() {
   return (
     <section className="itc-hero">
+      <Squares />
       <Container>
         <a
           href={PRODUCT_HUNT_URL}
@@ -212,7 +214,7 @@ function Hero() {
           className="itc-display-xl itc-hero-title"
           style={{ maxWidth: 1180, margin: "0 auto" }}
         >
-          پلتفرم مدرن و متن‌باز سئو
+          پلتفرم مدرن و <GradientText>متن‌باز سئو</GradientText>
         </h1>
         <p
           className="itc-subhead itc-muted itc-hero-subtitle"
