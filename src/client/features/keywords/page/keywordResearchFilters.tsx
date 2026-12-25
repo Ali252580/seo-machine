@@ -1,3 +1,4 @@
+import { ClickCostFilter } from "@/client/components/ClickCost";
 import {
   KEYWORD_INTENT_ORDER,
   parseIntentFilter,
@@ -137,16 +138,25 @@ function CompactRangeInput({
 }) {
   return (
     <form.Field name={name}>
-      {(field) => (
-        <input
-          className="input input-bordered input-xs bg-base-100"
-          placeholder={placeholder}
-          type="number"
-          step={step}
-          value={field.state.value}
-          onChange={(event) => field.handleChange(event.target.value)}
-        />
-      )}
+      {(field) =>
+        name === "minCpc" || name === "maxCpc" ? (
+          <ClickCostFilter
+            compact={true}
+            placeholder={placeholder}
+            value={field.state.value}
+            onChange={(v) => field.handleChange(v)}
+          />
+        ) : (
+          <input
+            className="input input-bordered input-xs bg-base-100"
+            placeholder={placeholder}
+            type="number"
+            step={step}
+            value={field.state.value}
+            onChange={(event) => field.handleChange(event.target.value)}
+          />
+        )
+      }
     </form.Field>
   );
 }

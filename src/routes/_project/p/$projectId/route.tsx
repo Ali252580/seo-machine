@@ -1,3 +1,6 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
+import { ClickCostRate } from "@/client/components/ClickCost";
+import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
 import { ProjectPageNames } from "@/client/components/table/ProjectPageNames";
 import {
   Link,
@@ -161,12 +164,8 @@ function ProjectLayout() {
 
   if (access.isPending) {
     return (
-      <div role="status" className="flex justify-center p-8">
-        <span
-          className="loading loading-spinner loading-md"
-          aria-hidden="true"
-        />
-        <span className="sr-only">در حال بررسی دسترسی به پروژه</span>
+      <div className="flex justify-center p-8 text-sm">
+        <LoadingStatus>در حال بررسی دسترسی به پروژه</LoadingStatus>
       </div>
     );
   }
@@ -179,8 +178,20 @@ function ProjectLayout() {
       banner={authGate.isHostedMode ? <FreePlanBanner /> : undefined}
     >
       <ProjectPageNames projectId={projectId}>
-        <Outlet />
+        <ProjectOutlet />
       </ProjectPageNames>
     </AuthenticatedAppLayout>
+  );
+}
+
+function ProjectOutlet() {
+  const account = useBillingAccount();
+  const rate = account.data?.walletRialsPerDollar;
+  return (
+    <ClickCostRate.Provider
+      value={rate && rate > 0 && Number.isFinite(rate) ? rate : null}
+    >
+      <Outlet />
+    </ClickCostRate.Provider>
   );
 }

@@ -1,3 +1,4 @@
+import { ClickCostFilter } from "@/client/components/ClickCost";
 import {
   useCallback,
   useEffect,
@@ -186,18 +187,21 @@ export function DomainFilterPanel<TValues extends FilterValues>({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {rangeFields.map((field) => (
           <FilterRangeGroup key={String(field.minKey)} title={field.title}>
-            <FilterNumberInput
-              value={draftFilters[field.minKey]}
-              onChange={(value) => handleValueChange(field.minKey, value)}
-              placeholder="حداقل"
-              step={field.step}
-            />
-            <FilterNumberInput
-              value={draftFilters[field.maxKey]}
-              onChange={(value) => handleValueChange(field.maxKey, value)}
-              placeholder="حداکثر"
-              step={field.step}
-            />
+            {([field.minKey, field.maxKey] as const).map((key, i) => {
+              const Control =
+                key === "minCpc" || key === "maxCpc"
+                  ? ClickCostFilter
+                  : FilterNumberInput;
+              return (
+                <Control
+                  key={String(key)}
+                  value={draftFilters[key]}
+                  onChange={(value) => handleValueChange(key, value)}
+                  placeholder={i ? "حداکثر" : "حداقل"}
+                  step={field.step}
+                />
+              );
+            })}
           </FilterRangeGroup>
         ))}
       </div>
@@ -208,14 +212,13 @@ export function DomainFilterPanel<TValues extends FilterValues>({
         <div className="alert alert-warning py-2 text-xs">
           <AlertTriangle className="size-4 shrink-0" />
           <span>
-            Too many filter conditions ({meta.conditionCount} of {maxConditions}{" "}
-            max). Remove some terms or ranges before applying.
+            حداکثر {maxConditions} شرط مجاز است. چند عبارت یا بازه را حذف کنید.
           </span>
         </div>
       ) : null}
       <div className="flex items-center justify-between gap-2 pt-1">
         <span className="text-xs text-base-content/50 tabular-nums">
-          {meta.conditionCount} / {maxConditions} conditions
+          {meta.conditionCount} / {maxConditions} شرط
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -224,7 +227,7 @@ export function DomainFilterPanel<TValues extends FilterValues>({
             onClick={cancelFilterEdits}
             disabled={!meta.isDirty}
           >
-            Cancel
+            انصراف
           </button>
           <button
             type="button"
@@ -233,11 +236,11 @@ export function DomainFilterPanel<TValues extends FilterValues>({
             disabled={!meta.isDirty || meta.overLimit}
             title={
               meta.overLimit
-                ? `This scope leaves room for at most ${maxConditions} filter conditions per request`
+                ? `حداکثر ${maxConditions} شرط در این محدوده مجاز است`
                 : undefined
             }
           >
-            Apply filters
+            اعمال فیلترها
             {meta.isDirty ? (
               <span className="badge badge-xs ml-1 border-0 bg-primary-content/20">
                 {meta.dirtyCount}

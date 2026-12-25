@@ -1,3 +1,4 @@
+import { ClickCost } from "@/client/components/ClickCost";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BrainCircuit } from "lucide-react";
@@ -226,9 +227,7 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
             {data.credits.toLocaleString("fa")} اعتبار
           </p>
           <p>
-            هزینهٔ پردازش{" "}
-            {data.costUsd.toLocaleString("fa", { maximumFractionDigits: 8 })}{" "}
-            دلار
+            هزینهٔ پردازش <ClickCost usd={data.costUsd} />
           </p>
           {data.canEdit &&
             (confirm ? (

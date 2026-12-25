@@ -1,3 +1,4 @@
+import { cpcHeading, displayCpc } from "@/client/lib/cpc";
 import type {
   DomainSortMode,
   KeywordRow,
@@ -81,15 +82,26 @@ export function formatMetric(
 
 type ExportTable = { headers: string[]; rows: (string | number | null)[][] };
 
-export function keywordsToTable(rows: KeywordRow[]): ExportTable {
+export function keywordsToTable(
+  rows: KeywordRow[],
+  rate: number | null = null,
+): ExportTable {
   return {
-    headers: ["Keyword", "Rank", "Volume", "Traffic", "CPC", "URL", "Score"],
+    headers: [
+      "Keyword",
+      "Rank",
+      "Volume",
+      "Traffic",
+      cpcHeading(rate),
+      "URL",
+      "Score",
+    ],
     rows: rows.map((row) => [
       row.keyword,
       row.position,
       row.searchVolume,
       row.traffic,
-      row.cpc,
+      row.cpc == null ? null : displayCpc(row.cpc, rate),
       row.url ?? row.relativeUrl,
       row.keywordDifficulty,
     ]),

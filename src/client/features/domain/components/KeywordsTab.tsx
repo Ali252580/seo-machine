@@ -1,3 +1,4 @@
+import { useClickRate } from "@/client/components/ClickCost";
 import { copyTextToClipboard } from "@/client/lib/clipboard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -63,7 +64,7 @@ const KEYWORD_TEXT_FILTERS = [
 const KEYWORD_RANGE_FILTERS = [
   { title: "ترافیک", minKey: "minTraffic", maxKey: "maxTraffic" },
   { title: "حجم جستجو", minKey: "minVol", maxKey: "maxVol" },
-  { title: "CPC (USD)", minKey: "minCpc", maxKey: "maxCpc", step: "0.01" },
+  { title: "هزینهٔ کلیک", minKey: "minCpc", maxKey: "maxCpc", step: "0.01" },
   { title: "Score (KD)", minKey: "minKd", maxKey: "maxKd" },
   { title: "رتبه", minKey: "minRank", maxKey: "maxRank" },
 ] as const;
@@ -96,6 +97,7 @@ export function KeywordsTab({
   onPageSizeChange,
 }: Props) {
   const queryClient = useQueryClient();
+  const rate = useClickRate();
   const [selectedKeywords, setSelectedKeywords] = useState<Set<string>>(
     new Set(),
   );
@@ -216,11 +218,15 @@ export function KeywordsTab({
     [restoredFilters],
   );
 
-  const exportTable = useMemo(() => keywordsToTable(rows), [rows]);
+  const exportTable = useMemo(() => keywordsToTable(rows, rate), [rows, rate]);
   const fileNamePrefix = target.replaceAll("/", "-");
   const selectedExportTable = useMemo(
-    () => keywordsToTable(rows.filter((r) => selectedKeywords.has(r.keyword))),
-    [rows, selectedKeywords],
+    () =>
+      keywordsToTable(
+        rows.filter((r) => selectedKeywords.has(r.keyword)),
+        rate,
+      ),
+    [rows, selectedKeywords, rate],
   );
 
   const handleCopy = async () => {

@@ -3,16 +3,15 @@ import type {
   WebSearchCountryCode,
 } from "@/types/schemas/ai-search";
 
-const MENTION_PLATFORM_LABELS: Record<"chat_gpt" | "google", string> = {
-  chat_gpt: "دستیار ۱",
-  google: "خلاصهٔ جست‌وجو",
-};
-
 const MODEL_LABELS: Record<PromptExplorerModel, string> = {
-  chat_gpt: "دستیار ۱",
-  claude: "دستیار ۲",
-  gemini: "دستیار ۳",
-  perplexity: "دستیار ۴",
+  chat_gpt: "Sam",
+  claude: "Ava",
+  gemini: "Leo",
+  perplexity: "Mia",
+};
+const MENTION_PLATFORM_LABELS: Record<"chat_gpt" | "google", string> = {
+  chat_gpt: MODEL_LABELS.chat_gpt,
+  google: "خلاصهٔ جست‌وجو",
 };
 
 /**
@@ -55,7 +54,7 @@ export const PLATFORM_DOT_CLASS: Record<"chat_gpt" | "google", string> = {
 };
 
 export const PLATFORM_SHORT_LABEL: Record<"chat_gpt" | "google", string> = {
-  chat_gpt: "دستیار ۱",
+  chat_gpt: MODEL_LABELS.chat_gpt,
   google: "Google",
 };
 
@@ -73,7 +72,7 @@ export function formatCountryLabel(code: WebSearchCountryCode): string {
   return countryNames.of(code) ?? code;
 }
 
-const NUMBER_FORMATTER = new Intl.NumberFormat("en-US");
+const NUMBER_FORMATTER = new Intl.NumberFormat("fa-IR");
 
 /** Render a count for display. Null/undefined renders as an em-dash. */
 export function formatCount(value: number | null | undefined): string {

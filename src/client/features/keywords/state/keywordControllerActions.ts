@@ -1,3 +1,5 @@
+import { cpcTable } from "@/client/lib/cpc";
+import { useClickRate } from "@/client/components/ClickCost";
 import { ideaSources } from "@/shared/iranKeywordResearch";
 import { useMemo } from "react";
 import { toast } from "sonner";
@@ -104,6 +106,7 @@ export function getNextSortParams(
 }
 
 export function useSaveAndExportActions(params: SaveExportActionParams) {
+  const rate = useClickRate();
   const {
     selectedRows,
     rows,
@@ -172,7 +175,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
       toast.error("داده‌ای برای خروجی گرفتن وجود ندارد.");
       return;
     }
-    downloadKeywordResearchCsv(sheetsExportRows);
+    downloadKeywordResearchCsv(sheetsExportRows, rate);
     captureClientEvent("data:export", {
       source_feature: "keyword_research",
       result_count: sheetsExportRows.length,
@@ -188,17 +191,18 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
   };
 }
 
-export function downloadKeywordResearchCsv(rows: CsvValue[][]) {
+export function downloadKeywordResearchCsv(
+  raw: CsvValue[][],
+  rate: number | null = null,
+) {
+  const { headers, rows } = cpcTable(KEYWORD_RESEARCH_HEADERS, raw, rate, 2);
   // CSV file keeps cents-formatted CPC/competition for human readability.
   const csvRows = rows.map((row) =>
     row.map((cell, idx) =>
-      (idx === 2 || idx === 3) && typeof cell === "number"
+      ((idx === 2 && !rate) || idx === 3) && typeof cell === "number"
         ? cell.toFixed(2)
         : cell,
     ),
   );
-  downloadCsv(
-    "keyword-research.csv",
-    buildCsv(KEYWORD_RESEARCH_HEADERS, csvRows),
-  );
+  downloadCsv("keyword-research.csv", buildCsv(headers, csvRows));
 }

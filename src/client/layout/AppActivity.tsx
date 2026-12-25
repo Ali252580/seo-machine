@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -22,9 +23,13 @@ export function AppActivity() {
   }, [active]);
   if (!active || !visible) return null;
   return (
-    <progress
-      aria-label="در حال پردازش درخواست"
-      className="progress progress-primary pointer-events-none fixed inset-x-0 top-0 z-[100] h-1 w-full rounded-none motion-reduce:animate-none"
-    />
+    <>
+      <div className="activity-track" aria-hidden="true" />
+      <div className="activity-toast" dir="rtl">
+        <LoadingStatus>
+          {mutations > 0 ? "در حال پردازش درخواست" : "در حال دریافت داده‌ها"}
+        </LoadingStatus>
+      </div>
+    </>
   );
 }

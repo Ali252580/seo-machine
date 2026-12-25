@@ -1,3 +1,4 @@
+import { useClickRate } from "@/client/components/ClickCost";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FileDown, Loader2, Sheet, Trash2 } from "lucide-react";
@@ -55,6 +56,7 @@ export function RankTrackingTable({
   serpDepth: number;
 }) {
   const queryClient = useQueryClient();
+  const rate = useClickRate();
   const [showConfirm, setShowConfirm] = useState(false);
   const [trendTarget, setTrendTarget] = useState<KeywordTrendTarget | null>(
     null,
@@ -101,6 +103,8 @@ export function RankTrackingTable({
       selectedRankRows,
       showDesktop,
       showMobile,
+      undefined,
+      rate,
     );
     void exportTableToSheets({
       headers,
@@ -114,10 +118,12 @@ export function RankTrackingTable({
       selectedRankRows,
       showDesktop,
       showMobile,
+      undefined,
+      rate,
     );
     const csvRows = exportRows.map((row) =>
       row.map((cell, idx) =>
-        idx === 3 && typeof cell === "number" ? cell.toFixed(2) : cell,
+        idx === 3 && !rate && typeof cell === "number" ? cell.toFixed(2) : cell,
       ),
     );
     downloadCsv(

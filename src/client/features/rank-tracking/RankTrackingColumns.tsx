@@ -4,7 +4,10 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { formatPersianDate } from "@/shared/format";
-import { formatLocationLabel, IRAN_LOCATION_CODE } from "@/shared/keyword-locations";
+import {
+  formatLocationLabel,
+  IRAN_LOCATION_CODE,
+} from "@/shared/keyword-locations";
 import {
   CpcCell,
   DeviceRankCell,
@@ -19,7 +22,7 @@ const HEADER_TOOLTIPS: Record<string, string> = {
   keyword: "عبارت جستجویی که رتبه آن در گوگل ردیابی می‌شود",
   volume: "برآورد تقاضای ماهانه بر اساس سیگنال‌های نتایج گوگل",
   kd: "برآورد سختی کلمه از ۰ تا ۱۰۰",
-  cpc: "برآورد هزینه هر کلیک به دلار",
+  cpc: "برآورد هزینهٔ هر کلیک",
   desktopPosition: "رتبه فعلی در گوگل و تغییر آن نسبت به دوره مقایسه",
   mobilePosition: "رتبه فعلی در گوگل و تغییر آن نسبت به دوره مقایسه",
   url: "صفحه‌ای از سایت شما که برای این کلمه رتبه گرفته است",

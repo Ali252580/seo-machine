@@ -6,7 +6,7 @@ import type { GetSavedKeywordsInput } from "@/types/schemas/keywords";
 
 export const SAVED_KEYWORD_PAGE_SIZES = [50, 100, 250] as const;
 export const SAVED_KEYWORD_EXPORT_HEADERS = [
-  ...KEYWORD_RESEARCH_HEADERS,
+  ...KEYWORD_RESEARCH_HEADERS.slice(0, 6),
   "Tags",
   "Fetched At",
 ];

@@ -1,5 +1,6 @@
+import { useClickRate } from "@/client/components/ClickCost";
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { RankRunNotices } from "./RankRunNotices";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,16 +9,10 @@ import {
   estimateRankCheckCost,
   getRankProviderSetup,
 } from "@/serverFunctions/rank-tracking";
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { captureClientEvent } from "@/client/lib/posthog";
-import {
-  IRAN_GOOGLE_CHALLENGE_MESSAGE,
-  RANK_PROVIDER_PAYMENT_MESSAGE,
-  isRankProviderPaymentMessage,
-  rankRunFailureMessage,
-} from "@/shared/rank-tracking";
 import { FreePlanAlert } from "./FreePlanAlert";
 import { RankTrackingDetailHeader } from "./RankTrackingDetailHeader";
 import { RankTrackingOverview } from "./RankTrackingOverview";
@@ -65,6 +60,7 @@ export function RankTrackingDomainDetail({
     isHostedClientAuthMode() && account.data?.isPaying === false;
 
   const queryClient = useQueryClient();
+  const rate = useClickRate();
   const [showAddKeywords, setShowAddKeywords] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -140,11 +136,6 @@ export function RankTrackingDomainDetail({
   const isRunning =
     (latestRun?.status === "pending" || latestRun?.status === "running") &&
     !latestRun?.maybeStale;
-  const blockedByGoogle =
-    latestRun?.errorMessage === IRAN_GOOGLE_CHALLENGE_MESSAGE;
-  const providerPaymentIssue = isRankProviderPaymentMessage(
-    latestRun?.errorMessage,
-  );
   const { startCheck, isBusy, isPending } = useRankCheckTrigger({
     configId: config.id,
     isRunning,
@@ -190,112 +181,13 @@ export function RankTrackingDomainDetail({
         بازگشت به دامنه‌ها
       </button>
 
-      {config.lastSkipReason === "insufficient_credits" && (
-        <div className="alert alert-warning text-sm py-2">
-          <AlertTriangle className="size-4" />
-          <span>
-            آخرین بررسی زمان‌بندی‌شده به‌دلیل اعتبار ناکافی انجام نشد. برای
-            ادامه ردیابی خودکار، اعتبار حساب را افزایش دهید.
-          </span>
-        </div>
-      )}
-
-      {latestRun?.maybeStale && (
-        <div className="alert alert-warning text-sm py-2">
-          <AlertTriangle className="size-4" />
-          <span>
-            مهلت بررسی تمام شد. «بررسی رتبه‌ها» را دوباره بزنید.
-          </span>
-        </div>
-      )}
-
-      {runQuery.isError && (
-        <div role="alert" className="alert alert-warning text-sm">
-          <span>وضعیت آخرین بررسی دریافت نشد.</span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={runQuery.isFetching}
-            onClick={() => void runQuery.refetch()}
-          >
-            دریافت دوبارهٔ وضعیت
-          </button>
-        </div>
-      )}
-      {providerSetup.data?.configured === false && (
-        <div role="alert" className="alert alert-warning text-sm">
-          <div>
-            <p className="font-semibold">
-              اتصال سرویس ردیابی رتبه تنظیم نشده است
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={providerSetup.isFetching}
-            onClick={() => void providerSetup.refetch()}
-          >
-            بررسی دوبارهٔ تنظیمات
-          </button>
-        </div>
-      )}
-
-      {blockedByGoogle && !isRunning && (
-        <div className="alert alert-warning text-sm py-2" role="status">
-          <AlertTriangle className="size-4" aria-hidden="true" />
-          <div>
-            <p>{IRAN_GOOGLE_CHALLENGE_MESSAGE}</p>
-            <Link
-              to="/p/$projectId/search-performance"
-              params={{ projectId }}
-              className="link link-hover"
-            >
-              مشاهدهٔ میانگین جایگاه در سرچ کنسول
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {providerPaymentIssue && !isRunning && (
-        <div role="alert" className="alert alert-warning text-sm">
-          <AlertTriangle className="size-4" aria-hidden="true" />
-          <div className="space-y-1">
-            <p>{RANK_PROVIDER_PAYMENT_MESSAGE}</p>
-            <Link
-              to="/p/$projectId/search-performance"
-              params={{ projectId }}
-              className="link"
-            >
-              مشاهدهٔ میانگین جایگاه در سرچ کنسول
-            </Link>
-          </div>
-        </div>
-      )}
-      {!isRunning &&
-        !blockedByGoogle &&
-        !providerPaymentIssue &&
-        (latestRun?.status === "failed" ||
-          (latestRun?.status === "completed" && latestRun.errorMessage)) && (
-          <div
-            role={latestRun.status === "failed" ? "alert" : "status"}
-            className={
-              latestRun.status === "failed"
-                ? "alert alert-error py-2 text-sm"
-                : "alert alert-warning py-2 text-sm"
-            }
-          >
-            <AlertTriangle className="size-4" aria-hidden="true" />
-            <span>
-              <span className="font-medium">
-                {latestRun.status === "failed"
-                  ? "آخرین بررسی ناموفق بود."
-                  : "بررسی ناقص بود. نتیجه‌های دریافتی ذخیره شدند."}
-              </span>{" "}
-              {rankRunFailureMessage(latestRun.errorMessage)}
-            </span>
-          </div>
-        )}
-
+      <RankRunNotices
+        config={config}
+        projectId={projectId}
+        runQuery={runQuery}
+        providerSetup={providerSetup}
+        isRunning={isRunning}
+      />
       <FreePlanAlert visible={isFreePlan} />
       {/* Results card */}
       <div className="flex-1 flex flex-col min-w-0 border border-base-300 rounded-xl bg-base-100 overflow-hidden">
@@ -330,7 +222,11 @@ export function RankTrackingDomainDetail({
           </div>
         )}
 
-        <CompetitionPanel projectId={projectId} configId={config.id} lastRun={run?.lastCheckedAt} />
+        <CompetitionPanel
+          projectId={projectId}
+          configId={config.id}
+          lastRun={run?.lastCheckedAt}
+        />
         {/* Portfolio overview */}
         {(rows?.length ?? 0) > 0 && (
           <RankTrackingOverview
@@ -357,7 +253,7 @@ export function RankTrackingDomainDetail({
               showDesktop,
               showMobile,
               config.domain,
-              config.locationName,
+              { locationName: config.locationName, rate },
             )
           }
           onExportToSheets={() =>
@@ -366,6 +262,7 @@ export function RankTrackingDomainDetail({
               showDesktop,
               showMobile,
               config.locationName,
+              rate,
             )
           }
           onCopyKeywords={async () => {
@@ -402,9 +299,7 @@ export function RankTrackingDomainDetail({
               role="alert"
               className="rounded-lg border border-error/30 bg-error/5 p-5 text-sm"
             >
-              <p>
-                رتبه‌ها دریافت نشدند. این خطا نشانهٔ افت رتبه نیست.
-              </p>
+              <p>رتبه‌ها دریافت نشدند. این خطا نشانهٔ افت رتبه نیست.</p>
               <button
                 type="button"
                 className="btn btn-sm mt-3"

@@ -46,8 +46,8 @@ type Props = {
 const PROMPT_EXPLORER_BULLETS = [
   {
     icon: Columns3,
-    title: "مقایسهٔ هم‌زمان مدل‌ها",
-    body: "یک سؤال را در مدل‌های انتخابی اجرا کنید و پاسخ‌ها را کنار هم ببینید.",
+    title: "مقایسهٔ هم‌زمان دستیارها",
+    body: "یک سؤال را با دستیارهای انتخابی اجرا کنید و پاسخ‌ها را کنار هم ببینید.",
   },
   {
     icon: SearchCheck,
@@ -174,7 +174,7 @@ function PromptExplorerPageInner({
       return;
     }
     if (form.models.length === 0) {
-      setValidationError("دست‌کم یک مدل را انتخاب کنید.");
+      setValidationError("دست‌کم یک دستیار را انتخاب کنید.");
       return;
     }
     setValidationError(null);
@@ -212,8 +212,8 @@ function PromptExplorerPageInner({
               راهنمای بررسی
             </summary>
             <p>
-              سؤال مشتری را بنویسید و مدل‌ها را انتخاب کنید. برای دیدن اشاره‌ها،
-              نام برند را هم وارد کنید.
+              سؤال مشتری را بنویسید و دستیارها را انتخاب کنید. برای دیدن
+              اشاره‌ها، نام برند را هم وارد کنید.
             </p>
           </details>
           <p className="text-xs text-base-content/60">
@@ -225,7 +225,7 @@ function PromptExplorerPageInner({
         {planGate.isFreePlan ? (
           <AiSearchPaidPlanGate
             feature="کاوش پرامپت"
-            description="پاسخ مدل‌ها و منابعشان را برای یک سؤال مقایسه کنید."
+            description="پاسخ دستیارها و منابعشان را برای یک سؤال مقایسه کنید."
             bullets={PROMPT_EXPLORER_BULLETS}
           />
         ) : (

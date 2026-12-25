@@ -3,6 +3,7 @@ import { PromptExplorerPage } from "@/client/features/ai-search/PromptExplorerPa
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import {
+  DEFAULT_WEB_COUNTRY,
   PROMPT_EXPLORER_MODELS,
   promptExplorerSearchSchema,
   webSearchCountryCodeSchema,
@@ -38,8 +39,7 @@ function PromptExplorerRoute() {
             ? search.models
             : [...PROMPT_EXPLORER_MODELS],
         webSearch: search.web ?? (submitted || country?.success === true),
-        webSearchCountryCode:
-          search.cc ?? (submitted ? "US" : (country?.data ?? "US")),
+        webSearchCountryCode: search.cc ?? country?.data ?? DEFAULT_WEB_COUNTRY,
       }}
       onSubmit={(values) => {
         void navigate({

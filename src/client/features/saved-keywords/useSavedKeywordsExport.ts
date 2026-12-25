@@ -1,3 +1,5 @@
+import { cpcTable } from "@/client/lib/cpc";
+import { useClickRate } from "@/client/components/ClickCost";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
@@ -20,6 +22,7 @@ export function useSavedKeywordsExport(params: {
   sort: ExportSavedKeywordsInput["sort"];
   order: ExportSavedKeywordsInput["order"];
 }) {
+  const rate = useClickRate();
   const [exporting, setExporting] = useState<"csv" | "sheets" | null>(null);
   const [exportingSelection, setExportingSelection] = useState<
     "csv" | "sheets" | null
@@ -56,7 +59,7 @@ export function useSavedKeywordsExport(params: {
         toast.error("No keywords to export");
         return;
       }
-      downloadKeywordCsv(rows);
+      downloadKeywordCsv(rows, rate);
       captureClientEvent("data:export", {
         source_feature: "saved_keywords",
         result_count: rows.length,
@@ -73,8 +76,12 @@ export function useSavedKeywordsExport(params: {
     try {
       const rows = await loadFilteredRows();
       await exportTableToSheets({
-        headers: SAVED_KEYWORD_EXPORT_HEADERS,
-        rows: rows.map(savedKeywordExportRow),
+        ...cpcTable(
+          SAVED_KEYWORD_EXPORT_HEADERS,
+          rows.map(savedKeywordExportRow),
+          rate,
+          2,
+        ),
         feature: "saved_keywords",
       });
     } catch (error) {
@@ -88,7 +95,7 @@ export function useSavedKeywordsExport(params: {
     if (selectedRows.length === 0) return;
     setExportingSelection("csv");
     try {
-      downloadKeywordCsv(selectedRows);
+      downloadKeywordCsv(selectedRows, rate);
       captureClientEvent("data:export", {
         source_feature: "saved_keywords",
         result_count: selectedRows.length,
@@ -104,8 +111,12 @@ export function useSavedKeywordsExport(params: {
     setExportingSelection("sheets");
     try {
       await exportTableToSheets({
-        headers: SAVED_KEYWORD_EXPORT_HEADERS,
-        rows: selectedRows.map(savedKeywordExportRow),
+        ...cpcTable(
+          SAVED_KEYWORD_EXPORT_HEADERS,
+          selectedRows.map(savedKeywordExportRow),
+          rate,
+          2,
+        ),
         feature: "saved_keywords",
       });
     } catch (error) {
@@ -125,18 +136,19 @@ export function useSavedKeywordsExport(params: {
   };
 }
 
-function downloadKeywordCsv(rows: SavedKeywordRow[]) {
-  const csvRows = rows
-    .map(savedKeywordExportRow)
-    .map((row) =>
-      row.map((cell, index) =>
-        (index === 2 || index === 3) && typeof cell === "number"
-          ? cell.toFixed(2)
-          : cell,
-      ),
-    );
-  downloadCsv(
-    "saved-keywords.csv",
-    buildCsv(SAVED_KEYWORD_EXPORT_HEADERS, csvRows),
+function downloadKeywordCsv(raw: SavedKeywordRow[], rate: number | null) {
+  const { headers, rows } = cpcTable(
+    SAVED_KEYWORD_EXPORT_HEADERS,
+    raw.map(savedKeywordExportRow),
+    rate,
+    2,
   );
+  const csvRows = rows.map((row) =>
+    row.map((cell, index) =>
+      ((index === 2 && !rate) || index === 3) && typeof cell === "number"
+        ? cell.toFixed(2)
+        : cell,
+    ),
+  );
+  downloadCsv("saved-keywords.csv", buildCsv(headers, csvRows));
 }

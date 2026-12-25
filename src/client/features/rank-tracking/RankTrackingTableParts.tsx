@@ -1,3 +1,5 @@
+import { cpcHeading, displayCpc } from "@/client/lib/cpc";
+import { ClickCost } from "@/client/components/ClickCost";
 import { PageName } from "@/client/components/table/PageName";
 import { ExternalLink, Sparkles } from "lucide-react";
 import { resolveUrlHref } from "@/client/components/table/url";
@@ -180,7 +182,7 @@ export function DifficultyCell({ value }: { value: number | null }) {
 
 export function CpcCell({ value }: { value: number | null }) {
   if (value == null) return <span className="text-base-content/40">-</span>;
-  return <span className="font-mono text-sm">${value.toFixed(2)}</span>;
+  return <ClickCost usd={value} />;
 }
 
 /** Numeric change for CSV export — numbers bypass the CSV formula-injection sanitizer */
@@ -198,6 +200,7 @@ export function buildRankTrackingExport(
   showDesktop: boolean,
   showMobile: boolean,
   locationName?: string | null,
+  rate: number | null = null,
 ): { headers: string[]; rows: (string | number)[][] } {
   const headers = [
     "Keyword",
@@ -206,7 +209,7 @@ export function buildRankTrackingExport(
       ? `Estimated local volume (${formatLocationLabel(locationName, 2)})`
       : "Estimated volume",
     "Estimated KD",
-    "Estimated CPC",
+    cpcHeading(rate),
     ...(showDesktop
       ? [
           "Desktop Position",
@@ -230,7 +233,7 @@ export function buildRankTrackingExport(
     row.keyword,
     row.searchVolume ?? "",
     row.keywordDifficulty ?? "",
-    row.cpc ?? "",
+    row.cpc == null ? "" : displayCpc(row.cpc, rate),
     ...(showDesktop
       ? [
           row.desktop.position ?? "",
@@ -256,12 +259,14 @@ export function exportRankTrackingToSheets(
   showDesktop: boolean,
   showMobile: boolean,
   locationName?: string | null,
+  rate: number | null = null,
 ) {
   const { headers, rows } = buildRankTrackingExport(
     sorted,
     showDesktop,
     showMobile,
     locationName,
+    rate,
   );
   void exportTableToSheets({ headers, rows, feature: "rank_tracking" });
 }
@@ -271,7 +276,10 @@ export function exportRankTrackingCsv(
   showDesktop: boolean,
   showMobile: boolean,
   domain: string,
-  locationName?: string | null,
+  {
+    locationName,
+    rate = null,
+  }: { locationName?: string | null; rate?: number | null } = {},
 ) {
   if (sorted.length === 0) {
     toast.error("داده‌ای برای خروجی وجود ندارد");
@@ -282,12 +290,13 @@ export function exportRankTrackingCsv(
     showDesktop,
     showMobile,
     locationName,
+    rate,
   );
   // CSV file download keeps cents-formatted CPC for human readability;
   // clipboard/Sheets export uses raw numbers (see buildRankTrackingExport).
   const csvRows = rows.map((row) =>
     row.map((cell, idx) =>
-      idx === 3 && typeof cell === "number" ? cell.toFixed(2) : cell,
+      idx === 3 && !rate && typeof cell === "number" ? cell.toFixed(2) : cell,
     ),
   );
   downloadCsv(`rank-tracking-${domain}.csv`, buildCsv(headers, csvRows));

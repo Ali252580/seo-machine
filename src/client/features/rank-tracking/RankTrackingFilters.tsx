@@ -1,3 +1,4 @@
+import { ClickCostFilter } from "@/client/components/ClickCost";
 import { RotateCcw } from "lucide-react";
 import type { DomainListFilters, Filters } from "./RankTrackingFilters.logic";
 
@@ -97,13 +98,21 @@ export function FilterPanel({
           onMinChange={(v) => update("minKd", v)}
           onMaxChange={(v) => update("maxKd", v)}
         />
-        <RangeFilter
-          title="CPC"
-          minValue={filters.minCpc}
-          maxValue={filters.maxCpc}
-          onMinChange={(v) => update("minCpc", v)}
-          onMaxChange={(v) => update("maxCpc", v)}
-        />
+        <div className="rounded-lg border border-base-300 p-2.5 space-y-2">
+          <p className="text-xs">هزینهٔ کلیک</p>
+          <div className="grid grid-cols-2 gap-2">
+            <ClickCostFilter
+              value={filters.minCpc}
+              placeholder="حداقل"
+              onChange={(v) => update("minCpc", v)}
+            />
+            <ClickCostFilter
+              value={filters.maxCpc}
+              placeholder="حداکثر"
+              onChange={(v) => update("maxCpc", v)}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

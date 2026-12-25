@@ -174,13 +174,11 @@ export const promptExplorerModelSchema = z.enum(PROMPT_EXPLORER_MODELS);
 export type PromptExplorerModel = z.infer<typeof promptExplorerModelSchema>;
 
 /**
- * Two-letter ISO country code passed as `web_search_country_iso_code` to each
- * LLM Responses endpoint. Affects the web-search component of the answer
- * (Perplexity, GPT-5, Gemini, Claude when web search is on). DataForSEO
- * accepts any ISO-2 for ChatGPT/Gemini; Claude/Perplexity have a finite
- * supported list. We only expose codes covered by all four.
+ * ISO-2 project choices. Only send the location to providers that accept it.
  */
+export const DEFAULT_WEB_COUNTRY = "IR" as const;
 export const WEB_SEARCH_COUNTRY_CODES = [
+  DEFAULT_WEB_COUNTRY,
   "US",
   "GB",
   "CA",

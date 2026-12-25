@@ -1,3 +1,4 @@
+import { ClickCostFilter } from "@/client/components/ClickCost";
 import { Minus, Plus, RotateCcw, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import type { SavedKeywordsFilterValues } from "./savedKeywordsFilterTypes";
@@ -54,14 +55,14 @@ export function SavedKeywordsFilterPanel({
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
         <FilterRangeInputs
           form={form}
-          title="Search Volume"
+          title="حجم جست‌وجو"
           minName="minVol"
           maxName="maxVol"
           min={0}
         />
         <FilterRangeInputs
           form={form}
-          title="CPC (USD)"
+          title="هزینهٔ کلیک"
           minName="minCpc"
           maxName="maxCpc"
           step="0.01"
@@ -265,18 +266,27 @@ function CompactRangeInput({
 }) {
   return (
     <form.Field name={name}>
-      {(field) => (
-        <input
-          className="input input-bordered input-xs bg-base-100"
-          placeholder={placeholder}
-          type="number"
-          step={step}
-          min={min}
-          max={max}
-          value={field.state.value}
-          onChange={(event) => field.handleChange(event.target.value)}
-        />
-      )}
+      {(field) =>
+        name === "minCpc" || name === "maxCpc" ? (
+          <ClickCostFilter
+            compact={true}
+            placeholder={placeholder}
+            value={field.state.value}
+            onChange={(v) => field.handleChange(v)}
+          />
+        ) : (
+          <input
+            className="input input-bordered input-xs bg-base-100"
+            placeholder={placeholder}
+            type="number"
+            step={step}
+            min={min}
+            max={max}
+            value={field.state.value}
+            onChange={(event) => field.handleChange(event.target.value)}
+          />
+        )
+      }
     </form.Field>
   );
 }

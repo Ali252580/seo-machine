@@ -1,3 +1,4 @@
+import { ClickCost } from "@/client/components/ClickCost";
 import type { SavedKeywordRow } from "@/types/keywords";
 import { IntentBadge } from "@/client/features/keywords/components";
 import { AreaTrendChart } from "@/client/features/keywords/components/DisplayPrimitives";
@@ -42,7 +43,9 @@ export function SavedSignals({
             <span>سختی ارگانیک {num(row.keywordDifficulty)}</span>
           )}
           {row.cpc != null && (
-            <span>هزینهٔ کلیک {row.cpc.toFixed(2)} دلار</span>
+            <span>
+              هزینهٔ کلیک <ClickCost usd={row.cpc} />
+            </span>
           )}
           {row.competition != null && (
             <span>رقابت تبلیغاتی {row.competition.toFixed(2)}</span>

@@ -1,3 +1,4 @@
+import { ClickCost } from "@/client/components/ClickCost";
 import type { KeywordResearchRow } from "@/types/keywords";
 import { formatNumber, scoreTierClass } from "../utils";
 import { IntentBadge } from "./IntentBadge";
@@ -12,7 +13,7 @@ export {
 
 export function OverviewStats({ keyword }: { keyword: KeywordResearchRow }) {
   return (
-    <div className="shrink-0 bg-base-100 border border-base-300 rounded-xl px-4 py-2.5 flex items-center gap-4 min-h-[48px]">
+    <div className="shrink-0 bg-base-100 border border-base-300 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-4 min-h-[48px]">
       <div className="flex items-center gap-2 min-w-0 shrink-0">
         <span className="font-bold text-base truncate max-w-[240px] capitalize">
           {keyword.keyword}
@@ -24,7 +25,7 @@ export function OverviewStats({ keyword }: { keyword: KeywordResearchRow }) {
 
       <div className="flex items-center gap-4 text-sm flex-wrap min-w-0">
         <div className="flex items-center gap-1.5">
-          <span className="text-base-content/50">Vol</span>
+          <span className="text-base-content/50">حجم</span>
           <span className="font-semibold tabular-nums">
             {formatNumber(keyword.searchVolume)}
           </span>
@@ -32,11 +33,11 @@ export function OverviewStats({ keyword }: { keyword: KeywordResearchRow }) {
         <div className="flex items-center gap-1.5">
           <span className="text-base-content/50">CPC</span>
           <span className="font-semibold tabular-nums">
-            {keyword.cpc == null ? "-" : `$${keyword.cpc.toFixed(2)}`}
+            <ClickCost usd={keyword.cpc} />
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-base-content/50">Comp</span>
+          <span className="text-base-content/50">رقابت</span>
           <span className="font-semibold tabular-nums">
             {keyword.competition == null ? "-" : keyword.competition.toFixed(2)}
           </span>

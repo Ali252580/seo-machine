@@ -1,3 +1,4 @@
+import { ClickCost } from "@/client/components/ClickCost";
 import { KeywordBookmark } from "./KeywordBookmark";
 import type { KeywordBookmarks } from "../hooks/useKeywordBookmarks";
 import { KeywordSource } from "./GoogleRelatedSearches";
@@ -148,7 +149,7 @@ export function KeywordResearchDesktopTable({
               header: () => (
                 <SortHeader
                   label="CPC"
-                  helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی، به دلار آمریکا."
+                  helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی."
                   field="cpc"
                   current={sortField}
                   dir={sortDir}
@@ -158,7 +159,7 @@ export function KeywordResearchDesktopTable({
               ),
               cell: ({ getValue }) => {
                 const value = getValue();
-                return value == null ? "-" : value.toFixed(2);
+                return <ClickCost usd={value} />;
               },
               meta: {
                 headerClassName: "text-right",

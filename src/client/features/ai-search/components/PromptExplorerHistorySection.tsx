@@ -45,7 +45,7 @@ export function PromptExplorerHistorySection({ projectId, ...props }: Props) {
             {item.prompt}
           </p>
           <p className="text-sm text-base-content/60 truncate">
-            {item.models.map(formatModelLabel).join(", ")}
+            <bdi dir="ltr">{item.models.map(formatModelLabel).join(", ")}</bdi>
           </p>
         </>
       )}

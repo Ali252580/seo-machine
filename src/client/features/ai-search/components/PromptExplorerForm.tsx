@@ -1,3 +1,4 @@
+import { supportsSearchLocation } from "@/shared/searchLocation";
 import type { FormEvent } from "react";
 import {
   formatCountryLabel,
@@ -6,6 +7,7 @@ import {
 import {
   PROMPT_EXPLORER_MAX_PROMPT_LENGTH,
   PROMPT_EXPLORER_MODELS,
+  DEFAULT_WEB_COUNTRY,
   WEB_SEARCH_COUNTRY_CODES,
   type PromptExplorerModel,
   type WebSearchCountryCode,
@@ -37,7 +39,7 @@ function isCountryCode(value: string): value is WebSearchCountryCode {
 }
 
 function parseCountryCode(value: string): WebSearchCountryCode {
-  return isCountryCode(value) ? value : "US";
+  return isCountryCode(value) ? value : DEFAULT_WEB_COUNTRY;
 }
 
 export function PromptExplorerForm({
@@ -52,6 +54,9 @@ export function PromptExplorerForm({
   validationError,
   webLocationUnavailable,
 }: Props) {
+  const unlocalized = form.models.filter(
+    (m) => !supportsSearchLocation(m, form.webSearchCountryCode),
+  );
   const toggleModel = (model: PromptExplorerModel) => {
     if (form.models.includes(model)) {
       onModelsChange(form.models.filter((m) => m !== model));
@@ -117,28 +122,30 @@ export function PromptExplorerForm({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <span className="block text-sm font-medium">مدل‌ها</span>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1.5">
+          <fieldset className="@container min-w-0">
+            <legend className="block text-sm font-medium">دستیارها</legend>
+            <div className="grid grid-cols-2 @[25rem]:grid-cols-4 gap-2 pt-1.5">
               {PROMPT_EXPLORER_MODELS.map((model) => {
                 const isActive = form.models.includes(model);
                 return (
                   <label
                     key={model}
-                    className="flex cursor-pointer items-center gap-2"
+                    className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-base-300 has-checked:border-primary/45 has-checked:bg-primary/5 motion-safe:transition-colors hover:border-primary"
                   >
                     <input
                       type="checkbox"
-                      className="checkbox checkbox-sm"
+                      className="checkbox checkbox-primary checkbox-sm"
                       checked={isActive}
                       onChange={() => toggleModel(model)}
                     />
-                    <span className="text-sm">{formatModelLabel(model)}</span>
+                    <bdi dir="ltr" className="text-sm font-medium">
+                      {formatModelLabel(model)}
+                    </bdi>
                   </label>
                 );
               })}
             </div>
-          </div>
+          </fieldset>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-4">
@@ -181,6 +188,13 @@ export function PromptExplorerForm({
           </button>
         </div>
 
+        {form.webSearch && unlocalized.length > 0 && (
+          <p className="text-xs leading-6 text-base-content/70" role="status">
+            جست‌وجوی{" "}
+            <bdi dir="ltr">{unlocalized.map(formatModelLabel).join(", ")}</bdi>{" "}
+            بدون محدودیت کشور انجام می‌شود.
+          </p>
+        )}
         {webLocationUnavailable && (
           <p className="text-sm leading-7 text-base-content/70">
             این سرویس کشور پروژه را پوشش نمی‌دهد. جست‌وجوی وب با کشور انتخابی

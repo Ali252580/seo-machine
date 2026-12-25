@@ -1,3 +1,5 @@
+import { cpcTable } from "@/client/lib/cpc";
+import { useClickRate } from "@/client/components/ClickCost";
 import {
   FileDown,
   Globe,
@@ -145,26 +147,25 @@ function DesktopTableCard({ controller }: Props) {
         ? `نمایش ${filteredRows.length.toLocaleString("fa-IR")} مورد از ${rows.length.toLocaleString("fa-IR")} کلمهٔ کلیدی`
         : `نمایش ${filteredRows.length.toLocaleString("fa-IR")} کلمهٔ کلیدی`;
 
+  const rate = useClickRate();
   const canExport = filteredRows.length > 0;
   const selectedExportRows = filteredRows
     .filter((row) => selectedRows.has(row.keyword))
     .map(keywordResearchExportRow);
   const handleExportToSheets = () => {
     void exportTableToSheets({
-      headers: KEYWORD_RESEARCH_HEADERS,
-      rows: sheetsExportRows,
+      ...cpcTable(KEYWORD_RESEARCH_HEADERS, sheetsExportRows, rate, 2),
       feature: "keyword_research",
     });
   };
   const handleExportSelectionToSheets = () => {
     void exportTableToSheets({
-      headers: KEYWORD_RESEARCH_HEADERS,
-      rows: selectedExportRows,
+      ...cpcTable(KEYWORD_RESEARCH_HEADERS, selectedExportRows, rate, 2),
       feature: "keyword_research",
     });
   };
   const handleExportSelectionCsv = () => {
-    downloadKeywordResearchCsv(selectedExportRows);
+    downloadKeywordResearchCsv(selectedExportRows, rate);
     captureClientEvent("data:export", {
       source_feature: "keyword_research",
       result_count: selectedExportRows.length,
@@ -321,7 +322,7 @@ function DesktopFilters({ controller }: Props) {
         {controller.showCpc && (
           <FilterRangeInputs
             form={filtersForm}
-            title="CPC (دلار)"
+            title="هزینهٔ کلیک"
             minName="minCpc"
             maxName="maxCpc"
             step="0.01"

@@ -1,3 +1,4 @@
+import { supportsSearchLocation } from "@/shared/searchLocation";
 import { z } from "zod";
 import {
   llmAggregatedTotalSchema,
@@ -296,9 +297,9 @@ export async function fetchLlmResponse(
     );
   }
 
-  // DataForSEO's Gemini endpoint rejects `web_search_country_iso_code` with a
-  // 40501 "Invalid Field" error. The other three models accept it.
-  const supportsCountry = input.modelSlug !== "gemini";
+  const supportsCountry =
+    !!input.webSearchCountryCode &&
+    supportsSearchLocation(input.modelSlug, input.webSearchCountryCode);
   const fields: LlmResponseRequestFields = {
     user_prompt: input.userPrompt,
     model_name: input.modelName,

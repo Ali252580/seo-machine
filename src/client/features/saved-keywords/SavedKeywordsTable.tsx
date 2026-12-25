@@ -1,3 +1,4 @@
+import { ClickCost } from "@/client/components/ClickCost";
 import {
   createColumnHelper,
   type TableOptions,
@@ -81,12 +82,12 @@ export function SavedKeywordsTable({
           <SortableHeader
             column={column}
             label="هزینهٔ کلیک (CPC)"
-            helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی به دلار"
+            helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی"
           />
         ),
         cell: ({ getValue }) => {
           const value = getValue();
-          return value == null ? "-" : `$${value.toFixed(2)}`;
+          return <ClickCost usd={value} />;
         },
       }),
       columnHelper.accessor("competition", {

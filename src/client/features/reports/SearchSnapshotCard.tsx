@@ -8,7 +8,7 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 export function SearchSnapshotCard({ projectId }: { projectId: string }) {
   const [days, setDays] = useState<7 | 28>(28);
-  const [country, setCountry] = useState<"all" | "irn">("all");
+  const [country, setCountry] = useState<"all" | "irn">("irn");
   const cache = useQueryClient();
   const create = useMutation({
     mutationFn: () =>

@@ -1,3 +1,4 @@
+import { ClickCost } from "@/client/components/ClickCost";
 import { memo, useMemo } from "react";
 import {
   createColumnHelper,
@@ -99,7 +100,7 @@ function DomainKeywordsTableComponent({
         header: () => (
           <SortableHeader
             label="CPC"
-            helpText="Cost per click in USD."
+            helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی"
             isActive={sortMode === "cpc"}
             order={currentSortOrder}
             onClick={() => onSortClick("cpc")}
@@ -107,7 +108,7 @@ function DomainKeywordsTableComponent({
         ),
         cell: ({ getValue }) => {
           const value = getValue();
-          return value == null ? "-" : `$${value.toFixed(2)}`;
+          return <ClickCost usd={value} />;
         },
       }),
       keywordColumnHelper.display({

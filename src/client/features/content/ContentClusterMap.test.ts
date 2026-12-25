@@ -330,7 +330,7 @@ it("asks in the app and deletes only the saved group after explicit confirmation
   expect(busy.title).toContain("در حال حذف");
   const markup = renderToStaticMarkup(createElement(ConfirmDeleteModal, busy));
   expect(markup).toContain('role="status"');
-  expect(markup).toContain("animate-spin");
+  expect(markup).toContain("activity-chart");
   expect(markup.match(/disabled=""/g)).toHaveLength(2);
   busy.onConfirm();
   expect(mocks.mutate).toHaveBeenCalledTimes(1);
