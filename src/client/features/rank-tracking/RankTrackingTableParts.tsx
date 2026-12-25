@@ -1,8 +1,6 @@
+import { PageName } from "@/client/components/table/PageName";
 import { ExternalLink, Sparkles } from "lucide-react";
-import {
-  formatUrlForDisplay,
-  resolveUrlHref,
-} from "@/client/components/table/url";
+import { resolveUrlHref } from "@/client/components/table/url";
 import { recommendationPage } from "@/client/features/dashboard/recommendationPage";
 import { toast } from "sonner";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
@@ -140,10 +138,10 @@ export function DeviceUrlCell({
         target="_blank"
         rel="noopener noreferrer"
         className="flex min-w-0 items-center gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-        title={page.title}
+        title={page.href}
       >
         <span className="min-w-0 truncate" dir="auto">
-          {page.title}
+          <PageName url={page.href} />
         </span>
         <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
       </a>

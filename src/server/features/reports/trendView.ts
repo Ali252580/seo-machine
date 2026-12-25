@@ -1,3 +1,4 @@
+import { reportPageLink } from "./reportPageLink";
 import type { Trends } from "./snapshotTrends";
 const fa = (n: number) =>
   n.toLocaleString("fa-IR", { maximumFractionDigits: 1 });
@@ -80,16 +81,6 @@ function dayTable(days: Trends["daily"]) {
     )
     .join("")}</tbody></table></details>`;
 }
-function pageLabel(key: string) {
-  try {
-    const u = new URL(key);
-    return u.pathname === "/" && !u.search
-      ? "صفحهٔ اصلی"
-      : decodeURI(u.pathname + u.search).replaceAll("-", " ");
-  } catch {
-    return key;
-  }
-}
 function movers(data: Trends["queries"], pages: boolean) {
   const title = pages ? "صفحات" : "عبارت‌های جست‌وجو";
   if (!data)
@@ -113,7 +104,7 @@ function movers(data: Trends["queries"], pages: boolean) {
             : !pos
               ? "بدون تغییر"
               : fa(Math.abs(pos)) + (pos > 0 ? " بهتر" : " بدتر");
-        return `<div class="move"><div class="entry"><span class="order">${fa(i + 1)}</span><bdi>${esc(pages ? pageLabel(r.key) : r.key)}</bdi><span class="gain" dir="ltr">${up ? "+" : "−"}${fa(diff)}</span></div>
+        return `<div class="move"><div class="entry"><span class="order">${fa(i + 1)}</span><bdi>${pages ? reportPageLink(r.key) : esc(r.key)}</bdi><span class="gain" dir="ltr">${up ? "+" : "−"}${fa(diff)}</span></div>
  <div class="track"><i style="width:${(100 * diff) / top}%"></i></div>
  <div class="sub"><span>کلیک از ${fa(b.clicks)} به ${fa(a.clicks)}</span><span>جایگاه · ${rank}</span></div></div>`;
       })

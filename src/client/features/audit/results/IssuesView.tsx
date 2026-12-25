@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { sort } from "remeda";
@@ -249,15 +250,10 @@ function AffectedUrlList({ issues }: { issues: AuditIssueRow[] }) {
           key={issue.id}
           className="px-3 py-1.5 text-sm flex flex-col gap-0.5 border-b border-base-300/50 last:border-b-0"
         >
-          <a
-            className="link link-hover text-base-content/80 truncate"
-            href={issue.pageUrl}
-            target="_blank"
-            rel="noreferrer"
-            title={issue.pageUrl}
-          >
-            {issue.pageUrl}
-          </a>
+          <ExternalUrlCell
+            value={issue.pageUrl}
+            className="inline-flex items-center gap-1 link link-hover text-base-content/80"
+          />
           <IssueDetails detailsJson={issue.detailsJson} />
         </div>
       ))}

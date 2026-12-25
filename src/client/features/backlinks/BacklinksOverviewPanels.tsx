@@ -1,3 +1,4 @@
+import { TargetLabel } from "@/client/components/table/url";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { RESEARCH_SCOPE_LABELS } from "@/shared/researchScope";
@@ -46,7 +47,9 @@ export function BacklinksOverviewPanels({
         <span className="badge badge-outline">
           {RESEARCH_SCOPE_LABELS[data.scope]}
         </span>
-        <span>Target: {data.displayTarget}</span>
+        <span>
+          Target: <TargetLabel value={data.displayTarget} />
+        </span>
         <span>-</span>
         <span>به‌روزرسانی در {formatRelativeTimestamp(data.fetchedAt)}</span>
         {/* history/live can't exclude subdomains, so say so rather than imply

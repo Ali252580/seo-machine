@@ -4,7 +4,7 @@ import {
   type TableOptions,
   type SortingState,
 } from "@tanstack/react-table";
-import { ExternalLink } from "lucide-react";
+import { ExternalUrlCell, shortPageLabel } from "@/client/components/table/url";
 import {
   AppDataTable,
   useAppTable,
@@ -12,7 +12,6 @@ import {
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import {
   extractHostname,
-  extractPathname,
   HttpStatusBadge,
 } from "@/client/features/audit/shared";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
@@ -41,8 +40,8 @@ const pageColumnHelper = createColumnHelper<PageRow>();
  */
 function displayPath(url: string, canonicalHost: string): string {
   const host = extractHostname(url);
-  const path = extractPathname(url);
-  return host === canonicalHost ? path : host + path;
+  const path = shortPageLabel(url);
+  return host === canonicalHost ? path : host + " · " + path;
 }
 
 /**
@@ -92,19 +91,19 @@ function buildPagesColumns({
 }): TableOptions<PageRow>["columns"] {
   return [
     pageColumnHelper.accessor("url", {
-      header: ({ column }) => <SortableHeader column={column} label="URL" />,
+      header: ({ column }) => <SortableHeader column={column} label="صفحه" />,
       cell: ({ getValue }) => {
         const url = getValue();
         return (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
+          <ExternalUrlCell
+            value={url}
+            label={
+              extractHostname(url) === canonicalHost
+                ? undefined
+                : displayPath(url, canonicalHost)
+            }
             className="link link-primary inline-flex items-center gap-1 text-xs"
-          >
-            <span className="truncate">{displayPath(url, canonicalHost)}</span>
-            <ExternalLink className="size-3 shrink-0" />
-          </a>
+          />
         );
       },
       meta: { cellClassName: "max-w-[240px] truncate" },
@@ -121,7 +120,15 @@ function buildPagesColumns({
           const target = row.original.redirectUrl;
           return (
             <span className="text-xs text-base-content/60">
-              → {target ? displayPath(target, canonicalHost) : "redirect"}
+              →{" "}
+              {target ? (
+                <ExternalUrlCell
+                  value={target}
+                  label={displayPath(target, canonicalHost)}
+                />
+              ) : (
+                "redirect"
+              )}
             </span>
           );
         }

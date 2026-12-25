@@ -1,3 +1,4 @@
+import { PageName } from "@/client/components/table/PageName";
 import * as React from "react";
 import { ArrowUpLeft, FileText, Pencil, Plus } from "lucide-react";
 import {
@@ -16,8 +17,6 @@ import {
   useContextUpdate,
   type ContextKeyPage,
 } from "./shared";
-
-import { keyPagePath } from "./keyPageUrlKey";
 
 const ROLE_LABELS: Record<KeyPageRole, string> = {
   hub: "صفحهٔ اصلی موضوع",
@@ -142,23 +141,13 @@ export function KeyPagesSection({
                       title={page.url}
                     >
                       <span className="line-clamp-2 break-words">
-                        {page.topic || keyPagePath(page.url)}
+                        <PageName url={page.url} title={page.topic} />
                       </span>
                       <ArrowUpLeft
                         className="mt-1 size-3.5 shrink-0"
                         aria-hidden="true"
                       />
                     </a>
-                    <p
-                      className="mt-1 truncate text-xs text-base-content/50"
-                      dir="ltr"
-                      title={page.url}
-                    >
-                      {new URL(page.url).hostname}
-                      {keyPagePath(page.url) === "صفحهٔ اصلی"
-                        ? "/"
-                        : keyPagePath(page.url)}
-                    </p>
                   </div>
                 </div>
                 <dl className="my-4 space-y-3 border-t border-base-300 pt-3 text-sm">

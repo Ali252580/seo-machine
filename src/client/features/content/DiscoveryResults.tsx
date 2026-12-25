@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import {
   pageTypeLabel,
   pageTypeOf,
@@ -163,14 +164,11 @@ export function DiscoveryResults({
                 <ul className="list-inside list-disc">
                   {group.map((page) => (
                     <li key={page.url}>
-                      <a
-                        href={page.url}
-                        className="link break-all"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {page.title} · <bdi>{page.url}</bdi>
-                      </a>
+                      <ExternalUrlCell
+                        wrap
+                        value={page.url}
+                        label={page.title}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -194,17 +192,7 @@ export function DiscoveryResults({
             key={page.url}
             className="space-y-2 rounded-lg border border-base-300 p-3"
           >
-            <a
-              className="link font-medium"
-              href={page.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {page.title}
-            </a>
-            <bdi dir="ltr" className="block break-all text-xs">
-              {page.url}
-            </bdi>
+            <ExternalUrlCell wrap value={page.url} label={page.title} />
             {pillar && recommended.has(page.url) && (
               <p className="text-sm font-medium text-primary">
                 پیشنهاد برای «{pillar.title}» براساس متن یا جست‌وجوی مشترک

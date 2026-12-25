@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import type { researchContentTarget } from "@/serverFunctions/contentResearch";
 
 export function ArticleClusterSummary({
@@ -133,12 +134,11 @@ export function ArticleClusterSummary({
                 key={`${page.kind}-${page.id}`}
                 className="rounded-lg border border-base-300 bg-base-100 p-3"
               >
-                <p className="font-medium">
-                  {page.title.rendered || "بدون عنوان"}
-                </p>
-                <p className="mt-1 break-all text-xs" dir="ltr">
-                  {page.link}
-                </p>
+                <ExternalUrlCell
+                  wrap
+                  value={page.link}
+                  label={page.title.rendered}
+                />
                 <p className="mt-2 text-xs">
                   {page.status === "publish"
                     ? "منتشرشده · قابل بررسی برای لینک داخلی"

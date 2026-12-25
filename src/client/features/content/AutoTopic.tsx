@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -164,14 +165,11 @@ export function AutoTopic({
                   <ul className="space-y-1 py-2">
                     {topic.results.map((item) => (
                       <li key={item.url}>
-                        <a
-                          href={item.url}
-                          className="link break-words"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {item.title}
-                        </a>
+                        <ExternalUrlCell
+                          wrap
+                          value={item.url}
+                          label={item.title}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -218,14 +216,7 @@ function TopicFinding({
         <ul className="space-y-2 text-sm">
           {topic.pages.map((page) => (
             <li key={page.url}>
-              <a
-                href={page.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="link break-words"
-              >
-                {page.title || page.url}
-              </a>
+              <ExternalUrlCell wrap value={page.url} label={page.title} />
             </li>
           ))}
         </ul>

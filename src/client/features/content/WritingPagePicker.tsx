@@ -1,3 +1,4 @@
+import { PageName } from "@/client/components/table/PageName";
 import {
   clusterLinkUrlKey,
   matchesClusterPage,
@@ -128,15 +129,11 @@ export function WritingPagePicker({
                 className="hidden shrink-0 text-base-content/60 sm:block"
               />
               <span className="min-w-0 flex-1 space-y-1.5">
-                <span className="block break-words text-sm font-semibold leading-7">
-                  {page.title}
-                </span>
                 <span
-                  dir="ltr"
-                  className="block truncate text-right text-xs leading-6 text-base-content/70"
                   title={page.url}
+                  className="block break-words text-sm font-semibold leading-7"
                 >
-                  {clusterLinkUrlKey(page.url) ?? page.url}
+                  <PageName url={page.url} title={page.title} />
                 </span>
               </span>
               <span

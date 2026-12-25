@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import type { ExecutionRef } from "./useKeywordExecution";
 import { QueueDraftReview } from "./QueueDraftReview";
 import { googleIdeaBrief } from "@/shared/googleContentIdeas";
@@ -1332,7 +1333,10 @@ export function ProjectContentEditor({
                   <ol className="list-inside list-decimal">
                     <li>
                       نسخهٔ تأییدشده را در صفحهٔ اصلی منتشر کنید.{" "}
-                      <bdi className="break-all">{targetPage}</bdi>
+                      <ExternalUrlCell
+                        value={targetPage}
+                        label={suggestedTitle}
+                      />
                     </li>
                     <li>
                       مقصد لینک‌های داخلی به صفحهٔ دوم را به نشانی اصلی تغییر
@@ -1340,8 +1344,8 @@ export function ProjectContentEditor({
                     </li>
                     <li>
                       ریدایرکت ۳۰۱ از{" "}
-                      <bdi className="break-all">{generation.merge.source}</bdi>{" "}
-                      به صفحهٔ اصلی تنظیم کنید.
+                      <ExternalUrlCell value={generation.merge.source} /> به
+                      صفحهٔ اصلی تنظیم کنید.
                     </li>
                     <li>
                       بررسی کنید نشانی قدیمی مستقیماً به صفحهٔ اصلی برسد و صفحهٔ

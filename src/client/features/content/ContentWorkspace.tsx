@@ -1,3 +1,4 @@
+import { PageName } from "@/client/components/table/PageName";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -398,18 +399,17 @@ export function ContentWorkspace({
                     className="hidden shrink-0 text-base-content/60 sm:block"
                   />
                   <span className="min-w-0 flex-1 space-y-0.5">
-                    <span className="block break-words text-sm font-semibold leading-6">
-                      {draft.title}
+                    <span
+                      className="block break-words text-sm font-semibold leading-6"
+                      title={draft.page ?? undefined}
+                    >
+                      {draft.page ? (
+                        <PageName url={draft.page} title={draft.title} />
+                      ) : (
+                        draft.title
+                      )}
                     </span>
-                    {draft.page ? (
-                      <span
-                        dir="ltr"
-                        title={draft.page}
-                        className="block truncate text-right text-xs leading-5 text-base-content/70"
-                      >
-                        {draft.page}
-                      </span>
-                    ) : (
+                    {!draft.page && (
                       <span className="block text-xs leading-5 text-base-content/70">
                         {draft.mode === "article"
                           ? "مقالهٔ وبلاگ"

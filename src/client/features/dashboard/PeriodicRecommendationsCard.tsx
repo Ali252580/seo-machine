@@ -1,7 +1,8 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { sort } from "remeda";
 import { RecommendationSources } from "./RecommendationSources";
 import { formatPersianDate } from "@/shared/format";
-import { ExternalLink, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import type { PeriodicRecommendations } from "@/server/features/sam/periodicRecommendations";
 import { Link } from "@tanstack/react-router";
 import { recommendationPage } from "./recommendationPage";
@@ -221,36 +222,13 @@ export function PeriodicRecommendationsCard({
                         {item.action}
                       </p>
                       {page && (
-                        <div className="mt-4 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0">
-                            <p className="text-xs text-base-content/50">
-                              {page.hasTitle
-                                ? "عنوان ثبت‌شدهٔ صفحه"
-                                : "نام صفحه از نشانی · عنوان ثبت نشده"}
-                            </p>
-                            <p
-                              className="mt-1 line-clamp-2 break-words text-sm font-medium leading-7"
-                              title={page.title}
-                            >
-                              {page.title}
-                            </p>
-                          </div>
-                          <a
-                            href={page.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title={page.href}
-                            className="inline-flex max-w-full shrink-0 items-center gap-2 self-start rounded-md border border-base-300 px-3 py-2 text-sm text-primary hover:bg-base-200 sm:max-w-64"
-                            aria-label={`مشاهدهٔ صفحه: ${page.title}`}
-                          >
-                            <span dir="ltr" className="truncate">
-                              {page.host}
-                            </span>
-                            <ExternalLink
-                              className="size-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                          </a>
+                        <div className="mt-4">
+                          <ExternalUrlCell
+                            wrap
+                            value={page.href}
+                            label={item.pageTitle}
+                            className="inline-flex items-center gap-1.5 text-sm font-medium leading-7 text-primary hover:underline"
+                          />
                         </div>
                       )}
                       {item.auditId && (

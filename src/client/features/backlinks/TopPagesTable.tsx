@@ -1,6 +1,6 @@
 import { createColumnHelper } from "@tanstack/react-table";
 import type { OnChangeFn, SortingState } from "@tanstack/react-table";
-import { SafeExternalLink } from "@/client/components/SafeExternalLink";
+import { ExternalUrlCell } from "@/client/components/table/url";
 import {
   AppDataTable,
   useAppTable,
@@ -29,9 +29,8 @@ const columns = [
     cell: ({ getValue }) => {
       const page = getValue();
       return page ? (
-        <SafeExternalLink
-          url={page}
-          label={page}
+        <ExternalUrlCell
+          value={page}
           className="link link-hover break-all inline-flex items-center gap-1"
         />
       ) : (

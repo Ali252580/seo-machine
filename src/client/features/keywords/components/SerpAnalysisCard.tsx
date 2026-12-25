@@ -1,3 +1,4 @@
+import { PageName } from "@/client/components/table/PageName";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { ExportToSheetsButton } from "@/client/components/table/ExportToSheetsButton";
 import type { SerpResultItem } from "@/types/keywords";
@@ -107,9 +108,9 @@ function SerpAnalysisTable({ items }: { items: SerpResultItem[] }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-medium text-primary hover:underline truncate flex items-center gap-1"
-                    title={item.title}
+                    title={item.url}
                   >
-                    {item.title || item.url}
+                    <PageName url={item.url} title={item.title} />
                     <ExternalLink className="size-3 shrink-0 opacity-40" />
                   </a>
                   <span className="text-xs text-base-content/40 truncate">

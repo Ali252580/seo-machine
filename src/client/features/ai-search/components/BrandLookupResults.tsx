@@ -1,3 +1,4 @@
+import { TargetLabel } from "@/client/components/table/url";
 import { Info } from "lucide-react";
 import { BrandLookupMentionTrendCard } from "@/client/features/ai-search/components/BrandLookupMentionTrendCard";
 import { BrandLookupShareOfVoice } from "@/client/features/ai-search/components/BrandLookupShareOfVoice";
@@ -49,14 +50,21 @@ export function BrandLookupResults({ result, projectId }: Props) {
       return (
         <div className="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm">
           AI mention data is temporarily unavailable for{" "}
-          <strong>{result.resolvedTarget}</strong>. Please try again shortly.
+          <strong>
+            <TargetLabel value={result.resolvedTarget} />
+          </strong>
+          . Please try again shortly.
         </div>
       );
     }
     return (
       <div className="space-y-3">
         <div className="rounded-lg border border-info/30 bg-info/10 p-4 text-sm">
-          No AI mentions found for <strong>{result.resolvedTarget}</strong>.
+          No AI mentions found for{" "}
+          <strong>
+            <TargetLabel value={result.resolvedTarget} />
+          </strong>
+          .
         </div>
         {erroredPlatforms.length > 0 ? (
           <p className="text-xs text-base-content/60">
@@ -108,7 +116,7 @@ function BrandHeader({ result }: { result: BrandLookupResult }) {
     <section className="flex flex-wrap items-baseline justify-between gap-2">
       <div className="flex flex-wrap items-baseline gap-3">
         <h2 className="text-3xl font-semibold tracking-tight">
-          {result.resolvedTarget}
+          <TargetLabel value={result.resolvedTarget} />
         </h2>
         <span className="badge badge-ghost badge-sm">
           {result.detectedTargetType}

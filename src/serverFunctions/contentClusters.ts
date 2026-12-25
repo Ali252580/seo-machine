@@ -1,3 +1,4 @@
+import { cleanPageTitle, pageNameKey } from "@/shared/pageNames";
 import { projectSuggestions } from "@/server/features/keywords/services/research/project-suggestions";
 import { googleContentIdeas, pillarSeed } from "@/shared/googleContentIdeas";
 import { createServerFn } from "@tanstack/react-start";
@@ -164,6 +165,26 @@ export const getWritingPages = createServerFn({ method: "POST" })
       ).values(),
     ];
   });
+export const getProjectPageNames = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input)
+  .handler(async ({ context }) => {
+    const [pages, groups] = await Promise.all([
+      readDiscoveredPages(context.projectId),
+      readContentClusters(context.projectId),
+    ]);
+    const names = new Map<string, string>();
+    for (const page of [
+      ...pages,
+      ...groups.flatMap((g) => [g.pillar, ...g.pages]),
+    ]) {
+      const title = cleanPageTitle(page.title);
+      if (title && sameSitePage(page.url, context.project.domain ?? ""))
+        names.set(pageNameKey(page.url), title);
+    }
+    return Array.from(names, ([key, title]) => ({ key, title }));
+  });
+
 export const getContentClusters = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)

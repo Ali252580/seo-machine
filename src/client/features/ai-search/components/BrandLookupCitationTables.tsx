@@ -11,7 +11,7 @@ import {
   PLATFORM_DOT_CLASS,
   PLATFORM_SHORT_LABEL,
 } from "@/client/features/ai-search/platformLabels";
-import { formatUrlForDisplay } from "@/client/components/table/url";
+import { PageName } from "@/client/components/table/PageName";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 type TopPageRow = BrandLookupResult["topPages"][number];
@@ -51,16 +51,6 @@ function PlatformCell({ platform }: { platform: PlatformKey }) {
   );
 }
 
-function urlPath(rawUrl: string): string {
-  try {
-    const url = new URL(rawUrl);
-    const path = `${url.pathname}${url.search}`;
-    return path === "/" ? "" : path;
-  } catch {
-    return "";
-  }
-}
-
 function normalizeDomain(value: string): string {
   return value.replace(/^www\./i, "").toLowerCase();
 }
@@ -84,7 +74,6 @@ function PageUrlCell({
   row: TopPageRow;
   targetDomain: string | null;
 }) {
-  const path = urlPath(row.url);
   const isOwn =
     targetDomain != null &&
     row.domain != null &&
@@ -93,22 +82,23 @@ function PageUrlCell({
   return (
     <a
       href={row.url}
+      title={row.url}
       target="_blank"
       rel="noreferrer"
       className="group block max-w-xl"
     >
       <span className="inline-flex items-center gap-1.5">
         <span className="font-medium text-base-content group-hover:underline">
-          {row.domain ?? formatUrlForDisplay(row.url)}
+          <PageName url={row.url} />
         </span>
         {isOwn ? (
           <span className="badge badge-primary badge-xs border-0">You</span>
         ) : null}
         <ExternalLink className="size-3 shrink-0 text-base-content/40" />
       </span>
-      {path ? (
+      {row.domain ? (
         <span className="block truncate text-xs text-base-content/50">
-          {path}
+          {row.domain}
         </span>
       ) : null}
     </a>

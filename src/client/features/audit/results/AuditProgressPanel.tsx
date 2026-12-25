@@ -23,7 +23,6 @@ function PageLinks({ item }: { item: Item }) {
       <ExternalUrlCell
         value={item.url}
         label={item.title}
-        display="path"
         className="inline-flex max-w-full items-center gap-1 link link-primary"
       />
       {item.target && (
@@ -31,7 +30,6 @@ function PageLinks({ item }: { item: Item }) {
           <span>مقصد خراب</span>
           <ExternalUrlCell
             value={item.target}
-            display="path"
             className="inline-flex max-w-full items-center gap-1 link link-primary"
           />
         </>

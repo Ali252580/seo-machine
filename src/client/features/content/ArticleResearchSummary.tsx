@@ -223,7 +223,11 @@ export function ArticleResearchSummary({
       {evidence.existingPage && (
         <p>
           صفحهٔ هدف خوانده شد:{" "}
-          {evidence.existingPage.title ?? evidence.existingPage.url}
+          <ExternalUrlCell
+            wrap
+            value={evidence.existingPage.url}
+            label={evidence.existingPage.title}
+          />
         </p>
       )}
       <p>

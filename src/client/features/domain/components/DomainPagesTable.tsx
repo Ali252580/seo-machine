@@ -44,7 +44,6 @@ function DomainPagesTableComponent({
         cell: ({ row }) => (
           <ExternalUrlCell
             value={row.original.relativePath ?? row.original.page}
-            label={row.original.relativePath ?? row.original.page}
             baseDomain={domain}
             className="link link-primary inline-flex items-center gap-1"
           />

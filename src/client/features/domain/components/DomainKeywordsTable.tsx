@@ -112,11 +112,10 @@ function DomainKeywordsTableComponent({
       }),
       keywordColumnHelper.display({
         id: "url",
-        header: () => "URL",
+        header: () => "صفحه",
         cell: ({ row }) => (
           <ExternalUrlCell
             value={row.original.relativeUrl ?? row.original.url}
-            label={row.original.relativeUrl ?? row.original.url ?? ""}
             baseDomain={domain}
           />
         ),

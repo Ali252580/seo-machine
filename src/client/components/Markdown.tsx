@@ -1,3 +1,4 @@
+import { PageName } from "@/client/components/table/PageName";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -42,11 +43,17 @@ function SafeAnchor({ href, children, ...rest }: AnchorProps) {
     <a
       {...rest}
       href={safeHref}
+      title={safeHref}
       target="_blank"
       rel="noreferrer"
       className="link link-primary"
     >
-      {children}
+      {typeof children === "string" &&
+      /^(https?:\/\/|www\.)/i.test(children) ? (
+        <PageName url={safeHref} />
+      ) : (
+        children
+      )}
     </a>
   );
 }

@@ -1,3 +1,4 @@
+import { TargetLabel } from "@/client/components/table/url";
 /* eslint-disable max-lines, max-lines-per-function -- Domain Overview keeps page-only orchestration colocated to avoid fake indirection. */
 import { useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
@@ -618,7 +619,7 @@ export function DomainOverviewPage({
             {tabControls}
             <div className="flex flex-wrap items-center gap-2">
               <span className="badge badge-ghost font-medium">
-                {state.overview.displayTarget}
+                <TargetLabel value={state.overview.displayTarget} />
               </span>
               <span className="badge badge-outline">
                 {RESEARCH_SCOPE_LABELS[state.overview.scope]}

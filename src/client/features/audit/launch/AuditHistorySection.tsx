@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { Link } from "@tanstack/react-router";
 import { ScanSearch, Trash2 } from "lucide-react";
 import type { getAuditHistory } from "@/serverFunctions/audit";
@@ -50,7 +51,9 @@ export function AuditHistorySection({
                   <td className="text-xs text-base-content/70">
                     {formatDate(audit.startedAt)}
                   </td>
-                  <td className="max-w-[220px] truncate">{audit.startUrl}</td>
+                  <td className="max-w-[220px] truncate">
+                    <ExternalUrlCell value={audit.startUrl} />
+                  </td>
                   <td>
                     <StatusBadge status={audit.status} />
                   </td>

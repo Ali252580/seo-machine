@@ -1,3 +1,4 @@
+import { PageName } from "./PageName";
 import { ExternalLink } from "lucide-react";
 
 export function formatUrlForDisplay(value: string): string {
@@ -15,22 +16,7 @@ export function formatUrlForDisplay(value: string): string {
   }
 }
 
-export function shortPageLabel(value: string): string {
-  let label = value;
-  try {
-    const url = new URL(value);
-    const segment = url.pathname.split("/").filter(Boolean).at(-1);
-    label = segment
-      ? decodeURIComponent(segment).replace(/[-_]+/g, " ")
-      : url.hostname;
-  } catch {
-    // Keep malformed labels readable without changing the original link.
-  }
-  const characters = Array.from(label);
-  return characters.length > 55
-    ? characters.slice(0, 54).join("") + "…"
-    : label;
-}
+export { shortPageLabel } from "@/shared/pageNames";
 
 export function resolveUrlHref(
   value: string | null | undefined,
@@ -49,16 +35,16 @@ export function resolveUrlHref(
 export function ExternalUrlCell({
   value,
   label,
+  wrap,
   baseDomain,
   className = "link link-primary inline-flex items-center gap-1",
-  display = "formatted",
   empty = "-",
 }: {
   value: string | null | undefined;
   label?: string | null;
   baseDomain?: string;
   className?: string;
-  display?: "formatted" | "path" | "raw";
+  wrap?: boolean;
   empty?: string;
 }) {
   const href = resolveUrlHref(value, baseDomain);
@@ -66,34 +52,20 @@ export function ExternalUrlCell({
     return <span className="text-base-content/40">{empty}</span>;
   }
 
-  const visibleLabel = label?.trim() || getUrlDisplayLabel(value, display);
   return (
     <a
-      className={className}
+      className={className + " min-w-0 max-w-full align-middle"}
       href={href}
       target="_blank"
       rel="noreferrer"
       title={formatUrlForDisplay(href)}
     >
-      <span className="truncate">{visibleLabel}</span>
+      <span className={wrap ? "min-w-0 wrap-anywhere" : "truncate"}>
+        <PageName url={href} title={label === value ? null : label} />
+      </span>
       <ExternalLink className="size-3 shrink-0" />
     </a>
   );
-}
-
-function getUrlDisplayLabel(
-  value: string,
-  display: "formatted" | "path" | "raw",
-) {
-  if (display === "raw") return value;
-  if (display === "path") {
-    try {
-      return new URL(value).pathname;
-    } catch {
-      return value;
-    }
-  }
-  return shortPageLabel(value);
 }
 
 export function getSafeExternalUrl(value: string) {
@@ -105,4 +77,13 @@ export function getSafeExternalUrl(value: string) {
   } catch {
     return null;
   }
+}
+
+/** A research target may be a bare domain, a brand name, or a full page URL. */
+export function TargetLabel({ value }: { value: string }) {
+  return getSafeExternalUrl(value) ? (
+    <ExternalUrlCell value={value} />
+  ) : (
+    <bdi>{value}</bdi>
+  );
 }

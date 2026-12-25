@@ -1,3 +1,4 @@
+import { PageName } from "@/client/components/table/PageName";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpLeft, ChartNoAxesColumn } from "lucide-react";
@@ -7,7 +8,7 @@ import {
   formatPosition,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
 import { getImportantPages } from "@/serverFunctions/searchPerformance";
-import { keyPageUrlKey, keyPagePath } from "./keyPageUrlKey";
+import { keyPageUrlKey } from "./keyPageUrlKey";
 import {
   EmptyState,
   SectionHeader,
@@ -91,20 +92,13 @@ export function ImportantPagesFromGsc({
                     title={page.key}
                   >
                     <span className="line-clamp-2">
-                      {page.title || keyPagePath(page.key)}
+                      <PageName url={page.key} title={page.title} />
                     </span>
                     <ArrowUpLeft
                       className="mt-1 size-3.5 shrink-0 opacity-50 group-hover:opacity-100"
                       aria-hidden="true"
                     />
                   </a>
-                  <p
-                    className="mt-0.5 truncate text-xs text-base-content/50"
-                    dir="ltr"
-                    title={page.key}
-                  >
-                    {keyPagePath(page.key)}
-                  </p>
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 border-t border-base-300 pt-3 text-center">

@@ -79,3 +79,23 @@ it("keeps the role of the selected portfolio visible in the map", () => {
   expect(html).toContain("نمونه‌کار");
   expect(html).not.toContain("مقالهٔ انتخاب‌شده");
 });
+
+it("links the selected name without printing a second encoded address", () => {
+  state.offset = undefined;
+  const title = "نمونه کارهای تراس سبز";
+  const url =
+    "https://chekadbam.com/category/" +
+    encodeURIComponent("نمونه-پروژه-تراس-سبز") +
+    "/";
+  const html = renderToStaticMarkup(
+    createElement(ClusterGraph, {
+      ...props,
+      cluster: { pillar: { title, url }, pages: [] },
+    }),
+  );
+  expect(html).toContain('href="' + url + '"');
+  expect(html).toMatch(
+    /پیلار انتخاب‌شده<\/p><a[^>]*>[^]*?نمونه کارهای تراس سبز[^]*?<\/a>/,
+  );
+  expect(html.replace(/<[^>]*>/g, "")).not.toMatch(/https?:|%D9|chekadbam/);
+});

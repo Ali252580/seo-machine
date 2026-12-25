@@ -63,7 +63,6 @@ function PairRow({
           </div>
           <ExternalUrlCell
             value={row.page}
-            label={shortPageLabel(row.page)}
             className="inline-flex max-w-full items-center gap-1 text-xs link link-primary"
           />
         </div>

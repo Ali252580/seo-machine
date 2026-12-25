@@ -1,10 +1,10 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { PageEvidence } from "./DiscoveryResults";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   FileText,
   Layers,
   Pencil,
@@ -123,18 +123,12 @@ export function ClusterGraph({
               ? "پیلار انتخاب‌شده"
               : "صفحهٔ انتخاب‌شده"}
           </p>
-          <p className="my-1 break-words text-sm font-bold">{selected.title}</p>
-          <a
-            className="inline-flex max-w-full items-center gap-1 text-xs text-primary hover:underline"
-            href={selected.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <ExternalLink aria-hidden="true" size={13} className="shrink-0" />
-            <bdi dir="ltr" className="truncate">
-              {selected.url}
-            </bdi>
-          </a>
+          <ExternalUrlCell
+            wrap
+            value={selected.url}
+            label={selected.title}
+            className="my-1 inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline"
+          />
           <PageEvidence page={selected} />
         </div>
         {saved && (

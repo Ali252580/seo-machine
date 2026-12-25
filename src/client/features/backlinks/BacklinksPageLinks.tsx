@@ -1,5 +1,6 @@
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
-import { extractUrlPath, truncateMiddle } from "./backlinksPageUtils";
+import { shortPageLabel } from "@/shared/pageNames";
+import { truncateMiddle } from "./backlinksPageUtils";
 
 export function BacklinksSourceLink({
   url,
@@ -13,7 +14,7 @@ export function BacklinksSourceLink({
   return (
     <SafeExternalLink
       url={url}
-      label={truncateMiddle(extractUrlPath(url), maxLength)}
+      label={truncateMiddle(shortPageLabel(url), maxLength)}
       className={`link link-hover break-all inline-flex items-center gap-1 ${muted ? "text-xs text-base-content/55" : "text-sm"}`}
     />
   );

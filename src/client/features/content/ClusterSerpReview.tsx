@@ -52,7 +52,7 @@ export function ClusterSerpReview({
             .filter((page) => page.url !== pillar.url)
             .map((page) => (
               <option key={page.url} value={page.url}>
-                {page.title} · {page.url}
+                {page.title}
               </option>
             ))}
         </select>

@@ -1,4 +1,4 @@
-import { ExternalUrlCell, shortPageLabel } from "@/client/components/table/url";
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { createColumnHelper, type TableOptions } from "@tanstack/react-table";
 import type { MutableRefObject } from "react";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
@@ -38,14 +38,6 @@ export function formatCtr(value: number): string {
 
 export function formatPosition(value: number): string {
   return value.toFixed(1);
-}
-
-export function formatSearchPageUrl(url: string): string {
-  try {
-    return decodeURI(url);
-  } catch {
-    return url;
-  }
 }
 
 const rightAligned = {
@@ -127,15 +119,10 @@ export function buildStrikingColumns(
       // the scheme check is defense-in-depth before rendering an href.
       cell: ({ getValue }) =>
         /^https?:\/\//.test(getValue()) ? (
-          <a
-            href={getValue()}
-            target="_blank"
-            rel="noreferrer"
-            className="link link-hover block max-w-sm truncate"
-            title={formatSearchPageUrl(getValue())}
-          >
-            <bdi dir="ltr">{shortPageLabel(getValue())}</bdi>
-          </a>
+          <ExternalUrlCell
+            value={getValue()}
+            className="link link-hover inline-flex items-center gap-1 max-w-sm"
+          />
         ) : (
           <span className="block max-w-sm truncate" title={getValue()}>
             {getValue()}

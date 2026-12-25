@@ -1,3 +1,4 @@
+import { TargetLabel } from "@/client/components/table/url";
 import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
 import { useMemo, useState } from "react";
 import { type SortingState } from "@tanstack/react-table";
@@ -222,7 +223,7 @@ export function CitationTabsCard({
             <>
               {isUrlScoped ? "Cited pages within " : "Pages cited alongside "}
               <strong className="text-base-content/80">
-                {result.resolvedTarget}
+                <TargetLabel value={result.resolvedTarget} />
               </strong>
               {isUrlScoped ? "." : " in AI answers."} Prompt examples come from
               the fetched sample.
@@ -232,7 +233,7 @@ export function CitationTabsCard({
               Fetched sample of prompts whose AI answer cited{" "}
               {isUrlScoped ? "a page within " : null}
               <strong className="text-base-content/80">
-                {result.resolvedTarget}
+                <TargetLabel value={result.resolvedTarget} />
               </strong>
               {isUrlScoped ? "." : " in its text or sources."}
             </>
@@ -260,7 +261,7 @@ export function CitationTabsCard({
           // citations exist for that section.
           emptyMessage={
             isUrlScoped
-              ? `None of this domain's top cited pages fall under ${result.resolvedTarget}. Broaden the scope to see domain-level citations.`
+              ? `None of this domain's top cited pages fall under this page. Broaden the scope to see domain-level citations.`
               : undefined
           }
         />
@@ -269,7 +270,7 @@ export function CitationTabsCard({
           table={queriesTable}
           emptyMessage={
             isUrlScoped
-              ? `No sampled prompts cited a page under ${result.resolvedTarget}. Broaden the scope to see domain-level prompts.`
+              ? `No sampled prompts cited a page under this page. Broaden the scope to see domain-level prompts.`
               : undefined
           }
         />

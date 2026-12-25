@@ -1,3 +1,4 @@
+import { TargetLabel } from "@/client/components/table/url";
 import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { useState } from "react";
 import { ClusterFileUpload } from "./ClusterFileUpload";
@@ -77,7 +78,7 @@ export function ClusterPageDiscovery({
           <p>
             {connection.data?.siteUrl ? (
               <>
-                سایت متصل · <bdi>{connection.data.siteUrl}</bdi>
+                سایت متصل · <TargetLabel value={connection.data.siteUrl} />
               </>
             ) : disconnected ? (
               "برای این پروژه سایتی در سرچ کنسول انتخاب نشده است."

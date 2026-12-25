@@ -1,3 +1,4 @@
+import { ProjectPageNames } from "@/client/components/table/ProjectPageNames";
 import {
   Link,
   Outlet,
@@ -21,7 +22,7 @@ import {
 } from "@/lib/auth-redirect";
 import {
   getProjectAccess,
-  getProjectLanding,
+  type getProjectLanding,
   rememberProject,
 } from "@/serverFunctions/projects";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
@@ -127,9 +128,8 @@ function ProjectLayout() {
         )}
         {unavailable && (
           <p className="text-sm text-base-content/70">
-            اگر پروژه را با حساب دیگری ساخته‌اید، با همان ایمیل وارد شوید.
-            برای انتخاب فضای کاری دیگر، از منوی حساب در صفحهٔ پروژه‌ها استفاده
-            کنید.
+            اگر پروژه را با حساب دیگری ساخته‌اید، با همان ایمیل وارد شوید. برای
+            انتخاب فضای کاری دیگر، از منوی حساب در صفحهٔ پروژه‌ها استفاده کنید.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -162,7 +162,10 @@ function ProjectLayout() {
   if (access.isPending) {
     return (
       <div role="status" className="flex justify-center p-8">
-        <span className="loading loading-spinner loading-md" aria-hidden="true" />
+        <span
+          className="loading loading-spinner loading-md"
+          aria-hidden="true"
+        />
         <span className="sr-only">در حال بررسی دسترسی به پروژه</span>
       </div>
     );
@@ -175,7 +178,9 @@ function ProjectLayout() {
       projectId={projectId}
       banner={authGate.isHostedMode ? <FreePlanBanner /> : undefined}
     >
-      <Outlet />
+      <ProjectPageNames projectId={projectId}>
+        <Outlet />
+      </ProjectPageNames>
     </AuthenticatedAppLayout>
   );
 }

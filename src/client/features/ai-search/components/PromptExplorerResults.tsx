@@ -11,7 +11,7 @@ import {
   formatModelLabel,
   getModelAccent,
 } from "@/client/features/ai-search/platformLabels";
-import { shortPageLabel } from "@/client/components/table/url";
+import { PageName } from "@/client/components/table/PageName";
 import type {
   PromptExplorerCitation,
   PromptExplorerModelResult,
@@ -144,7 +144,7 @@ function CitationsList({
               }`}
             >
               <span className="break-all">
-                {citation.title || shortPageLabel(citation.url)}
+                <PageName url={citation.url} title={citation.title} />
               </span>
               <ExternalLink className="mt-1 size-3 shrink-0" />
             </a>

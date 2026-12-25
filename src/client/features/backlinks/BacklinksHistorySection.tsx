@@ -1,3 +1,4 @@
+import { PageName } from "@/client/components/table/PageName";
 import { formatPersianDate } from "@/shared/format";
 import { Link } from "@tanstack/react-router";
 import { Clock, History, Link2, X } from "lucide-react";
@@ -68,7 +69,11 @@ export function BacklinksHistorySection({
               <Clock className="size-4 text-base-content/40 shrink-0" />
               <div className="min-w-0">
                 <p className="font-medium text-base-content truncate">
-                  {item.target}
+                  {/^https?:\/\//i.test(item.target) ? (
+                    <PageName url={item.target} />
+                  ) : (
+                    item.target
+                  )}
                 </p>
                 <p className="text-sm text-base-content/60 truncate">
                   {RESEARCH_SCOPE_LABELS[item.scope]}

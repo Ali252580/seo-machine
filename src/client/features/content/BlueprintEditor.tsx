@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, Trash2, Download } from "lucide-react";
@@ -186,14 +187,12 @@ export function BlueprintEditor({
           <Trash2 size={15} />
         </button>
       </div>
-      <a
-        className="link text-xs break-all"
-        href={p.url}
-        target="_blank"
-        rel="noreferrer"
-      >
-        <bdi>{identity(p)}</bdi>
-      </a>
+      <ExternalUrlCell
+        wrap
+        value={p.url}
+        label={p.title}
+        className="inline-flex items-center gap-1 text-xs link link-primary"
+      />
       <p className="text-xs text-base-content/70">
         {r.options.find((o) => identity(o.page) === identity(p))?.why}
       </p>
@@ -214,15 +213,9 @@ export function BlueprintEditor({
           <summary className="cursor-pointer link">شواهد و منابع تحقیق</summary>
           <p>{r.terms.join("، ")}</p>
           {r.references.map((ref) => (
-            <a
-              key={ref.url}
-              className="block link link-primary wrap-anywhere"
-              href={ref.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {ref.title || ref.url}
-            </a>
+            <div key={ref.url}>
+              <ExternalUrlCell wrap value={ref.url} label={ref.title} />
+            </div>
           ))}
           {r.choices.map((c) => (
             <p key={c.page.url}>

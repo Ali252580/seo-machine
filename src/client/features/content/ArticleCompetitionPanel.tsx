@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { Link } from "@tanstack/react-router";
 import {
   clusterSearchTopic,
@@ -66,17 +67,7 @@ export function ArticleCompetitionPanel(p: Props) {
               key={id}
               className="space-y-1 rounded-lg border border-base-300 bg-base-100 p-3"
             >
-              <a
-                className="link font-medium"
-                href={page.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {page.title || clusterSearchTopic(page.url) || page.url}
-              </a>
-              <bdi dir="ltr" className="block break-all text-xs">
-                {page.url}
-              </bdi>
+              <ExternalUrlCell wrap value={page.url} label={page.title} />
               <p>
                 {intent
                   ? `هدف احتمالی از عنوان یا نشانی: ${intent}`

@@ -1,3 +1,4 @@
+import { TargetLabel } from "@/client/components/table/url";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -59,8 +60,8 @@ export function WordPressConnectionCard({ projectId }: { projectId: string }) {
       )}
       {status.data?.connection && (
         <p>
-          متصل به {status.data.connection.siteUrl} با نام کاربری{" "}
-          {status.data.connection.username}
+          متصل به <TargetLabel value={status.data.connection.siteUrl} /> با نام
+          کاربری {status.data.connection.username}
         </p>
       )}
       {status.data?.canManage && (

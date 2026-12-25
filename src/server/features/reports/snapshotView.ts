@@ -1,3 +1,4 @@
+import { reportPageLink } from "./reportPageLink";
 import { load } from "cheerio";
 import css from "./snapshotView.css?raw";
 import trendsCss from "./trends.css?raw";
@@ -112,7 +113,7 @@ export function snapshotView(html: string, trends?: Trends | null) {
               .map((child) => {
                 const text = escapeText($(child).text());
                 return child.type === "tag" && child.name === "bdi"
-                  ? "<bdi>" + text + "</bdi>"
+                  ? "<bdi>" + reportPageLink($(child).text()) + "</bdi>"
                   : text;
               })
               .join("") +
