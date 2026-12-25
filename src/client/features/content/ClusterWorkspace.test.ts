@@ -4,10 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ClusterWorkspace } from "./ClusterWorkspace";
 
-vi.mock("./PillarResearch", () => ({
-  PillarResearch: ({ keyword }: { keyword: string }) =>
-    createElement("p", {}, "پژوهش " + keyword),
-}));
 const state = vi.hoisted(() => ({ values: ["", "", "pages"], index: 0 }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof React>()),
@@ -71,11 +67,17 @@ beforeEach(() => {
 it("shows only the active group's pages and writing actions", () => {
   const html = render();
   expect(html).toContain("زهکشی");
-  expect(html).toContain("پژوهش روف گاردن");
+  expect(html).toContain("اصلاح گروه");
+  expect(html).not.toContain("#cluster-builder");
   expect(html).toContain("نمونه کارهای روف گاردن");
   expect(html).not.toContain("نمونه کارهای دیوار سبز");
   expect(html).not.toContain("آبیاری");
   expect(html).not.toContain("نگارش و بهبود");
+  expect(html).not.toContain("روف گاردن چیست");
+});
+it("shows writing suggestions in the selected topic view", () => {
+  state.values[2] = "ideas";
+  const html = render();
   expect(html).toContain("روف گاردن چیست");
   expect(html).toContain("زیرموضوع پیشنهادی");
   expect(html).toContain("پوشش در صفحهٔ موجود");

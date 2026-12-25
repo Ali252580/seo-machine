@@ -1,101 +1,69 @@
 import { LoadingStatus } from "@/client/components/LoadingStatus";
-import { FolderTree, ListTree, Upload } from "lucide-react";
-import { ClusterBuilder } from "./ClusterBuilder";
-import { KeywordPlans } from "./KeywordPlans";
-import { ClusterGroupImport } from "./ClusterGroupImport";
-import { mergeDiscoveredPages } from "@/shared/contentClusters";
+import { Network, Layers, Files, NotebookPen } from "lucide-react";
 import { mapMessage } from "./useClusterChanges";
 import type { useClusterMap } from "./useClusterMap";
-export function ClusterOverview(map: ReturnType<typeof useClusterMap>) {
-  const {
-    projectId,
-    query,
-    pages,
-    clusters,
-    draft,
-    pillarUrl,
-    selected,
-    setPages,
-    editCluster,
-    cannotEdit,
-    missingDomain,
-    begin,
-    setDraft,
-    save,
-    discovery,
-    suggestionsRef,
-    editor,
-    error,
-  } = map;
+export function ClusterOverview({
+  projectId,
+  query,
+  pages,
+  clusters,
+  missingDomain,
+  error,
+}: ReturnType<typeof useClusterMap>) {
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-linear-to-l from-primary/10 via-base-100 to-base-100 p-4 sm:p-6">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            <span className="rounded-xl bg-primary p-2.5 text-primary-content">
-              <FolderTree size={24} aria-hidden="true" />
-            </span>
-            <h1 className="text-xl sm:text-2xl font-bold">
-              نقشهٔ پیلار و کلاستر
-            </h1>
+      <header className="flex items-center justify-between flex-wrap gap-4 py-1">
+        <div className="flex gap-3 items-center min-w-0">
+          <span className="rounded-2xl bg-primary/10 text-primary p-3">
+            <Network aria-hidden size={24} />
+          </span>
+          <div>
+            <h1 className="text-xl font-bold sm:text-2xl">پیلار و کلاستر</h1>
+            {query.data?.domain && (
+              <p className="text-xs text-base-content/65 mt-1.5">
+                <bdi>{query.data.domain}</bdi> ·{" "}
+                {pages.length.toLocaleString("fa")} صفحه در فهرست
+              </p>
+            )}
           </div>
-          {query.data?.domain && (
-            <p className="mt-2 text-sm text-base-content/70">
-              <bdi>{query.data.domain}</bdi> ·{" "}
-              {pages.length.toLocaleString("fa-IR")} صفحه در فهرست
-            </p>
-          )}
         </div>
         {query.data && (
-          <dl className="flex gap-5 border-s-2 border-primary/30 ps-4 text-sm">
-            <div>
-              <dt className="text-base-content/70">گروه موضوعی</dt>
-              <dd className="mt-1 text-xl font-bold tabular-nums">
-                {clusters.length.toLocaleString("fa-IR")}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-base-content/70">صفحهٔ پشتیبان</dt>
-              <dd className="mt-1 text-xl font-bold tabular-nums">
-                {new Set(
-                  clusters.flatMap((cluster) =>
-                    cluster.pages.map((page) => page.url),
+          <dl className="grid grid-cols-3 gap-1 w-full sm:w-auto sm:gap-5">
+            {(
+              [
+                ["پیلار", clusters.length, Layers, "text-primary"],
+                [
+                  "پشتیبان",
+                  new Set(clusters.flatMap((g) => g.pages.map((p) => p.url)))
+                    .size,
+                  Files,
+                  "text-info",
+                ],
+                [
+                  "موضوع نگارش",
+                  clusters.reduce(
+                    (sum, g) => sum + (g.planned?.length ?? 0),
+                    0,
                   ),
-                ).size.toLocaleString("fa-IR")}
-              </dd>
-            </div>
+                  NotebookPen,
+                  "text-secondary",
+                ],
+              ] as const
+            ).map(([label, count, Icon, tone]) => (
+              <div
+                key={label}
+                className="flex flex-col-reverse items-center gap-1 px-1 sm:px-3 border-e last:border-0 border-base-300"
+              >
+                <dt className="text-xs text-base-content/75">{label}</dt>
+                <dd className="flex items-center gap-1.5 font-bold tabular-nums text-lg">
+                  <Icon aria-hidden size={16} className={tone} />
+                  {count.toLocaleString("fa")}
+                </dd>
+              </div>
+            ))}
           </dl>
         )}
       </header>
-      {query.data && (
-        <>
-          {query.data.canManage && !missingDomain && (
-            <ClusterBuilder map={map} />
-          )}
-          <details className="text-sm">
-            <summary className="cursor-pointer font-semibold">
-              برنامه‌های ذخیره‌شده و ابزارهای دستی
-            </summary>
-            <KeywordPlans
-              compact
-              projectId={projectId}
-              inventory={pages}
-              domain={query.data.domain ?? ""}
-              clusters={clusters}
-              onMap={
-                cannotEdit || draft || pillarUrl
-                  ? undefined
-                  : (cluster, inspected) => {
-                      setPages((current) =>
-                        mergeDiscoveredPages([...current, ...inspected]),
-                      );
-                      editCluster(cluster);
-                    }
-              }
-            />
-          </details>
-        </>
-      )}
       {missingDomain && (
         <section
           role="status"
@@ -116,69 +84,6 @@ export function ClusterOverview(map: ReturnType<typeof useClusterMap>) {
             <p>از مالک پروژه بخواهید دامنه را ثبت کند.</p>
           )}
         </section>
-      )}
-      {query.data && !missingDomain && (
-        <nav
-          aria-label="دسترسی سریع نقشه"
-          className="flex flex-wrap gap-2 border-b border-base-300 pb-4"
-        >
-          {query.data.canManage && (
-            <details className="text-sm">
-              <summary className="cursor-pointer btn btn-ghost btn-sm">
-                ورود دستی
-              </summary>
-              <ClusterGroupImport
-                domain={query.data.domain ?? ""}
-                clusters={clusters}
-                disabled={Boolean(
-                  cannotEdit || draft || pillarUrl || selected.length,
-                )}
-                onSave={(group) => {
-                  begin();
-                  const next = [...clusters, group];
-                  setDraft(next);
-                  save.mutate(next);
-                }}
-              />
-            </details>
-          )}
-          <a href="#cluster-workspace" className="btn btn-sm btn-ghost">
-            <ListTree size={16} aria-hidden="true" />
-            مرور نقشه
-          </a>
-          <a
-            href="#cluster-discovery"
-            className="btn btn-sm btn-ghost"
-            onClick={() => {
-              if (discovery.current) discovery.current.open = true;
-            }}
-          >
-            <Upload size={15} aria-hidden="true" />
-            افزودن صفحات یا فایل
-          </a>
-          {pages.length > 0 && (
-            <a
-              className="btn btn-sm btn-ghost"
-              href="#cluster-suggestions"
-              onClick={() => {
-                if (suggestionsRef.current) suggestionsRef.current.open = true;
-              }}
-            >
-              صفحه‌های بدون گروه
-            </a>
-          )}
-          {pages.length > 0 && query.data.canManage && (
-            <a
-              href="#cluster-editor"
-              className="btn btn-sm btn-primary"
-              onClick={() => {
-                if (editor.current) editor.current.open = true;
-              }}
-            >
-              ساخت یا اصلاح گروه
-            </a>
-          )}
-        </nav>
       )}
       {query.isPending && <LoadingStatus>در حال دریافت نقشه…</LoadingStatus>}
       {error && (

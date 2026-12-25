@@ -3,7 +3,7 @@ import { relevantSupport } from "@/shared/clusterEvidence";
 import { pageMatcher } from "@/shared/pageMatcher";
 import { sort } from "remeda";
 import {
-  prepareBlueprint,
+  type prepareBlueprint,
   decideBlueprint,
 } from "@/serverFunctions/clusterBlueprint";
 import { getKeywordPlans } from "@/serverFunctions/keywordPlans";
@@ -28,7 +28,7 @@ import {
 import { topicCore } from "@/shared/keywordStrategy";
 
 type Advice = NonNullable<Awaited<ReturnType<typeof prepareBlueprint>>>;
-type Choice = Advice["choices"][number];
+import { describePick, signals, researchCandidates } from "./blueprintEvidence";
 function related(keyword: string, terms: string[]) {
   const words = topicCore(normalizeTopicText(keyword))
     .split(" ")
@@ -39,86 +39,6 @@ function related(keyword: string, terms: string[]) {
       t.length <= 100 &&
       words.some((w) => normalizeTopicText(t).split(" ").includes(w)),
   );
-}
-function candidates(advice: Advice, groups: ContentCluster[]) {
-  const taken = new Set(groups.flatMap((g) => g.pages.map(identity)));
-  const choices = advice.choices.filter(
-    (c) => c.primary || (c.approved && !taken.has(identity(c.page))),
-  );
-  const list: Page[] = [];
-  const add = (p: Page) => {
-    if (!list.some((q) => identity(p) === identity(q))) list.push(p);
-  };
-  choices.forEach((c) => add(c.page));
-  groups
-    .filter(
-      (g) =>
-        choices.some((c) => identity(c.page) === identity(g.pillar)) ||
-        g.pillar.pillarTopics?.some(
-          (t) => normalizeTopicText(t) === normalizeTopicText(advice.keyword),
-        ),
-    )
-    .forEach((g) => {
-      add(g.pillar);
-      g.pages.forEach(add);
-    });
-  choices.forEach((c) => c.members.forEach((m) => add(m.page)));
-  advice.inspected
-    .filter(
-      (p) =>
-        p.bodyKind === "text" &&
-        !taken.has(identity(p)) &&
-        (!p.canonicalUrl || clusterLinkUrlKey(p.canonicalUrl) === identity(p)),
-    )
-    .forEach(add);
-  return { choices, list: list.slice(0, 40) };
-}
-function describePick(
-  pillar: Page | undefined,
-  pick: Choice | undefined,
-  keyword: string,
-) {
-  if (!pillar) return "هنوز صفحهٔ مناسبی برای پیلار پیدا نشده است.";
-  const name = "«" + pillar.title.split(/[|»｜]/)[0].trim() + "»";
-  if (!pick || identity(pillar) !== identity(pick.page) || pick.approved)
-    return name + " قبلاً برای این گروه تأیید شده است.";
-  if (pick.primary)
-    return (
-      name +
-      " موضوع «" +
-      keyword +
-      "» را در عنوان اصلی و متن صفحه پوشش می‌دهد." +
-      (pick.metric
-        ? " در سرچ کنسول برای همین عبارت " +
-          pick.metric.clicks.toLocaleString("fa") +
-          " کلیک و " +
-          pick.metric.impressions.toLocaleString("fa") +
-          " نمایش دارد."
-        : "")
-    );
-  if (pick.metric)
-    return (
-      name +
-      " برای جست‌وجوی «" +
-      keyword +
-      "» در سرچ کنسول " +
-      pick.metric.impressions.toLocaleString("fa") +
-      " نمایش و " +
-      pick.metric.clicks.toLocaleString("fa") +
-      " کلیک داشته است."
-    );
-  if (pick.fit === 3)
-    return "موضوع «" + keyword + "» در متن اصلی " + name + " بررسی شده است.";
-  return "پیلار پیشنهادی برای «" + keyword + "» صفحهٔ " + name + " است.";
-}
-function signals(choice?: Choice) {
-  return JSON.stringify({
-    approved: choice?.approved,
-    fit: choice?.fit,
-    exact: choice?.metric,
-    search: choice?.insight?.topic,
-    phrases: choice?.insight?.phrases.map((p) => p.term),
-  }).slice(0, 600);
 }
 async function readStudies(
   client: QueryClient,
@@ -176,7 +96,17 @@ export async function buildBlueprint(
   client: QueryClient,
   projectId: string,
   requested: string,
-  { groups, inventory }: { groups: ContentCluster[]; inventory: Page[] },
+  {
+    groups,
+    inventory,
+    working,
+    ideas = [],
+  }: {
+    groups: ContentCluster[];
+    inventory: Page[];
+    working?: ContentCluster;
+    ideas?: string[];
+  },
   stage: (s: string) => void,
 ) {
   stage("بررسی برنامه‌ها، صفحات سایت و داده‌های سرچ کنسول…");
@@ -187,19 +117,33 @@ export async function buildBlueprint(
     plans?.plans.flatMap((plan) =>
       plan.pages.flatMap((p) => [p.keyword, ...p.secondary]),
     ) ?? [];
-  const a = await prepareBlueprint({
-    data: {
-      projectId,
-      keyword: requested,
-      plans: planTerms.filter((t) => t.length <= 100).slice(0, 100),
-    },
-  });
-  if (!a?.domain || a.keyword.length < 2)
-    throw new Error("موضوع اصلی پیدا نشد. یک عبارت وارد کنید.");
+  const {
+    a,
+    choices,
+    list: pool,
+  } = await researchCandidates(
+    projectId,
+    requested,
+    planTerms.filter((t) => t.length <= 100).slice(0, 100),
+    groups,
+    stage,
+  );
   const { keyword, domain } = a;
-  const { choices, list } = candidates(a, groups);
+  const list = working
+    ? [working.pillar, ...working.pages, ...pool]
+        .filter(
+          (p, i, all) =>
+            all.findIndex((q) => identity(p) === identity(q)) === i,
+        )
+        .slice(0, 40)
+    : pool;
   const saved = related(keyword, a.keywords).slice(0, 70);
-  const planned = related(keyword, planTerms).slice(0, 50);
+  const planned = [
+    ...new Set([
+      ...ideas.filter((t) => t.trim().length >= 2 && t.length <= 100),
+      ...related(keyword, planTerms),
+    ]),
+  ].slice(0, 50);
   stage("خواندن منابع وب و صفحات رقبا برای «" + keyword + "»…");
   const issues: string[] = [];
   if (!plans) issues.push("برنامه‌های قبلی دریافت نشد.");
@@ -227,14 +171,16 @@ export async function buildBlueprint(
         return {
           title: p.title.slice(0, 180),
           terms: p.bodyTerms?.slice(0, 25).map((t) => t.slice(0, 48)) ?? [],
-          pillar: !!c,
+          pillar: working ? i === 0 : !!c,
           signals: c
             ? signals(c)
             : JSON.stringify({
                 id: i,
-                existing: groups.some((g) =>
-                  g.pages.some((q) => identity(q) === identity(p)),
-                ),
+                existing:
+                  !!working?.pages.some((q) => identity(q) === identity(p)) ||
+                  groups.some((g) =>
+                    g.pages.some((q) => identity(q) === identity(p)),
+                  ),
                 reason: m?.reason,
                 topic: m?.insight?.topic,
                 conflict: m?.insight?.review,
@@ -255,24 +201,27 @@ export async function buildBlueprint(
     issues.push(
       "تحلیل نهایی مهارت‌های سئو تکمیل نشد. این پیش‌نویس از تطبیق صفحات و شواهد در دسترس ساخته شده است.",
     );
-  const pick =
-    choices.find((c) => c.approved) ??
-    choices.find(
-      (c) => decision?.pillar != null && list[decision.pillar] === c.page,
-    ) ??
-    (choices.length === 1 ? choices[0] : undefined);
-  const existing = groups.find(
-    (g) =>
-      g.pillar.pillarTopics?.some(
-        (t) => normalizeTopicText(t) === normalizeTopicText(keyword),
-      ) ||
-      (pick &&
-        [
-          identity(pick.page),
-          ...pick.aliases.map((url) => clusterLinkUrlKey(url)),
-        ].includes(identity(g.pillar))),
-  );
-  const pillar = existing?.pillar ?? pick?.page;
+  const pick = working
+    ? choices.find((c) => identity(c.page) === identity(working.pillar))
+    : (choices.find((c) => c.approved) ??
+      choices.find(
+        (c) => decision?.pillar != null && list[decision.pillar] === c.page,
+      ) ??
+      choices.find((c) => c.primary));
+  const existing = working
+    ? groups.find((g) => identity(g.pillar) === identity(working.pillar))
+    : groups.find(
+        (g) =>
+          g.pillar.pillarTopics?.some(
+            (t) => normalizeTopicText(t) === normalizeTopicText(keyword),
+          ) ||
+          (pick &&
+            [
+              identity(pick.page),
+              ...pick.aliases.map((url) => clusterLinkUrlKey(url)),
+            ].includes(identity(g.pillar))),
+      );
+  const pillar = working?.pillar ?? existing?.pillar ?? pick?.page;
   const selected = new Set(
     decision?.members.flatMap((i) => (list[i] ? [identity(list[i])] : [])) ??
       [],
@@ -341,7 +290,7 @@ export async function buildBlueprint(
       (!decision ? m.score > 0 : selected.has(identity(m.page))),
   );
   const pages = [
-    ...(existing?.pages ?? []),
+    ...(working?.pages ?? existing?.pages ?? []),
     ...members.map((m) => m.page),
   ].slice(0, 20);
   const suggestions = decision?.gaps ?? [...planned, ...saved];
@@ -367,7 +316,9 @@ export async function buildBlueprint(
     domain,
     issues,
     relatedPages,
-    reason: describePick(pillar, pick, keyword),
+    reason: working
+      ? "پیلار انتخابی شما حفظ شد. پیشنهادها با توجه به همین صفحه و زیرموضوع‌های آن بررسی شدند."
+      : describePick(pillar, pick, keyword),
     topics: a.topics,
     options,
     choices,
@@ -375,7 +326,9 @@ export async function buildBlueprint(
     existing,
     pillar,
     pages,
-    planned: [...new Set([...(existing?.planned ?? []), ...gaps])].slice(0, 20),
+    planned: [
+      ...new Set([...(working?.planned ?? existing?.planned ?? []), ...gaps]),
+    ].slice(0, 20),
     references,
     terms,
     summary: [

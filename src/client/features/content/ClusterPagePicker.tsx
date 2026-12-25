@@ -57,10 +57,7 @@ export function ClusterPagePicker({
         <select
           className="select select-bordered w-full"
           value={pillarUrl}
-          onChange={(event) => {
-            setPillarUrl(event.target.value);
-            setSelected([]);
-          }}
+          onChange={(event) => setPillarUrl(event.target.value)}
         >
           <option value="">انتخاب صفحهٔ مرجع</option>
           {pages.map((page) => (
@@ -74,9 +71,17 @@ export function ClusterPagePicker({
       <button
         className="btn btn-sm btn-outline"
         disabled={!suggested.length}
-        onClick={() => pillar && setSelected(suggested.map((page) => page.url))}
+        onClick={() =>
+          pillar &&
+          setSelected(
+            [...new Set([...selected, ...suggested.map((p) => p.url)])].slice(
+              0,
+              20,
+            ),
+          )
+        }
       >
-        جایگزینی انتخاب‌ها با پیشنهاد مرتبط
+        افزودن پیشنهادهای مرتبط
       </button>
       <p className="text-xs text-base-content/60">
         {pillar

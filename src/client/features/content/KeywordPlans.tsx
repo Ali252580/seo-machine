@@ -31,6 +31,7 @@ export function useKeywordPlans(projectId: string) {
 }
 type Props = {
   compact?: boolean;
+  onUsePlan?: (topic: string, terms: string[]) => void;
   projectId: string;
   inventory: DiscoveredClusterPage[];
   domain: string;
@@ -112,6 +113,20 @@ export function KeywordPlans(props: Props) {
           onEdit={props.onMap}
           disabled={!props.onMap}
         />
+      )}
+      {plan && props.onUsePlan && (
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() =>
+            props.onUsePlan?.(
+              plan.pages[0].keyword,
+              plan.pages.slice(1).map((p) => p.keyword),
+            )
+          }
+        >
+          استفاده از موضوع و زیرموضوع‌های برنامه
+        </button>
       )}
       {plan && (
         <PlanDetails

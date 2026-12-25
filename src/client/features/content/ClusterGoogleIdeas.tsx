@@ -37,7 +37,7 @@ export function ClusterGoogleIdeas({
     );
   if (!query.data?.length) return null;
   return (
-    <details className="rounded-xl border border-base-300 p-3 text-sm">
+    <details open className="rounded-xl border border-base-300 p-3 text-sm">
       <summary className="cursor-pointer font-medium">
         پیشنهادهای گوگل برای این گروه (
         {query.data.length.toLocaleString("fa-IR")})

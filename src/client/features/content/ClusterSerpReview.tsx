@@ -24,17 +24,24 @@ export function ClusterSerpReview({
   projectId,
   pillar,
   pages,
+  selected = [],
+  onAdd,
 }: {
   projectId: string;
   pillar: DiscoveredClusterPage;
   pages: DiscoveredClusterPage[];
+  selected?: string[];
+  onAdd?: (url: string) => void;
 }) {
   const [url, setUrl] = useState("");
   const candidate = pages.find(
     (page) => page.url === url && page.url !== pillar.url,
   );
   return (
-    <details className="space-y-3 rounded-lg border border-base-300 p-3 text-sm">
+    <details
+      open={!!onAdd}
+      className="space-y-3 rounded-lg border border-base-300 p-3 text-sm"
+    >
       <summary className="cursor-pointer font-medium">
         بررسی دقیق ارتباط با نتایج گوگل
       </summary>
@@ -64,6 +71,18 @@ export function ClusterSerpReview({
           pillar={pillar}
           candidate={candidate}
         />
+      )}
+      {candidate && onAdd && (
+        <button
+          type="button"
+          className="btn btn-sm btn-outline"
+          onClick={() => onAdd(candidate.url)}
+          disabled={selected.includes(candidate.url)}
+        >
+          {selected.includes(candidate.url)
+            ? "در پیش‌نویس است"
+            : "افزودن به پشتیبان‌ها"}
+        </button>
       )}
     </details>
   );

@@ -80,7 +80,7 @@ export function ClusterGroupImport({
               setFile("");
             }}
           >
-            تأیید و ذخیرهٔ گروه
+            افزودن به پیش‌نویس
           </button>
           <button
             type="button"

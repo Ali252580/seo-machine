@@ -12,7 +12,8 @@ const support = {
   title: "هزینه اجرای روف گاردن",
 };
 const conflict = { url: "https://site.ir/price", title: "قیمت روف گاردن" };
-const { search, decide } = vi.hoisted(() => ({
+const { search, decide, firstProbe } = vi.hoisted(() => ({
+  firstProbe: vi.fn(),
   search: vi.fn(),
   decide: vi.fn(),
 }));
@@ -22,27 +23,31 @@ vi.mock("@/serverFunctions/keywordPlans", () => ({
   }),
 }));
 vi.mock("@/serverFunctions/clusterBlueprint", () => ({
-  prepareBlueprint: async () => ({
-    domain: "site.ir",
-    keyword: hub.title,
-    keywords: ["گیاهان روف گاردن"],
-    knownPages: [
-      support,
-      { url: "https://site.ir/photos", title: "نمونه کارهای روف گاردن" },
-    ],
-    inspected: [],
-    search: { conflicts: [{ pages: [conflict] }] },
-    status: "connected",
-    choices: [
-      {
-        page: hub,
-        primary: true,
-        priority: 3,
-        aliases: [],
-        members: [support, conflict].map((page) => ({ page, reason: "مرتبط" })),
-      },
-    ],
-  }),
+  prepareBlueprint: async ({ data }: { data: { keyword: string } }) =>
+    firstProbe(data.keyword) ?? {
+      domain: "site.ir",
+      keyword: hub.title,
+      keywords: ["گیاهان روف گاردن"],
+      knownPages: [
+        support,
+        { url: "https://site.ir/photos", title: "نمونه کارهای روف گاردن" },
+      ],
+      inspected: [],
+      search: { conflicts: [{ pages: [conflict] }] },
+      status: "connected",
+      choices: [
+        {
+          page: hub,
+          primary: true,
+          priority: 3,
+          aliases: [],
+          members: [support, conflict].map((page) => ({
+            page,
+            reason: "مرتبط",
+          })),
+        },
+      ],
+    },
   decideBlueprint: decide,
 }));
 vi.mock("./researchQueries", () => ({
@@ -146,4 +151,55 @@ it("can propose a verified guide already in a gallery and move it only on confir
     { pillar: hub, pages: [support] },
   ]);
   expect(original.pages).toEqual([hub, conflict]);
+});
+
+it("includes manual pages and writing ideas in the decision and pins the chosen pillar", async () => {
+  search.mockResolvedValue({ items: [] });
+  decide.mockResolvedValue({
+    pillar: 2,
+    members: [],
+    gaps: [],
+    reason: "پیشنهاد دیگر",
+  });
+  const manual = { url: "https://site.ir/my-roof", title: "راهنمای بام سبز" };
+  const result = await buildBlueprint(
+    new QueryClient(),
+    "id",
+    hub.title,
+    {
+      groups: [],
+      inventory: [],
+      working: { pillar: manual, pages: [support] },
+      ideas: ["آبیاری روف گاردن"],
+    },
+    () => {},
+  );
+  const input = blueprintInput.parse(decide.mock.calls.at(-1)![0].data);
+  expect(input.pages[0]).toMatchObject({ title: manual.title, pillar: true });
+  expect(input.pages[1]).toMatchObject({ title: support.title, pillar: false });
+  expect(input.pages.filter((p) => p.pillar)).toHaveLength(1);
+  expect(input.planned).toContain("آبیاری روف گاردن");
+  expect(result.pillar).toEqual(manual);
+});
+
+it("automatically checks a second topic before running one final analysis", async () => {
+  firstProbe.mockReturnValueOnce({
+    domain: "site.ir",
+    keyword: "عنوان نامعتبر",
+    topics: ["عنوان نامعتبر", hub.title],
+    choices: [],
+    inspected: [],
+  });
+  search.mockResolvedValue({ items: [] });
+  decide.mockResolvedValue({
+    pillar: 0,
+    members: [1],
+    gaps: [],
+    reason: "مرتبط",
+  });
+  const result = await run();
+  expect(firstProbe).toHaveBeenCalledTimes(2);
+  expect(firstProbe).toHaveBeenLastCalledWith(hub.title);
+  expect(decide).toHaveBeenCalledTimes(1);
+  expect(result.pillar).toEqual(hub);
 });

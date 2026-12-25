@@ -9,7 +9,7 @@ import type { ContentCluster } from "@/shared/contentClusters";
 
 const mocks = vi.hoisted(() => ({
   states: [] as unknown[],
-  setters: Array.from({ length: 8 }, () => vi.fn()),
+  setters: Array.from({ length: 9 }, () => vi.fn()),
   index: 0,
   data: {
     domain: "example.com" as string | null,
@@ -103,6 +103,9 @@ beforeEach(() => {
     [cluster.pages[0].url],
     null,
     "",
+    undefined,
+    null,
+    false,
   ];
 });
 
@@ -170,7 +173,7 @@ it("saves the edited group immediately and retains the draft until success", asy
 });
 
 it("blocks a twenty-first group but allows replacing a group in a full map", () => {
-  mocks.states[4] = Array.from({ length: 20 }, (_, index) => ({
+  mocks.data.clusters = Array.from({ length: 20 }, (_, index) => ({
     ...cluster,
     pillar: { ...cluster.pillar, url: `https://example.com/hub-${index}` },
   }));
@@ -265,11 +268,10 @@ it("cancels manual editing without discarding pending map changes", () => {
   expect(mocks.mutate).not.toHaveBeenCalled();
 });
 
-it("saves the pending manual group from the main map save button", () => {
-  const button = findSave(
-    ContentClusterMap({ projectId: "project-a" }),
-    "ذخیرهٔ نقشه",
-  );
+it("uses one save action for the combined draft", () => {
+  const tree = ContentClusterMap({ projectId: "project-a" });
+  expect(findSave(tree, "ذخیرهٔ نقشه")).toBeUndefined();
+  const button = findSave(tree);
   expect(button?.disabled).toBe(false);
   button!.onClick();
   expect(mocks.mutate).toHaveBeenCalledWith([cluster]);

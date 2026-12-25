@@ -10,7 +10,18 @@ import {
   type DiscoveredClusterPage,
   type ContentCluster,
 } from "@/shared/contentClusters";
+import { identity, type Page } from "@/shared/clusterBlueprint";
 import { useClusterChanges } from "./useClusterChanges";
+import {
+  combinePages,
+  combineTopics,
+  draftGroup,
+  emptyInfo,
+  saveSelection,
+  type DraftInfo,
+} from "./clusterSelection";
+import type { Blueprint } from "./buildBlueprint";
+
 export function useClusterMap(projectId: string) {
   const key = ["contentClusters", projectId];
   const query = useQuery({
@@ -23,6 +34,9 @@ export function useClusterMap(projectId: string) {
   const [selected, setSelected] = useState<string[]>([]);
   const [draft, setDraft] = useState<ContentCluster[] | null>(null);
   const [validationError, setValidationError] = useState("");
+  const [metadata, setInfo] = useState<DraftInfo>(emptyInfo);
+  const info = metadata || emptyInfo;
+  const builder = useRef<HTMLElement>(null);
   const alternatives = useQuery({
     queryKey: ["clusterReplacementPages", projectId],
     queryFn: () =>
@@ -35,47 +49,40 @@ export function useClusterMap(projectId: string) {
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000,
   });
-  const { data: alternativePages = [] } = alternatives;
+  const clusters = query.data?.clusters ?? [];
   const pages = mergeDiscoveredPages([
     ...(query.data?.pages ?? []),
-    ...alternativePages,
-    ...(query.data?.clusters ?? []).flatMap((cluster) => [
-      cluster.pillar,
-      ...cluster.pages,
-    ]),
+    ...(alternatives.data ?? []),
+    ...clusters.flatMap((g) => [g.pillar, ...g.pages]),
     ...incomingPages,
-  ]);
-  const evidenceByUrl = new Map(pages.map((page) => [page.url, page]));
-  const withEvidence = (page: ContentCluster["pillar"]) => ({
-    ...evidenceByUrl.get(page.url),
-    ...page,
+  ]).map((p) =>
+    info.titles[p.url] === undefined ? p : { ...p, title: info.titles[p.url] },
+  );
+  const byUrl = new Map(pages.map((page) => [page.url, page]));
+  const withEvidence = (page: Page) => ({ ...byUrl.get(page.url), ...page });
+  const pillar = byUrl.get(pillarUrl);
+  const members = selected.flatMap((url) => {
+    const p = byUrl.get(url);
+    return p && url !== pillarUrl ? [p] : [];
   });
-  const researchTopic = useRef<((term: string) => void) | null>(null);
-  const editor = useRef<HTMLDetailsElement>(null);
-  const discovery = useRef<HTMLDetailsElement>(null);
+  const current = clusters.find((g) => g.pillar.url === editingUrl);
+  const group = draftGroup(pillar, members, info, current);
+  const sources = group
+    ? clusters.filter(
+        (g) =>
+          g !== current &&
+          g.pages.some((p) => identity(p) === identity(group.pillar)),
+      )
+    : [];
+  const missingDomain = query.data?.domain === null;
   const closeEditor = () => {
-    if (!draft) clear();
+    clear();
     setEditingUrl(null);
     setPillarUrl("");
     setSelected([]);
     setValidationError("");
-    if (editor.current) editor.current.open = false;
+    setInfo(emptyInfo);
   };
-  const editCluster = (cluster: ContentCluster) => {
-    begin();
-    setValidationError("");
-    setEditingUrl(cluster.pillar.url);
-    setPages((current) =>
-      mergeDiscoveredPages([...current, cluster.pillar, ...cluster.pages]),
-    );
-    setPillarUrl(cluster.pillar.url);
-    setSelected(cluster.pages.map((page) => page.url));
-    if (editor.current) {
-      editor.current.open = true;
-      editor.current.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
-  const clusters = draft ?? query.data?.clusters ?? [];
   const { save, remove, begin, clear } = useClusterChanges(
     projectId,
     query.data,
@@ -84,81 +91,123 @@ export function useClusterMap(projectId: string) {
       closeEditor();
     },
     (url) => {
-      setPages((current) => current.filter((page) => page.url !== url));
+      setPages((prev) => prev.filter((page) => page.url !== url));
       if (editingUrl === url || pillarUrl === url) closeEditor();
     },
   );
   const busy = save.isPending || remove.isPending;
-  const pillar = pages.find((page) => page.url === pillarUrl);
-  const otherClusters = clusters.filter(
-    (cluster) => cluster.pillar.url !== editingUrl,
-  );
-  const missingDomain = query.data?.domain === null;
-  const duplicatePillar = Boolean(
-    pillarUrl &&
-    otherClusters.some(
-      (group) =>
-        clusterLinkUrlKey(group.pillar.url) === clusterLinkUrlKey(pillarUrl),
-    ),
-  );
-  const saveGroup = () => {
-    if (missingDomain || !query.data?.canManage || busy) return;
-    if (duplicatePillar) {
-      setValidationError(
-        "این پیلار قبلاً گروه دارد. برای حفظ صفحه‌های قبلی، «اصلاح گروه» را در همان گروه بزنید.",
-      );
-      return;
-    }
-    const chosen = pages.filter(
-      (page) => page.url !== pillarUrl && selected.includes(page.url),
-    );
-    const identities = [pillarUrl, ...chosen.map((page) => page.url)].map(
-      (url) => clusterLinkUrlKey(url),
-    );
-    if (pillar && new Set(identities).size !== identities.length) {
-      setValidationError(
-        "یک صفحه با دو شکل متفاوت از نشانی انتخاب شده است. مورد تکراری را بردارید.",
-      );
-      return;
-    }
-    const message = !pillar
-      ? "ابتدا صفحهٔ پیلار را انتخاب کنید."
-      : !chosen.length &&
-          clusters.some(
-            (g) => g.pillar.url === editingUrl && g.pages.length > 0,
-          )
-        ? "برای حفظ گروه موجود حداقل یک صفحهٔ پشتیبان را نگه دارید."
-        : chosen.length > 20
-          ? "برای هر پیلار حداکثر ۲۰ صفحه انتخاب کنید."
-          : otherClusters.length >= 20
-            ? "نقشه حداکثر ۲۰ گروه دارد؛ یک گروه موجود را اصلاح یا حذف کنید."
-            : "";
-    setValidationError(message);
-    if (message || !pillar) return;
-    const previous = clusters.find((g) => g.pillar.url === editingUrl);
-    const next = [
-      ...otherClusters,
-      {
-        ...previous,
-        pillar: {
-          ...pillar,
-          ...(previous?.pillar.pillarTopics
-            ? { pillarTopics: previous.pillar.pillarTopics }
-            : {}),
-        },
-        pages: chosen,
-      },
-    ];
+  const cannotEdit = missingDomain || !query.data?.canManage || busy;
+  const remember = (extra: DiscoveredClusterPage[]) =>
+    setPages((prev) => mergeDiscoveredPages([...prev, ...extra]));
+  const focus = () =>
+    builder.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  const update = (patch: Partial<DraftInfo>) => {
     begin();
+    setValidationError("");
+    setInfo((prev) => ({ ...prev, ...patch }));
+  };
+  const clearPillar = () => {
+    begin();
+    setPillarUrl("");
+    setValidationError("");
+  };
+  const select = (urls: string[]) => {
+    if (urls.length > 20) {
+      setValidationError("برای هر پیلار حداکثر ۲۰ صفحه انتخاب کنید.");
+      return;
+    }
+    const next = new Set(urls.map((url) => clusterLinkUrlKey(url)));
+    const removed = members.filter((p) => !next.has(identity(p))).map(identity);
+    update({
+      excluded: [
+        ...(info.excluded ?? []).filter((id) => !next.has(id)),
+        ...removed,
+      ],
+    });
+    setSelected(urls);
+  };
+  const editCluster = (item: ContentCluster, topic?: string) => {
+    begin();
+    remember([item.pillar, ...item.pages]);
+    setEditingUrl(item.pillar.url);
+    setPillarUrl(item.pillar.url);
+    setSelected(item.pages.map((p) => p.url));
+    setInfo({
+      ...emptyInfo,
+      topic: topic ?? item.pillar.pillarTopics?.[0] ?? "",
+      ideas: item.planned ?? [],
+    });
+    setValidationError("");
+    focus();
+  };
+  const integrate = (
+    item: { pillar?: Page; pages: Page[]; planned?: string[] },
+    result?: Blueprint,
+  ) => {
+    const head = result ? (pillar ?? item.pillar) : (item.pillar ?? pillar);
+    const existing = head
+      ? clusters.find((g) => identity(g.pillar) === identity(head))
+      : undefined;
+    if (existing && current && existing !== current) {
+      setValidationError(
+        "این پیلار گروه دیگری دارد. ابتدا ویرایش فعلی را تمام کنید.",
+      );
+      return false;
+    }
+    const initial = existing !== current ? existing : undefined;
+    const chosen = combinePages(
+      head,
+      members,
+      [...(initial?.pages ?? []), ...item.pages],
+      result ? info.excluded : [],
+    );
+    const ideas = combineTopics(
+      info.ideas,
+      [...(initial?.planned ?? []), ...(item.planned ?? [])],
+      result ? info.removedIdeas : [],
+    );
+    if (!result && (chosen.length > 20 || ideas.length > 20)) {
+      setValidationError(
+        "ظرفیت پیش‌نویس کافی نیست. حداکثر ۲۰ صفحه و ۲۰ موضوع قابل انتخاب است.",
+      );
+      return false;
+    }
+    remember([...(result?.list ?? []), ...chosen, ...(head ? [head] : [])]);
+    if (existing) setEditingUrl(existing.pillar.url);
+    setPillarUrl(head?.url ?? "");
+    setSelected(chosen.slice(0, 20).map((p) => p.url));
+    update({
+      topic: result?.keyword || info.topic || head?.pillarTopics?.[0] || "",
+      ideas: ideas.slice(0, 20),
+      result: result ?? (head?.url === pillarUrl ? info.result : undefined),
+    });
+    if (chosen.length > 20 || ideas.length > 20)
+      setValidationError(
+        "فقط ۲۰ مورد اول در پیش‌نویس جا شد. انتخاب‌های قبلی حفظ شدند.",
+      );
+    return true;
+  };
+  const saveGroup = () => {
+    if (cannotEdit) return;
+    const message = selectionProblem(
+      group,
+      clusters,
+      editingUrl,
+      selected.length,
+    );
+    if (message || !group) {
+      setValidationError(message);
+      return;
+    }
+    const next = saveSelection(clusters, group, editingUrl);
+    begin();
+    setValidationError("");
     setDraft(next);
-    setEditingUrl(pillar.url);
     save.mutate(next);
   };
-  const cannotEdit = missingDomain || !query.data?.canManage || busy;
-  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const suggestionsRef = useRef<HTMLDetailsElement>(null);
-  const error = query.error || save.error || remove.error;
   return {
+    begin,
+    setValidationError,
     projectId,
     query,
     pages,
@@ -166,18 +215,13 @@ export function useClusterMap(projectId: string) {
     draft,
     pillarUrl,
     selected,
-    setPages,
+    remember,
     editCluster,
     cannotEdit,
     missingDomain,
-    begin,
     setDraft,
     save,
-    discovery,
-    researchTopic,
-    suggestionsRef,
-    editor,
-    error,
+    error: query.error || save.error || remove.error,
     remove,
     clear,
     closeEditor,
@@ -185,16 +229,50 @@ export function useClusterMap(projectId: string) {
     saveGroup,
     withEvidence,
     editingUrl,
-    setEditingUrl,
     pillar,
-    setPillarUrl,
-    setSelected,
-    setValidationError,
-    setSuggestionsOpen,
-    suggestionsOpen,
     validationError,
     alternatives,
-    duplicatePillar,
-    otherClusters,
+    info,
+    group,
+    sources,
+    integrate,
+    select,
+    update,
+    members,
+    builder,
+    focus,
+    clearPillar,
   };
+}
+
+function selectionProblem(
+  group: ContentCluster | undefined,
+  clusters: ContentCluster[],
+  editingUrl: string | null,
+  count: number,
+) {
+  if (!group) return "ابتدا صفحهٔ پیلار را انتخاب کنید.";
+  const other = clusters.filter((g) => g.pillar.url !== editingUrl);
+  if (other.some((g) => identity(g.pillar) === identity(group.pillar)))
+    return "این پیلار قبلاً گروه دارد. برای حفظ صفحه‌های قبلی، «اصلاح گروه» را در همان گروه بزنید.";
+  const keys = [group.pillar, ...group.pages].map(identity);
+  if (new Set(keys).size !== keys.length || group.pages.length !== count)
+    return "صفحهٔ تکراری یا ناموجود را از انتخاب‌ها بردارید.";
+  if (
+    !group.pages.length &&
+    clusters.some((g) => g.pillar.url === editingUrl && g.pages.length)
+  )
+    return "برای حفظ گروه موجود حداقل یک صفحهٔ پشتیبان را نگه دارید.";
+  if (group.pages.length > 20)
+    return "برای هر پیلار حداکثر ۲۰ صفحه انتخاب کنید.";
+  if (other.length >= 20)
+    return "نقشه حداکثر ۲۰ گروه دارد؛ یک گروه موجود را اصلاح یا حذف کنید.";
+  if ([group.pillar, ...group.pages].some((p) => !p.title.trim()))
+    return "عنوان صفحه را بنویسید.";
+  if (
+    group.planned?.some((t) => t.length < 2 || t.length > 100) ||
+    (group.planned?.length ?? 0) > 20
+  )
+    return "حداکثر ۲۰ موضوع با حداقل دو نویسه وارد کنید.";
+  return "";
 }

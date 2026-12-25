@@ -17,12 +17,13 @@ export function ClusterLinkPlan({
   projectId?: string;
 }) {
   return (
-    <details className="mt-3 rounded-lg border border-base-300 p-3">
+    <details open className="mt-3 rounded-lg border border-base-300 p-3">
       <summary className="cursor-pointer font-medium">
         برنامهٔ سئو و لینک‌سازی این گروه
       </summary>
       <p className="my-3 text-sm text-base-content/70">
-        ابتدا لینک‌های پیلار و سپس ارتباط زیرموضوع‌ها را بررسی کنید. این برنامه هنوز روی سایت اجرا نشده است.
+        ابتدا لینک‌های پیلار و سپس ارتباط زیرموضوع‌ها را بررسی کنید. این برنامه
+        هنوز روی سایت اجرا نشده است.
       </p>
       <ol className="mb-4 list-decimal space-y-1 ps-5 text-sm leading-7">
         <li>

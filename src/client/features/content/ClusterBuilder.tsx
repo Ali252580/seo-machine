@@ -1,127 +1,245 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Network } from "lucide-react";
-import { useEffect } from "react";
+import {
+  WandSparkles,
+  SlidersHorizontal,
+  Files,
+  FolderInput,
+  ListTree,
+  BookOpen,
+  SearchCheck,
+  ChevronDown,
+} from "lucide-react";
 import { BlueprintEditor } from "./BlueprintEditor";
-import { buildBlueprint, type Blueprint } from "./buildBlueprint";
-import { mergeDiscoveredPages } from "@/shared/contentClusters";
-import type { useClusterMap } from "./useClusterMap";
+import { buildBlueprint } from "./buildBlueprint";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import type { useClusterMap } from "./useClusterMap";
+import { ClusterInputs } from "./ClusterInputs";
+import { pillarSeed } from "@/shared/googleContentIdeas";
+
 type MapState = ReturnType<typeof useClusterMap>;
-export function ClusterBuilder({ map }: { map: MapState }) {
+const tools = [
+  ["pages", "صفحات سایت", Files],
+  ["sources", "ورود صفحات و فایل", FolderInput],
+  ["plans", "برنامهٔ کلمات", BookOpen],
+  ["suggestions", "پیشنهادها", ListTree],
+  ["compare", "مقایسه در گوگل", SearchCheck],
+] as const;
+export type Tool = (typeof tools)[number][0];
+export function ClusterBuilder({
+  map,
+  children,
+  setResearching,
+}: {
+  map: MapState;
+  children: ReactNode;
+  setResearching: (running: boolean) => void;
+}) {
   const client = useQueryClient();
-  const [keyword, setKeyword] = useState("");
-  useEffect(() => {
-    const target = map.researchTopic;
-    target.current = setKeyword;
-    return () => {
-      target.current = null;
-    };
-  }, [map.researchTopic]);
+  const [tool, setTool] = useState<Tool>();
+  const [advanced, setAdvanced] = useState(false);
   const [stage, setStage] = useState("");
-  const [draft, setDraft] = useState<Blueprint & { revision: number }>();
-  const [base, setBase] = useState("");
-  const { projectId, clusters } = map;
+  const { projectId, clusters, info, pillar, group, selected, editingUrl } =
+    map;
+  const keyword = info.topic;
   const run = useMutation({
     retry: false,
     mutationFn: async () => {
-      const original = JSON.stringify(clusters);
-      const result = await buildBlueprint(
+      map.begin();
+      setTool(undefined);
+      setAdvanced(false);
+      setResearching(true);
+      return buildBlueprint(
         client,
         projectId,
-        keyword.trim(),
-        { groups: clusters, inventory: map.pages },
+        keyword.trim() || (pillar ? pillarSeed(pillar).slice(0, 100) : ""),
+        {
+          groups: clusters,
+          inventory: map.pages,
+          working: group,
+          ideas: info.ideas,
+        },
         setStage,
       );
-      return { result, original };
     },
-    onSuccess: ({ result, original }) => {
-      setBase(original);
-      setDraft({ ...result, revision: Date.now() });
-      setKeyword(result.keyword);
-      map.setPages((current) =>
-        mergeDiscoveredPages([...current, ...result.list]),
-      );
+    onSuccess: (result) => {
+      map.integrate(result, result);
+      setTool(undefined);
     },
     onSettled: () => {
+      setResearching(false);
       void client.invalidateQueries({ queryKey: ["billing-account"] });
     },
   });
-  const blocked = !!(
-    map.cannotEdit ||
-    map.pillarUrl ||
-    map.draft ||
-    map.selected.length
+  if (!map.query.data?.canManage) return null;
+  const blocked = map.cannotEdit || run.isPending;
+  const started = !!(
+    pillar ||
+    info.result ||
+    info.ideas.length ||
+    editingUrl ||
+    selected.length
   );
+  const active = started || !!keyword;
   return (
     <section
+      ref={map.builder}
       id="cluster-builder"
-      className="space-y-3 rounded-2xl border border-primary/25 bg-base-100 p-4 shadow-sm"
+      className="scroll-mt-4 space-y-4 rounded-2xl border border-primary/25 bg-base-100 p-4 sm:p-5 shadow-sm"
     >
-      <h2 className="font-bold flex items-center gap-2">
-        <Network className="size-5 text-primary" />
-        تحقیق و ساخت نقشه
-      </h2>
-      <p className="text-sm leading-7">
-        موضوع را بنویسید یا خالی بگذارید تا از روی سایت انتخاب شود. صفحات، کلمات
-        ذخیره‌شده، برنامه‌ها، سرچ کنسول، رقبا و منابع وب با هم بررسی می‌شوند.
-      </p>
+      {started && (
+        <h2 className="font-bold">
+          {editingUrl ? "ویرایش گروه" : "پیش‌نویس گروه جدید"}
+        </h2>
+      )}
       <form
-        className="flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!blocked && !run.isPending) run.mutate();
+          if (!blocked && keyword.trim().length !== 1) run.mutate();
         }}
+        className="space-y-2"
       >
-        <input
-          className="input w-full min-w-0 flex-1"
-          aria-label="موضوع پیلار"
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          maxLength={100}
-          disabled={run.isPending}
-          placeholder="انتخاب خودکار موضوع از سایت"
-        />
-        <button
-          className="btn btn-primary"
-          disabled={blocked || run.isPending || keyword.trim().length === 1}
-        >
-          {run.isPending
-            ? "در حال تحقیق…"
-            : draft
-              ? "ساخت دوبارهٔ پیش‌نویس"
-              : "تحقیق و ساخت پیلار و کلاستر"}
-        </button>
-      </form>
-      <p className="text-xs leading-6 text-base-content/70">
-        تحقیق و تحلیل اعتبار مصرف می‌کند.{" "}
-        {draft ? "اجرای دوباره جایگزین این پیش‌نویس می‌شود. " : ""}تا تأیید شما
-        نقشه تغییر نمی‌کند.
-      </p>
-      {run.isPending && (
-        <div role="status" className="bg-primary/5 rounded-xl p-3 text-sm">
-          <span className="loading loading-spinner loading-sm ms-1" /> {stage}
-        </div>
-      )}
-      {run.error && (
-        <p role="alert">
-          {getStandardErrorMessage(
-            run.error,
-            "تحقیق کامل نشد. موضوع و اتصال منابع را بررسی کنید.",
-          )}
-        </p>
-      )}
-      {draft && (
-        <div hidden={run.isPending}>
-          <BlueprintEditor
-            key={draft.revision}
-            result={draft}
-            map={map}
-            blocked={blocked}
-            stale={JSON.stringify(clusters) !== base}
-            close={() => setDraft(undefined)}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            aria-label="موضوع پیلار"
+            className="input w-full min-w-0 sm:flex-1 h-12 bg-base-100"
+            maxLength={100}
+            disabled={blocked}
+            placeholder={pillar ? pillarSeed(pillar) : "موضوع پیلار (اختیاری)"}
+            value={keyword}
+            onChange={(e) =>
+              map.update({ topic: e.target.value, result: undefined })
+            }
           />
+          <button
+            className="btn btn-primary h-12 px-5 shadow-sm"
+            disabled={blocked || keyword.trim().length === 1}
+          >
+            <WandSparkles size={18} />
+            {run.isPending
+              ? "در حال تحقیق…"
+              : started
+                ? "تکمیل خودکار پیش‌نویس"
+                : "ساخت خودکار پیلار و کلاستر"}
+          </button>
         </div>
+        <div className="flex flex-wrap gap-1 items-center justify-between">
+          <p className="text-xs leading-6 text-base-content/70">
+            اگر موضوع را خالی بگذارید، از روی صفحات سایت و داده‌های جست‌وجو
+            انتخاب می‌شود. هر اجرا اعتبار مصرف می‌کند.
+          </p>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm text-xs font-medium"
+            disabled={blocked}
+            aria-expanded={advanced}
+            onClick={() => setAdvanced(!advanced)}
+          >
+            <SlidersHorizontal size={14} />
+            تنظیمات اختیاری
+            <ChevronDown size={14} className={advanced ? "rotate-180" : ""} />
+          </button>
+        </div>
+      </form>
+      {(active ||
+        advanced ||
+        run.isPending ||
+        !!run.error ||
+        !!map.validationError) && (
+        <fieldset disabled={blocked} className="min-w-0 space-y-3">
+          {advanced && (
+            <>
+              <div
+                className={
+                  "grid gap-1.5 grid-cols-2 " +
+                  (pillar ? "sm:grid-cols-5" : "sm:grid-cols-4")
+                }
+                role="group"
+                aria-label="ابزارهای همین پیش‌نویس"
+              >
+                {tools.map(([id, label, Icon]) =>
+                  id === "compare" && !pillar ? null : (
+                    <button
+                      type="button"
+                      key={id}
+                      className={
+                        "btn btn-sm h-auto min-h-10 text-xs px-2 " +
+                        (tool === id ? "btn-primary" : "btn-soft")
+                      }
+                      aria-expanded={tool === id}
+                      onClick={() => setTool(tool === id ? undefined : id)}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      {label}
+                    </button>
+                  ),
+                )}
+              </div>
+              {tool && (
+                <div className="min-w-0 rounded-xl bg-base-200/50 p-3 space-y-3 text-sm">
+                  <div className="max-h-[55vh] overflow-y-auto space-y-3">
+                    <ClusterInputs
+                      map={map}
+                      tool={tool}
+                      done={() => {
+                        setTool(undefined);
+                        setAdvanced(false);
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={() => {
+                      setTool(undefined);
+                      setAdvanced(false);
+                    }}
+                  >
+                    <ChevronDown size={15} />
+                    بازگشت به پیش‌نویس
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+          {run.isPending && (
+            <p role="status" className="bg-primary/5 rounded-xl p-3 text-sm">
+              <span className="loading loading-spinner loading-sm" /> {stage}
+            </p>
+          )}
+          {run.error && (
+            <p role="alert">
+              {getStandardErrorMessage(
+                run.error,
+                "تحقیق کامل نشد. انتخاب‌های شما حفظ شدند.",
+              )}
+            </p>
+          )}
+          {started && (
+            <div
+              id="cluster-editor"
+              className="scroll-mt-4 flex flex-wrap gap-2 items-center text-xs rounded-xl bg-primary/5 p-3"
+            >
+              <strong className="text-sm">پیش‌نویس</strong>
+              <span>
+                {pillar ? "پیلار · " + pillar.title : "پیلار انتخاب نشده"}
+              </span>
+              <span className="badge badge-sm">
+                {selected.length.toLocaleString("fa")} پشتیبان
+              </span>
+              <span className="badge badge-sm">
+                {info.ideas.length.toLocaleString("fa")} موضوع نگارش
+              </span>
+            </div>
+          )}
+          {started && <BlueprintEditor map={map} />}
+          {map.validationError && (
+            <p role="alert" className="text-error text-sm">
+              {map.validationError}
+            </p>
+          )}
+          {active && children}
+        </fieldset>
       )}
     </section>
   );

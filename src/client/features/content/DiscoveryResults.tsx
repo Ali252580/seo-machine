@@ -257,16 +257,8 @@ export function DiscoveryResults({
         </button>
       )}
       {actions?.pillarUrl && (
-        <a
-          className="btn btn-primary btn-sm"
-          href="#cluster-editor"
-          onClick={() => {
-            const el =
-              document.querySelector<HTMLDetailsElement>("#cluster-editor");
-            if (el) el.open = true;
-          }}
-        >
-          بررسی و ذخیرهٔ گروه
+        <a className="btn btn-primary btn-sm" href="#cluster-editor">
+          مرور پیش‌نویس
         </a>
       )}
     </div>

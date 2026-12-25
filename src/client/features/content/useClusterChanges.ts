@@ -47,6 +47,7 @@ export function useClusterChanges(
       "clusterGoogleIdeas",
       "pillarAdvice",
       "writingPages",
+      "projectPageNames",
     ]) {
       void client.invalidateQueries({ queryKey: [scope, projectId] });
     }
