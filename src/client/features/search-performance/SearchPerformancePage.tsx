@@ -1,3 +1,4 @@
+import { QueryInsights } from "./QueryInsights";
 import { SearchAlerts } from "@/client/features/search-performance/SearchAlerts";
 import { SearchPagePriorities } from "./SearchPagePriorities";
 import { ExternalUrlCell } from "@/client/components/table/url";
@@ -640,6 +641,14 @@ export function SearchPerformancePage({
               </time>
             </p>
             <TotalsCards report={report} />
+            {report.hasCurrentData && (
+              <QueryInsights
+                key={JSON.stringify([projectId, filterInput])}
+                projectId={projectId}
+                filters={filterInput}
+                onInspect={inspectPage}
+              />
+            )}
             {report.hasCurrentData && !focusedPage && (
               <SearchPagePriorities
                 projectId={projectId}

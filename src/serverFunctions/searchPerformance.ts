@@ -1,3 +1,4 @@
+import { queryPatterns } from "@/shared/queryInsights";
 import { searchPageAction } from "@/shared/searchPageAction";
 import { createServerFn } from "@tanstack/react-start";
 import { readPages } from "@/server/lib/scrape";
@@ -19,6 +20,7 @@ import {
 } from "@/server/features/gsc/searchPerformanceReport";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
+  queryInsightInputSchema,
   searchPerformanceInputSchema,
   searchPerformanceComparisonInputSchema,
   searchPerformanceTableExportInputSchema,
@@ -165,6 +167,55 @@ export const getSearchPagePriorities = createServerFn({ method: "POST" })
         return { status: "disconnected" as const };
       throw error;
     }
+  });
+
+// Filter on Google's side, before the click-sorted response is paginated.
+export const getQueryInsights = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(queryInsightInputSchema)
+  .handler(async ({ data, context }) => {
+    const { current } = searchPerformancePeriods(data.dateRange);
+    const { filters } = buildGscFilters(data);
+    const expression = queryPatterns[data.segment];
+    if (expression)
+      filters.push({
+        dimension: "query",
+        operator: "includingRegex",
+        expression,
+      });
+    const { rows } = await GscService.getPerformance({
+      projectId: context.projectId,
+      ...current,
+      filters,
+      dimensions: ["query", "page"],
+      dataState: "final",
+      startRow: data.startRow,
+      rowLimit: 1000,
+    });
+    const entries = rows.flatMap((row) => {
+      const [query, page] = row.keys ?? [];
+      if (
+        !query ||
+        !page ||
+        !/^https?:\/\//i.test(page) ||
+        !URL.canParse(page) ||
+        row.impressions <= 0
+      )
+        return [];
+      return [
+        {
+          query,
+          page,
+          clicks: row.clicks,
+          impressions: row.impressions,
+          position: row.position,
+        },
+      ];
+    });
+    return {
+      entries,
+      next: rows.length === 1000 ? data.startRow + rows.length : null,
+    };
   });
 
 export const getSearchPerformanceReport = createServerFn({ method: "POST" })

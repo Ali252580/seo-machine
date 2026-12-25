@@ -37,6 +37,14 @@ const searchPerformanceFilterShape = {
     .optional(),
 };
 
+export const QUERY_SEGMENTS = ["long", "question", "purchase", "all"] as const;
+export type QuerySegment = (typeof QUERY_SEGMENTS)[number];
+export const queryInsightInputSchema = z.object({
+  ...searchPerformanceFilterShape,
+  segment: z.enum(QUERY_SEGMENTS),
+  startRow: z.number().int().min(0).max(1000000).default(0),
+});
+
 export const searchPerformanceInputSchema = z.object(
   searchPerformanceFilterShape,
 );

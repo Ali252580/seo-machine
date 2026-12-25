@@ -3,6 +3,7 @@ import { GscApiError } from "@/server/lib/gscErrors";
 import { buildSearchAnalyticsRequest } from "@/server/features/gsc/searchAnalytics";
 import {
   exportSearchPerformanceTable,
+  getQueryInsights,
   getSearchPagePriorities,
   getSearchPerformanceChanges,
   getSearchPerformanceReport,
@@ -172,4 +173,60 @@ it("joins only this project and Google organic sessions with matching filters", 
   expect(
     await getSearchPagePriorities({ data: { ...data, country: "deu" } }),
   ).toEqual({ status: "unsupported" });
+});
+
+it("filters long queries before paging without dropping market or page filters", async () => {
+  const item = {
+    keys: ["هزینه ساخت روف گاردن روی پشت بام چقدر است", "https://example.ir/a"],
+    impressions: 32,
+    clicks: 0,
+    position: 11,
+    ctr: 0,
+  };
+  mocks.getPerformance.mockResolvedValueOnce({
+    rows: [item, ...Array.from({ length: 999 }, () => ({ ...item, keys: [] }))],
+  });
+  const result = await getQueryInsights({
+    data: { ...data, segment: "long", startRow: 1000 },
+  });
+  const args = mocks.getPerformance.mock.calls[0][0];
+  expect(args.projectId).toBe("authorized-project");
+  const request = buildSearchAnalyticsRequest(args);
+  expect(request).toMatchObject({
+    dimensions: ["query", "page"],
+    startRow: 1000,
+    rowLimit: 1000,
+    dataState: "final",
+  });
+  expect(request.dimensionFilterGroups).toEqual([
+    {
+      groupType: "and",
+      filters: expect.arrayContaining([
+        {
+          dimension: "query",
+          operator: "includingRegex",
+          expression: "^(\\S+\\s+){7,}\\S+$",
+        },
+        { dimension: "country", operator: "equals", expression: "irn" },
+        { dimension: "device", operator: "equals", expression: "MOBILE" },
+        { dimension: "page", ...data.pageRegex },
+      ]),
+    },
+  ]);
+  expect(result.next).toBe(2000);
+  expect(result.entries).toEqual([
+    {
+      query: item.keys[0],
+      page: item.keys[1],
+      impressions: 32,
+      clicks: 0,
+      position: 11,
+    },
+  ]);
+});
+it("requests unfiltered query/page pairs for the all segment", async () => {
+  await getQueryInsights({ data: { ...data, segment: "all", startRow: 0 } });
+  expect(mocks.getPerformance.mock.calls[0][0].filters).not.toContainEqual(
+    expect.objectContaining({ dimension: "query" }),
+  );
 });
