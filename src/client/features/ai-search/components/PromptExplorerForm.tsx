@@ -66,9 +66,9 @@ export function PromptExplorerForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="card border border-base-300 bg-base-100"
+      className="rounded-2xl min-w-0 shadow-sm bg-base-100 border border-primary/25"
     >
-      <div className="card-body gap-5">
+      <div className="card-body min-w-0 p-4 sm:p-5 gap-4">
         <div className="space-y-1.5">
           <label
             className="block text-sm font-medium"
@@ -174,7 +174,7 @@ export function PromptExplorerForm({
           </div>
           <button
             type="submit"
-            className="btn btn-primary shrink-0 px-6"
+            className="btn btn-primary w-full sm:w-auto shrink-0 px-6"
             disabled={isLoading || form.models.length === 0}
           >
             {isLoading ? "در حال بررسی…" : "اجرای بررسی"}

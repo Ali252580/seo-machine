@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { Modal } from "@/client/components/Modal";
 import { contentTopicSearch } from "@/client/features/content/contentWorkspaceData";
 import { Link } from "@tanstack/react-router";
@@ -186,7 +187,7 @@ export function KeywordResearchPage(input: Props) {
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto flex max-w-7xl flex-col gap-5">
         <div>
-          <h1 className="text-2xl font-semibold">تحقیق کلمات کلیدی</h1>
+          <WorkspaceTitle kind="keywords">تحقیق کلمات کلیدی</WorkspaceTitle>
         </div>
 
         <KeywordResearchSearchBar controller={controller} />

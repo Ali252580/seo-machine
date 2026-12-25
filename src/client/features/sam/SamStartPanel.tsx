@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { Link } from "@tanstack/react-router";
 import { BarChart3, ListChecks, Network } from "lucide-react";
 import type { SamTask } from "@/shared/samTasks";
@@ -35,12 +36,13 @@ export function SamStartPanel({
   return (
     <section aria-labelledby="sam-start-title" className="space-y-4">
       <div className="space-y-1">
-        <h1 id="sam-start-title" className="text-xl font-bold">
+        <WorkspaceTitle
+          kind="chat"
+          id="sam-start-title"
+          detail="یک کار انتخاب کنید تا درخواست را پیش از ارسال ببینید."
+        >
           دستیار سئوی پروژه
-        </h1>
-        <p className="text-sm leading-7 text-base-content/75">
-          یک کار انتخاب کنید تا درخواست را پیش از ارسال ببینید.
-        </p>
+        </WorkspaceTitle>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         {options.map(({ task, title, detail, icon: Icon }) => (
@@ -49,7 +51,7 @@ export function SamStartPanel({
             type="button"
             disabled={busy}
             onClick={() => onPick(task)}
-            className="flex min-w-0 items-start gap-2 rounded-lg border border-base-300 p-3 text-start hover:border-primary focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+            className="flex min-w-0 items-start gap-2 rounded-2xl bg-base-100 transition-colors border border-base-300 p-4 text-start hover:border-primary focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
           >
             <Icon
               className="mt-0.5 size-4 shrink-0 text-primary"

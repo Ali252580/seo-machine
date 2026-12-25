@@ -38,8 +38,8 @@ export function DomainSearchCard({
   onLocationChange,
 }: Props) {
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-4">
+    <div className="rounded-2xl min-w-0 shadow-sm bg-base-100 border border-primary/25">
+      <div className="card-body min-w-0 p-4 sm:p-5 gap-4">
         <form
           className="flex flex-col gap-3 lg:flex-row lg:items-center"
           onSubmit={onSubmit}
@@ -105,7 +105,7 @@ export function DomainSearchCard({
             <controlsForm.Field name="sort">
               {(field) => (
                 <select
-                  className="select select-bordered shrink-0"
+                  className="select select-bordered min-w-0 w-full lg:w-36 shrink-0"
                   aria-label="مرتب‌سازی نتایج"
                   value={field.state.value}
                   onChange={(event) => {

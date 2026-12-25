@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { KeywordQueue } from "@/client/features/content/KeywordQueue";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { PeriodicRecommendationsCard } from "@/client/features/dashboard/PeriodicRecommendationsCard";
@@ -35,11 +36,11 @@ function RecommendationsPage() {
         : (tabs.find(([id]) => id === hash)?.[0] ?? "seo-skill-results");
   return (
     <main className="h-full overflow-auto px-3 py-4 pb-24 md:px-6" dir="rtl">
-      <div className="mx-auto max-w-5xl space-y-3">
-        <h1 className="text-xl font-bold sm:text-2xl">خودکارسازی سئو</h1>
+      <div className="mx-auto max-w-7xl space-y-4">
+        <WorkspaceTitle kind="automation">خودکارسازی سئو</WorkspaceTitle>
         <nav
           aria-label="بخش‌های خودکارسازی"
-          className="grid grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 shadow-sm sm:grid-cols-6"
+          className="grid grid-cols-2 min-[380px]:grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 shadow-sm lg:grid-cols-6"
         >
           {tabs.map(([id, label, Icon]) => (
             <Link
@@ -50,7 +51,7 @@ function RecommendationsPage() {
               hashScrollIntoView={false}
               aria-current={active === id ? "page" : undefined}
               className={
-                "flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 rounded-xl py-2 min-h-12 text-xs xl:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
+                "flex flex-col xl:flex-row items-center justify-center gap-1 lg:gap-2 rounded-xl py-2 min-h-12 text-xs xl:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
                 (active === id
                   ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/25 font-bold"
                   : "text-base-content/75 hover:bg-base-200 hover:text-base-content")

@@ -1,3 +1,4 @@
+import type { KeywordPlan } from "@/shared/keywordPlan";
 import { useState } from "react";
 import { useClusterDeletion } from "./useClusterDeletion";
 import { ClusterOverview } from "./ClusterOverview";
@@ -5,8 +6,14 @@ import { ClusterBuilder } from "./ClusterBuilder";
 import { useClusterMap } from "./useClusterMap";
 import { ClusterWorkspace } from "./ClusterWorkspace";
 
-export function ContentClusterMap({ projectId }: { projectId: string }) {
-  const map = useClusterMap(projectId);
+export function ContentClusterMap({
+  projectId,
+  initialPlan,
+}: {
+  projectId: string;
+  initialPlan?: KeywordPlan;
+}) {
+  const map = useClusterMap(projectId, initialPlan);
   const { dialog, requestDeletion } = useClusterDeletion(map);
   const [researching, setResearching] = useState(false);
   const {

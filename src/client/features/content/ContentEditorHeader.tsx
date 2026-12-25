@@ -1,5 +1,6 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { Link } from "@tanstack/react-router";
-import { Feather, MessagesSquare, Network } from "lucide-react";
+import { MessagesSquare, Network } from "lucide-react";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 
 export function ContentEditorHeader({
@@ -12,44 +13,28 @@ export function ContentEditorHeader({
   const project = useProjectMarket(projectId);
   return (
     <>
-      <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-linear-to-l from-primary/10 via-base-100 to-base-100 p-3 sm:px-4">
-        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h1 className="flex items-center gap-2 text-base font-bold sm:text-xl">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-content">
-              <Feather className="size-4 sm:size-5" aria-hidden="true" />
-            </span>
-            مقالات و صفحات خدمات
-          </h1>
-          {project && (
-            <dl className="mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs sm:text-sm">
-              <div className="flex min-w-0 items-baseline gap-2">
-                <dt className="sr-only">پروژه</dt>
-                <dd
-                  className="min-w-0 truncate font-medium"
-                  dir="auto"
-                  title={project.name}
-                >
-                  {project.name || "پروژهٔ جاری"}
-                </dd>
-              </div>
-              {project.domain && (
-                <div className="flex min-w-0 items-baseline gap-2">
-                  <dt className="sr-only">سایت</dt>
-                  <dd
-                    className="min-w-0 truncate text-base-content/65"
-                    dir="ltr"
-                    title={project.domain}
-                  >
-                    {project.domain}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          )}
-        </div>
+      <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <WorkspaceTitle
+          kind="content"
+          detail={
+            project && (
+              <span>
+                <bdi>{project.name}</bdi>
+                {project.domain && (
+                  <>
+                    {" "}
+                    · <bdi>{project.domain}</bdi>
+                  </>
+                )}
+              </span>
+            )
+          }
+        >
+          مقالات و صفحات خدمات
+        </WorkspaceTitle>
         <nav
           aria-label="ابزارهای مرتبط با محتوا"
-          className="flex max-w-full gap-2 overflow-x-auto [&>a]:shrink-0 [&>a]:whitespace-nowrap sm:flex-wrap"
+          className="flex max-w-full flex-wrap gap-1"
         >
           <Link
             to="/p/$projectId/clusters"
@@ -57,7 +42,7 @@ export function ContentEditorHeader({
             className="btn btn-sm btn-outline"
           >
             <Network size={15} aria-hidden="true" />
-            نقشهٔ پیلار و کلاستر
+            پیلار و کلاستر
           </Link>
           <Link
             to="/p/$projectId/sam"
@@ -65,7 +50,7 @@ export function ContentEditorHeader({
             className="btn btn-outline btn-sm shrink-0"
           >
             <MessagesSquare size={15} aria-hidden="true" />
-            گفت‌وگو با SAM
+            دستیار سئو
           </Link>
         </nav>
       </header>

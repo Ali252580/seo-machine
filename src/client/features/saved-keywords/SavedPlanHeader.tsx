@@ -16,11 +16,11 @@ export function SavedPlanHeader({
   return (
     <div className="flex flex-wrap gap-3 justify-between items-center rounded-xl border border-primary/20 p-3 bg-base-100">
       <div className="space-y-1">
-        <h2 className="font-semibold">از کلمه تا برنامهٔ محتوا</h2>
+        <h2 className="font-semibold">برنامهٔ محتوا</h2>
         <p className="text-sm leading-6 text-base-content/75">
           {plans.data && !plans.data.canManage
             ? "برای ساخت برنامه به دسترسی مدیریت پروژه نیاز دارید."
-            : "برای ساخت پیلار و کلاستر تا ۵۰ عبارت هم‌موضوع انتخاب کنید."}
+            : "تا ۵۰ کلمهٔ مرتبط را از جدول انتخاب کنید."}
         </p>
       </div>
       <div className="flex gap-2 flex-wrap">
@@ -31,7 +31,7 @@ export function SavedPlanHeader({
             disabled={!selectedCount || isFetching}
             onClick={startPlan}
           >
-            ساخت پیلار و کلاستر{" "}
+            ساخت برنامه{" "}
             {selectedCount
               ? "(" + selectedCount.toLocaleString("fa-IR") + ")"
               : ""}
@@ -51,10 +51,7 @@ export function SavedPlanHeader({
           to="/p/$projectId/clusters"
           params={{ projectId }}
         >
-          مشاهدهٔ نقشه{" "}
-          {plans.data?.plans.length
-            ? "(" + plans.data.plans.length.toLocaleString("fa-IR") + ")"
-            : ""}
+          نقشهٔ پیلار و کلاستر
         </Link>
       </div>
     </div>

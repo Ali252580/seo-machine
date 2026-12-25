@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -202,7 +203,7 @@ function PromptExplorerPageInner({
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold">کاوش پرامپت</h1>
+          <WorkspaceTitle kind="prompt">کاوش پرامپت</WorkspaceTitle>
         </div>
 
         <div className="rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm leading-7">
@@ -216,8 +217,8 @@ function PromptExplorerPageInner({
             </p>
           </details>
           <p className="text-xs text-base-content/60">
-            بررسی با DataForSEO ممکن است اعتبار مصرف کند. پاسخ یک پرسش، رتبهٔ
-            ثابت برند را نشان نمی‌دهد.
+            بررسی هر پرسش ممکن است اعتبار مصرف کند. پاسخ یک پرسش، رتبهٔ ثابت
+            برند را نشان نمی‌دهد.
           </p>
         </div>
 

@@ -50,6 +50,19 @@ export function combineTopics(
     }),
   ];
 }
+export function planDraft(pages: { keyword: string }[]) {
+  if (!pages.length) return emptyInfo;
+  const topic = pages[0].keyword.trim().slice(0, 100);
+  const ideas = combineTopics(
+    [],
+    pages
+      .slice(1)
+      .map((p) => p.keyword.trim())
+      .filter((t) => t.length >= 2 && t.length <= 100),
+    [topic],
+  );
+  return { ...emptyInfo, topic, ideas: ideas.slice(0, 20) };
+}
 export function draftGroup(
   pillar: Page | undefined,
   pages: Page[],

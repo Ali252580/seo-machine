@@ -3,6 +3,7 @@ import {
   combinePages,
   combineTopics,
   draftGroup,
+  planDraft,
   saveSelection,
   emptyInfo,
 } from "./clusterSelection";
@@ -40,4 +41,21 @@ it("does not restore removed ideas on a new run or mutate saved data during a tr
   ]);
   expect(saved[0].pages).toHaveLength(2);
   expect(saveSelection(saved, group, other.url)).toEqual([group]);
+});
+
+it("loads the selected plan into an editable draft without duplicating its main topic or changing the plan", () => {
+  const pages = [
+    "بام سبز",
+    "بام سبز",
+    "گیاهان",
+    "گياهان",
+    "",
+    ...Array.from({ length: 25 }, (_, i) => "نمونه " + i),
+  ].map((keyword) => ({ keyword }));
+  const result = planDraft(pages);
+  expect(result.topic).toBe("بام سبز");
+  expect(result.ideas.slice(0, 2)).toEqual(["گیاهان", "نمونه 0"]);
+  expect(result.ideas).toHaveLength(20);
+  expect(pages).toHaveLength(30);
+  expect(planDraft([])).toEqual(emptyInfo);
 });

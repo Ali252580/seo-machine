@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -40,7 +41,7 @@ function ReportsPage() {
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">گزارش‌ها</h1>
+            <WorkspaceTitle kind="reports">گزارش‌ها</WorkspaceTitle>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link

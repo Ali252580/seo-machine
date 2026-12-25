@@ -93,7 +93,7 @@ export function ResearchScopeSelect({
     <div ref={containerRef} className={`relative ${className}`}>
       <button
         type="button"
-        className="select select-bordered flex w-full items-center justify-between gap-2 text-left font-normal"
+        className="select select-bordered bg-none! ps-3! pe-3! flex w-full min-w-0 items-center justify-between gap-2 text-start font-normal"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -110,7 +110,7 @@ export function ResearchScopeSelect({
         <ul
           role="listbox"
           aria-label={ariaLabel}
-          className="menu absolute right-0 z-30 mt-2 w-72 flex-nowrap rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
+          className="menu absolute right-0 lg:right-auto lg:left-0 z-30 mt-2 w-full lg:w-72 max-h-[50dvh] overflow-y-auto flex-nowrap rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
         >
           {RESEARCH_SCOPES.map((scope) => {
             const isSelected = scope === value;
@@ -122,7 +122,7 @@ export function ResearchScopeSelect({
                   onClick={() => select(scope)}
                   onMouseEnter={() => setActiveScope(scope)}
                 >
-                  <span className="flex-1">
+                  <span className="min-w-0 flex-1 wrap-anywhere">
                     <span className="block">
                       {RESEARCH_SCOPE_LABELS[scope]}
                     </span>

@@ -26,6 +26,7 @@ import {
 } from "./shared";
 
 export function ProjectContextPage({ projectId }: { projectId: string }) {
+  const [view, setView] = React.useState("overview");
   const queryClient = useQueryClient();
   const attempted = React.useRef(new Set<string>());
   const [editingPageId, setEditingPageId] = React.useState<string | null>(null);
@@ -97,73 +98,107 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
   return (
     // key remounts the whole page when the project switches under it, so no
     // draft, open form, or edit state can carry over to another project.
-    <div key={projectId} className="space-y-8">
-      <ProjectBrainPanel projectId={projectId} />
-      <div className="space-y-3 rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm">
-        <p>
-          SAM فقط در همین پروژه از این اطلاعات استفاده می‌کند. پیشنهادهای سایت
-          برای بخش‌های خالی با برچسب «پیش‌نویس» نمایش داده می‌شوند.
-        </p>
-        {initializationPending ? (
-          <p>در حال خواندن سایت و آماده‌کردن پیش‌نویس…</p>
-        ) : null}
-        {initializationError ? (
-          <p className="text-error">
-            خواندن سایت ناموفق بود:{" "}
-            {getStandardErrorMessage(initializationFailure)}
-          </p>
-        ) : null}
-        {context.missingSections.length > 0 && !initializationPending ? (
+    <div key={projectId} className="space-y-4">
+      <nav
+        className="grid grid-cols-2 sm:grid-cols-4 rounded-2xl bg-base-200 gap-1 p-1.5"
+        aria-label="اطلاعات پروژه"
+      >
+        {(
+          [
+            ["overview", "مشخصات سایت"],
+            ["rivals", "رقبا", context.competitors.length],
+            ["pages", "صفحات کلیدی", context.keyPages.length],
+            ["more", "سابقه و جزئیات"],
+          ] as const
+        ).map(([id, label, count]) => (
           <button
             type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => initializeContext(projectId)}
+            className={
+              "rounded-xl py-3 px-1 text-sm " +
+              (view === id
+                ? "shadow-sm text-primary bg-base-100 font-bold"
+                : "hover:bg-base-100/70")
+            }
+            key={id}
+            onClick={() => setView(id)}
+            aria-pressed={view === id}
           >
-            تلاش دوباره برای تکمیل از سایت
+            {label}
+            {count != null ? " (" + count.toLocaleString("fa") + ")" : ""}
           </button>
-        ) : null}
-      </div>
+        ))}
+      </nav>
+      <div hidden={view !== "overview"} className="space-y-4">
+        <ProjectBrainPanel projectId={projectId} />
+        <div className="space-y-3 rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm">
+          <p>
+            این اطلاعات فقط در همین پروژه استفاده می‌شود. پیشنهادهای سایت برای
+            بخش‌های خالی با برچسب «پیش‌نویس» نمایش داده می‌شوند.
+          </p>
+          {initializationPending ? (
+            <p>در حال خواندن سایت و آماده‌کردن پیش‌نویس…</p>
+          ) : null}
+          {initializationError ? (
+            <p className="text-error">
+              خواندن سایت ناموفق بود:{" "}
+              {getStandardErrorMessage(initializationFailure)}
+            </p>
+          ) : null}
+          {context.missingSections.length > 0 && !initializationPending ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => initializeContext(projectId)}
+            >
+              تلاش دوباره برای تکمیل از سایت
+            </button>
+          ) : null}
+        </div>
 
-      <ProseSections
-        projectId={projectId}
-        sections={context.sections}
-        missingSections={context.missingSections}
-      />
-
-      <CompetitorsSection
-        projectId={projectId}
-        competitors={context.competitors}
-      />
-
-      <ImportantPagesFromGsc
-        projectId={projectId}
-        keyPages={context.keyPages}
-        onEditPage={(pageId) => {
-          setEditingPageId(pageId);
-          document.getElementById("project-key-pages")?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-        }}
-      />
-      <div
-        id="project-key-pages"
-        className="scroll-mt-6 rounded-lg border border-base-300 p-4"
-      >
-        <KeyPagesSection
+        <ProseSections
           projectId={projectId}
-          keyPages={context.keyPages}
-          editingId={editingPageId}
-          onEditingIdChange={setEditingPageId}
+          sections={context.sections}
+          missingSections={context.missingSections}
         />
       </div>
+      <div hidden={view !== "rivals"}>
+        <CompetitorsSection
+          projectId={projectId}
+          competitors={context.competitors}
+        />
+      </div>
+      <div hidden={view !== "pages"} className="space-y-4">
+        <ImportantPagesFromGsc
+          projectId={projectId}
+          keyPages={context.keyPages}
+          onEditPage={(pageId) => {
+            setEditingPageId(pageId);
+            document.getElementById("project-key-pages")?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }}
+        />
+        <div
+          id="project-key-pages"
+          className="scroll-mt-6 rounded-lg border border-base-300 p-4"
+        >
+          <KeyPagesSection
+            projectId={projectId}
+            keyPages={context.keyPages}
+            editingId={editingPageId}
+            onEditingIdChange={setEditingPageId}
+          />
+        </div>
+      </div>
+      <div hidden={view !== "more"} className="space-y-4">
+        <CustomSections
+          projectId={projectId}
+          customSections={context.customSections}
+        />
 
-      <CustomSections
-        projectId={projectId}
-        customSections={context.customSections}
-      />
-
-      <ResearchLog projectId={projectId} researchLog={context.researchLog} />
+        <ResearchLog projectId={projectId} researchLog={context.researchLog} />
+      </div>
     </div>
   );
 }

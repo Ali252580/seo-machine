@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { SearchAlerts } from "@/client/features/search-performance/SearchAlerts";
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ import {
 } from "@/client/features/dashboard/DashboardCards";
 import { Ga4Card } from "@/client/features/dashboard/Ga4Card";
 import { Link } from "@tanstack/react-router";
-import { Activity, Globe2, Plug } from "lucide-react";
+import { Globe2, Plug } from "lucide-react";
 import { WorkspaceMergeBanner } from "@/client/features/dashboard/WorkspaceMergeBanner";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
@@ -78,7 +79,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   if (!activation || overviewQuery.isPending) {
     return (
       <div
-        className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4 md:px-6"
+        className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 md:px-6"
         aria-busy
       >
         <div className="skeleton h-24" />
@@ -149,15 +150,11 @@ export function DashboardPage({ projectId }: { projectId: string }) {
 
   return (
     <div className="px-4 py-4 pb-24 md:px-6 md:pb-8">
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
-        <header className="grid gap-3 rounded-box border border-base-300 bg-base-200/40 p-4 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div>
-            <p className="flex items-center gap-2 text-xs font-semibold text-primary">
-              <Activity className="size-4" aria-hidden="true" />
-              نمای کلی پروژه
-            </p>
-            <h1 className="mt-1 text-2xl font-bold leading-relaxed">داشبورد</h1>
-          </div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-4">
+        <header className="flex flex-wrap gap-3 items-center justify-between">
+          <WorkspaceTitle kind="dashboard" detail="نمای کلی پروژه">
+            داشبورد
+          </WorkspaceTitle>
           <dl className="grid min-w-0 gap-3 rounded-lg border border-base-300 bg-base-100 p-3 text-sm sm:grid-cols-2 lg:max-w-md">
             <div className="min-w-0">
               <dt className="flex items-center gap-1.5 text-xs text-base-content/65">

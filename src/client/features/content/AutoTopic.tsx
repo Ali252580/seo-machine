@@ -2,6 +2,7 @@ import { ExternalUrlCell } from "@/client/components/table/url";
 import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { BookOpen, Search } from "lucide-react";
 import { getArticleTopicAutomation } from "@/serverFunctions/automation";
 import { generateWritingTopic } from "@/serverFunctions/contentResearch";
@@ -16,11 +17,14 @@ export function AutoTopic({
   projectId,
   blog,
   onChoose,
+  onManual,
 }: {
   projectId: string;
   blog: boolean;
+  onManual?: (title: string) => void;
   onChoose: (title: string, keyword: string, brief: string) => void;
 }) {
+  const [title, setTitle] = useState("");
   const params = { projectId };
   const automated = useQuery({
     queryKey: ["scheduledWritingTopic", projectId],
@@ -44,33 +48,59 @@ export function AutoTopic({
       aria-labelledby="topic-research-title"
       className="scroll-mt-4 space-y-1.5 rounded-xl border border-primary/30 bg-base-100 p-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 space-y-1 sm:flex-1">
-          <h3
-            id="topic-research-title"
-            className="flex items-center gap-2 font-semibold"
-          >
-            <Search size={18} aria-hidden="true" />
-            پیشنهاد موضوع برای سایت
-          </h3>
-          <p className="text-sm leading-5 text-base-content/75">
-            پیشنهاد موضوع بر اساس اطلاعات پروژه و محتوای سایت
-          </p>
-        </div>
+      <h3 id="topic-research-title" className="font-semibold">
+        موضوع پیش‌نویس
+      </h3>
+      <form
+        className="flex flex-col gap-2 sm:flex-row"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          if (generate.isPending) return;
+          if (title.trim() && onManual) {
+            onManual(title.trim());
+            return;
+          }
+          generate.mutate(undefined, {
+            onSuccess: (value) => {
+              if (
+                value.status === "ready" &&
+                onManual &&
+                !form.closest("[hidden]")
+              )
+                onChoose(value.title, value.keyword, value.angle);
+            },
+          });
+        }}
+      >
+        {onManual && (
+          <input
+            className="input w-full min-w-0 sm:flex-1"
+            aria-label="موضوع محتوای جدید"
+            placeholder="موضوع دلخواه (اختیاری)"
+            value={title}
+            maxLength={180}
+            disabled={generate.isPending}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        )}
         <button
-          className="btn btn-primary w-full sm:w-auto"
+          type="submit"
+          className="btn btn-primary"
           disabled={generate.isPending}
-          onClick={() => generate.mutate()}
         >
+          <Search size={16} aria-hidden />
           {generate.isPending
             ? "در حال تحقیق…"
-            : topic
-              ? "تحقیق دوباره"
-              : "پیدا کردن موضوع"}
+            : title.trim()
+              ? "شروع پیش‌نویس"
+              : onManual
+                ? "شروع خودکار پیش‌نویس"
+                : "پیدا کردن موضوع"}
         </button>
-      </div>
+      </form>
       <p className="text-xs leading-5 text-base-content/70">
-        تحقیق تازه از اعتبار پروژه استفاده می‌کند.
+        با خالی گذاشتن موضوع، تحقیق با اعتبار پروژه انجام می‌شود.
         {blog && (
           <>
             {" "}
@@ -96,7 +126,7 @@ export function AutoTopic({
         <p role="alert" className="text-sm text-error">
           {getErrorCode(generate.error) === "INSUFFICIENT_CREDITS"
             ? "اعتبار پروژه برای تحقیق کافی نیست."
-            : "تحقیق کامل نشد. دسترسی سرویس تحقیق کلمات و مدل را بررسی و دوباره تلاش کنید."}
+            : "تحقیق کامل نشد. دسترسی سرویس تحقیق کلمات را بررسی و دوباره تلاش کنید."}
         </p>
       )}
       {blog && automated.isError && (

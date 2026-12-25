@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ProjectContextPage } from "@/client/features/projects/project-context/ProjectContextPage";
@@ -19,7 +20,7 @@ function ProjectContextRoute() {
     <div className="h-full overflow-auto bg-base-100">
       <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">زمینه پروژه</h1>
+          <WorkspaceTitle kind="context">زمینه پروژه</WorkspaceTitle>
           <p className="text-sm text-base-content/60">{project?.name ?? " "}</p>
         </div>
 

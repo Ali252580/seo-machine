@@ -33,12 +33,12 @@ export function BrandLookupSearchCard({
   const competitorsError = validationError?.field === "competitors";
 
   return (
-    <div className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-4">
+    <div className="rounded-2xl min-w-0 shadow-sm bg-base-100 border border-primary/25">
+      <div className="card-body min-w-0 p-4 sm:p-5 gap-4">
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <label
-              className={`input input-bordered flex flex-1 items-center gap-2 ${
+              className={`input input-bordered flex min-w-0 w-full lg:flex-1 items-center gap-2 ${
                 queryError ? "input-error" : ""
               }`}
             >
@@ -55,23 +55,16 @@ export function BrandLookupSearchCard({
                 }
                 autoComplete="off"
                 spellCheck={false}
-                className="grow"
+                className="min-w-0 grow"
               />
             </label>
 
             <ResearchScopeSelect
+              className="w-full lg:w-44"
               value={scope}
               onChange={onScopeChange}
               disabledReason={scopeDisabledReason}
             />
-
-            <button
-              type="submit"
-              className="btn btn-primary shrink-0 px-6"
-              disabled={isLoading}
-            >
-              {isLoading ? "در حال بررسی…" : "بررسی برند"}
-            </button>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -95,6 +88,13 @@ export function BrandLookupSearchCard({
               برای مقایسه، تا ۵ برند یا دامنهٔ رقیب وارد کنید.
             </p>
           </div>
+          <button
+            type="submit"
+            className="btn btn-primary w-full sm:w-auto sm:self-end px-6"
+            disabled={isLoading}
+          >
+            {isLoading ? "در حال بررسی…" : "بررسی برند"}
+          </button>
         </form>
 
         {validationError ? (

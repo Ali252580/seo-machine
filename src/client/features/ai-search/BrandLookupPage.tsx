@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -273,13 +274,13 @@ function BrandLookupPageInner({
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold">بررسی برند</h1>
+          <WorkspaceTitle kind="brand">بررسی برند</WorkspaceTitle>
         </div>
 
         {planGate.isFreePlan ? (
           <AiSearchPaidPlanGate
             feature="بررسی برند"
-            description="اشاره به برند، پرسش‌های کاربران و منابع پاسخ‌های چت‌جی‌پی‌تی و هوش مصنوعی گوگل"
+            description="اشاره به برند، پرسش‌های کاربران و منابع پاسخ‌ها"
             bullets={BRAND_LOOKUP_BULLETS}
           />
         ) : (

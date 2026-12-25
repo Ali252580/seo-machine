@@ -35,7 +35,7 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
         </div>
       </div>
       <form
-        className="flex flex-wrap items-end gap-3"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (!create.isPending) create.mutate();
@@ -44,7 +44,7 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
         <label className="grid gap-1 text-sm">
           بازهٔ گزارش
           <select
-            className="select select-bordered min-w-48"
+            className="select select-bordered w-full min-w-0"
             value={days}
             disabled={create.isPending}
             onChange={(e) => {
@@ -59,7 +59,7 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
         <label className="grid gap-1 text-sm">
           کشور جست‌وجو
           <select
-            className="select select-bordered min-w-40"
+            className="select select-bordered w-full min-w-0"
             value={country}
             disabled={create.isPending}
             onChange={(event) => {

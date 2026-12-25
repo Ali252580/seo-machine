@@ -23,15 +23,21 @@ function ProjectIntegrationsRoute() {
   const { projectId } = Route.useParams();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {/* The ids are the targets old #search-console / #google-analytics deep
           links are redirected to from the settings index. */}
-      <section id="search-console" className="scroll-mt-6 space-y-3">
+      <section
+        id="search-console"
+        className="scroll-mt-6 space-y-3 rounded-2xl bg-base-200/50 p-3"
+      >
         <h2 className="text-sm font-medium text-base-content/50">سرچ کنسول</h2>
         <SearchConsoleConnectionCard projectId={projectId} />
       </section>
 
-      <section id="google-analytics" className="scroll-mt-6 space-y-3">
+      <section
+        id="google-analytics"
+        className="scroll-mt-6 space-y-3 rounded-2xl bg-base-200/50 p-3"
+      >
         <GoogleAnalyticsConnectionCard
           projectId={projectId}
           heading={

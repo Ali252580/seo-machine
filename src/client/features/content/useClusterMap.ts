@@ -1,3 +1,4 @@
+import type { KeywordPlan } from "@/shared/keywordPlan";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -16,13 +17,14 @@ import {
   combinePages,
   combineTopics,
   draftGroup,
+  planDraft,
   emptyInfo,
   saveSelection,
   type DraftInfo,
 } from "./clusterSelection";
 import type { Blueprint } from "./buildBlueprint";
 
-export function useClusterMap(projectId: string) {
+export function useClusterMap(projectId: string, initialPlan?: KeywordPlan) {
   const key = ["contentClusters", projectId];
   const query = useQuery({
     queryKey: key,
@@ -33,8 +35,14 @@ export function useClusterMap(projectId: string) {
   const [editingUrl, setEditingUrl] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [draft, setDraft] = useState<ContentCluster[] | null>(null);
-  const [validationError, setValidationError] = useState("");
-  const [metadata, setInfo] = useState<DraftInfo>(emptyInfo);
+  const [validationError, setValidationError] = useState(
+    (initialPlan?.pages.length ?? 0) > 21
+      ? "ظرفیت هر گروه ۲۰ موضوع نگارش است. برنامهٔ کامل در بخش برنامه‌های کلمات باقی می‌ماند."
+      : "",
+  );
+  const [metadata, setInfo] = useState<DraftInfo>(() =>
+    initialPlan ? planDraft(initialPlan.pages) : emptyInfo,
+  );
   const info = metadata || emptyInfo;
   const builder = useRef<HTMLElement>(null);
   const alternatives = useQuery({

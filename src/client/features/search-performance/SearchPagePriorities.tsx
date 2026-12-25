@@ -55,9 +55,20 @@ export function SearchPagePriorities({
         اتصال آنالیتیکس برای اولویت‌بندی صفحات
       </Link>
     );
-  if (result?.status !== "ready") return null;
+  if (query.isPending)
+    return (
+      <p role="status" className="p-3 text-sm">
+        در حال بررسی صفحات…
+      </p>
+    );
+  if (result?.status !== "ready")
+    return (
+      <p role="status" className="p-3 text-sm">
+        برای این بازه دادهٔ کافی از آنالیتیکس در دسترس نیست.
+      </p>
+    );
   return (
-    <details className="rounded-xl border border-base-300 p-3 text-sm">
+    <details open className="rounded-xl border border-base-300 p-3 text-sm">
       <summary className="cursor-pointer font-semibold">
         اولویت بهبود صفحات با سرچ کنسول و آنالیتیکس{" "}
         {result.pages.length > 0 && " · " + fmt(result.pages.length) + " صفحه"}

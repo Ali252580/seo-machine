@@ -71,7 +71,7 @@ export function KeywordPlanBuilder({
         return;
       }
       await client.invalidateQueries({ queryKey: ["keywordPlans", projectId] });
-      toast.success("برنامهٔ محتوایی در نقشهٔ پیلار و کلاستر ذخیره شد.");
+      toast.success("برنامه ذخیره شد. پیش‌نویس گروه را در نقشه بررسی کنید.");
       onCreated(pillar.id);
     },
     onError: () => toast.error("ذخیرهٔ برنامه انجام نشد. دوباره تلاش کنید."),
@@ -235,7 +235,9 @@ export function KeywordPlanBuilder({
             disabled={save.isPending || mixed}
             onClick={() => save.mutate()}
           >
-            {save.isPending ? "در حال ذخیره…" : "ذخیرهٔ برنامه و نمایش نقشه"}
+            {save.isPending
+              ? "در حال ذخیره…"
+              : "ذخیره و ادامه در پیلار و کلاستر"}
           </button>
         </div>
       </div>

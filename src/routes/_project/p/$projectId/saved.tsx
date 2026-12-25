@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { PublicIdeas } from "@/client/features/keywords/page/PublicIdeas";
 import { SignalNote } from "@/client/features/saved-keywords/SavedSignals";
 import {
@@ -209,7 +210,7 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
   if (isError) {
     return (
       <main className="p-4 md:p-6" dir="rtl">
-        <h1 className="mb-4 text-2xl font-semibold">کلمات ذخیره‌شده</h1>
+        <WorkspaceTitle kind="saved">کلمات ذخیره‌شده</WorkspaceTitle>
         <div role="alert" className="alert alert-error">
           <span>دریافت کلمات ناموفق بود. دوباره تلاش کنید.</span>
           <button
@@ -249,12 +250,13 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
             projectId={projectId}
             rows={planning}
             onClose={() => setPlanning(null)}
-            onCreated={() => {
+            onCreated={(plan) => {
               setPlanning(null);
               setRowSelection({});
               void navigate({
                 to: "/p/$projectId/clusters",
                 params: { projectId },
+                search: { plan },
               });
             }}
           />

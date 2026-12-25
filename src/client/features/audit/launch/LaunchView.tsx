@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { AuditHistorySection } from "@/client/features/audit/launch/AuditHistorySection";
 import { LaunchFormCard } from "@/client/features/audit/launch/LaunchFormCard";
 import { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
@@ -40,7 +41,7 @@ function LaunchContent({
   return (
     <div className="px-4 py-4 md:px-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-5xl space-y-4">
-        <h1 className="text-2xl font-semibold">خزیدن و ممیزی سایت</h1>
+        <WorkspaceTitle kind="audit">خزیدن و ممیزی سایت</WorkspaceTitle>
         <p className="text-sm leading-7 text-base-content/70" dir="rtl">
           صفحات از نقشهٔ سایت و لینک‌های داخلی پیدا و با رعایت robots.txt بررسی
           می‌شوند.

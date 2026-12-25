@@ -20,8 +20,8 @@ export function LaunchFormCard({
   lighthouseAvailable,
 }: Props) {
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-4">
+    <div className="rounded-2xl bg-base-100 shadow-sm border border-primary/25">
+      <div className="card-body gap-4 p-4 sm:p-5">
         <h2 className="card-title text-base">شروع ممیزی جدید</h2>
 
         <form
@@ -72,25 +72,30 @@ export function LaunchFormCard({
             )}
           </launchForm.Subscribe>
 
-          <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-12 lg:items-start">
-            <LaunchOptions
-              launchForm={launchForm}
-              commitMaxPagesInput={commitMaxPagesInput}
-              maxPagesLimit={maxPagesLimit}
-              lighthouseAvailable={lighthouseAvailable}
-            />
-            {lighthouseAvailable ? (
-              <LighthouseOptions launchForm={launchForm} />
-            ) : (
-              <div
-                className="rounded-lg bg-base-200/40 p-3 text-sm leading-7"
-                dir="rtl"
-              >
-                فقط HTML بررسی می‌شود. ممیزی نیمه‌تمام با باز کردن گزارش یا در
-                نوبت بعد ادامه می‌یابد.
-              </div>
-            )}
-          </div>
+          <details className="lg:col-span-12 min-w-0">
+            <summary className="cursor-pointer text-sm font-medium">
+              محدودیت صفحات و تنظیمات بررسی سرعت
+            </summary>
+            <div className="mt-3 grid w-full grid-cols-1 gap-4 md:grid-cols-2 lg:items-start">
+              <LaunchOptions
+                launchForm={launchForm}
+                commitMaxPagesInput={commitMaxPagesInput}
+                maxPagesLimit={maxPagesLimit}
+                lighthouseAvailable={lighthouseAvailable}
+              />
+              {lighthouseAvailable ? (
+                <LighthouseOptions launchForm={launchForm} />
+              ) : (
+                <div
+                  className="rounded-lg bg-base-200/40 p-3 text-sm leading-7"
+                  dir="rtl"
+                >
+                  فقط HTML بررسی می‌شود. ممیزی نیمه‌تمام با باز کردن گزارش یا در
+                  نوبت بعد ادامه می‌یابد.
+                </div>
+              )}
+            </div>
+          </details>
         </form>
 
         <LaunchErrors launchForm={launchForm} />
@@ -111,7 +116,7 @@ function LaunchOptions({
       <label className="text-xs font-medium uppercase tracking-wide text-base-content/60">
         محدودهٔ بررسی
       </label>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-base-content/70">حداکثر صفحه‌ها</span>
         <launchForm.Field name="maxPagesInput">
           {(field) => (
@@ -144,9 +149,9 @@ function LaunchOptions({
               search={{ upgrade: true }}
               className="link link-primary"
             >
-              Upgrade
+              ارتقای اشتراک
             </Link>{" "}
-            to crawl up to {PAID_MAX_AUDIT_PAGES.toLocaleString()} pages.
+            برای بررسی حداکثر {PAID_MAX_AUDIT_PAGES.toLocaleString("fa")} صفحه.
           </>
         ) : null}
       </p>
@@ -157,7 +162,7 @@ function LaunchOptions({
 function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
   return (
     <div className="rounded-lg border border-base-300 bg-base-200/20 p-3 space-y-2">
-      <label className="label cursor-pointer justify-start gap-2 p-0">
+      <label className="flex cursor-pointer items-center gap-2 p-0">
         <launchForm.Field name="runLighthouse">
           {(field) => (
             <input
@@ -170,9 +175,9 @@ function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
         </launchForm.Field>
         <span
           className="text-sm font-medium text-base-content/80"
-          title="Lighthouse measures the performance of your pages and identifies issues."
+          title="سرعت و مشکلات عملکرد صفحات را بررسی می‌کند."
         >
-          Include Lighthouse
+          بررسی سرعت با Lighthouse
         </span>
       </label>
 
@@ -183,8 +188,8 @@ function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
           runLighthouse ? (
             <div className="space-y-1">
               <p className="text-xs text-base-content/60">
-                We choose a sample of 20 pages to audit, removing pages from
-                duplicate templates.
+                برای این بررسی، ۲۰ صفحه از قالب‌های متفاوت سایت نمونه‌گیری
+                می‌شود.
               </p>
             </div>
           ) : null

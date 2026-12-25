@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { TargetLabel } from "@/client/components/table/url";
 /* eslint-disable max-lines, max-lines-per-function -- Domain Overview keeps page-only orchestration colocated to avoid fake indirection. */
 import { useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
@@ -569,7 +570,7 @@ export function DomainOverviewPage({
     <div className="px-4 py-4 md:px-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold">نمای کلی دامنه</h1>
+          <WorkspaceTitle kind="domain">نمای کلی دامنه</WorkspaceTitle>
           <p className="text-sm text-base-content/70">
             {routeState.locationCode === IRAN_LOCATION_CODE
               ? "سرچ کنسول · ایران"

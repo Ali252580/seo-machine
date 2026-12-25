@@ -141,7 +141,10 @@ export function DeviceUrlCell({
         title={page.href}
       >
         <span className="min-w-0 truncate" dir="auto">
-          <PageName url={page.href} />
+          <PageName
+            url={page.href}
+            title={new URL(page.href).pathname === "/" ? page.title : undefined}
+          />
         </span>
         <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
       </a>

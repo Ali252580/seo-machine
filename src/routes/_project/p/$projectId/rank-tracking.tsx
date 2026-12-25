@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { useEffect, useState } from "react";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Maximize2, Minimize2 } from "lucide-react";
@@ -33,13 +34,13 @@ function RankTrackingLayout() {
       className="min-w-0 space-y-4 px-4 py-4 pb-24 md:px-6 md:pb-8"
     >
       <div
-        className={`flex items-center justify-between gap-2 ${
+        className={`flex flex-wrap items-center justify-between gap-2 ${
           fullScreen
             ? "sticky top-0 z-20 border-b border-base-300 bg-base-100 py-2"
             : ""
         }`}
       >
-        <h1 className="text-xl font-semibold sm:text-2xl">ردیابی رتبه</h1>
+        <WorkspaceTitle kind="tracking">ردیابی رتبه</WorkspaceTitle>
         <button
           type="button"
           className="btn btn-ghost btn-sm min-h-11 shrink-0 gap-1.5"

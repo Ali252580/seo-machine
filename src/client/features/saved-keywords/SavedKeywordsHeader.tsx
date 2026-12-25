@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { PortalMenu } from "@/client/components/PortalMenu";
 import {
   ChevronDown,
@@ -28,51 +29,26 @@ export function SavedKeywordsHeader({
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold">کلمات ذخیره‌شده</h1>
+        <WorkspaceTitle
+          kind="saved"
+          detail={totalCount.toLocaleString("fa") + " کلمه"}
+        >
+          کلمات ذخیره‌شده
+        </WorkspaceTitle>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <PortalMenu
-          ariaLabel={
-            metricsRefreshing ? "در حال به‌روزرسانی…" : "عملیات کلمات ذخیره‌شده"
-          }
+        <button
+          type="button"
+          className="btn btn-sm btn-outline gap-1.5"
+          onClick={onRefreshMetrics}
           disabled={disabled || metricsRefreshing}
-          triggerClassName="btn btn-ghost btn-sm gap-1.5"
-          menuClassName="w-64"
-          triggerContent={
-            <>
-              <RefreshCw
-                className={`size-4 ${metricsRefreshing ? "animate-spin" : ""}`}
-              />
-              {metricsRefreshing ? "در حال به‌روزرسانی…" : "عملیات"}
-              <ChevronDown className="size-3 opacity-60" />
-            </>
-          }
         >
-          {(close) => (
-            <>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    onRefreshMetrics();
-                  }}
-                  disabled={disabled || metricsRefreshing}
-                >
-                  <RefreshCw className="size-4" />
-                  <span className="flex flex-col items-start">
-                    <span>به‌روزرسانی آمار کلمات</span>
-                    <span className="text-xs text-base-content/50">
-                      حجم جست‌وجو، سختی و هزینهٔ هر کلیک
-                    </span>
-                  </span>
-                </button>
-              </li>
-            </>
-          )}
-        </PortalMenu>
-
+          <RefreshCw
+            className={metricsRefreshing ? "size-4 animate-spin" : "size-4"}
+          />
+          {metricsRefreshing ? "در حال به‌روزرسانی…" : "به‌روزرسانی آمار کلمات"}
+        </button>
         <PortalMenu
           ariaLabel="خروجی کلمات ذخیره‌شده"
           disabled={disabled}

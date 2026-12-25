@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
@@ -171,9 +172,9 @@ function AuditDetail({
             بازگشت به فهرست ممیزی‌ها
           </button>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-2xl font-semibold">
+            <WorkspaceTitle kind="audit">
               {status ? extractHostname(status.startUrl) : "ممیزی سایت"}
-            </h1>
+            </WorkspaceTitle>
             {status?.status !== "running" && status && (
               <StatusBadge status={status.status} />
             )}

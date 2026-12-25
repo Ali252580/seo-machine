@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -88,7 +89,7 @@ function ProjectTemplates({ projectId }: { projectId: string }) {
 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">قالب‌های گزارش</h1>
+            <WorkspaceTitle kind="templates">قالب‌های گزارش</WorkspaceTitle>
           </div>
           <button
             type="button"

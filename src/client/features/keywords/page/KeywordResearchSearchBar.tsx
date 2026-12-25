@@ -29,7 +29,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
   const errorId = useId();
 
   return (
-    <div className="card border border-base-300 bg-base-100">
+    <div className="rounded-2xl border border-primary/25 shadow-sm bg-base-100">
       <div className="card-body gap-4 p-4 sm:p-6">
         <form className="grid gap-4" onSubmit={handleSearchSubmit}>
           <controlsForm.Field name="keyword">
@@ -96,79 +96,85 @@ export function KeywordResearchSearchBar({ controller }: Props) {
             }}
           </controlsForm.Field>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end">
-            <controlsForm.Field name="locationCode">
-              {(field) => (
-                <div className="min-w-0">
-                  <span className="mb-1 block text-xs font-medium">
-                    کشور هدف
-                  </span>
-                  <LocationSelect
-                    value={field.state.value}
-                    onChange={(code) => field.handleChange(code)}
-                    className="w-full"
-                  />
-                </div>
-              )}
-            </controlsForm.Field>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <details className="min-w-0 w-full sm:flex-1">
+              <summary className="text-sm cursor-pointer font-medium py-2">
+                کشور، تعداد نتایج و روش تحقیق
+              </summary>
+              <div className="mt-2 grid gap-3 lg:grid-cols-3">
+                <controlsForm.Field name="locationCode">
+                  {(field) => (
+                    <div className="min-w-0">
+                      <span className="mb-1 block text-xs font-medium">
+                        کشور هدف
+                      </span>
+                      <LocationSelect
+                        value={field.state.value}
+                        onChange={(code) => field.handleChange(code)}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+                </controlsForm.Field>
 
-            <controlsForm.Field name="resultLimit">
-              {(field) => (
-                <label className="min-w-0">
-                  <span className="mb-1 block text-xs font-medium">
-                    تعداد نتایج
-                  </span>
-                  <select
-                    className="select select-bordered w-full"
-                    value={field.state.value}
-                    onChange={(event) => {
-                      const next = Number(event.target.value);
-                      field.handleChange(isResultLimit(next) ? next : 150);
-                    }}
-                  >
-                    {RESULT_LIMITS.map((limit) => (
-                      <option key={limit} value={limit}>
-                        تا {limit.toLocaleString("fa-IR")} نتیجه
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </controlsForm.Field>
+                <controlsForm.Field name="resultLimit">
+                  {(field) => (
+                    <label className="min-w-0">
+                      <span className="mb-1 block text-xs font-medium">
+                        تعداد نتایج
+                      </span>
+                      <select
+                        className="select select-bordered w-full"
+                        value={field.state.value}
+                        onChange={(event) => {
+                          const next = Number(event.target.value);
+                          field.handleChange(isResultLimit(next) ? next : 150);
+                        }}
+                      >
+                        {RESULT_LIMITS.map((limit) => (
+                          <option key={limit} value={limit}>
+                            تا {limit.toLocaleString("fa-IR")} نتیجه
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </controlsForm.Field>
 
-            <controlsForm.Field name="locationCode">
-              {(location) =>
-                isLabsLocationCode(location.state.value) && (
-                  <controlsForm.Field name="mode">
-                    {(field) => (
-                      <label className="min-w-0">
-                        <span className="mb-1 block text-xs font-medium">
-                          نوع پیشنهاد
-                        </span>
-                        <select
-                          className="select select-bordered w-full"
-                          value={field.state.value}
-                          onChange={(event) =>
-                            field.handleChange(
-                              normalizeKeywordMode(event.target.value),
-                            )
-                          }
-                        >
-                          <option value="auto">خودکار</option>
-                          <option value="related">کلمات مرتبط</option>
-                          <option value="suggestions">پیشنهادها</option>
-                          <option value="ideas">ایده‌ها</option>
-                        </select>
-                      </label>
-                    )}
-                  </controlsForm.Field>
-                )
-              }
-            </controlsForm.Field>
-
+                <controlsForm.Field name="locationCode">
+                  {(location) =>
+                    isLabsLocationCode(location.state.value) && (
+                      <controlsForm.Field name="mode">
+                        {(field) => (
+                          <label className="min-w-0">
+                            <span className="mb-1 block text-xs font-medium">
+                              نوع پیشنهاد
+                            </span>
+                            <select
+                              className="select select-bordered w-full"
+                              value={field.state.value}
+                              onChange={(event) =>
+                                field.handleChange(
+                                  normalizeKeywordMode(event.target.value),
+                                )
+                              }
+                            >
+                              <option value="auto">خودکار</option>
+                              <option value="related">کلمات مرتبط</option>
+                              <option value="suggestions">پیشنهادها</option>
+                              <option value="ideas">ایده‌ها</option>
+                            </select>
+                          </label>
+                        )}
+                      </controlsForm.Field>
+                    )
+                  }
+                </controlsForm.Field>
+              </div>
+            </details>
             <button
               type="submit"
-              className="btn btn-primary w-full px-6 lg:w-auto lg:shrink-0"
+              className="btn btn-primary w-full px-6 sm:w-auto sm:shrink-0"
             >
               <Search className="size-4" aria-hidden="true" /> جست‌وجو
             </button>
@@ -202,8 +208,8 @@ export function KeywordResearchSearchBar({ controller }: Props) {
               </controlsForm.Field>
             ) : locationField.state.value === 2364 ? (
               <p className="text-xs leading-6 text-base-content/70">
-                نتایج زندهٔ تهران از SerpApi ممکن است اعتبار مصرف کنند.
-                پیشنهادها و حجم ماهانه در سطح ایران‌اند.
+                دریافت نتایج زندهٔ تهران ممکن است اعتبار مصرف کند. پیشنهادها و
+                حجم ماهانه در سطح ایران‌اند.
               </p>
             ) : (
               <p className="text-xs leading-6 text-base-content/70">

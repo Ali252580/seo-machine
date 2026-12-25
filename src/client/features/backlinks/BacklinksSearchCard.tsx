@@ -83,8 +83,8 @@ export function BacklinksSearchCard({
   }, [form, initialValues]);
 
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-4">
+    <div className="rounded-2xl min-w-0 shadow-sm bg-base-100 border border-primary/25">
+      <div className="card-body min-w-0 p-4 sm:p-5 gap-4">
         <form
           className="space-y-3"
           onSubmit={(event) => {
@@ -100,7 +100,7 @@ export function BacklinksSearchCard({
 
                   return (
                     <label
-                      className={`input input-bordered flex flex-1 items-center gap-2 ${targetError ? "input-error" : ""}`}
+                      className={`input input-bordered flex min-w-0 w-full lg:flex-1 items-center gap-2 ${targetError ? "input-error" : ""}`}
                     >
                       <Search className="size-4 text-base-content/60" />
                       <input
@@ -127,6 +127,7 @@ export function BacklinksSearchCard({
               <form.Field name="scope">
                 {(field) => (
                   <ResearchScopeSelect
+                    className="w-full lg:w-44"
                     value={field.state.value}
                     onChange={(scope) => {
                       setUserSelectedScope(true);
