@@ -45,7 +45,7 @@ export function ContentClusterMap({
   return (
     <main
       dir="rtl"
-      className="mx-auto w-full max-w-7xl min-w-0 space-y-4 p-3 pb-24 md:p-6"
+      className="mx-auto w-full max-w-7xl min-w-0 space-y-3 p-3 pb-24 md:space-y-4 md:px-6 md:pt-4"
     >
       <ClusterOverview {...map} />
       {query.data && !missingDomain && (

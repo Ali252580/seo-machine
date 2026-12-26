@@ -117,21 +117,22 @@ export function AuthenticatedAppLayout({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileTopBar
-          projectName={activeProject?.name}
-          projectDomain={activeProject?.domain ?? undefined}
-          drawerOpen={drawerOpen}
-          onOpenDrawer={() => setDrawerOpen(true)}
-        />
-
         <div className="flex min-h-0 flex-1 flex-col md:pe-3 md:py-3 group-has-[[data-full-screen]]/app-shell:p-0">
           <div className="bits-workspace flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-box md:border md:border-base-300 group-has-[[data-full-screen]]/app-shell:rounded-none group-has-[[data-full-screen]]/app-shell:border-0">
+            <div className="flex shrink-0 items-center gap-1 border-b border-base-300/75 bg-base-100 px-2 md:contents">
+              <MobileTopBar
+                projectName={activeProject?.name}
+                projectDomain={activeProject?.domain ?? undefined}
+                drawerOpen={drawerOpen}
+                onOpenDrawer={() => setDrawerOpen(true)}
+              />
+
+              {banner}
+            </div>
             <SeoApiStatusBanners
               shouldShowSeoApiWarning={shouldShowSeoApiWarning}
               seoApiKeyStatusError={seoApiKeyStatusError}
             />
-
-            {banner}
 
             <div
               id="app-content"
@@ -176,10 +177,10 @@ function MobileTopBar({
   onOpenDrawer: () => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-base-300 bg-base-200 px-3 py-2 md:hidden group-has-[[data-full-screen]]/app-shell:hidden">
+    <div className="flex min-w-0 flex-1 items-center gap-2 py-1 md:hidden group-has-[[data-full-screen]]/app-shell:hidden">
       <button
         type="button"
-        className="btn btn-square btn-ghost min-h-11 min-w-11"
+        className="btn btn-square btn-ghost rounded-xl min-h-11 min-w-11 text-base-content"
         aria-label="بازکردن منوی پروژه"
         aria-expanded={drawerOpen}
         aria-controls="project-navigation"
@@ -187,12 +188,24 @@ function MobileTopBar({
       >
         <Menu className="h-5 w-5" />
       </button>
-      <Link to="/" className="shrink-0 font-bold text-base-content" dir="ltr">
-        SEO Machine
+      <Link
+        to="/"
+        className="flex shrink-0 items-center gap-2 font-bold text-base-content"
+        dir="ltr"
+        aria-label="SEO Machine"
+      >
+        <span className="grid size-8 place-items-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-950 text-xs font-bold tracking-tight text-white shadow-sm">
+          SM
+        </span>
+        <span className="hidden min-[540px]:inline">SEO Machine</span>
       </Link>
       {projectName ? (
-        <div className="ms-auto min-w-0 ps-2 text-end">
-          <p className="truncate text-sm font-medium" title={projectName}>
+        <div className="min-w-0 border-s border-base-300 ps-2 min-[540px]:ms-1">
+          <p
+            dir="auto"
+            className="truncate text-start text-sm font-bold"
+            title={projectName}
+          >
             {projectName}
           </p>
           {projectDomain ? (

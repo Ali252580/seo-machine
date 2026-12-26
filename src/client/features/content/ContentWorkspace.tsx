@@ -119,25 +119,26 @@ export function ContentWorkspace({
       className="h-full min-w-0 overflow-auto p-3 md:px-6 md:py-4"
       dir="rtl"
     >
-      <div className="mx-auto max-w-7xl space-y-4">
+      <div className="mx-auto max-w-7xl space-y-3 md:space-y-4 @container">
         <ContentEditorHeader projectId={projectId} />
         <nav
           aria-label="زیرمنوی محتوا"
-          className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-1 rounded-2xl bg-base-200 p-1.5"
+          className="grid grid-cols-5 rounded-2xl bg-base-200/70 border border-base-300/70 p-1 gap-0.5"
         >
           {(
             [
-              ["new-content", "محتوای تازه", FilePenLine],
-              ["existing-pages", "بهبود صفحات", Files],
+              ["new-content", "محتوای تازه", FilePenLine, "جدید"],
+              ["existing-pages", "بهبود صفحات", Files, "بهبود"],
               [
                 "previous-drafts",
                 "پیش‌نویس‌ها (" + drafts.length.toLocaleString("fa") + ")",
                 FolderOpen,
+                "پیش‌نویس",
               ],
-              ["opportunities", "فرصت‌های نگارش", Search],
-              ["brand", "اطلاعات و لحن برند", BookOpen],
+              ["opportunities", "فرصت‌های نگارش", Search, "فرصت‌ها"],
+              ["brand", "اطلاعات و لحن برند", BookOpen, "برند"],
             ] as const
-          ).map(([id, label, Icon]) => (
+          ).map(([id, label, Icon, short]) => (
             <Link
               key={id}
               to={to}
@@ -146,15 +147,27 @@ export function ContentWorkspace({
               hash={id}
               hashScrollIntoView={false}
               aria-current={view === id ? "page" : undefined}
+              aria-label={label}
+              title={label}
               className={
-                "inline-flex gap-1.5 items-center justify-center rounded-xl text-xs sm:text-sm px-1 py-3 last:col-span-2 sm:last:col-span-1 " +
+                "flex min-w-0 flex-col gap-1 min-h-12 items-center justify-center rounded-xl text-[11px] @[22rem]:text-xs @[47rem]:text-sm @[47rem]:flex-row @[47rem]:gap-1.5 py-1.5 focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-colors " +
                 (view === id
-                  ? "bg-base-100 shadow-sm text-primary font-bold"
-                  : "hover:bg-base-100/70")
+                  ? "bg-base-100 shadow-sm text-primary font-bold ring-1 ring-base-300/60"
+                  : "text-base-content/75 hover:text-primary hover:bg-base-100/70")
               }
             >
-              <Icon size={16} aria-hidden />
-              {label}
+              <span className="relative">
+                <Icon size={17} aria-hidden />
+                {id === "previous-drafts" && drafts.length > 0 && (
+                  <span className="absolute -end-3.5 -top-1 min-w-3.5 rounded-full bg-primary px-0.5 text-center text-[10px] leading-3.5 text-primary-content @[47rem]:hidden">
+                    {drafts.length > 99
+                      ? "۹۹+"
+                      : drafts.length.toLocaleString("fa")}
+                  </span>
+                )}
+              </span>
+              <span className="@[47rem]:hidden">{short}</span>
+              <span className="hidden @[47rem]:inline">{label}</span>
             </Link>
           ))}
         </nav>
@@ -164,7 +177,7 @@ export function ContentWorkspace({
         <section
           id="new-content"
           hidden={view !== "new-content"}
-          className="scroll-mt-4 space-y-3 rounded-xl border border-base-300 bg-base-100 p-3 sm:p-4"
+          className="scroll-mt-4 space-y-4 rounded-2xl border border-base-300 bg-base-100 p-3 sm:p-4"
         >
           <fieldset className="space-y-2">
             <legend className="mb-1 text-lg font-bold">
@@ -176,7 +189,7 @@ export function ContentWorkspace({
                   key={value}
                   type="button"
                   aria-pressed={mode === value}
-                  className={`flex min-w-0 flex-col sm:flex-row items-center gap-2 rounded-xl border px-1 sm:px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary ${mode === value ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"}`}
+                  className={`relative flex min-w-0 flex-col sm:flex-row items-center gap-2 rounded-xl border px-1 sm:px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary ${mode === value ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"}`}
                   onClick={() =>
                     void navigate({
                       to,
@@ -207,7 +220,7 @@ export function ContentWorkspace({
                   {mode === value && (
                     <Check
                       size={18}
-                      className="hidden sm:block shrink-0 text-primary"
+                      className="absolute top-2 start-2 sm:static shrink-0 text-primary"
                       aria-hidden="true"
                     />
                   )}

@@ -1,35 +1,81 @@
+import { ChevronLeft, Wallet, CircleAlert } from "lucide-react";
 import { walletLabel } from "@/shared/wallet";
 import { LOW_CREDITS_THRESHOLD_USD } from "@/shared/billing";
 import { Link } from "@tanstack/react-router";
 import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
 
 export function FreePlanBanner() {
-  const account = useBillingAccount();
-  if (!account.data || account.data.unlimited) return null;
+  const { data } = useBillingAccount();
   if (
-    account.data.balanceUsd > LOW_CREDITS_THRESHOLD_USD &&
-    account.data.isPaying
+    !data ||
+    data.unlimited ||
+    (data.balanceUsd > LOW_CREDITS_THRESHOLD_USD && data.isPaying)
   )
     return null;
-  const { balanceUsd, walletRialsPerDollar } = account.data;
-  const remaining = walletLabel(balanceUsd, walletRialsPerDollar);
-
+  const empty = data.balanceUsd <= 0;
+  const low = data.balanceUsd <= LOW_CREDITS_THRESHOLD_USD;
+  const remaining = walletLabel(data.balanceUsd, data.walletRialsPerDollar);
+  const Icon = empty ? CircleAlert : Wallet;
+  const message = empty
+    ? "اعتبار تمام شده"
+    : low
+      ? "اعتبار رو به پایان است"
+      : "اعتبار فضای کاری";
+  const tone = empty
+    ? "bg-error/10 border-error/30"
+    : low
+      ? "bg-warning/10 border-warning/40"
+      : "bg-base-200/60 border-base-300";
   return (
-    <div className="shrink-0 px-4 py-1.5 md:px-6">
-      <div className="mx-auto max-w-7xl">
-        <div
-          className={`alert py-2 text-sm ${account.data.balanceUsd <= 0 ? "alert-error" : "alert-warning"}`}
-        >
-          <span>
-            {account.data.balanceUsd <= 0
-              ? "اعتبار شما تمام شده است."
-              : `اعتبار باقی‌ماندهٔ فضای کاری ${remaining}`}{" "}
-            <Link to="/billing" className="link link-primary font-medium">
-              مشاهدهٔ کیف پول
-            </Link>
+    <div className="max-w-[52%] shrink-0 md:max-w-none md:border-b md:border-base-300/70 md:px-6">
+      <Link
+        to="/billing"
+        title={message + " · مشاهدهٔ کیف پول"}
+        aria-label={
+          message + (empty ? "" : "، " + remaining) + "، مشاهدهٔ کیف پول"
+        }
+        className={
+          "mx-auto flex min-h-10 max-w-7xl items-center gap-1.5 rounded-xl border px-2 py-1 text-xs font-medium text-base-content motion-safe:transition-colors hover:text-primary md:gap-2 md:rounded-none md:border-0 md:bg-transparent md:px-0 " +
+          tone
+        }
+      >
+        <Icon
+          size={16}
+          aria-hidden
+          className={
+            empty
+              ? "text-error"
+              : low
+                ? "text-amber-600 dark:text-amber-400"
+                : "text-primary"
+          }
+        />
+        <span className="flex flex-col items-center gap-0.5 md:flex-row md:gap-2">
+          <span
+            className={
+              empty
+                ? "font-semibold"
+                : low
+                  ? "text-[10px] md:text-xs"
+                  : "hidden md:inline"
+            }
+          >
+            {low && !empty && <span className="md:hidden">اعتبار کم</span>}
+            <span className={low && !empty ? "hidden md:inline" : ""}>
+              {message}
+            </span>
           </span>
-        </div>
-      </div>
+          {!empty && (
+            <bdi className="font-bold tabular-nums wrap-anywhere">
+              {remaining}
+            </bdi>
+          )}
+        </span>
+        <span className="ms-auto hidden md:inline font-semibold text-primary">
+          مشاهدهٔ کیف پول
+        </span>
+        <ChevronLeft size={14} aria-hidden className="shrink-0 text-primary" />
+      </Link>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import {
   type WritingProfile,
 } from "@/shared/writingProfiles";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Eye, FilePenLine, PackageOpen } from "lucide-react";
+import { Eye, FilePenLine, PackageOpen } from "lucide-react";
 import { MAX_ARTICLE_OUTLINE_LENGTH } from "@/shared/samMessageInput";
 import { ArticleReviewStatus } from "./ArticleReviewStatus";
 import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
@@ -692,8 +692,11 @@ export function ProjectContentEditor({
     generate.isPending || topicReview.isPending || save.isPending;
 
   return (
-    <main className="h-full min-w-0 overflow-auto p-3 md:p-7" dir="rtl">
-      <div className="mx-auto @container max-w-[108rem] space-y-5">
+    <main
+      className="h-full min-w-0 overflow-auto p-3 md:px-6 md:py-4"
+      dir="rtl"
+    >
+      <div className="mx-auto @container max-w-[108rem] space-y-3 md:space-y-4">
         {workflow && (
           <QueueDraftReview
             projectId={projectId}
@@ -712,16 +715,11 @@ export function ProjectContentEditor({
             onResearch={reviewTopic}
           />
         )}
-        <ContentEditorHeader projectId={projectId} targetPage={targetPage} />
-        <Link
-          className="btn btn-sm btn-outline"
-          to="/p/$projectId/content"
-          params={{ projectId }}
-          search={{ mode: blog ? "article" : "page" }}
-        >
-          <ArrowRight size={16} aria-hidden="true" /> بازگشت به مقالات و صفحات
-          خدمات
-        </Link>
+        <ContentEditorHeader
+          projectId={projectId}
+          targetPage={targetPage}
+          mode={blog ? "article" : "page"}
+        />
         <BrandBrain
           key={projectId}
           projectId={projectId}
@@ -743,15 +741,24 @@ export function ProjectContentEditor({
         )}
         <nav
           aria-label="بخش‌های نگارش مقاله"
-          className="flex flex-wrap gap-2 rounded-xl border border-base-300 bg-base-200/50 p-2 text-sm"
+          className="grid grid-cols-3 gap-1 rounded-xl border border-base-300 bg-base-200/50 p-1 text-sm"
         >
-          <a href="#article-form" className="btn btn-sm btn-outline">
+          <a
+            href="#article-form"
+            className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
+          >
             <FilePenLine size={15} aria-hidden="true" /> موضوع و نگارش
           </a>
-          <a href="#article-preview" className="btn btn-sm btn-outline">
+          <a
+            href="#article-preview"
+            className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
+          >
             <Eye size={15} aria-hidden="true" /> بازبینی پیش‌نویس
           </a>
-          <a href="#article-delivery" className="btn btn-sm btn-outline">
+          <a
+            href="#article-delivery"
+            className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
+          >
             <PackageOpen size={15} aria-hidden="true" /> خروجی و ارسال
           </a>
         </nav>

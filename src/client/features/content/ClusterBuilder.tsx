@@ -85,7 +85,7 @@ export function ClusterBuilder({
     <section
       ref={map.builder}
       id="cluster-builder"
-      className="scroll-mt-4 space-y-4 rounded-2xl border border-primary/25 bg-base-100 p-4 sm:p-5 shadow-sm"
+      className="scroll-mt-4 space-y-4 rounded-2xl border border-base-300 bg-base-100 p-3 sm:p-4 shadow-sm"
     >
       {started && (
         <h2 className="font-bold">
@@ -102,7 +102,8 @@ export function ClusterBuilder({
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             aria-label="موضوع پیلار"
-            className="input w-full min-w-0 sm:flex-1 h-12 bg-base-100"
+            className="input w-full min-w-0 sm:flex-1 h-12 rounded-xl bg-base-200/40 text-sm"
+            aria-describedby="cluster-help"
             maxLength={100}
             disabled={blocked}
             placeholder={pillar ? pillarSeed(pillar) : "موضوع پیلار (اختیاری)"}
@@ -112,7 +113,7 @@ export function ClusterBuilder({
             }
           />
           <button
-            className="btn btn-primary h-12 px-5 shadow-sm"
+            className="btn btn-primary h-12 rounded-xl px-5 shadow-sm"
             disabled={blocked || keyword.trim().length === 1}
           >
             <WandSparkles size={18} />
@@ -124,13 +125,16 @@ export function ClusterBuilder({
           </button>
         </div>
         <div className="flex flex-wrap gap-1 items-center justify-between">
-          <p className="text-xs leading-6 text-base-content/70">
-            اگر موضوع را خالی بگذارید، از روی صفحات سایت و داده‌های جست‌وجو
-            انتخاب می‌شود. هر اجرا اعتبار مصرف می‌کند.
+          <p
+            id="cluster-help"
+            className="text-xs leading-5 text-base-content/75"
+          >
+            برای انتخاب خودکار موضوع بر اساس صفحات سایت و جست‌وجوها، کادر را
+            خالی بگذارید. هر اجرا اعتبار مصرف می‌کند.
           </p>
           <button
             type="button"
-            className="btn btn-ghost btn-sm text-xs font-medium"
+            className="btn btn-ghost btn-sm min-h-10 rounded-xl text-xs font-semibold text-primary"
             disabled={blocked}
             aria-expanded={advanced}
             onClick={() => setAdvanced(!advanced)}

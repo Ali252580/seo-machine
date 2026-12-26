@@ -46,7 +46,7 @@ export function AutoTopic({
     <section
       id="topic-research"
       aria-labelledby="topic-research-title"
-      className="scroll-mt-4 space-y-1.5 rounded-xl border border-primary/30 bg-base-100 p-3"
+      className="scroll-mt-4 space-y-2 border-t border-base-300 pt-3"
     >
       <h3 id="topic-research-title" className="font-semibold">
         موضوع پیش‌نویس
@@ -75,7 +75,7 @@ export function AutoTopic({
       >
         {onManual && (
           <input
-            className="input w-full min-w-0 sm:flex-1"
+            className="input h-12 rounded-xl bg-base-200/40 w-full min-w-0 sm:flex-1"
             aria-label="موضوع محتوای جدید"
             placeholder="موضوع دلخواه (اختیاری)"
             value={title}
@@ -86,7 +86,7 @@ export function AutoTopic({
         )}
         <button
           type="submit"
-          className="btn btn-primary"
+          className="btn btn-primary h-12 rounded-xl px-5"
           disabled={generate.isPending}
         >
           <Search size={16} aria-hidden />

@@ -1,73 +1,99 @@
-import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { Link } from "@tanstack/react-router";
-import { MessagesSquare, Network } from "lucide-react";
+import {
+  ArrowRight,
+  ExternalLink,
+  MessagesSquare,
+  Network,
+} from "lucide-react";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
+import { ContentMasthead } from "./ContentMasthead";
+
+const action =
+  "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-2.5 text-xs font-semibold text-white backdrop-blur-sm motion-safe:transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export function ContentEditorHeader({
   projectId,
   targetPage,
+  mode,
 }: {
   projectId: string;
   targetPage?: string;
+  mode?: "article" | "page";
 }) {
   const project = useProjectMarket(projectId);
+  const title = targetPage
+    ? "بهبود صفحه"
+    : mode === "article"
+      ? "نگارش مقاله"
+      : mode === "page"
+        ? "نگارش صفحه"
+        : "مقالات و صفحات خدمات";
   return (
-    <>
-      <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <WorkspaceTitle
-          kind="content"
-          detail={
-            project && (
-              <span>
-                <bdi>{project.name}</bdi>
-                {project.domain && (
-                  <>
-                    {" "}
-                    · <bdi>{project.domain}</bdi>
-                  </>
-                )}
-              </span>
-            )
-          }
-        >
-          مقالات و صفحات خدمات
-        </WorkspaceTitle>
-        <nav
-          aria-label="ابزارهای مرتبط با محتوا"
-          className="flex max-w-full flex-wrap gap-1"
-        >
+    <ContentMasthead
+      kind="articles"
+      title={title}
+      detail={
+        project && (
+          <bdi dir="auto" className="truncate">
+            {project.domain || project.name}
+          </bdi>
+        )
+      }
+    >
+      <nav
+        aria-label="ابزارهای مرتبط با محتوا"
+        className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0"
+      >
+        {mode && (
           <Link
-            to="/p/$projectId/clusters"
+            to="/p/$projectId/content"
             params={{ projectId }}
-            className="btn btn-sm btn-outline"
+            search={{ mode }}
+            className={action}
           >
-            <Network size={15} aria-hidden="true" />
-            پیلار و کلاستر
+            <ArrowRight size={16} aria-hidden />
+            <span className="hidden @[26rem]:inline">بازگشت به مقالات</span>
+            <span className="@[26rem]:hidden">بازگشت</span>
           </Link>
-          <Link
-            to="/p/$projectId/sam"
-            params={{ projectId }}
-            className="btn btn-outline btn-sm shrink-0"
-          >
-            <MessagesSquare size={15} aria-hidden="true" />
-            دستیار سئو
-          </Link>
-        </nav>
-      </header>
-      {targetPage && (
-        <aside className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-info/25 bg-info/10 px-3 py-2 text-xs sm:text-sm">
-          <span>پیش‌نویس بهبود صفحهٔ موجود</span>
+        )}
+        {targetPage && (
           <a
             href={targetPage}
             target="_blank"
             rel="noreferrer"
-            className="link"
-            dir="ltr"
+            aria-label="مشاهدهٔ صفحه"
+            title="مشاهدهٔ صفحه"
+            className={action}
           >
-            مشاهدهٔ صفحه
+            <ExternalLink size={15} aria-hidden />
+            <span className="hidden @[26rem]:inline">مشاهدهٔ صفحه</span>
           </a>
-        </aside>
-      )}
-    </>
+        )}
+        <Link
+          to="/p/$projectId/clusters"
+          params={{ projectId }}
+          aria-label="پیلار و کلاستر"
+          title="پیلار و کلاستر"
+          className={action}
+        >
+          <Network size={16} aria-hidden />
+          <span className={mode ? "hidden @[52rem]:inline" : ""}>
+            پیلار و کلاستر
+          </span>
+        </Link>
+        <Link
+          to="/p/$projectId/sam"
+          params={{ projectId }}
+          aria-label="دستیار سئو"
+          title="دستیار سئو"
+          className={action}
+        >
+          <MessagesSquare size={16} aria-hidden />
+          <span className={mode ? "hidden @[52rem]:inline" : ""}>
+            دستیار سئو
+          </span>
+        </Link>
+      </nav>
+    </ContentMasthead>
   );
 }

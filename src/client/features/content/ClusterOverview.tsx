@@ -1,5 +1,6 @@
 import { LoadingStatus } from "@/client/components/LoadingStatus";
-import { Network, Layers, Files, NotebookPen } from "lucide-react";
+import { ContentMasthead } from "./ContentMasthead";
+import { Layers, Files, NotebookPen } from "lucide-react";
 import { mapMessage } from "./useClusterChanges";
 import type { useClusterMap } from "./useClusterMap";
 export function ClusterOverview({
@@ -12,32 +13,37 @@ export function ClusterOverview({
 }: ReturnType<typeof useClusterMap>) {
   return (
     <>
-      <header className="flex items-center justify-between flex-wrap gap-4 py-1">
-        <div className="flex gap-3 items-center min-w-0">
-          <span className="rounded-2xl bg-primary/10 text-primary p-3">
-            <Network aria-hidden size={24} />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold sm:text-2xl">پیلار و کلاستر</h1>
-            {query.data?.domain && (
-              <p className="text-xs text-base-content/65 mt-1.5">
-                <bdi>{query.data.domain}</bdi> ·{" "}
+      <ContentMasthead
+        kind="clusters"
+        title="پیلار و کلاستر"
+        detail={
+          query.data?.domain && (
+            <>
+              <bdi dir="ltr" className="hidden truncate md:inline">
+                {query.data.domain}
+              </bdi>
+              <span
+                aria-hidden
+                className="hidden md:inline size-1 shrink-0 rounded-full bg-sky-200/75"
+              />
+              <span className="shrink-0">
                 {pages.length.toLocaleString("fa")} صفحه در فهرست
-              </p>
-            )}
-          </div>
-        </div>
+              </span>
+            </>
+          )
+        }
+      >
         {query.data && (
-          <dl className="grid grid-cols-3 gap-1 w-full sm:w-auto sm:gap-5">
+          <dl className="grid grid-cols-3 rounded-xl bg-slate-950/20 py-2 ring-1 ring-white/15 backdrop-blur-sm @[43rem]:w-80 @[43rem]:shrink-0">
             {(
               [
-                ["پیلار", clusters.length, Layers, "text-primary"],
+                ["پیلار", clusters.length, Layers, "text-blue-200"],
                 [
                   "پشتیبان",
                   new Set(clusters.flatMap((g) => g.pages.map((p) => p.url)))
                     .size,
                   Files,
-                  "text-info",
+                  "text-cyan-200",
                 ],
                 [
                   "موضوع نگارش",
@@ -46,16 +52,16 @@ export function ClusterOverview({
                     0,
                   ),
                   NotebookPen,
-                  "text-secondary",
+                  "text-emerald-200",
                 ],
               ] as const
             ).map(([label, count, Icon, tone]) => (
               <div
                 key={label}
-                className="flex flex-col-reverse items-center gap-1 px-1 sm:px-3 border-e last:border-0 border-base-300"
+                className="flex flex-col-reverse items-center gap-0.5 px-1 border-e last:border-0 border-white/20"
               >
-                <dt className="text-xs text-base-content/75">{label}</dt>
-                <dd className="flex items-center gap-1.5 font-bold tabular-nums text-lg">
+                <dt className="text-xs text-blue-50">{label}</dt>
+                <dd className="flex items-center gap-1.5 font-bold tabular-nums text-lg leading-6">
                   <Icon aria-hidden size={16} className={tone} />
                   {count.toLocaleString("fa")}
                 </dd>
@@ -63,7 +69,7 @@ export function ClusterOverview({
             ))}
           </dl>
         )}
-      </header>
+      </ContentMasthead>
       {missingDomain && (
         <section
           role="status"
