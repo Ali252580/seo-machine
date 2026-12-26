@@ -151,13 +151,14 @@ body[data-bits="site"] {
 [data-bits] :is(article, main) :is(h2, h3)[id] {
   scroll-margin-top: 6rem;
 }
-[data-bits]
-  :is(.seo-desktop-nav, nav)
-  a[aria-current="page"]:not(.bits-nav-item) {
-  text-decoration: underline;
-  text-decoration-color: var(--bits-accent);
-  text-underline-offset: 6px;
-  text-decoration-thickness: 2px;
+[data-bits] :is(h1, h2, h3) > a,
+[data-bits] :is(header, nav, .seo-desktop-nav, [role="tablist"]) :is(a, button, [role="tab"]),
+[data-bits] :is(header, nav, .seo-desktop-nav, [role="tablist"]) :is(a, button, [role="tab"]):hover,
+[data-bits] :is(header, nav) :is(a, button) :is(span, strong) {
+  text-decoration: none;
+}
+[data-bits] :is(.seo-desktop-nav, nav) a[aria-current="page"]:not(.bits-nav-item) {
+  font-weight: 700;
 }
 @media (hover: hover) and (pointer: fine) {
   [data-bits]
@@ -267,19 +268,6 @@ body[data-bits="site"] {
   text-wrap: balance;
   line-height: 1.55;
 }
-[data-bits="site"] article > header h1::after,
-[data-bits="app"] .public-page-card h1::after {
-  content: "";
-  display: block;
-  inline-size: 2.6rem;
-  block-size: 0.2rem;
-  margin-block-start: 0.8rem;
-  border-radius: 1rem;
-  background: linear-gradient(90deg, var(--bits-end), var(--bits-accent));
-}
-.public-page-card .text-center h1::after {
-  margin-inline: auto;
-}
 [data-bits]
   :is(.bits-workspace, .public-page-card)
   :is(.input, .textarea, .select):focus-within {
@@ -290,10 +278,9 @@ body[data-bits="site"] {
   color: var(--bits-ink);
   font-weight: 700;
 }
+[data-bits] :is(h1, h2, h3) > a:hover,
 [data-bits] :is(.seo-desktop-nav, .fd-light nav) a:not([aria-current]):hover {
-  text-decoration: underline;
-  text-underline-offset: 0.45em;
-  text-decoration-color: var(--bits-accent);
+  color: var(--bits-accent);
 }
 @supports (animation-timeline: scroll()) {
   @media screen and (prefers-reduced-motion: no-preference) {

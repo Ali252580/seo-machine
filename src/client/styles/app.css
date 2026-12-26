@@ -284,10 +284,14 @@ html[data-theme="openseo"]
   --btn-border: var(--color-base-300);
 }
 
-/* Underline tabs: DaisyUI's tabs-border underlines the active tab with
-   currentColor; use the primary accent instead (PostHog-style). */
-.tabs-border > .tab.tab-active::before {
-  --tab-border-color: var(--color-primary);
+.tabs-border > .tab::before {
+  content: none;
+}
+
+.tabs-border > .tab:is(.tab-active, [aria-selected="true"], [aria-pressed="true"]) {
+  background-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--color-primary);
+  font-weight: 700;
 }
 
 /* Custom alert styling with darker borders and transparent background */

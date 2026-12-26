@@ -193,8 +193,6 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
       )}
 
       {projectId ? (
-        // Same underline tab idiom as the in-page tab strips (e.g. Domain
-        // Overview's Top Keywords / Top Pages).
         <div className="px-3 pb-1">
           <div
             role="group"

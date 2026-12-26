@@ -39,23 +39,25 @@ export function KeywordResearchMobileResults({ controller }: Props) {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden md:hidden">
-      <div className="shrink-0 flex border-b border-base-300 bg-base-100">
+      <div className="shrink-0 flex gap-1 bg-base-100">
         <button
-          className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
+          className={`flex-1 py-2 text-sm text-center rounded-lg transition-colors ${
             mobileTab === "keywords"
-              ? "border-primary text-primary"
-              : "border-transparent text-base-content/60"
+              ? "bg-primary/10 text-primary font-bold"
+              : "font-medium text-base-content/70"
           }`}
+          aria-pressed={mobileTab === "keywords"}
           onClick={() => controller.setMobileTab("keywords")}
         >
           کلمات کلیدی ({filteredRows.length.toLocaleString("fa-IR")})
         </button>
         <button
-          className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
+          className={`flex-1 py-2 text-sm text-center rounded-lg transition-colors ${
             mobileTab === "serp"
-              ? "border-primary text-primary"
-              : "border-transparent text-base-content/60"
+              ? "bg-primary/10 text-primary font-bold"
+              : "font-medium text-base-content/70"
           }`}
+          aria-pressed={mobileTab === "serp"}
           onClick={() => controller.setMobileTab("serp")}
         >
           تحلیل نتایج

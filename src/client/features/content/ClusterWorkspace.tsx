@@ -36,7 +36,7 @@ function WorkspaceViews({
     <div
       role="group"
       aria-label="نوع نمایش گروه"
-      className="mt-4 mb-3 grid grid-cols-2 sm:grid-cols-4 border-b border-base-300 gap-1"
+      className="mt-4 mb-3 grid grid-cols-2 sm:grid-cols-4 gap-1"
     >
       {(
         [
@@ -56,10 +56,10 @@ function WorkspaceViews({
           onClick={() => setView(id)}
           aria-pressed={view === id}
           className={
-            "inline-flex gap-1.5 items-center justify-center py-3 px-1 text-xs sm:text-sm font-medium border-b-2 transition-colors " +
+            "inline-flex gap-1.5 items-center justify-center py-3 px-1 text-xs sm:text-sm rounded-xl transition-colors " +
             (view === id
-              ? "text-primary border-primary bg-primary/5 rounded-t-lg"
-              : "text-base-content/70 hover:bg-base-200 border-transparent")
+              ? "text-primary font-bold bg-primary/10"
+              : "text-base-content/70 font-medium hover:bg-base-200")
           }
         >
           <Icon size={15} />

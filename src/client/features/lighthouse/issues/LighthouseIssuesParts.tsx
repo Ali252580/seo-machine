@@ -151,11 +151,12 @@ function CategoryTabs({
       {categoryTabs.map((tab) => (
         <button
           key={tab}
-          className={`pb-2 border-b-2 text-sm font-medium transition-colors ${
+          className={`rounded-lg px-2 py-2 text-sm transition-colors ${
             category === tab
-              ? "border-primary text-base-content"
-              : "border-transparent text-base-content/60 hover:text-base-content"
+              ? "bg-primary/10 text-primary font-bold"
+              : "font-medium text-base-content/70 hover:text-base-content"
           }`}
+          aria-pressed={category === tab}
           onClick={() => onCategoryChange(tab)}
         >
           <span>{categoryLabel(tab)}</span>
