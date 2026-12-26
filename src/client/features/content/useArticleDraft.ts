@@ -25,6 +25,12 @@ const localDraft = z.object({
   generation: z
     .object({
       rationale: z.array(z.string()).optional(),
+      review: z
+        .object({
+          status: z.enum(["revised", "unchanged", "unavailable", "reverted"]),
+          changes: z.number().int().min(0).max(4),
+        })
+        .optional(),
       skills: z.array(z.string()).optional(),
       reading: z
         .object({

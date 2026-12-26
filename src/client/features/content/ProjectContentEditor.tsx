@@ -10,6 +10,8 @@ import {
 } from "@/shared/writingProfiles";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Eye, FilePenLine, PackageOpen } from "lucide-react";
+import { MAX_ARTICLE_OUTLINE_LENGTH } from "@/shared/samMessageInput";
+import { ArticleReviewStatus } from "./ArticleReviewStatus";
 import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -584,7 +586,7 @@ export function ProjectContentEditor({
         return {
           assistantMessage: reply,
           finishReason: undefined,
-          generation: {},
+          generation: { skills: undefined, review: undefined },
         };
       });
       const excludedLinks = new Set(
@@ -605,10 +607,8 @@ export function ProjectContentEditor({
           [targetPage ?? "", merge],
         ),
         generation: {
-          skills:
-            "skills" in result.generation
-              ? result.generation.skills
-              : undefined,
+          skills: result.generation.skills,
+          review: result.generation.review,
           rationale: plan.summary,
           ...(reading && { reading }),
           ...(secondary &&
@@ -980,6 +980,7 @@ export function ProjectContentEditor({
                       .join("، ")}
                   </p>
                 ) : null}
+                <ArticleReviewStatus review={generation.review} />
                 {generation.rationale?.length ? (
                   <details className="rounded-lg border border-base-300 p-2 text-sm">
                     <summary className="cursor-pointer">
@@ -1108,7 +1109,7 @@ export function ProjectContentEditor({
                     className="textarea mt-1 w-full"
                     rows={6}
                     disabled={controlsBusy}
-                    maxLength={900}
+                    maxLength={MAX_ARTICLE_OUTLINE_LENGTH}
                     value={ready.outline}
                     onChange={(e) =>
                       setProposal({ ...ready, outline: e.target.value })

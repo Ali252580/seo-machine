@@ -60,6 +60,16 @@ it("discards a generated comparison when the question only asks for a definition
   ).toBeNull();
   expect(mock.generate.mock.lastCall?.[0].system).toContain("هم‌معنا");
 });
+it("keeps complete cited outlines over the former 900-character limit", async () => {
+  mock.check.mockResolvedValue({ depleted: false, monthlyRemaining: 1 });
+  const text = "مشخصات و نحوهٔ کار [صفحهٔ فعلی] ".repeat(32).trim();
+  expect(text.length).toBeGreaterThan(900);
+  mock.generate
+    .mockResolvedValueOnce({ finishReason: "stop", text })
+    .mockResolvedValueOnce({ finishReason: "stop", text: text.repeat(2) });
+  expect(await outlineResearch(customer, {})).toBe(text);
+  expect(await outlineResearch(customer, {})).toBeNull();
+});
 it("respects the app wallet before using the model", async () => {
   mock.check.mockResolvedValue({ depleted: true });
   mock.generate.mockClear();

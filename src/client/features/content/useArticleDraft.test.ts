@@ -16,6 +16,7 @@ it("keeps SEO skills and draft text while dropping legacy model metadata", () =>
   const draft = { title: "Sample", keyword: "", slug: "", content: "Text" };
   const generation = {
     skills: ["seo-content", "keyword-clustering"],
+    review: { status: "revised" as const, changes: 2 },
   };
   persistArticleDraft("old", draft);
   values.set(

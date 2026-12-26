@@ -1,3 +1,4 @@
+import { MAX_ARTICLE_OUTLINE_LENGTH } from "@/shared/samMessageInput";
 import { articleFormulaText } from "@/shared/articleFormula";
 import { decisionShape } from "@/shared/clusterBlueprint";
 import { generateText, Output } from "ai";
@@ -36,7 +37,7 @@ export async function outlineResearch(
       focus.comparison,
     )) &&
     outline.length >= 60 &&
-    outline.length <= 900
+    outline.length <= MAX_ARTICLE_OUTLINE_LENGTH
     ? outline
     : null;
 }

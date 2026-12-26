@@ -1,3 +1,4 @@
+import type * as Ai from "ai";
 import { expect, it, vi } from "vitest";
 import type { EnsuredProject } from "@/middleware/ensure-user/types";
 
@@ -6,7 +7,7 @@ const { generate, getModel } = vi.hoisted(() => ({
   getModel: vi.fn(),
 }));
 vi.mock("ai", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("ai")>()),
+  ...(await importOriginal<typeof Ai>()),
   generateText: generate,
   stepCountIs: () => undefined,
   tool: vi.fn(),
@@ -87,6 +88,7 @@ it.each([
     expect(request.system).toContain("اطلاعات پروژهٔ آزمایشی");
     expect(request.tools).toBeUndefined();
     expect(result.generation).toEqual({
+      review: { status: "unavailable", changes: 0 },
       skills: [
         "keyword-research",
         "keyword-clustering",
@@ -104,6 +106,7 @@ it.each([
   },
 );
 
+const turn = (text: string) => ({ text, finishReason: "stop" });
 const plumbingPlan = JSON.stringify({
   opening: "رفع نشتی و اجرای لوله‌کشی در غرب تهران",
   sections: [
@@ -137,7 +140,6 @@ it.each([
     provider: "openai",
     model: () => "test-model",
   });
-  const turn = (text: string) => ({ text, finishReason: "stop" });
   generate
     .mockClear()
     .mockResolvedValueOnce(turn(plumbingPlan))
@@ -177,4 +179,66 @@ it.each([
   expect(writing.messages).toEqual([
     { role: "user", content: "عنوان و شواهد" },
   ]);
+});
+
+it("commits only the accepted review to the article session", async () => {
+  getModel.mockResolvedValue({
+    provider: "openai",
+    model: (_effort: string, stage: string) => stage ?? "article_write",
+  });
+  const scores = {
+    overall: 7,
+    evidence: 9,
+    clarity: 7,
+    coverage: 8,
+    coherence: 8,
+  };
+  const source =
+    "<p>عبارت تکراری</p><h2>موضوع</h2><p>" +
+    "متن مستند ".repeat(91) +
+    "</p><h2>کاربرد</h2><p>پایان</p>";
+  const revised = source.replace("عبارت تکراری", "متن ویرایش‌شده");
+  generate
+    .mockReset()
+    .mockResolvedValueOnce(turn(plumbingPlan))
+    .mockResolvedValueOnce(turn(source))
+    .mockResolvedValueOnce(
+      turn(
+        JSON.stringify({ scores, issues: [{ id: "B1", problem: "تکرار" }] }),
+      ),
+    )
+    .mockResolvedValueOnce(
+      turn(JSON.stringify({ edits: [{ id: "B1", text: "متن ویرایش‌شده" }] })),
+    )
+    .mockResolvedValueOnce(
+      turn(JSON.stringify({ scores: { ...scores, overall: 8 }, issues: [] })),
+    );
+  const result = await sendVercelSamMessage(
+    "test-session",
+    "عنوان و شواهد",
+    {
+      project: { id: "project" } as EnsuredProject,
+      userId: "u",
+      userEmail: "u@example.test",
+      organizationId: "org",
+      role: "owner",
+    },
+    true,
+    "reference",
+  );
+  expect(result.assistantMessage.content).toBe(revised);
+  expect(result.generation.review).toEqual({ status: "revised", changes: 1 });
+  expect(generate.mock.calls.map(([r]) => r.model)).toEqual([
+    "article_plan",
+    "article_write",
+    "review",
+    "review",
+    "review",
+  ]);
+  for (const [request] of generate.mock.calls.slice(2)) {
+    expect(request.tools).toBeUndefined();
+    expect(request.onStepFinish).toBeTypeOf("function");
+    expect(request.prompt).toContain("اطلاعات پروژهٔ آزمایشی");
+    expect(request.prompt).toContain("عنوان و شواهد");
+  }
 });

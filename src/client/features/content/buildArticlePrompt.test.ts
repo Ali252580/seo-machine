@@ -42,7 +42,8 @@ it("includes search result evidence for a new article without presenting it as v
     undefined,
     {
       brand: ["مخاطب طراح سازه است"],
-      outline: "محاسبه بار بام و درخواست بازدید",
+      outline:
+        "سرفصل و منبع تأییدشده ".repeat(48) + "محاسبه بار بام و درخواست بازدید",
     },
   );
   expect(approved).toContain("مخاطب طراح سازه است");

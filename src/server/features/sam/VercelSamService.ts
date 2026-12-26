@@ -1,3 +1,5 @@
+import { refineArticle } from "./paper-orchestra/refinement";
+import { createReviewer } from "./paper-orchestra/reviewer";
 import type { WritingProfile } from "@/shared/writingProfiles";
 import {
   inspectArticleDraft,
@@ -68,6 +70,17 @@ function readArticlePlan(text: string) {
     return sections.length ? { ...plan, sections } : undefined;
   } catch {
     return undefined;
+  }
+}
+
+function validateReviewedArticle(finalText: string) {
+  const { editorNotes, repeatedHeadings, repeatedParagraphs } =
+    inspectArticleDraft(finalText);
+  if (editorNotes || repeatedHeadings || repeatedParagraphs) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "متن شامل تیتر مربوط به فرایند نگارش یا بخش تکراری بود. پیش‌نویس قبلی حفظ شده است.",
+    );
   }
 }
 
@@ -315,21 +328,30 @@ export async function sendVercelSamMessage(
       }
     }
     const result = await generateText(request);
-    if (writing && result.finishReason === "stop") {
-      const { editorNotes, repeatedHeadings, repeatedParagraphs } =
-        inspectArticleDraft(result.text);
-      if (editorNotes || repeatedHeadings || repeatedParagraphs) {
-        throw new AppError(
-          "VALIDATION_ERROR",
-          "متن شامل تیتر مربوط به فرایند نگارش یا بخش تکراری بود. پیش‌نویس قبلی حفظ شده است.",
-        );
-      }
-    }
+    const refinement =
+      writing && result.finishReason === "stop"
+        ? await refineArticle(
+            result.text,
+            { project: memory, brief: text, profile: articleProfile },
+            createReviewer({
+              model: textModel.model("low", "review"),
+              signal: request.abortSignal,
+              onStepFinish: request.onStepFinish,
+              canSpend: async () => {
+                const current = await checkUsageCreditsDepleted(customer);
+                remaining = current.monthlyRemaining;
+                return !current.depleted;
+              },
+            }),
+          )
+        : undefined;
+    const finalText = refinement?.text ?? result.text;
+    if (refinement) validateReviewedArticle(finalText);
 
     const answer =
       article && result.finishReason === "length"
         ? "نگارش پیش از تکمیل به سقف پاسخ رسید."
-        : result.text.trim() ||
+        : finalText.trim() ||
           "برای این درخواست پاسخی دریافت نشد. لطفاً درخواست کوتاه‌تری بفرستید.";
     phase = "save";
     const assistantMessage = await SamMessageRepository.append(
@@ -342,7 +364,9 @@ export async function sendVercelSamMessage(
       userMessage,
       assistantMessage,
       finishReason: result.finishReason,
-      generation: writing ? { skills: writing.skills } : {},
+      generation: writing
+        ? { skills: writing.skills, review: refinement?.review }
+        : {},
     };
   } catch (error) {
     const cause = RetryError.isInstance(error) ? error.lastError : error;
