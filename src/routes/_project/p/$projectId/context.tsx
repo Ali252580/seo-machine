@@ -19,10 +19,11 @@ function ProjectContextRoute() {
   return (
     <div className="h-full overflow-auto bg-base-100">
       <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
-        <div>
-          <WorkspaceTitle kind="context">زمینه پروژه</WorkspaceTitle>
-          <p className="text-sm text-base-content/60">{project?.name ?? " "}</p>
-        </div>
+        <WorkspaceTitle
+          kind="context"
+          title="زمینه پروژه"
+          detail={project?.name}
+        />
 
         <ProjectContextPage projectId={projectId} />
       </div>

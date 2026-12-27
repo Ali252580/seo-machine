@@ -186,9 +186,7 @@ export function KeywordResearchPage(input: Props) {
   return (
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div>
-          <WorkspaceTitle kind="keywords">تحقیق کلمات کلیدی</WorkspaceTitle>
-        </div>
+        <WorkspaceTitle kind="keywords" title="تحقیق کلمات کلیدی" />
 
         <KeywordResearchSearchBar controller={controller} />
         {controller.hasSearched ? (

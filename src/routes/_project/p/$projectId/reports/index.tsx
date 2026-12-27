@@ -1,4 +1,8 @@
-import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
+import { MessagesSquare, Files } from "lucide-react";
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -39,28 +43,26 @@ function ReportsPage() {
   return (
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:pb-8">
       <div className="mx-auto max-w-5xl space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <WorkspaceTitle kind="reports">گزارش‌ها</WorkspaceTitle>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <WorkspaceTitle kind="reports" title="گزارش‌ها">
+          <div className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0">
             <Link
               to="/p/$projectId/sam"
               params={{ projectId }}
-              className="btn btn-ghost btn-sm"
+              className={headerAction}
             >
+              <MessagesSquare size={16} aria-hidden />
               گزارش سفارشی با دستیار
             </Link>
             <Link
               to="/p/$projectId/reports/templates"
               params={{ projectId }}
-              className="btn btn-ghost btn-sm"
+              className={headerAction}
             >
+              <Files size={16} aria-hidden />
               قالب‌های گزارش
             </Link>
           </div>
-        </div>
-
+        </WorkspaceTitle>
         <SearchSnapshotCard key={projectId} projectId={projectId} />
         {reportsQuery.isPending ? (
           <div

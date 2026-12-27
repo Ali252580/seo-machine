@@ -37,7 +37,7 @@ function RecommendationsPage() {
   return (
     <main className="h-full overflow-auto px-3 py-4 pb-24 md:px-6" dir="rtl">
       <div className="mx-auto max-w-7xl space-y-4">
-        <WorkspaceTitle kind="automation">خودکارسازی سئو</WorkspaceTitle>
+        <WorkspaceTitle kind="automation" title="خودکارسازی سئو" />
         <nav
           aria-label="بخش‌های خودکارسازی"
           className="grid grid-cols-2 min-[380px]:grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 shadow-sm lg:grid-cols-6"

@@ -35,15 +35,12 @@ export function SamStartPanel({
 }) {
   return (
     <section aria-labelledby="sam-start-title" className="space-y-4">
-      <div className="space-y-1">
-        <WorkspaceTitle
-          kind="chat"
-          id="sam-start-title"
-          detail="یک کار انتخاب کنید تا درخواست را پیش از ارسال ببینید."
-        >
-          دستیار سئوی پروژه
-        </WorkspaceTitle>
-      </div>
+      <WorkspaceTitle
+        kind="chat"
+        id="sam-start-title"
+        detail="یک کار انتخاب کنید تا درخواست را پیش از ارسال ببینید."
+        title="دستیار سئوی پروژه"
+      />
       <div className="grid gap-2 sm:grid-cols-3">
         {options.map(({ task, title, detail, icon: Icon }) => (
           <button

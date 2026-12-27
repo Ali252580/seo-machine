@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { copyTextToClipboard } from "@/client/lib/clipboard";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Copy } from "lucide-react";
@@ -26,12 +27,11 @@ function SupportPage() {
   return (
     <div className="h-full overflow-auto bg-base-100 px-4 py-8 pb-24 md:px-6 md:py-12 md:pb-8">
       <div className="mx-auto max-w-xl">
-        <p className="text-sm font-medium text-base-content/40">
-          Help & Community
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">
-          We want to hear from you
-        </h1>
+        <WorkspaceTitle
+          kind="support"
+          title="We want to hear from you"
+          detail="Help & Community"
+        />
         <p className="mt-2 text-sm text-base-content/60">
           We want to talk to you! We're super open to feedback and want to learn
           how you work so we can make OpenSEO better.

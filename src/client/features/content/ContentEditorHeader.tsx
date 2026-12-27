@@ -6,10 +6,10 @@ import {
   Network,
 } from "lucide-react";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
-import { ContentMasthead } from "./ContentMasthead";
-
-const action =
-  "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-2.5 text-xs font-semibold text-white backdrop-blur-sm motion-safe:transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 
 export function ContentEditorHeader({
   projectId,
@@ -29,7 +29,7 @@ export function ContentEditorHeader({
         ? "نگارش صفحه"
         : "مقالات و صفحات خدمات";
   return (
-    <ContentMasthead
+    <WorkspaceTitle
       kind="articles"
       title={title}
       detail={
@@ -49,7 +49,7 @@ export function ContentEditorHeader({
             to="/p/$projectId/content"
             params={{ projectId }}
             search={{ mode }}
-            className={action}
+            className={headerAction}
           >
             <ArrowRight size={16} aria-hidden />
             <span className="hidden @[26rem]:inline">بازگشت به مقالات</span>
@@ -63,7 +63,7 @@ export function ContentEditorHeader({
             rel="noreferrer"
             aria-label="مشاهدهٔ صفحه"
             title="مشاهدهٔ صفحه"
-            className={action}
+            className={headerAction}
           >
             <ExternalLink size={15} aria-hidden />
             <span className="hidden @[26rem]:inline">مشاهدهٔ صفحه</span>
@@ -74,7 +74,7 @@ export function ContentEditorHeader({
           params={{ projectId }}
           aria-label="پیلار و کلاستر"
           title="پیلار و کلاستر"
-          className={action}
+          className={headerAction}
         >
           <Network size={16} aria-hidden />
           <span className={mode ? "hidden @[52rem]:inline" : ""}>
@@ -86,7 +86,7 @@ export function ContentEditorHeader({
           params={{ projectId }}
           aria-label="دستیار سئو"
           title="دستیار سئو"
-          className={action}
+          className={headerAction}
         >
           <MessagesSquare size={16} aria-hidden />
           <span className={mode ? "hidden @[52rem]:inline" : ""}>
@@ -94,6 +94,6 @@ export function ContentEditorHeader({
           </span>
         </Link>
       </nav>
-    </ContentMasthead>
+    </WorkspaceTitle>
   );
 }

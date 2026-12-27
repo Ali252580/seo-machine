@@ -151,13 +151,14 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   return (
     <div className="px-4 py-4 pb-24 md:px-6 md:pb-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-4">
-        <header className="flex flex-wrap gap-3 items-center justify-between">
-          <WorkspaceTitle kind="dashboard" detail="نمای کلی پروژه">
-            داشبورد
-          </WorkspaceTitle>
-          <dl className="grid min-w-0 gap-3 rounded-lg border border-base-300 bg-base-100 p-3 text-sm sm:grid-cols-2 lg:max-w-md">
+        <WorkspaceTitle
+          kind="dashboard"
+          title="داشبورد"
+          detail="نمای کلی پروژه"
+        >
+          <dl className="grid min-w-0 grid-cols-2 gap-2 rounded-xl bg-slate-950/20 p-2.5 text-xs ring-1 ring-white/15 backdrop-blur-sm @[26rem]:text-sm @[43rem]:w-96 @[43rem]:shrink-0">
             <div className="min-w-0">
-              <dt className="flex items-center gap-1.5 text-xs text-base-content/65">
+              <dt className="flex items-center gap-1.5 text-xs text-blue-100">
                 <Globe2 className="size-4" aria-hidden="true" />
                 دامنهٔ پروژه
               </dt>
@@ -165,8 +166,8 @@ export function DashboardPage({ projectId }: { projectId: string }) {
                 <bdi>{activation.domain ?? "ثبت نشده"}</bdi>
               </dd>
             </div>
-            <div>
-              <dt className="flex items-center gap-1.5 text-xs text-base-content/65">
+            <div className="border-s border-white/20 ps-2.5">
+              <dt className="flex items-center gap-1.5 text-xs text-blue-100">
                 <Plug className="size-4" aria-hidden="true" />
                 اتصال‌های گوگل
               </dt>
@@ -178,7 +179,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
               </dd>
             </div>
           </dl>
-        </header>
+        </WorkspaceTitle>
 
         {gscConnected && <SearchAlerts projectId={projectId} compact />}
         <WorkspaceMergeBanner />

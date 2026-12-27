@@ -1,4 +1,7 @@
-import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { QueryInsights } from "./QueryInsights";
 import { SearchAlerts } from "@/client/features/search-performance/SearchAlerts";
 import { SearchPagePriorities } from "./SearchPagePriorities";
@@ -6,7 +9,7 @@ import { ExternalUrlCell } from "@/client/components/table/url";
 
 import { Link } from "@tanstack/react-router";
 
-import { Settings2 } from "lucide-react";
+import { Settings2, SlidersHorizontal } from "lucide-react";
 
 import { formatPersianDate } from "@/shared/format";
 
@@ -50,16 +53,16 @@ export function SearchPerformancePage({
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <WorkspaceTitle kind="performance">عملکرد جست‌وجو</WorkspaceTitle>
-          <div className="flex items-center gap-1">
+        <WorkspaceTitle kind="performance" title="عملکرد جست‌وجو">
+          <div className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0">
             <button
               type="button"
-              className="btn btn-outline btn-sm min-h-11"
+              className={headerAction}
               aria-expanded={showFilters}
               aria-controls="search-performance-filters"
               onClick={() => setShowFilters((visible) => !visible)}
             >
+              <SlidersHorizontal className="size-4" aria-hidden />
               {showFilters
                 ? "بستن فیلترها"
                 : hasActiveFilters
@@ -71,14 +74,14 @@ export function SearchPerformancePage({
                 to="/p/$projectId/settings/integrations"
                 params={{ projectId }}
                 aria-label="تغییر سایت متصل"
-                className="btn btn-ghost btn-sm min-h-11"
+                className={headerAction}
               >
                 <Settings2 className="size-4" aria-hidden="true" />
-                <span className="hidden sm:inline">تغییر سایت متصل</span>
+                <span>تغییر سایت متصل</span>
               </Link>
             )}
           </div>
-        </header>
+        </WorkspaceTitle>
         {report?.connected && <SearchAlerts projectId={projectId} />}
 
         <SearchFilters state={state} />

@@ -1,4 +1,7 @@
-import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { PortalMenu } from "@/client/components/PortalMenu";
 import {
   ChevronDown,
@@ -27,20 +30,15 @@ export function SavedKeywordsHeader({
   const disabled = totalCount === 0 || exporting != null;
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <WorkspaceTitle
-          kind="saved"
-          detail={totalCount.toLocaleString("fa") + " کلمه"}
-        >
-          کلمات ذخیره‌شده
-        </WorkspaceTitle>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
+    <WorkspaceTitle
+      kind="saved"
+      title="کلمات ذخیره‌شده"
+      detail={totalCount.toLocaleString("fa") + " کلمه"}
+    >
+      <div className="flex flex-wrap gap-2 *:grow @[43rem]:shrink-0">
         <button
           type="button"
-          className="btn btn-sm btn-outline gap-1.5"
+          className={headerAction}
           onClick={onRefreshMetrics}
           disabled={disabled || metricsRefreshing}
         >
@@ -52,7 +50,7 @@ export function SavedKeywordsHeader({
         <PortalMenu
           ariaLabel="خروجی کلمات ذخیره‌شده"
           disabled={disabled}
-          triggerClassName="btn btn-ghost btn-sm gap-1.5"
+          triggerClassName={headerAction}
           menuClassName="w-56"
           triggerContent={
             <>
@@ -97,6 +95,6 @@ export function SavedKeywordsHeader({
           )}
         </PortalMenu>
       </div>
-    </div>
+    </WorkspaceTitle>
   );
 }

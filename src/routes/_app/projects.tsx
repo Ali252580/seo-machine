@@ -1,3 +1,7 @@
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import * as React from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,27 +48,27 @@ function ProjectsPage() {
   return (
     <div className="h-full overflow-auto bg-base-100 px-4 py-4 pb-24 md:px-6 md:pb-8">
       <div className="mx-auto w-full max-w-2xl space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">پروژه‌ها</h1>
-
-            {email && (
-              <p className="mt-2 text-sm text-base-content/70">
+        <WorkspaceTitle
+          kind="projects"
+          title="پروژه‌ها"
+          detail={
+            email && (
+              <span>
                 {organizationName && <>فضای کاری {organizationName} · </>}
                 <bdi data-ph-mask>{email}</bdi>
-              </p>
-            )}
-          </div>
+              </span>
+            )
+          }
+        >
           <button
             type="button"
-            className="btn btn-primary btn-sm shrink-0"
+            className={headerAction}
             onClick={() => setCreating(true)}
           >
             <Plus className="size-4" />
             پروژهٔ جدید
           </button>
-        </div>
-
+        </WorkspaceTitle>
         {projectsQuery.isLoading ? (
           <div className="flex justify-center py-10">
             <span className="loading loading-spinner loading-md" />

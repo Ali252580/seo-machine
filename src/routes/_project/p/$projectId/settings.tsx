@@ -1,4 +1,7 @@
-import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
@@ -25,19 +28,16 @@ function ProjectSettingsLayout() {
     <div className="h-full overflow-auto bg-base-100">
       <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <div className="space-y-4">
-          <Link
-            to="/projects"
-            className="inline-flex items-center gap-1 text-sm text-base-content/60 transition-colors hover:text-base-content"
+          <WorkspaceTitle
+            kind="settings"
+            title="تنظیمات پروژه"
+            detail={project?.name}
           >
-            <ChevronRight className="size-4" />
-            پروژه‌ها
-          </Link>
-          <div>
-            <WorkspaceTitle kind="settings">تنظیمات پروژه</WorkspaceTitle>
-            <p className="text-sm text-base-content/60">
-              {project?.name ?? " "}
-            </p>
-          </div>
+            <Link to="/projects" className={headerAction}>
+              <ChevronRight className="size-4" />
+              پروژه‌ها
+            </Link>
+          </WorkspaceTitle>
           <div
             role="tablist"
             className="grid grid-cols-2 rounded-xl bg-base-200 p-1 gap-1"

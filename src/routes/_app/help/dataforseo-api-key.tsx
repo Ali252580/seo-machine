@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
@@ -18,9 +19,10 @@ function DataforseoApiKeyHelpPage() {
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="card bg-base-100 border border-base-300">
           <div className="card-body gap-3">
-            <h1 className="text-2xl font-semibold">
-              Set up your DataForSEO API key
-            </h1>
+            <WorkspaceTitle
+              kind="help"
+              title="Set up your DataForSEO API key"
+            />
             <p className="text-sm text-base-content/70">
               OpenSEO needs the <code>DATAFORSEO_API_KEY</code> secret before
               keyword, domain, and SEO data workflows can run.

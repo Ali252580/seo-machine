@@ -210,7 +210,7 @@ function SavedKeywordsPage({ projectId }: { projectId: string }) {
   if (isError) {
     return (
       <main className="p-4 md:p-6" dir="rtl">
-        <WorkspaceTitle kind="saved">کلمات ذخیره‌شده</WorkspaceTitle>
+        <WorkspaceTitle kind="saved" title="کلمات ذخیره‌شده" />
         <div role="alert" className="alert alert-error">
           <span>دریافت کلمات ناموفق بود. دوباره تلاش کنید.</span>
           <button

@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/help/openrouter-api-key")({
@@ -9,7 +10,7 @@ function AssistantHelp() {
     <main dir="rtl" className="overflow-auto px-4 py-6 pb-24 md:px-6 md:pb-8">
       <section className="card mx-auto max-w-3xl border border-base-300 bg-base-100">
         <div className="card-body gap-3 text-sm leading-7">
-          <h1 className="text-2xl font-semibold">راه‌اندازی دستیار سئو</h1>
+          <WorkspaceTitle kind="help" title="راه‌اندازی دستیار سئو" />
           <p>
             مدیر سامانه اتصال دستیار را روی سرور تنظیم می‌کند. برای استفاده از
             دستیار در پروژه نیازی به وارد کردن کلید ندارید.

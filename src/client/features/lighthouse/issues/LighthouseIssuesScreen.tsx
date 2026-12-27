@@ -12,9 +12,9 @@ import type { CategoryTab, ExportPayload, LighthouseIssue } from "./types";
 import { categoryLabel, issuesToCsv, issuesToTable } from "./utils";
 import {
   LighthouseIssueList,
-  LighthouseIssuesHeader,
   LighthouseIssuesToolbar,
 } from "./LighthouseIssuesParts";
+import { LighthouseIssuesHeader } from "./LighthouseIssuesHeader";
 import { categoryTabs } from "./types";
 
 type LighthouseIssuesScreenProps = {

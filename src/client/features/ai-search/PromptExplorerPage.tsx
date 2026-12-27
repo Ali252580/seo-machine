@@ -202,9 +202,7 @@ function PromptExplorerPageInner({
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <div>
-          <WorkspaceTitle kind="prompt">کاوش پرامپت</WorkspaceTitle>
-        </div>
+        <WorkspaceTitle kind="prompt" title="کاوش پرامپت" />
 
         <div className="rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm leading-7">
           <details>

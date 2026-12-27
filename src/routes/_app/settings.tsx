@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
@@ -21,7 +22,7 @@ function SettingsLayout() {
     <div className="h-full overflow-auto bg-base-100">
       <div className="mx-auto w-full max-w-4xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <div className="space-y-4">
-          <h1 className="text-2xl font-bold tracking-tight">تنظیمات</h1>
+          <WorkspaceTitle kind="settings" title="تنظیمات" />
           <div role="tablist" className="tabs tabs-border">
             {tabs.map((tab) => (
               <Link

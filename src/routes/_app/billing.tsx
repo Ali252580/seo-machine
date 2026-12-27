@@ -1,3 +1,7 @@
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { walletLabel, rateLabels } from "@/shared/wallet";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -97,17 +101,16 @@ function BillingPage() {
       className="mx-auto h-full min-w-0 w-full max-w-3xl space-y-4 overflow-auto p-4 md:p-6"
       dir="rtl"
     >
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">کیف پول و اعتبار</h1>
+      <WorkspaceTitle kind="billing" title="کیف پول و اعتبار">
         <button
           type="button"
-          className="btn btn-sm btn-outline"
+          className={headerAction}
           disabled={account.isFetching}
           onClick={() => void account.refetch()}
         >
           {account.isFetching ? "در حال دریافت…" : "به‌روزرسانی"}
         </button>
-      </header>
+      </WorkspaceTitle>
       {account.isError && (
         <p role="alert">
           به‌روزرسانی انجام نشد. آخرین موجودی دریافتی را می‌بینید.

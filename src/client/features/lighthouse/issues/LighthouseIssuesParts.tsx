@@ -1,84 +1,9 @@
-import { formatPersianDate } from "@/shared/format";
-import {
-  ChevronDown,
-  Copy,
-  Download,
-  FileWarning,
-  Info,
-  Sheet,
-  TriangleAlert,
-} from "lucide-react";
+import { ChevronDown, Copy, Download, Sheet } from "lucide-react";
 import { PortalMenu } from "@/client/components/PortalMenu";
-import type {
-  CategoryTab,
-  ExportPayload,
-  LighthouseIssue,
-  LighthouseMetrics,
-  LighthouseScores,
-} from "./types";
+import type { CategoryTab, ExportPayload, LighthouseIssue } from "./types";
 import { LighthouseIssueRow } from "./LighthouseIssueRow";
-import { LighthouseIssuesSummary } from "./LighthouseIssuesSummary";
 import { categoryLabel } from "./utils";
 import { categoryTabs } from "./types";
-
-export function LighthouseIssuesHeader({
-  backLabel,
-  onBack,
-  scannedAt,
-  finalUrl,
-  scores,
-  metrics,
-  severityCounts,
-}: {
-  backLabel: string;
-  onBack: () => void;
-  scannedAt?: string;
-  finalUrl?: string;
-  scores?: LighthouseScores | null;
-  metrics?: LighthouseMetrics | null;
-  severityCounts: { critical: number; warning: number; info: number };
-}) {
-  return (
-    <>
-      <div className="flex items-center justify-between gap-3">
-        <button className="btn btn-ghost btn-sm px-2" onClick={onBack}>
-          &larr; Back to {backLabel}
-        </button>
-        <span className="text-xs text-base-content/60">
-          {scannedAt
-            ? `زمان بررسی: ${formatPersianDate(scannedAt, { dateStyle: "medium", timeStyle: "short" })}`
-            : "Reading latest issues..."}
-        </span>
-      </div>
-
-      <div className="card bg-base-100 border border-base-300">
-        <div className="card-body py-5 gap-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold">ایرادهای Lighthouse</h1>
-            <p className="text-sm text-base-content/70 break-all">
-              {finalUrl ?? "Loading URL..."}
-            </p>
-          </div>
-          <LighthouseIssuesSummary scores={scores} metrics={metrics} />
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="badge border border-error/30 bg-error/10 text-error/80 gap-1">
-              <FileWarning className="size-3" />
-              Critical {severityCounts.critical}
-            </span>
-            <span className="badge border border-warning/30 bg-warning/10 text-warning/80 gap-1">
-              <TriangleAlert className="size-3" />
-              Warning {severityCounts.warning}
-            </span>
-            <span className="badge border border-info/30 bg-info/10 text-info/80 gap-1">
-              <Info className="size-3" />
-              Info {severityCounts.info}
-            </span>
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
 
 export function LighthouseIssuesToolbar({
   category,
@@ -354,7 +279,9 @@ export function LighthouseIssueList({
   emptyMessage?: string;
 }) {
   if (isLoading) {
-    return <p className="text-sm text-base-content/60">در حال دریافت ایرادها…</p>;
+    return (
+      <p className="text-sm text-base-content/60">در حال دریافت ایرادها…</p>
+    );
   }
   if (!issues.length) {
     return (

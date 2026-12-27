@@ -1,4 +1,7 @@
-import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
@@ -167,24 +170,26 @@ function AuditDetail({
           </p>
         )}
 
-        <div className="space-y-1">
-          <button className="btn btn-ghost btn-sm px-0" onClick={onBack}>
+        <WorkspaceTitle
+          kind="audit"
+          title={status ? extractHostname(status.startUrl) : "ممیزی سایت"}
+          detail={
+            status && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  ممیزی سایت · آغاز در {formatStartedAt(status.startedAt)}
+                </span>
+                {status.status !== "running" && (
+                  <StatusBadge status={status.status} />
+                )}
+              </div>
+            )
+          }
+        >
+          <button className={headerAction} onClick={onBack}>
             بازگشت به فهرست ممیزی‌ها
           </button>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <WorkspaceTitle kind="audit">
-              {status ? extractHostname(status.startUrl) : "ممیزی سایت"}
-            </WorkspaceTitle>
-            {status?.status !== "running" && status && (
-              <StatusBadge status={status.status} />
-            )}
-          </div>
-          {status && (
-            <p className="text-sm text-base-content/60">
-              ممیزی سایت · آغاز در {formatStartedAt(status.startedAt)}
-            </p>
-          )}
-        </div>
+        </WorkspaceTitle>
 
         {isRunning && status && (
           <ProgressCard

@@ -1,5 +1,5 @@
 import { LoadingStatus } from "@/client/components/LoadingStatus";
-import { ContentMasthead } from "./ContentMasthead";
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { Layers, Files, NotebookPen } from "lucide-react";
 import { mapMessage } from "./useClusterChanges";
 import type { useClusterMap } from "./useClusterMap";
@@ -13,7 +13,7 @@ export function ClusterOverview({
 }: ReturnType<typeof useClusterMap>) {
   return (
     <>
-      <ContentMasthead
+      <WorkspaceTitle
         kind="clusters"
         title="پیلار و کلاستر"
         detail={
@@ -69,7 +69,7 @@ export function ClusterOverview({
             ))}
           </dl>
         )}
-      </ContentMasthead>
+      </WorkspaceTitle>
       {missingDomain && (
         <section
           role="status"

@@ -1,11 +1,13 @@
-import { GradientText, Squares } from "../../../../../../web/src/react-bits";
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { formatPersianDate } from "@/shared/format";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ChevronRight,
-  ChartNoAxesCombined,
   ExternalLink,
   FileDown,
   Globe,
@@ -194,42 +196,32 @@ function ReportDetailPage() {
       dir="rtl"
       className="flex h-full min-h-0 flex-col gap-2 p-2 md:p-4 pb-20 md:pb-4"
     >
-      <div className="bits-spot relative isolate overflow-hidden rounded-2xl bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
-        <Squares />
-        <div className="flex gap-3 items-center min-w-0">
-          <span className="hidden sm:grid place-items-center size-11 shrink-0 rounded-xl bg-primary/10 text-primary">
-            <ChartNoAxesCombined />
-          </span>
-          <div className="min-w-0">
-            <div className="flex gap-2 items-center text-xs text-base-content/70">
-              <Link
-                to="/p/$projectId/reports"
-                params={{ projectId }}
-                className="inline-flex items-center gap-1 text-primary"
-              >
-                <ChevronRight className="size-4" />
-                گزارش‌ها
-              </Link>
-              <span> / </span>
-              <span className="truncate text-sm font-bold">
-                <GradientText>
-                  {report.templateName ??
-                    (report.skill === "search-performance"
-                      ? "سرچ کنسول"
-                      : (report.skill ?? "گزارش سایت"))}
-                </GradientText>
-              </span>
-            </div>
-            <h1
-              className={
-                report.skill === "search-performance"
-                  ? "sr-only"
-                  : "mt-1 text-sm sm:text-base font-bold wrap-anywhere"
-              }
+      <WorkspaceTitle
+        kind="performance"
+        title={
+          report.skill === "search-performance" ? (
+            <>
+              <span aria-hidden>{report.templateName ?? "سرچ کنسول"}</span>
+              <span className="sr-only">{report.title}</span>
+            </>
+          ) : (
+            report.title
+          )
+        }
+        detail={
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <Link
+              to="/p/$projectId/reports"
+              params={{ projectId }}
+              className="inline-flex items-center gap-1 min-h-7 font-semibold text-white"
             >
-              {report.title}
-            </h1>
-            <p className="text-xs text-base-content/70 mt-1 hidden sm:block wrap-anywhere">
+              <ChevronRight className="size-4" />
+              گزارش‌ها
+            </Link>
+            {report.skill !== "search-performance" && (
+              <span>{report.templateName ?? report.skill ?? "گزارش سایت"}</span>
+            )}
+            <span className="hidden @[43rem]:inline">
               <bdi>{formatCreatedBy(report)}</bdi> · آخرین تغییر{" "}
               <time
                 dateTime={report.updatedAt}
@@ -240,22 +232,17 @@ function ReportDetailPage() {
                   timeStyle: "short",
                 })}
               </time>
-            </p>
+            </span>
           </div>
-        </div>
-        <div className="flex w-full sm:w-auto justify-between gap-1 items-center">
-          <button
-            className="btn btn-primary btn-sm min-h-10 px-2 gap-1"
-            onClick={exportPdf}
-          >
+        }
+      >
+        <div className="flex flex-wrap gap-1.5 items-center *:grow @[43rem]:shrink-0">
+          <button className={headerAction} onClick={exportPdf}>
             <FileDown className="size-4" />
             خروجی PDF
           </button>
           {hosted && (
-            <button
-              className="btn btn-sm min-h-10 px-2 gap-1"
-              onClick={() => setShowShare(true)}
-            >
+            <button className={headerAction} onClick={() => setShowShare(true)}>
               {report.shareToken ? (
                 <Globe className="size-4" />
               ) : (
@@ -265,7 +252,7 @@ function ReportDetailPage() {
             </button>
           )}
           <button
-            className="btn btn-ghost btn-sm btn-square size-10"
+            className={headerAction}
             aria-label="تمام‌صفحه"
             title="تمام‌صفحه"
             onClick={() => setExpanded(true)}
@@ -274,7 +261,7 @@ function ReportDetailPage() {
           </button>
           <PortalMenu
             ariaLabel="عملیات گزارش"
-            triggerClassName="btn btn-ghost btn-sm btn-square"
+            triggerClassName={headerAction}
             triggerContent={<MoreHorizontal className="size-4" />}
             menuClassName="w-52"
           >
@@ -308,7 +295,7 @@ function ReportDetailPage() {
             )}
           </PortalMenu>
         </div>
-      </div>
+      </WorkspaceTitle>
       <div className="min-h-0 flex-1">
         <ReportViewer src={`/r/${report.id}`} title={report.title} />
       </div>

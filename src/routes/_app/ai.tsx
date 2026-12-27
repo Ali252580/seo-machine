@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -50,9 +51,7 @@ function AiPage() {
     >
       <div className="mx-auto max-w-2xl space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            عامل هوشمند و مهارت‌ها
-          </h1>
+          <WorkspaceTitle kind="chat" title="عامل هوشمند و مهارت‌ها" />
         </div>
 
         <section className="rounded-xl border border-primary/30 bg-base-200/50 p-4">

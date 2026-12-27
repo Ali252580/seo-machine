@@ -569,14 +569,15 @@ export function DomainOverviewPage({
   return (
     <div className="px-4 py-4 md:px-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
-        <div>
-          <WorkspaceTitle kind="domain">نمای کلی دامنه</WorkspaceTitle>
-          <p className="text-sm text-base-content/70">
-            {routeState.locationCode === IRAN_LOCATION_CODE
+        <WorkspaceTitle
+          kind="domain"
+          title="نمای کلی دامنه"
+          detail={
+            routeState.locationCode === IRAN_LOCATION_CODE
               ? "سرچ کنسول · ایران"
-              : "برآورد ترافیک و کلمات دامنه در کشور انتخابی"}
-          </p>
-        </div>
+              : "برآورد ترافیک و کلمات دامنه در کشور انتخابی"
+          }
+        />
 
         <DomainSearchCard
           controlsForm={state.controlsForm}

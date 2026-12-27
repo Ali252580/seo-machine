@@ -1,3 +1,7 @@
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { createFileRoute } from "@tanstack/react-router";
 import { Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -117,34 +121,36 @@ function SharedReportPage() {
 
   return (
     <div className="flex h-full flex-col bg-base-200">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-base-300 bg-base-100 px-4 py-2">
-        {/* Full width below `sm` so the title owns its own row and the buttons
-            wrap under it instead of squeezing it to an ellipsis. */}
-        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h1 className="truncate text-sm font-medium">{data.title}</h1>
-          <p className="text-xs text-base-content/50">
-            Made with OpenSEO · Updated {formatRelativeTime(data.updatedAt)}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm gap-1.5"
-            onClick={() => void shareLink(data.title)}
-          >
-            <Share2 className="size-4" />
-            <span className="hidden sm:inline">Share</span>
-          </button>
-          <a
-            href={MARKETING_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-primary btn-sm"
-          >
-            Try OpenSEO
-          </a>
-        </div>
-      </header>
+      <div className="p-2">
+        <WorkspaceTitle
+          kind="reports"
+          title={data.title}
+          detail={
+            <span>
+              Made with OpenSEO · Updated {formatRelativeTime(data.updatedAt)}
+            </span>
+          }
+        >
+          <div className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0">
+            <button
+              type="button"
+              className={headerAction}
+              onClick={() => void shareLink(data.title)}
+            >
+              <Share2 className="size-4" />
+              <span>Share</span>
+            </button>
+            <a
+              href={MARKETING_URL}
+              target="_blank"
+              rel="noreferrer"
+              className={headerAction}
+            >
+              Try OpenSEO
+            </a>
+          </div>
+        </WorkspaceTitle>
+      </div>
       <ReportViewer
         src={`/s/${token}/raw`}
         title={data.title}

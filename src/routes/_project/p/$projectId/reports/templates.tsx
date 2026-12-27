@@ -1,4 +1,7 @@
-import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
+import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -78,28 +81,26 @@ function ProjectTemplates({ projectId }: { projectId: string }) {
   return (
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:pb-8">
       <div className="mx-auto max-w-5xl space-y-4">
-        <Link
-          to="/p/$projectId/reports"
-          params={{ projectId }}
-          className="inline-flex items-center gap-1 text-sm text-base-content/60 transition-colors hover:text-base-content"
-        >
-          <ChevronLeft className="size-4 rtl:rotate-180" />
-          گزارش‌ها
-        </Link>
-
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <WorkspaceTitle kind="templates">قالب‌های گزارش</WorkspaceTitle>
+        <WorkspaceTitle kind="templates" title="قالب‌های گزارش">
+          <div className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0">
+            <Link
+              to="/p/$projectId/reports"
+              params={{ projectId }}
+              className={headerAction}
+            >
+              <ChevronLeft className="size-4 rtl:rotate-180" />
+              گزارش‌ها
+            </Link>
+            <button
+              type="button"
+              className={headerAction}
+              onClick={() => setForm({})}
+            >
+              <Plus className="size-4" />
+              قالب جدید
+            </button>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm gap-1.5"
-            onClick={() => setForm({})}
-          >
-            <Plus className="size-4" />
-            قالب جدید
-          </button>
-        </div>
+        </WorkspaceTitle>
 
         <ReportPresetGallery
           remaining={templatesQuery.data?.remaining}

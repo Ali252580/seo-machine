@@ -1,4 +1,8 @@
 import {
+  WorkspaceTitle,
+  headerAction,
+} from "@/client/components/WorkspaceTitle";
+import {
   addAdminWalletCredit,
   getAdminApiBalances,
   inspectAdminWritingModel,
@@ -213,12 +217,9 @@ function AdminBillingPage() {
       className="mx-auto h-full overflow-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6"
       dir="rtl"
     >
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="min-w-0 text-lg font-semibold sm:text-2xl">
-          پنل مدیریت
-        </h1>
+      <WorkspaceTitle kind="admin" title="پنل مدیریت">
         <button
-          className="btn btn-outline btn-sm shrink-0"
+          className={headerAction}
           disabled={query.isFetching}
           onClick={() => {
             refreshWallet();
@@ -232,7 +233,7 @@ function AdminBillingPage() {
         >
           {query.isFetching ? "در حال دریافت…" : "به‌روزرسانی"}
         </button>
-      </header>
+      </WorkspaceTitle>
 
       {query.isError && (
         <p role="alert" className="alert alert-warning">
