@@ -50,15 +50,23 @@ function ReportsPage() {
               params={{ projectId }}
               className={headerAction}
             >
-              <MessagesSquare size={16} aria-hidden />
-              گزارش سفارشی با دستیار
+              <MessagesSquare
+                size={16}
+                aria-hidden
+                className="hidden @[20rem]:block"
+              />
+              <span>
+                گزارش{" "}
+                <span className="sr-only @[22rem]:not-sr-only">سفارشی </span>با
+                دستیار
+              </span>
             </Link>
             <Link
               to="/p/$projectId/reports/templates"
               params={{ projectId }}
               className={headerAction}
             >
-              <Files size={16} aria-hidden />
+              <Files size={16} aria-hidden className="hidden @[20rem]:block" />
               قالب‌های گزارش
             </Link>
           </div>

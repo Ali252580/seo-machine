@@ -237,9 +237,15 @@ function ReportDetailPage() {
         }
       >
         <div className="flex flex-wrap gap-1.5 items-center *:grow @[43rem]:shrink-0">
-          <button className={headerAction} onClick={exportPdf}>
-            <FileDown className="size-4" />
-            خروجی PDF
+          <button
+            className={headerAction}
+            onClick={exportPdf}
+            aria-label="خروجی PDF"
+          >
+            <FileDown className="hidden size-4 @[22rem]:block" aria-hidden />
+            <span>
+              <span className="hidden @[22rem]:inline">خروجی </span>PDF
+            </span>
           </button>
           {hosted && (
             <button className={headerAction} onClick={() => setShowShare(true)}>

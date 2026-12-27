@@ -45,7 +45,14 @@ export function SavedKeywordsHeader({
           <RefreshCw
             className={metricsRefreshing ? "size-4 animate-spin" : "size-4"}
           />
-          {metricsRefreshing ? "در حال به‌روزرسانی…" : "به‌روزرسانی آمار کلمات"}
+          {metricsRefreshing ? (
+            "در حال به‌روزرسانی…"
+          ) : (
+            <span>
+              به‌روزرسانی آمار
+              <span className="sr-only @[21rem]:not-sr-only"> کلمات</span>
+            </span>
+          )}
         </button>
         <PortalMenu
           ariaLabel="خروجی کلمات ذخیره‌شده"
@@ -59,7 +66,8 @@ export function SavedKeywordsHeader({
               ) : (
                 <Download className="size-4" />
               )}
-              خروجی <ChevronDown className="size-3 opacity-60" />
+              خروجی{" "}
+              <ChevronDown className="hidden size-3 opacity-60 @[20rem]:block" />
             </>
           }
         >
