@@ -31,15 +31,16 @@ function AiPage() {
     queryKey: ["projects"],
     queryFn: () => getProjects(),
   });
-  const projects = projectsQuery.data ?? [];
+  const projects = projectsQuery.data;
   const [selectedProjectId, setSelectedProjectId] = useState("");
 
   useEffect(() => {
-    if (projects.length === 0) return;
+    if (!projects?.length) return;
+    const lastProjectId = getLastProjectId();
     setSelectedProjectId((current) =>
       projects.some((project) => project.id === current)
         ? current
-        : (projects.find((project) => project.id === getLastProjectId())?.id ??
+        : (projects.find((project) => project.id === lastProjectId)?.id ??
           projects[0].id),
     );
   }, [projects]);
@@ -64,7 +65,7 @@ function AiPage() {
             <p className="mt-4 text-sm text-error" role="alert">
               دریافت پروژه‌ها ناموفق بود.
             </p>
-          ) : projects.length === 0 ? (
+          ) : !projects?.length ? (
             <Link to="/projects" className="btn btn-primary mt-5">
               ساخت پروژهٔ اول
             </Link>

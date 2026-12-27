@@ -1,0 +1,115 @@
+import { createElement, type ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+import { Route } from "@/routes/_app/admin/billing";
+
+const overview = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-router", () => ({
+  createFileRoute: () => (options: unknown) => ({ options }),
+}));
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: ({ queryKey }: { queryKey: string[] }) =>
+    queryKey[0] === "platform-admin-billing" ? overview() : { isPending: true },
+  useQueryClient: () => ({}),
+  useMutation: () => ({}),
+}));
+vi.mock("@/lib/auth-client", () => ({
+  useSession: () => ({ data: { user: { id: "admin" } } }),
+}));
+vi.mock("@/lib/auth-mode", () => ({ isHostedClientAuthMode: () => true }));
+vi.mock("@/serverFunctions/admin-billing", () => ({}));
+vi.mock("@/client/features/billing/admin-queries", () => ({}));
+vi.mock("@/client/features/billing/AdminSeoSkills", () => ({
+  AdminSeoSkills: () => null,
+}));
+vi.mock("@/client/features/billing/WalletRateSettings", () => ({
+  WalletRateSettings: () => null,
+}));
+vi.mock("@/client/features/billing/OpenAIProjects", () => ({
+  OpenAIProjects: () => null,
+}));
+
+const render = () =>
+  renderToStaticMarkup(createElement(Route.options.component as ComponentType));
+
+it("does not render a cached billing overview when access is denied", () => {
+  overview.mockReturnValue({
+    isError: true,
+    error: new Error("FORBIDDEN"),
+    data: { workspaces: [] },
+  });
+  const html = render();
+  expect(html).toContain("دسترسی به پنل مدیریت برقرار نیست");
+  expect(html).not.toContain("admin-accounts");
+});
+
+it("renders the overview, workspace controls, and ledger under the original navigation targets", () => {
+  overview.mockReturnValue({
+    data: {
+      summary: {
+        users: 1,
+        organizations: 1,
+        activeProjects: 0,
+        connectedProjects: 0,
+        totalBalanceUsd: 12,
+        salesUsd: 0,
+        manualCreditsUsd: 0,
+        successfulPayments: 0,
+      },
+      report: {
+        rawCostUsd: 0,
+        chargedUsd: 0,
+        marginUsd: 0,
+        paidIrt: 0,
+        paidUsdt: 0,
+        packages: [],
+        byFeature: [],
+        byProvider: [],
+      },
+      projects: [],
+      payments: [],
+      usage: [],
+      usageCount: 0,
+      workspaces: [
+        {
+          id: "w1",
+          name: "Team",
+          ownerEmail: "admin@example.com",
+          memberEmails: ["admin@example.com"],
+          memberCount: 1,
+          projectCount: 0,
+          balanceUsd: 12,
+          topupsUsd: 0,
+          successfulPayments: 0,
+          usageUsd: 0,
+        },
+      ],
+      users: [
+        {
+          id: "u1",
+          email: "admin@example.com",
+          name: "Admin",
+          workspaces: [{ id: "w1", name: "Team" }],
+          usageUsd: 0,
+          calls: 0,
+          createdAt: "2026-01-01T00:00:00Z",
+        },
+      ],
+    },
+  });
+  const html = render();
+  for (const id of [
+    "api",
+    "accounts",
+    "users",
+    "projects",
+    "usage",
+    "payments",
+    "skills",
+  ])
+    expect(html).toContain('id="admin-' + id + '"');
+  expect(html).toContain('href="#workspace-w1"');
+  expect(html).toContain("$12.00");
+  expect(html).toContain("افزایش موجودی");
+  expect(html).toContain("خروجی CSV مصرف");
+});

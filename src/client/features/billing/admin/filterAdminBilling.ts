@@ -1,0 +1,73 @@
+import type { AdminBillingOverview } from "@/server/billing/admin-overview";
+export function filterAdminBilling(
+  data: Pick<
+    AdminBillingOverview,
+    "workspaces" | "users" | "projects" | "usage" | "payments"
+  >,
+  search: string,
+) {
+  const searchTerm = search.trim().toLowerCase();
+  const matches = (...values: (string | null)[]) =>
+    values.join(" ").toLowerCase().includes(searchTerm);
+  const workspaceById = new Map(data.workspaces.map((row) => [row.id, row]));
+  const nameByEmail = new Map(data.users.map((row) => [row.email, row.name]));
+  const projectMatches = new Set(
+    data.projects
+      .filter((p) => matches(p.domain, p.name))
+      .map((p) => p.organizationId),
+  );
+  const matchesWorkspace = (id: string) => {
+    const workspace = workspaceById.get(id);
+    if (!workspace) return false;
+    return (
+      matches(workspace.name, workspace.ownerEmail) ||
+      projectMatches.has(id) ||
+      workspace.memberEmails.some((email) =>
+        matches(email, nameByEmail.get(email) ?? null),
+      )
+    );
+  };
+  const visibleProjects = data.projects.filter((row) => {
+    return (
+      matches(
+        row.name,
+        row.domain,
+        row.searchConsoleSite,
+        row.analyticsProperty,
+      ) || matchesWorkspace(row.organizationId)
+    );
+  });
+  const visibleWorkspaces = data.workspaces.filter((row) =>
+    matchesWorkspace(row.id),
+  );
+  const visibleUsers = data.users.filter(
+    (row) =>
+      matches(
+        row.name,
+        row.email,
+        ...row.workspaces.map((workspace) => workspace.name),
+      ) || row.workspaces.some((w) => projectMatches.has(w.id)),
+  );
+  const visiblePayments = data.payments.filter((row) =>
+    matchesWorkspace(row.organizationId),
+  );
+  const usage = data.usage.filter((row) =>
+    matches(
+      row.userEmail,
+      row.organizationName,
+      row.projectName,
+      row.feature,
+      row.provider,
+    ),
+  );
+  return {
+    workspaceById,
+    matchesWorkspace,
+    visibleProjects,
+    visibleWorkspaces,
+    visibleUsers,
+    visiblePayments,
+    usage,
+  };
+}
+export type AdminBillingRows = ReturnType<typeof filterAdminBilling>;
