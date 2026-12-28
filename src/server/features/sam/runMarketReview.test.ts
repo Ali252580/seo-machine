@@ -1,6 +1,7 @@
 import { it, expect, vi, beforeEach } from "vitest";
 import { skillRunSchema, type SkillRun } from "@/shared/automaticSkills";
-import { runMarketReview, externalUrls, recentRivals } from "./runMarketReview";
+import { runMarketReview } from "./runMarketReview";
+import { externalUrls, recentRivals } from "./marketTargets";
 const api = vi.hoisted(() => ({
   getProjectContext: vi.fn(),
   readSetupPage: vi.fn(),
@@ -50,7 +51,15 @@ const result = (area = "", id = 0) =>
     finishReason: "stop",
     text: JSON.stringify({
       area,
-      items: [{ id, finding: "test", action: "act" }],
+      items: [
+        {
+          id,
+          eligible: true,
+          proof: "تعمیرات",
+          finding: "test",
+          action: "act",
+        },
+      ],
     }),
   });
 const page = (address: string) => ({
@@ -138,4 +147,24 @@ it("requires a service area present on site", async () => {
   expect(local.status).toBe("reviewed");
   expect(local.report).toContain("۱ صفحه پیوند تماس");
   expect(local.report).toContain("رتبهٔ نقشه اندازه‌گیری نشد");
+});
+it("does not promote a directory or a rejected article to rival", async () => {
+  api.generateText.mockResolvedValue({
+    finishReason: "stop",
+    text: JSON.stringify({
+      area: "",
+      items: [
+        {
+          id: 0,
+          eligible: false,
+          proof: "directory",
+          finding: "not a provider",
+          action: "skip",
+        },
+      ],
+    }),
+  });
+  const review = await run("competitive-landscape");
+  expect(review.discovery).toBeUndefined();
+  expect(review.status).toBe("partial");
 });

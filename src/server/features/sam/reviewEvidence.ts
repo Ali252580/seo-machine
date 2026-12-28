@@ -68,7 +68,7 @@ export async function reviewEvidence({
   try {
     const sources = await searchArticleSources(
       key,
-      domain + " " + (home.title || home.excerpt || "").slice(0, 180),
+      (home.title || home.excerpt || "").split(/\s+[|–—-]\s+/)[0].slice(0, 180),
       owner,
       customer,
       {
@@ -87,7 +87,7 @@ export async function reviewEvidence({
           seen.has(host) ||
           gscSiteMatchesProjectDomain(s.url, domain) ||
           rivals.some((d) => gscSiteMatchesProjectDomain(s.url, d)) ||
-          /(^|\.)(youtube\.com|youtu\.be|instagram\.com|aparat\.com|facebook\.com|linkedin\.com|pinterest\.com|blogfa\.com|agahisara\.com|mbartar\.ir|wikipedia\.org)$/.test(
+          /(^|\.)(youtube\.com|youtu\.be|instagram\.com|aparat\.com|facebook\.com|linkedin\.com|pinterest\.com|niloblog\.com|blogfa\.com|agahisara\.com|mbartar\.ir|wikipedia\.org)$/.test(
             host,
           )
         )
