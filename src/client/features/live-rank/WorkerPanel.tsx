@@ -4,6 +4,8 @@ import type { Data } from "./Domains";
 import { Server } from "lucide-react";
 import type { Run } from "@/shared/liveRank";
 export const failures = {
+  GOOGLE_RATE_LIMIT:
+    "گوگل پس از تلاش مجدد هنوز درخواست‌ها را محدود می‌کند. رتبه‌ای ثبت نشد.",
   GOOGLE_CHALLENGE:
     "گوگل درخواست کپچا داد. بررسی‌ها ۱۵ دقیقه متوقف می‌شوند. رتبه‌ای ثبت نشد.",
   TIMEOUT: "مهلت دریافت نتیجه تمام شد. رتبه‌ای ثبت نشد.",
@@ -25,6 +27,7 @@ export function WorkerPanel({
       client.invalidateQueries({ queryKey: ["personal-live-rank", projectId] }),
   });
   const w = data.worker;
+  const limited = data.runs.find((r) => r.retryAt && r.retryAt > Date.now());
   const block = data.runs.find(
     (r) =>
       r.error === "GOOGLE_CHALLENGE" &&
@@ -48,6 +51,12 @@ export function WorkerPanel({
             آخرین ارتباط {new Date(w.lastSeen).toLocaleString("fa-IR")}
           </span>
         )}
+        {limited?.retryAt && (
+          <strong role="status">
+            محدودیت درخواست گوگل تا{" "}
+            {new Date(limited.retryAt).toLocaleTimeString("fa-IR")}
+          </strong>
+        )}{" "}
         {block?.finished && (
           <strong role="status">
             توقف به علت کپچا تا{" "}

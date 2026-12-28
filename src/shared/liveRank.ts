@@ -160,7 +160,14 @@ export type Run = {
   finished?: string;
   started?: string;
   lease?: string;
-  error?: "GOOGLE_CHALLENGE" | "TIMEOUT" | "UNREADABLE" | "BROWSER_ERROR";
+  retryAt?: number;
+  retried?: boolean;
+  error?:
+    | "GOOGLE_RATE_LIMIT"
+    | "GOOGLE_CHALLENGE"
+    | "TIMEOUT"
+    | "UNREADABLE"
+    | "BROWSER_ERROR";
   snapshot?: Snapshot;
 };
 export function scope(t: Target) {

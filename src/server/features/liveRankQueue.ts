@@ -52,6 +52,7 @@ export const workerMessage = z.discriminatedUnion("kind", [
     kind: z.literal("failed"),
     code: z.enum([
       "GOOGLE_CHALLENGE",
+      "GOOGLE_RATE_LIMIT",
       "TIMEOUT",
       "UNREADABLE",
       "BROWSER_ERROR",
@@ -137,6 +138,8 @@ async function claim(a: Auth) {
     .filter(({ run }) => belongsTo(a.domain, run.target));
   const now = Date.now();
   for (const { run } of list) {
+    if (run.retryAt && run.retryAt > now)
+      return { pause: Math.ceil((run.retryAt - now) / 1000) };
     if (
       run.error === "GOOGLE_CHALLENGE" &&
       run.finished &&
@@ -163,6 +166,7 @@ async function claim(a: Auth) {
   const lease = crypto.randomUUID();
   const claimed = await storeRun(a, content, {
     ...run,
+    retryAt: undefined,
     lease,
     started: new Date().toISOString(),
   });
@@ -201,8 +205,16 @@ async function finish(a: Auth, m: Exclude<Input, { kind: "poll" }>) {
     lease: undefined,
     finished: new Date().toISOString(),
   };
-  if (m.kind === "failed") next.error = m.code;
-  else {
+  if (m.kind === "failed") {
+    if (m.code === "GOOGLE_RATE_LIMIT") {
+      next.retryAt = Date.now() + 900000;
+      if (!r.retried) {
+        next.retried = true;
+        next.started = undefined;
+        next.finished = undefined;
+      } else next.error = m.code;
+    } else next.error = m.code;
+  } else {
     const { target: t } = r;
     if (
       m.links.length > t.depth ||

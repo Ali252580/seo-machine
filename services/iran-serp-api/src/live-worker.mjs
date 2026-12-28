@@ -25,13 +25,15 @@ export async function collect(job, scrape) {
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
     const code =
-      err instanceof GoogleChallengeError || /HTTP 429/.test(message)
+      err instanceof GoogleChallengeError
         ? "GOOGLE_CHALLENGE"
-        : /timeout|deadline/i.test(message)
-          ? "TIMEOUT"
-          : /verified|failed|HTTP/i.test(message)
-            ? "UNREADABLE"
-            : "BROWSER_ERROR";
+        : /HTTP 429/.test(message)
+          ? "GOOGLE_RATE_LIMIT"
+          : /timeout|deadline/i.test(message)
+            ? "TIMEOUT"
+            : /verified|failed|HTTP/i.test(message)
+              ? "UNREADABLE"
+              : "BROWSER_ERROR";
     return { kind: "failed", id, lease, code };
   }
 }

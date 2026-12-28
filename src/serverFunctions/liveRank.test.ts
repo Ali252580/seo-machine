@@ -145,26 +145,47 @@ it("queues automatic checks, isolates data, validates worker callbacks, handles 
   await changeLiveRun(batch);
   await changeLiveRun(batch);
   expect((await history()).filter((r) => !r.snapshot)).toHaveLength(2);
-  const second = await getJob();
-  expect(
-    (
-      await send({
-        kind: "failed",
-        code: "GOOGLE_CHALLENGE",
-        id: second.id,
-        lease: second.lease,
-      })
-    ).status,
-  ).toBe(200);
-  expect(
-    z.object({ pause: z.number() }).parse(await (await send(poll)).json())
-      .pause,
-  ).toBeGreaterThan(890);
-  const runs = await history();
-  expect(runs.filter((r) => r.snapshot)).toHaveLength(1);
-  expect(runs.find((r) => r.error)?.snapshot).toBeUndefined();
-  await pairRankWorker({ data: { projectId: "a", fingerprint: null } });
-  expect((await send(poll)).status).toBe(403);
+  const limited = await getJob();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    expect(
+      (
+        await send({
+          kind: "failed",
+          code: "GOOGLE_RATE_LIMIT",
+          id: limited.id,
+          lease: limited.lease,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (await history()).find((r) => r.id === limited.id)?.retryAt,
+    ).toBeGreaterThan(Date.now());
+    expect(await (await send(poll)).json()).not.toHaveProperty("job");
+    vi.setSystemTime(Date.now() + 901000);
+    const second = await getJob();
+    expect(
+      (
+        await send({
+          kind: "failed",
+          code: "GOOGLE_CHALLENGE",
+          id: second.id,
+          lease: second.lease,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      z.object({ pause: z.number() }).parse(await (await send(poll)).json())
+        .pause,
+    ).toBeGreaterThan(890);
+    const runs = await history();
+    expect(runs.filter((r) => r.snapshot)).toHaveLength(1);
+    expect(runs.find((r) => r.error)?.snapshot).toBeUndefined();
+    await pairRankWorker({ data: { projectId: "a", fingerprint: null } });
+    expect((await send(poll)).status).toBe(403);
+  } finally {
+    vi.useRealTimers();
+  }
   target.target = "other.ir";
   await expect(start()).rejects.toThrow("VALIDATION_ERROR");
 });

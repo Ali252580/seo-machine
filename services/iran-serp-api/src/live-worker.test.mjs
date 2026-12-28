@@ -39,3 +39,10 @@ test("only sends observed links and time with the leased job", async () => {
     observedAt: "2026-01-01T00:00:00Z",
   });
 });
+
+test("distinguishes a rate limit without a CAPTCHA form", async () => {
+  const result = await collect(job, async () => {
+    throw Error("Google search returned HTTP 429");
+  });
+  assert.equal(result.code, "GOOGLE_RATE_LIMIT");
+});

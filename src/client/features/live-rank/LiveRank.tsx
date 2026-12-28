@@ -124,11 +124,13 @@ function Detail({
           >
             <span className="truncate">{r.target.query}</span>
             <span>
-              {r.started
-                ? Date.now() - Date.parse(r.started) > 90000
-                  ? "ارتباط قطع شده"
-                  : "در حال بررسی"
-                : "در صف سرور ایران"}
+              {r.retryAt && r.retryAt > Date.now()
+                ? "در انتظار تلاش خودکار پس از محدودیت ۴۲۹"
+                : r.started
+                  ? Date.now() - Date.parse(r.started) > 90000
+                    ? "ارتباط قطع شده"
+                    : "در حال بررسی"
+                  : "در صف سرور ایران"}
             </span>
             <button
               className="btn btn-sm btn-outline btn-primary"
