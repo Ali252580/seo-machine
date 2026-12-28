@@ -1,3 +1,4 @@
+import { formatUrlForDisplay } from "./table/url";
 import { PageName } from "@/client/components/table/PageName";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
@@ -43,7 +44,7 @@ function SafeAnchor({ href, children, ...rest }: AnchorProps) {
     <a
       {...rest}
       href={safeHref}
-      title={safeHref}
+      title={formatUrlForDisplay(safeHref)}
       target="_blank"
       rel="noreferrer"
       className="link link-primary"
@@ -115,6 +116,13 @@ export const MARKDOWN_COMPONENTS = {
     // block code is rendered by `pre` with a different shell.
     if (typeof className === "string" && className.startsWith("language-")) {
       return <code className={className}>{children}</code>;
+    }
+    if (
+      typeof children === "string" &&
+      /^https?:\/\/[^\s]+$/i.test(children) &&
+      isHttpUrl(children)
+    ) {
+      return <SafeAnchor href={children}>{children}</SafeAnchor>;
     }
     return (
       <code className="rounded bg-base-200 px-1 py-0.5 text-xs font-mono">

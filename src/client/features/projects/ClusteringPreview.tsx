@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import { useMutation } from "@tanstack/react-query";
 import { previewClustering } from "@/serverFunctions/automation";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -39,7 +40,7 @@ export function ClusteringPreview({ projectId }: { projectId: string }) {
               <summary className="cursor-pointer">
                 {terms[0]} · {terms.length.toLocaleString("fa")} عبارت
               </summary>
-              <p dir="ltr">{url}</p>
+              <ExternalUrlCell value={url} />
               <p>{terms.join("، ")}</p>
             </details>
           ))}

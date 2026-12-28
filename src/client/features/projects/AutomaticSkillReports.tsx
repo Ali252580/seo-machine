@@ -1,3 +1,4 @@
+import { ReadDiagnostics } from "./ReadDiagnostics";
 import { ClusteringPreview } from "./ClusteringPreview";
 import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,26 +41,7 @@ function ReportBody({
           {current.chargedCredits.toLocaleString("fa")} اعتبار
         </p>
       )}
-      {!!current.diagnostics?.length && (
-        <details
-          className="text-sm"
-          open={current.diagnostics.every((d) => d.reason !== "خوانده شد")}
-        >
-          <summary className="cursor-pointer">جزئیات دریافت صفحات</summary>
-          <ul className="divide-y divide-base-300">
-            {current.diagnostics.map((d) => (
-              <li key={d.url} className="py-2 [overflow-wrap:anywhere]">
-                <div dir="ltr">
-                  {d.url}
-                  {d.url !== d.finalUrl && " → " + d.finalUrl}
-                </div>
-                {d.reason} · {d.status && <bdi>HTTP {d.status} · </bdi>}
-                {d.ms.toLocaleString("fa")} میلی‌ثانیه
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <ReadDiagnostics current={current} />
       <div className="flex flex-wrap gap-2">
         {current.writingTopic && (
           <Link

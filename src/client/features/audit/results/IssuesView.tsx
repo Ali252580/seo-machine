@@ -297,15 +297,23 @@ function IssueDetails({ detailsJson }: { detailsJson: string | null }) {
   if (entries.length === 0) return null;
 
   return (
-    <span className="text-xs text-base-content/50 truncate">
-      {entries
-        .map(([key, value]) => {
-          const rendered = Array.isArray(value)
-            ? value.join(" → ")
-            : String(value);
-          return `${key}: ${rendered}`;
-        })
-        .join(" · ")}
-    </span>
+    <div className="text-xs text-base-content/60 [overflow-wrap:anywhere]">
+      {entries.map(([key, value]) => (
+        <div key={key}>
+          <bdi>{key}</bdi>
+          {" · "}
+          {(Array.isArray(value) ? value : [value]).map((v, i) => (
+            <span key={i}>
+              {i > 0 && " ← "}
+              {typeof v === "string" && /^https?:\/\//i.test(v) ? (
+                <ExternalUrlCell value={v} />
+              ) : (
+                <bdi>{String(v)}</bdi>
+              )}
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
