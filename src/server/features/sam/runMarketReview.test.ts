@@ -181,3 +181,26 @@ it("uses a real key page when the home page is not readable", async () => {
   expect(report.status).toBe("reviewed");
   expect(report.report).toContain(site + "service");
 });
+
+it("compares observed titles when the model omits a registered comparison", async () => {
+  api.getProjectContext.mockResolvedValue({
+    competitors: [{ domain: "other.ir" }],
+    keyPages: [],
+  });
+  api.generateText.mockResolvedValue({
+    finishReason: "stop",
+    text: JSON.stringify({ area: "", items: [] }),
+  });
+  api.readSetupPage.mockImplementation(async (address: string) => ({
+    page: {
+      ...page(address),
+      title: address === site ? "Green roof" : "Green gardens",
+    },
+  }));
+  const report = await run("competitor-analysis");
+  expect(report.status).toBe("reviewed");
+  expect(report.report).toContain("مقایسهٔ مستقیم");
+  expect(report.report).toContain("عنوان طرف مقایسه · Green gardens");
+  expect(report.report).toContain("متمایز در عنوان طرف مقابل · gardens");
+  expect(report.report).toContain("مشترک عنوان‌ها · green");
+});
