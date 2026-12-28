@@ -8,7 +8,7 @@ import {
 } from "@/server/billing/subscription";
 import { textModelCostUsd } from "@/server/lib/openrouter-cost";
 import type { getTextModel } from "@/server/lib/text-model";
-import { readSetupPage } from "@/server/lib/scrape";
+import { inspect, readProjectSample, type Page } from "./marketRead";
 import { reviewEvidence } from "./reviewEvidence";
 import { host, externalUrls, recentRivals } from "./marketTargets";
 import { pageKey } from "./setupPages";
@@ -32,13 +32,13 @@ type Params = {
 type Result = Pick<SkillRun, "status" | "report" | "discovery">;
 const instructions = {
   "competitive-landscape":
-    "Select up to five distinct DIRECT service providers in the same market. Explain exact service and geographic overlap. Exclude directories, aggregators, publishers, social sites and the project itself.",
+    "Select up to five distinct DIRECT service providers in the same market. Require the same core service, not an adjacent product or subcontractor. Explain service and geographic overlap only if documented. Recommend a specific SEO improvement for the project, never contacting the competitor. Exclude directories, aggregators, publishers, social sites and the project itself.",
   "competitor-analysis":
-    "Compare each sampled rival against the project. State a concrete observed difference in service, positioning or content and a specific improvement for the project. Avoid claiming sitewide absences.",
+    "Compare each registered or proposed rival against the project. Set eligible=true for every readable comparison target, even indirect overlap. Flag similar brand names, possible same company or ambiguous affiliation without claiming independence. State a concrete observed difference in service, positioning or content and a specific improvement for the project. Avoid claiming sitewide absences.",
   "link-prospecting":
-    "Select up to five independent relevant directories, publishers, resource or industry pages. Explain an appropriate listing or content collaboration angle per page. Exclude direct service competitors and link sellers. Never claim an existing link, acceptance or a contact address.",
+    "Select up to five independent relevant directories, publishers, resource or industry pages. Check for an existing listing or brand mention first. For existing listings suggest correcting or updating the listing, never assume a new opportunity or an existing backlink. Explain an appropriate listing or content collaboration angle per page. Exclude direct service competitors and link sellers. Never claim an existing link, acceptance or a contact address.",
   "local-seo":
-    "Assess local service coverage and contact/conversion signals on the supplied pages. Set area to one EXACT contiguous location phrase visible on the site, preferably city or service area. If none, leave empty. Do not infer a physical branch, coordinates or Maps rankings. Suggest a concrete on-page improvement for each selected page.",
+    "For local review mark usable site pages as eligible. Assess local service coverage and contact/conversion signals on the supplied pages. Set area to one EXACT contiguous location phrase visible on the site, preferably city or service area. If none, leave empty. Do not infer a physical branch, coordinates or Maps rankings. Suggest a concrete on-page improvement for each selected page.",
 };
 const schema = z.object({
   area: z.string(),
@@ -52,33 +52,6 @@ const schema = z.object({
     }),
   ),
 });
-type Page = {
-  url: string;
-  title: string;
-  excerpt: string;
-  phone: boolean;
-  localSchema: boolean;
-};
-async function inspect(url: string): Promise<Page | null> {
-  let phone = false,
-    localSchema = false;
-  const { page } = await readSetupPage(url, host(url), (html) => {
-    phone = /href\s*=\s*["']tel:/i.test(html);
-    localSchema =
-      /"@type"\s*:\s*"(LocalBusiness|HomeAndConstructionBusiness|Plumber|Electrician|HVACBusiness)"/i.test(
-        html,
-      );
-  }).catch(() => ({ page: null }));
-  if (!page || host(page.url) !== host(url) || page.url.length > 2048)
-    return null;
-  return {
-    url: page.url,
-    title: (page.title ?? "").slice(0, 170),
-    excerpt: page.text.slice(0, 1800),
-    phone,
-    localSchema,
-  };
-}
 const clean = (v: string) =>
   v
     .replace(/https?:\/\/\S+|[<>[\]*#_`]/gi, " ")
@@ -123,6 +96,7 @@ export async function runMarketReview(args: Params): Promise<Result> {
       owner,
       customer,
       competitors: context.competitors,
+      keyPages: context.keyPages,
       used,
       beforeCall,
       failures: new Set(),
@@ -192,7 +166,7 @@ export async function runMarketReview(args: Params): Promise<Result> {
       ].slice(0, 4);
     }
     used.push("read_pages");
-    const main = await inspect("https://" + domain + "/");
+    const main = await readProjectSample(domain, context.keyPages);
     if (!main)
       return unavailable(
         "صفحهٔ اصلی پروژه خوانده نشد. دسترسی سایت را بررسی کنید.",
@@ -342,7 +316,7 @@ function summarize({
         " برداشت‌ها محدود به صفحات نمونه است."
       : discover
         ? "رقبای پیشنهادی از جست‌وجوی وب. برای مقایسه تا ۳۰ روز در دسترس‌اند. شناخت‌نامه تغییری نکرد."
-        : "فرصت‌های پیشنهادی برای معرفی یا همکاری محتوایی. پذیرش لینک تأیید نشده و پیامی ارسال نشده است.";
+        : "فرصت‌های شناسایی‌شده برای معرفی یا همکاری محتوایی. صفحه‌ها خوانده شدند. راه ارتباط و امکان درج لینک نیاز به تأیید دارد. پذیرش لینک تأیید نشده و پیامی ارسال نشده است.";
   const missed = compare
     ? targets.filter((t) => !urls.some((u) => host(t) === host(u)))
     : [];

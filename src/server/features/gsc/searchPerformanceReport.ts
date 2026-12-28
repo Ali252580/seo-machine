@@ -90,6 +90,10 @@ export const SEARCH_CHANGE_GROUP_LIMIT = 20;
 
 /** Search Console returns top rows. A key absent in one window may still
  * have impressions, so only rows returned in both windows get a delta. */
+const byClickChange = (a: SearchChangeRow, b: SearchChangeRow) =>
+  (a.clickChange ?? 0) - (b.clickChange ?? 0);
+const observedClicks = (row: SearchChangeRow) =>
+  row.previous?.clicks ?? row.current?.clicks ?? 0;
 export function buildSearchChanges(
   currentRows: GscSearchAnalyticsRow[],
   previousRows: GscSearchAnalyticsRow[],
@@ -142,18 +146,25 @@ export function buildSearchChanges(
     }
   }
 
-  const byClickChange = (a: SearchChangeRow, b: SearchChangeRow) =>
-    (a.clickChange ?? 0) - (b.clickChange ?? 0);
-  const observedClicks = (row: SearchChangeRow) =>
-    row.previous?.clicks ?? row.current?.clicks ?? 0;
   return {
-    losses: losses.sort(byClickChange).slice(0, SEARCH_CHANGE_GROUP_LIMIT),
-    gains: gains
-      .sort((a, b) => byClickChange(b, a))
-      .slice(0, SEARCH_CHANGE_GROUP_LIMIT),
-    onePeriod: onePeriod
-      .sort((a, b) => observedClicks(b) - observedClicks(a))
-      .slice(0, SEARCH_CHANGE_GROUP_LIMIT),
+    sample: {
+      common:
+        currentByKey.size +
+        previousByKey.size -
+        new Set([...currentByKey.keys(), ...previousByKey.keys()]).size,
+      union: new Set([...currentByKey.keys(), ...previousByKey.keys()]).size,
+      currentOnly: onePeriod.filter((r) => r.current).length,
+      previousOnly: onePeriod.filter((r) => r.previous).length,
+    },
+    losses: sort(losses, byClickChange).slice(0, SEARCH_CHANGE_GROUP_LIMIT),
+    gains: sort(gains, (a, b) => byClickChange(b, a)).slice(
+      0,
+      SEARCH_CHANGE_GROUP_LIMIT,
+    ),
+    onePeriod: sort(
+      onePeriod,
+      (a, b) => observedClicks(b) - observedClicks(a),
+    ).slice(0, SEARCH_CHANGE_GROUP_LIMIT),
   };
 }
 

@@ -85,8 +85,24 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
                       · {r.source}
                     </p>
                   )}
+                  <p className="text-xs leading-6">{r.reason}</p>
+                  {r.devices.map((rank, i) => (
+                    <p key={i} className="text-xs leading-6">
+                      ردیاب رتبه ·{" "}
+                      {rank.device === "mobile" ? "موبایل" : "دسکتاپ"} ·{" "}
+                      {rank.checkedAt &&
+                        new Date(rank.checkedAt).toLocaleDateString(
+                          "fa-IR",
+                        )}{" "}
+                      ·{" "}
+                      {rank.position === null
+                        ? "در نتایج بررسی‌شده پیدا نشد"
+                        : rank.position.toLocaleString("fa")}
+                    </p>
+                  ))}
                   <p className="text-xs leading-6">
-                    {r.reason}
+                    {r.impressions !== null &&
+                      "سرچ کنسول · صفحه با بیشترین نمایش در ۲۸ روز"}
                     {r.impressions !== null &&
                       " · " +
                         r.impressions.toLocaleString("fa-IR") +
@@ -98,10 +114,6 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
                         r.position.toLocaleString("fa-IR", {
                           maximumFractionDigits: 1,
                         })}
-                    {r.rank?.position &&
-                      " · رتبهٔ " +
-                        (r.rank.device === "mobile" ? "موبایل " : "دسکتاپ ") +
-                        r.rank.position.toLocaleString("fa-IR")}
                   </p>
                 </div>
                 <Link

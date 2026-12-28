@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { getDashboardOverview } from "@/serverFunctions/dashboard";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { useCallback, useMemo } from "react";
 import type { SortingState, Updater } from "@tanstack/react-table";
@@ -28,6 +30,10 @@ export function BacklinksPage({
   navigate,
 }: BacklinksPageProps) {
   const filters = useBacklinksFilters(projectId);
+  const saved = useQuery({
+    queryKey: ["dashboardOverview", projectId],
+    queryFn: () => getDashboardOverview({ data: { projectId } }),
+  }).data?.backlinks;
 
   // Sort lives in the URL so sort changes and the page reset commit in one
   // navigation (no transient fetch of the old page with the new sort).
@@ -102,6 +108,8 @@ export function BacklinksPage({
   });
 
   const {
+    targetReady,
+    request,
     activeTabErrorMessage,
     activeTabQuery,
     overviewErrorMessage,
@@ -186,52 +194,78 @@ export function BacklinksPage({
         <WorkspaceTitle kind="backlinks" title="بک‌لینک‌ها" />
 
         <BacklinksSearchCard
-          errorMessage={overviewErrorMessage}
+          errorMessage={null}
           initialValues={searchCardInitialValues}
           loading={overviewQuery.isLoading}
           onSubmit={(values) => {
+            if (
+              !window.confirm(
+                "دریافت جزئیات ممکن است برای خلاصه، سابقه و فهرست لینک‌ها اعتبار مصرف کند. هزینه به پاسخ سرویس و دادهٔ ذخیره‌شده بستگی دارد. ادامه می‌دهید؟",
+              )
+            )
+              return;
+            request(values.target, values.scope);
             searchTabs.openTab(toBacklinksTabInput(values));
             navigateToBacklinksSearch(navigate, values);
             addSearch({ target: values.target, scope: values.scope });
           }}
         />
 
-        <BacklinksBody
-          projectId={projectId}
-          history={history}
-          historyLoaded={historyLoaded}
-          overviewData={overviewQuery.data}
-          overviewError={overviewErrorMessage}
-          overviewLoading={overviewQuery.isLoading}
-          backlinksRowsPage={rowsQuery.data}
-          referringDomainsPage={referringDomainsQuery.data}
-          topPagesPage={topPagesQuery.data}
-          searchState={searchState}
-          filters={filters}
-          sorting={sorting}
-          domainExpansion={domainExpansion}
-          tabErrorMessage={activeTabErrorMessage}
-          tabLoading={activeTabQuery.isLoading}
-          tabFetching={activeTabQuery.isFetching}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          onRemoveHistoryItem={removeHistoryItem}
-          onRetryOverview={() => void overviewQuery.refetch()}
-          onSortingChange={handleSortingChange}
-          onTabChange={handleResultTabChange}
-          onViewChange={handleViewChange}
-          searchTabs={
-            searchState.target
-              ? {
-                  activeTabId: searchTabs.activeTabId,
-                  tabs: searchTabs.tabs,
-                  onSelect: searchTabs.selectTab,
-                  onClose: searchTabs.closeTab,
-                  onViewed: searchTabs.markTabViewed,
-                }
-              : null
-          }
-        />
+        {saved &&
+          (!searchState.target || saved.domain === searchState.target) && (
+            <div className="rounded-xl border border-base-300 p-4 text-sm leading-7">
+              آخرین گزارش ذخیره‌شدهٔ {saved.domain} با زیردامنه‌ها ·{" "}
+              {new Date(saved.capturedAt).toLocaleDateString("fa-IR")}
+              <br />
+              بک‌لینک‌ها {saved.backlinks?.toLocaleString("fa") ?? "—"} ·
+              دامنه‌های ارجاع‌دهنده{" "}
+              {saved.referringDomains?.toLocaleString("fa") ?? "—"}
+            </div>
+          )}
+        {!targetReady && (
+          <p className="text-sm">
+            مشاهدهٔ گزارش ذخیره‌شده رایگان است. برای دریافت جزئیات، جست‌وجو را
+            اجرا کنید. تغییر فیلتر و صفحه‌بندی هم ممکن است اعتبار مصرف کند.
+          </p>
+        )}
+        {(!searchState.target || targetReady) && (
+          <BacklinksBody
+            projectId={projectId}
+            history={history}
+            historyLoaded={historyLoaded}
+            overviewData={overviewQuery.data}
+            overviewError={overviewErrorMessage}
+            overviewLoading={overviewQuery.isLoading}
+            backlinksRowsPage={rowsQuery.data}
+            referringDomainsPage={referringDomainsQuery.data}
+            topPagesPage={topPagesQuery.data}
+            searchState={searchState}
+            filters={filters}
+            sorting={sorting}
+            domainExpansion={domainExpansion}
+            tabErrorMessage={activeTabErrorMessage}
+            tabLoading={activeTabQuery.isLoading}
+            tabFetching={activeTabQuery.isFetching}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            onRemoveHistoryItem={removeHistoryItem}
+            onRetryOverview={() => void overviewQuery.refetch()}
+            onSortingChange={handleSortingChange}
+            onTabChange={handleResultTabChange}
+            onViewChange={handleViewChange}
+            searchTabs={
+              searchState.target
+                ? {
+                    activeTabId: searchTabs.activeTabId,
+                    tabs: searchTabs.tabs,
+                    onSelect: searchTabs.selectTab,
+                    onClose: searchTabs.closeTab,
+                    onViewed: searchTabs.markTabViewed,
+                  }
+                : null
+            }
+          />
+        )}
       </div>
     </div>
   );

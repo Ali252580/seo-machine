@@ -15,6 +15,7 @@ import {
 import { runMultipageChecks } from "@/server/lib/audit/issues/multipage";
 import { parseAuditConfig } from "@/server/lib/audit/types";
 import {
+  type NodeCrawlState,
   enqueueNodePage,
   nodeCrawlStateSchema,
   nodeLeaseAvailable,
@@ -59,6 +60,106 @@ export async function resolveNodeStartUrl(start: string): Promise<string> {
   throw new Error("Too many start URL redirects");
 }
 
+function addSitemap(xml: string, state: NodeCrawlState, origin: string) {
+  const parsed = sitemapParser.parse(xml);
+  for (const entry of parsed?.urlset?.url ?? []) {
+    if (typeof entry.loc === "string")
+      enqueueNodePage(state, entry.loc, origin, null, true);
+  }
+  for (const entry of parsed?.sitemapindex?.sitemap ?? []) {
+    if (typeof entry.loc === "string" && state.sitemaps.length < 20) {
+      try {
+        if (
+          new URL(entry.loc).origin === origin &&
+          !state.seenSitemaps.includes(entry.loc)
+        )
+          state.sitemaps.push(entry.loc);
+      } catch {
+        /* Ignore invalid sitemap entries. */
+      }
+    }
+  }
+}
+async function processSitemaps(
+  state: NodeCrawlState,
+  origin: string,
+  {
+    deadline,
+    robots,
+    delay,
+  }: {
+    deadline: number;
+    robots: ReturnType<typeof robotsParser>;
+    delay: number;
+  },
+  save: () => Promise<void>,
+) {
+  // Bound sitemap work and checkpoint each document, including sitemap indexes.
+  while (
+    state.sitemaps.length &&
+    state.seenSitemaps.length < 20 &&
+    Date.now() < deadline - 20_000
+  ) {
+    const url = state.sitemaps[0];
+    if (
+      !state.seenSitemaps.includes(url) &&
+      new URL(url).origin === origin &&
+      robots.isAllowed(url, "OpenSEO-Audit") !== false
+    ) {
+      const response = await documentFetch(url, origin);
+      if (response.status === 429 || response.status >= 500)
+        throw new Error(`Sitemap temporarily unavailable (${response.status})`);
+      if (response.ok) {
+        addSitemap(await response.text(), state, origin);
+      }
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(delay, 30_000)),
+      );
+    }
+    state.seenSitemaps.push(url);
+    state.sitemaps.shift();
+    await save();
+  }
+}
+async function storeFindings(auditId: string, state: NodeCrawlState) {
+  const pages = await AuditRepository.getPagesForAudit(auditId);
+  if (
+    !pages.some(
+      (page) =>
+        page.fetchClass === "ok" &&
+        (page.statusCode ?? 0) >= 200 &&
+        (page.statusCode ?? 0) < 300,
+    )
+  ) {
+    throw new Error(
+      "No accessible pages were crawled; check robots.txt and site access",
+    );
+  }
+  const byUrl = new Map(pages.map((page) => [page.url, page]));
+  const issues: DetectedIssue[] = await runMultipageChecks({ auditId });
+  for (const [source, targets] of Object.entries(state.edges)) {
+    for (const target of targets) {
+      const destination = byUrl.get(target);
+      if (
+        destination &&
+        (destination.statusCode ?? 0) >= 400 &&
+        destination.fetchClass === "ok"
+      ) {
+        issues.push({
+          issueType: "broken-internal-link",
+          pageId: byUrl.get(source)?.id ?? null,
+          pageUrl: source,
+          details: {
+            targetUrl: target,
+            statusCode: destination.statusCode,
+          },
+          dedupeKey: target,
+        });
+      }
+    }
+  }
+  await AuditRepository.insertIssues(auditId, issues);
+}
 export async function runNodeAudit(auditId: string, projectId: string) {
   return withPgClient(async () => {
     const audit = await AuditRepository.getAuditForProject(auditId, projectId);
@@ -143,51 +244,9 @@ export async function runNodeAudit(auditId: string, projectId: string) {
         throw new Error(
           "Requested crawl delay exceeds this runner's limit; no pages fetched",
         );
-      // Bound sitemap work and checkpoint each document, including sitemap indexes.
-      while (
-        state.sitemaps.length &&
-        state.seenSitemaps.length < 20 &&
-        Date.now() < deadline - 20_000
-      ) {
-        const url = state.sitemaps[0];
-        if (
-          !state.seenSitemaps.includes(url) &&
-          new URL(url).origin === origin &&
-          robots.isAllowed(url, "OpenSEO-Audit") !== false
-        ) {
-          const response = await documentFetch(url, origin);
-          if (response.status === 429 || response.status >= 500)
-            throw new Error(
-              `Sitemap temporarily unavailable (${response.status})`,
-            );
-          if (response.ok) {
-            const parsed = sitemapParser.parse(await response.text());
-            for (const entry of parsed?.urlset?.url ?? []) {
-              if (typeof entry.loc === "string")
-                enqueueNodePage(state, entry.loc, origin, null, true);
-            }
-            for (const entry of parsed?.sitemapindex?.sitemap ?? []) {
-              if (typeof entry.loc === "string" && state.sitemaps.length < 20) {
-                try {
-                  if (
-                    new URL(entry.loc).origin === origin &&
-                    !state.seenSitemaps.includes(entry.loc)
-                  )
-                    state.sitemaps.push(entry.loc);
-                } catch {
-                  /* Ignore invalid sitemap entries. */
-                }
-              }
-            }
-          }
-          await new Promise((resolve) =>
-            setTimeout(resolve, Math.min(delay, 30_000)),
-          );
-        }
-        state.seenSitemaps.push(url);
-        state.sitemaps.shift();
-        await checkpoint(crawled, "discovery");
-      }
+      await processSitemaps(state, origin, { deadline, robots, delay }, () =>
+        checkpoint(crawled, "discovery"),
+      );
       const throttle = createCrawlThrottle(
         deadline - 20_000,
         state.throttle ?? {
@@ -228,10 +287,14 @@ export async function runNodeAudit(auditId: string, projectId: string) {
           [page],
           runPageReporters(page),
         );
-        state.edges[page.url] = page.links
+        const internal = page.links
           .filter((link) => link.isInternal)
-          .slice(0, 500)
-          .map((link) => link.targetUrl);
+          .slice(0, 500);
+        state.edges[page.url] = internal.map((link) => link.targetUrl);
+        (state.linkInfo ??= {})[page.url] = internal.map((link) => ({
+          anchor: link.anchor?.slice(0, 100) ?? null,
+          nofollow: link.isNofollow,
+        }));
         for (const target of state.edges[page.url])
           enqueueNodePage(
             state,
@@ -264,43 +327,7 @@ export async function runNodeAudit(auditId: string, projectId: string) {
         crawled >= config.maxPages
       ) {
         await checkpoint(crawled, "finalizing");
-        const pages = await AuditRepository.getPagesForAudit(auditId);
-        if (
-          !pages.some(
-            (page) =>
-              page.fetchClass === "ok" &&
-              (page.statusCode ?? 0) >= 200 &&
-              (page.statusCode ?? 0) < 300,
-          )
-        ) {
-          throw new Error(
-            "No accessible pages were crawled; check robots.txt and site access",
-          );
-        }
-        const byUrl = new Map(pages.map((page) => [page.url, page]));
-        const issues: DetectedIssue[] = await runMultipageChecks({ auditId });
-        for (const [source, targets] of Object.entries(state.edges)) {
-          for (const target of targets) {
-            const destination = byUrl.get(target);
-            if (
-              destination &&
-              (destination.statusCode ?? 0) >= 400 &&
-              destination.fetchClass === "ok"
-            ) {
-              issues.push({
-                issueType: "broken-internal-link",
-                pageId: byUrl.get(source)?.id ?? null,
-                pageUrl: source,
-                details: {
-                  targetUrl: target,
-                  statusCode: destination.statusCode,
-                },
-                dedupeKey: target,
-              });
-            }
-          }
-        }
-        await AuditRepository.insertIssues(auditId, issues);
+        await storeFindings(auditId, state);
         await AuditRepository.completeAudit(auditId, audit.workflowInstanceId, {
           pagesCrawled: crawled,
           pagesTotal: crawled,

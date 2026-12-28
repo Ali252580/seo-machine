@@ -1,6 +1,6 @@
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { SearchAlerts } from "@/client/features/search-performance/SearchAlerts";
-import { useEffect, useRef } from "react";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DashboardOnboarding } from "./DashboardOnboarding";
 import {
@@ -34,9 +34,6 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   const activation = activationQuery.data;
   const overview = overviewQuery.data;
 
-  // Visit-triggered backlink snapshot: fire once per page view when the
-  // overview reports a missing or stale snapshot for a project with a domain.
-  // The server re-checks freshness, so a stray double-fire costs nothing.
   const refreshMutation = useMutation({
     mutationFn: () => refreshDashboardBacklinkSnapshot({ data: { projectId } }),
     onSuccess: () =>
@@ -44,16 +41,6 @@ export function DashboardPage({ projectId }: { projectId: string }) {
         queryKey: ["dashboardOverview", projectId],
       }),
   });
-  const refreshFiredRef = useRef(false);
-  const needsSnapshot =
-    activation?.domain != null &&
-    overview !== undefined &&
-    (overview.backlinks === null || overview.backlinks.stale);
-  useEffect(() => {
-    if (!needsSnapshot || refreshFiredRef.current) return;
-    refreshFiredRef.current = true;
-    refreshMutation.mutate();
-  }, [needsSnapshot, refreshMutation]);
 
   if (activationQuery.isError) {
     return (
@@ -139,6 +126,12 @@ export function DashboardPage({ projectId }: { projectId: string }) {
                 projectId={projectId}
                 backlinks={overview?.backlinks ?? null}
                 refreshing={refreshMutation.isPending}
+                onRefresh={() => refreshMutation.mutate()}
+                refreshError={
+                  refreshMutation.error
+                    ? getStandardErrorMessage(refreshMutation.error)
+                    : null
+                }
               />
             ),
           },

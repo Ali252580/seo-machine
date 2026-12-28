@@ -168,3 +168,16 @@ it("does not promote a directory or a rejected article to rival", async () => {
   expect(review.discovery).toBeUndefined();
   expect(review.status).toBe("partial");
 });
+
+it("uses a real key page when the home page is not readable", async () => {
+  api.getProjectContext.mockResolvedValue({
+    competitors: [{ domain: "other.ir" }],
+    keyPages: [{ url: site + "service" }],
+  });
+  api.readSetupPage.mockImplementation(async (address: string) => ({
+    page: address === site ? null : page(address),
+  }));
+  const report = await run("competitor-analysis");
+  expect(report.status).toBe("reviewed");
+  expect(report.report).toContain(site + "service");
+});

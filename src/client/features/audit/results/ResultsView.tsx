@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { AuditRepairs } from "./AuditRepairs";
 import { AuditProgressPanel } from "./AuditProgressPanel";
 import { ShieldAlert } from "lucide-react";
 import {
@@ -70,6 +71,16 @@ export function ResultsView({
         </CrawlWarning>
       )}
 
+      <p className="text-sm leading-7">
+        دامنهٔ بررسی · HTML دریافت‌شده در این اجرا،{" "}
+        {audit.pagesCrawled.toLocaleString("fa")} صفحه از سقف{" "}
+        {audit.config.maxPages.toLocaleString("fa")}.{" "}
+        {audit.pagesCrawled >= audit.config.maxPages
+          ? "خزش به سقف صفحات رسید. "
+          : ""}
+        تکمیل اجرا به معنی پوشش همهٔ صفحات سایت نیست.
+      </p>
+      <AuditRepairs data={data} />
       <StatsStrip
         pagesCrawled={audit.pagesCrawled}
         issues={issues}

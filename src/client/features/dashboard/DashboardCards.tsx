@@ -204,11 +204,35 @@ export function BacklinkPulseCard({
   projectId,
   backlinks,
   refreshing,
+  onRefresh,
+  refreshError,
 }: {
   projectId: string;
   backlinks: DashboardBacklinkSummary | null;
   refreshing: boolean;
+  onRefresh?: () => void;
+  refreshError?: string | null;
 }) {
+  const refresh = onRefresh && (
+    <div className="mt-2 text-sm">
+      <button
+        type="button"
+        className="btn btn-sm"
+        disabled={refreshing}
+        onClick={() => {
+          if (
+            window.confirm(
+              "اگر گزارش امروز موجود نباشد یک درخواست به DataForSEO ارسال می‌شود. مصرف اعتبار به هزینهٔ واقعی سرویس بستگی دارد. ادامه می‌دهید؟",
+            )
+          )
+            onRefresh();
+        }}
+      >
+        به‌روزرسانی با اعتبار
+      </button>
+      {refreshError && <p role="alert">{refreshError}</p>}
+    </div>
+  );
   if (!backlinks && refreshing) {
     return (
       <CardShell title="وضعیت بک‌لینک‌ها" stamp="در حال ثبت نخستین گزارش…">
@@ -225,8 +249,9 @@ export function BacklinkPulseCard({
     return (
       <CardShell title="وضعیت بک‌لینک‌ها">
         <p className="text-sm text-base-content/60">
-          پیوندهای ورودی به دامنهٔ شما ثبت می‌شوند؛ نیازی به تنظیمات نیست.
+          هنوز گزارشی از پیوندهای ورودی ثبت نشده است.
         </p>
+        {refresh}
       </CardShell>
     );
   }
@@ -241,13 +266,14 @@ export function BacklinkPulseCard({
         <Link
           to="/p/$projectId/backlinks"
           params={{ projectId }}
-          search={{ target: backlinks.domain, scope: "domain" }}
+          search={{ target: backlinks.domain }}
           className={moreDetailsClass}
         >
           جزئیات بیشتر
         </Link>
       }
     >
+      {refresh}
       <div className="grid grid-cols-2 gap-3">
         <Stat
           label="دامنه‌های ارجاع‌دهنده"

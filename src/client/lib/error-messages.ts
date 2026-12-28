@@ -19,7 +19,7 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "اطلاعات واردشده معتبر نیست. داده‌ها را بررسی کنید و دوباره تلاش کنید.",
   CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
   BACKLINKS_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
+    "دادهٔ تازه در دسترس نیست. حساب سرویس DataForSEO مشکل پرداخت یا موجودی دارد. مدیر سرویس باید حساب تأمین‌کننده را بررسی کند. شارژ اعتبار SEO Machine این مشکل را برطرف نمی‌کند.",
   AI_SEARCH_BILLING_ISSUE:
     "The connected DataForSEO account has a billing or balance issue.",
   DATAFORSEO_AUTH_FAILED:

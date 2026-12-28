@@ -111,7 +111,7 @@ export async function readTrends(projectId: string, html: string) {
       get(dim, range.current),
       get(dim, range.previous),
     ]);
-    return a?.length && b?.length ? buildSearchChanges(a, b) : null;
+    return a && b ? buildSearchChanges(a, b) : null;
   };
   const [rows, queries, pages] = await Promise.all([
     get("date", {

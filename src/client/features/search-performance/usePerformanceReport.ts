@@ -222,7 +222,9 @@ export function usePerformanceReport({
   const exportDisabled =
     tab === "changes"
       ? !changes?.connected ||
-        !Object.values(changes.groups).some((rows) => rows.length)
+        !Object.values(changes.groups).some(
+          (rows) => Array.isArray(rows) && rows.length,
+        )
       : isTableTab
         ? !tableRows.length
         : !report?.connected || !report.strikingDistance.length;

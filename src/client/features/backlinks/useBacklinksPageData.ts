@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type {
   BacklinksPageProps,
@@ -86,13 +86,23 @@ export function useBacklinksPageData({
 
   const { target, scope, tab, page, pageSize, sort, order, view } = searchState;
   const rowsMode = view === "all" ? "as_is" : "one_per_domain";
-  const targetReady = Boolean(target);
+  const [requested, setRequested] = useState("");
+  const key = (t: string, sc: string) => JSON.stringify([projectId, t, sc]);
+  const targetReady = Boolean(target) && requested === key(target, scope);
+  const request = (t: string, sc: string) => {
+    if (requested === key(t, sc) && targetReady && overviewQuery.isError)
+      void overviewQuery.refetch();
+    setRequested(key(t, sc));
+  };
   const baseQueryKeyParts = [projectId, scope, target] as const;
   const pageInputBase = { projectId, target, scope, page, pageSize };
 
   const overviewQuery = useQuery({
     queryKey: ["backlinksOverview", ...baseQueryKeyParts],
     enabled: targetReady,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     queryFn: () => getBacklinksOverview({ data: { projectId, target, scope } }),
   });
@@ -118,7 +128,10 @@ export function useBacklinksPageData({
       rowsFilters,
       rowsMode,
     ],
-    enabled: targetReady && tab === "backlinks",
+    enabled: targetReady && overviewQuery.isSuccess && tab === "backlinks",
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     queryFn: () =>
       getBacklinksRows({
@@ -152,7 +165,10 @@ export function useBacklinksPageData({
       domainsSort.order,
       domainsFilters,
     ],
-    enabled: targetReady && tab === "domains",
+    enabled: targetReady && overviewQuery.isSuccess && tab === "domains",
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     queryFn: () =>
       getBacklinksReferringDomains({
@@ -185,7 +201,10 @@ export function useBacklinksPageData({
       pagesSort.order,
       pagesFilters,
     ],
-    enabled: targetReady && tab === "pages",
+    enabled: targetReady && overviewQuery.isSuccess && tab === "pages",
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     queryFn: () =>
       getBacklinksTopPages({
@@ -214,6 +233,8 @@ export function useBacklinksPageData({
   );
 
   return {
+    targetReady,
+    request,
     activeTabErrorMessage,
     activeTabQuery,
     overviewErrorMessage,

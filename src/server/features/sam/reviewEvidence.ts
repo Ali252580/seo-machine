@@ -17,6 +17,7 @@ type Options = {
   name: AutomaticSkill;
   owner: { domain: string | null; locationCode: number; languageCode: string };
   competitors: { domain: string }[];
+  keyPages?: { url: string }[];
   customer: BillingCustomerContext;
   used: string[];
   failures: Set<string>;
@@ -26,6 +27,7 @@ export async function reviewEvidence({
   name,
   owner,
   competitors,
+  keyPages,
   customer,
   used,
   failures,
@@ -61,6 +63,17 @@ export async function reviewEvidence({
     }),
   );
   const key = await getOptionalEnvValue("OPENAI_API_KEY");
+  if (!pages[0]?.url && keyPages) {
+    const { readProjectSample } = await import("./marketRead");
+    const backup = await readProjectSample(domain, keyPages);
+    if (backup)
+      pages[0] = {
+        host: domain,
+        url: backup.url,
+        title: backup.title,
+        excerpt: backup.excerpt,
+      };
+  }
   const home = pages[0];
   if (!key || !home.url) return { pages, missingKey: !key };
   await beforeCall();

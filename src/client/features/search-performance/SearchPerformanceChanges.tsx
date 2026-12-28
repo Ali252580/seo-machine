@@ -8,7 +8,7 @@ import {
   type SearchChangesReport,
 } from "./SearchPerformanceColumns";
 
-type Group = keyof SearchChangesReport["groups"];
+type Group = Exclude<keyof SearchChangesReport["groups"], "sample">;
 const groups = {
   losses: "افت کلیک",
   gains: "رشد کلیک",
@@ -61,7 +61,7 @@ export function SearchPerformanceChanges({
     groupKeys.find((key) => report.groups[key].length) ??
     "losses";
   const rows = report.groups[group];
-  const { current, previous } = report.periods;
+  const { current: currentPeriod, previous: previousPeriod } = report.periods;
   const isPage = report.dimension === "page";
   const label = isPage ? "صفحه" : "عبارت جست‌وجو";
 
@@ -78,12 +78,12 @@ export function SearchPerformanceChanges({
         </h2>
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm leading-7 text-base-content/75">
           <p>
-            دورهٔ قبل {formatPersianDate(previous.startDate)} تا{" "}
-            {formatPersianDate(previous.endDate)}
+            دورهٔ قبل {formatPersianDate(previousPeriod.startDate)} تا{" "}
+            {formatPersianDate(previousPeriod.endDate)}
           </p>
           <p>
-            دورهٔ فعلی {formatPersianDate(current.startDate)} تا{" "}
-            {formatPersianDate(current.endDate)}
+            دورهٔ فعلی {formatPersianDate(currentPeriod.startDate)} تا{" "}
+            {formatPersianDate(currentPeriod.endDate)}
           </p>
         </div>
       </div>

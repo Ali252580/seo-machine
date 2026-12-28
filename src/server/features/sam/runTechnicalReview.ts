@@ -72,7 +72,14 @@ export async function runTechnicalReview(
     };
   const groups = new Map<
     string,
-    { type: string; severity: IssueSeverity; urls: Set<string>; total: number }
+    {
+      type: string;
+      severity: IssueSeverity;
+      urls: Set<string>;
+      total: number;
+      affected: Set<string>;
+      images: number | null;
+    }
   >();
   for (const row of issues) {
     const type = row.issueType;
@@ -81,8 +88,26 @@ export async function runTechnicalReview(
       severity: getIssueDescriptor(type)?.severity ?? row.severity,
       urls: new Set<string>(),
       total: 0,
+      affected: new Set<string>(),
+      images: 0,
     };
     group.total++;
+    if (
+      type === "images-missing-alt" &&
+      group.images !== null &&
+      !group.affected.has(row.pageUrl)
+    ) {
+      try {
+        const amount = JSON.parse(row.detailsJson ?? "{}")?.imagesMissingAlt;
+        group.images =
+          Number.isSafeInteger(amount) && amount > 0
+            ? group.images + Number(amount)
+            : null;
+      } catch {
+        group.images = null;
+      }
+    }
+    group.affected.add(row.pageUrl);
     if (pageKey(row.pageUrl, domain)) group.urls.add(new URL(row.pageUrl).href);
     groups.set(type, group);
   }
@@ -133,7 +158,9 @@ export async function runTechnicalReview(
     timeZone: "Asia/Tehran",
   });
   const report = [
-    "**خزش " +
+    (Date.now() - Date.parse(audit.startedAt) > 14 * 86400000
+      ? "**خزش قدیمی · "
+      : "**خزش ") +
       date +
       "** · " +
       count(pages.length) +
@@ -146,6 +173,8 @@ export async function runTechnicalReview(
       " دسته.",
     ...incomplete,
     "**نمونهٔ زنده** · " +
+      new Date().toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }) +
+      " · " +
       count(lines.length) +
       " از " +
       count(targets.size) +
@@ -157,21 +186,30 @@ export async function runTechnicalReview(
     issues.length
       ? "**اولویت‌های خزش به ترتیب شدت** · پیش از تغییر، وضعیت فعلی صفحه را با نمونهٔ زنده مقایسه کنید."
       : "در این خزش موردی ثبت نشده است. برای به‌روزرسانی داده‌ها خزش تازه‌ای اجرا کنید.",
-    ...ordered.slice(0, 10).map(({ type, severity, total, urls }) => {
-      const [title, fix] = auditIssueCopy(type);
-      const example = urls.values().next().value;
-      return (
-        "**" +
-        labels[severity] +
-        " · " +
-        title +
-        "** (" +
-        count(total) +
-        " مورد)\n\n" +
-        fix +
-        (example ? "\n\n" + example : "")
-      );
-    }),
+    ...ordered
+      .slice(0, 10)
+      .map(({ type, severity, total, urls, affected, images }) => {
+        const [title, fix] = auditIssueCopy(type);
+        const example = urls.values().next().value;
+        return (
+          "**" +
+          labels[severity] +
+          " · " +
+          title +
+          "** (" +
+          count(total) +
+          " مورد در " +
+          count(affected.size) +
+          " صفحه" +
+          (type === "images-missing-alt"
+            ? " · تعداد رخداد تصویر بدون alt " +
+              (images === null ? "ناموجود" : count(images))
+            : "") +
+          ")\n\n" +
+          fix +
+          (example ? "\n\n" + example : "")
+        );
+      }),
   ]
     .filter(Boolean)
     .join("\n\n")

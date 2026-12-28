@@ -61,10 +61,35 @@ async function executeSkill(
     requested ??
     nextAutomaticSkill(await getAutomaticSkillRuns(projectId))?.name;
   const now = new Date().toISOString();
-  const due = lt(
+  let due = lt(
     projectContextSections.updatedAt,
     new Date(Date.now() - (requested ? MANUAL_COOLDOWN : DAY)).toISOString(),
   );
+  if (requested) {
+    const [state] = await db
+      .select({
+        updatedAt: projectContextSections.updatedAt,
+        content: projectContextSections.content,
+      })
+      .from(projectContextSections)
+      .where(match(projectId))
+      .limit(1);
+    if (state) {
+      const runs = skillRunsSchema.parse(JSON.parse(state.content));
+      // A completed different skill may run immediately. A newer claim timestamp
+      // without a matching result keeps the project locked until the lease expires.
+      if (
+        runs.some((r) => r.updatedAt >= state.updatedAt) &&
+        !runs.some(
+          (r) =>
+            r.name === requested &&
+            Date.now() - Date.parse(r.updatedAt) < MANUAL_COOLDOWN,
+        )
+      ) {
+        due = eq(projectContextSections.updatedAt, state.updatedAt);
+      }
+    }
+  }
   if (!name) {
     // Rotate idle projects out of the batch so they cannot starve other sites.
     await db

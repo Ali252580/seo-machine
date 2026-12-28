@@ -162,3 +162,38 @@ describe("audit progress", () => {
     expect(completedSnapshot).toHaveBeenLastCalledWith("p", run);
   });
 });
+
+it("separates priority labels from the two-member duplicate groups", () => {
+  const urls = ["contact", "تماس", "portfolio", "category/portfolio"].map(
+    (p) => root + p,
+  );
+  const data = auditSummary(
+    auditProgress(
+      snapshot(
+        urls.map((url) => ({
+          ...issue("duplicate-title", url),
+          detailsJson: JSON.stringify({ groupSize: 2 }),
+        })),
+        urls.map((url) => page(url)),
+      ),
+    ),
+  );
+  const html = renderToStaticMarkup(
+    createElement(AuditProgressPanel, { report: data }),
+  );
+  expect(html).toContain("اولویت ۳");
+  expect(data.top.map((p) => p.groupSize)).toEqual([2, 2, 2]);
+});
+it("prefers service pages to author archives for equal issues", () => {
+  const urls = ["author/admin/", "services/"].map((p) => root + p);
+  expect(
+    auditSummary(
+      auditProgress(
+        snapshot(
+          urls.map((url) => issue("missing-meta-description", url)),
+          urls.map((url) => page(url)),
+        ),
+      ),
+    ).top[0].url,
+  ).toBe(urls[1]);
+});

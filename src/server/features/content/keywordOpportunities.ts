@@ -8,6 +8,7 @@ type Rank = Term & {
   url: string | null;
   position: number | null;
   device: string;
+  checkedAt?: string;
 };
 function describe({
   newlySeen,
@@ -59,6 +60,7 @@ export function prioritizeTopics(
       saved: boolean;
       search?: GscSearchAnalyticsRow;
       rank?: Rank;
+      devices?: Rank[];
     }
   >();
   function get(keyword: string) {
@@ -80,6 +82,7 @@ export function prioritizeTopics(
   }
   for (const rank of ranks) {
     const entry = get(rank.keyword);
+    if (entry) (entry.devices ??= []).push(rank);
     if (
       entry &&
       (!entry.rank ||
@@ -145,6 +148,7 @@ export function prioritizeTopics(
           clicks: search?.clicks ?? null,
           position: search?.position ?? null,
           rank: rank ?? null,
+          devices: terms.get(key)?.devices ?? [],
           priority:
             (newlySeen ? 2 : 0) +
             (weak ? 3 : 0) +
@@ -273,6 +277,7 @@ export async function keywordOpportunities(project: {
           url: r.url,
           position: r.position,
           device: r.device,
+          checkedAt: new Date(checkedTime(r.checkedAt)).toISOString(),
         });
   }
   const saved =

@@ -290,7 +290,11 @@ async function ensureBacklinkSnapshot(input: {
       capturedAt: new Date().toISOString(),
     });
   } catch (error) {
-    if (!latestMatchesDomain) throw error;
+    if (
+      !latestMatchesDomain ||
+      asAppError(error)?.code === "BACKLINKS_BILLING_ISSUE"
+    )
+      throw error;
     // Visit-triggered refresh, so an out-of-credits org re-hits this on every
     // dashboard load. Expected refusals are not failures: log them at info with
     // the code, and keep error for anything the taxonomy says is reportable.

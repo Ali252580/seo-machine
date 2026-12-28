@@ -27,7 +27,7 @@ export function candidates(
   data: Data,
   existing: ContentCluster[],
   inventory: DiscoveredClusterPage[],
-  context: { url: string; topic?: string | null }[],
+  context: { url: string; topic?: string | null; role?: string }[],
 ) {
   const taken = new Set(
     existing.flatMap((g) => [g.pillar, ...g.pages].map((p) => key(p.url))),
@@ -45,6 +45,7 @@ export function candidates(
       taken.add(key(page.url));
   }
   const topics = new Map(context.map((p) => [key(p.url), p.topic]));
+  const roles = new Map(context.map((p) => [key(p.url), p.role]));
   const pages = [];
   for (const { url } of [...data.pairs, ...context, ...inventory]) {
     const id = key(url);
@@ -69,7 +70,7 @@ export function candidates(
     const queries = data.pairs
       .filter((p) => key(p.url) === id)
       .map((p) => p.query.slice(0, 120));
-    pages.push({ id: pages.length, url, title, queries });
+    pages.push({ id: pages.length, url, title, queries, role: roles.get(id) });
     if (pages.length === 160) break;
   }
   return pages;
@@ -112,6 +113,13 @@ export function buildGroups(
       (!hasKeywords && !ids.some((i) => pages[i].queries.length))
     ) {
       if (!members.some((i) => !pages[i])) invalid++;
+      continue;
+    }
+    if (
+      /\/category\//i.test(new URL(pages[pillar].url).pathname) &&
+      support.some((i) => ["hub", "money"].includes(pages[i].role ?? ""))
+    ) {
+      invalid++;
       continue;
     }
     const page = (i: number) => ({ title: pages[i].title, url: pages[i].url });

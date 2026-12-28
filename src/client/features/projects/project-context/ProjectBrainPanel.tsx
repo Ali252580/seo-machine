@@ -116,8 +116,15 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
           <div className="flex flex-wrap gap-3">
             <span>{data.pages.toLocaleString("fa")} صفحه</span>
             <span>{data.keywords.toLocaleString("fa")} عبارت</span>
-            <span>{data.indexed.toLocaleString("fa")} مورد پردازش شده</span>
+            <span>
+              {data.indexed.toLocaleString("fa")} از{" "}
+              {data.total.toLocaleString("fa")} موردِ فهرست حافظه پردازش شده
+            </span>
           </div>
+          <p className="text-xs">
+            این شمارش فقط شامل صفحات و عبارت‌های آخرین به‌روزرسانی حافظه است و
+            با کل صفحات کشف‌شده یا صفحات کلیدی تفاوت دارد.
+          </p>
           <progress
             className="progress progress-primary w-full"
             aria-label="پیشرفت ساخت حافظه"

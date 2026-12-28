@@ -6,6 +6,7 @@ type Page = {
   statusCode: number | null;
   fetchClass: string;
   wordCount: number;
+  isIndexable?: boolean;
 };
 type Issue = { pageUrl: string; issueType: string; detailsJson: string | null };
 export type AuditSnapshot = {
@@ -21,6 +22,7 @@ type Finding = {
   url: string;
   title: string | null;
   target: string | null;
+  groupSize?: number;
   statusCode: number | null;
 };
 type Change = "new" | "persistent" | "observed" | "absent" | "unknown";
@@ -68,6 +70,29 @@ function targetOf(issue: Issue) {
   }
 }
 
+function duplicateSize(issue: Issue) {
+  if (!issue.issueType.startsWith("duplicate-")) return;
+  try {
+    const n = JSON.parse(issue.detailsJson ?? "{}")?.groupSize;
+    return Number.isSafeInteger(n) && n >= 2 ? Number(n) : undefined;
+  } catch {
+    return;
+  }
+}
+function pageOrder(page?: Page) {
+  if (!page) return 0;
+  const path = new URL(page.url).pathname;
+  if (
+    page.isIndexable === false ||
+    /\/(author|tag|category|archive|page)\//i.test(path)
+  )
+    return 2;
+  return path === "/" ||
+    /\/(services?|products?|contact)(?:\/|$)/i.test(path) ||
+    /خدمات|اجرا|نصب|تعمیر|سفارش/.test(page.title ?? "")
+    ? -1
+    : 0;
+}
 function indexSnapshot(snapshot: AuditSnapshot) {
   const origin = new URL(snapshot.startUrl).origin;
   const pages = new Map<string, Page>();
@@ -107,6 +132,7 @@ function indexSnapshot(snapshot: AuditSnapshot) {
       url: page.url,
       title: page.title,
       target,
+      groupSize: duplicateSize(issue),
       statusCode: destination?.statusCode ?? page.statusCode,
     });
   }
@@ -182,6 +208,7 @@ export function auditProgress(
   active.sort(
     (a, b) =>
       findingPriority(a) - findingPriority(b) ||
+      pageOrder(now.pages.get(a.url)) - pageOrder(now.pages.get(b.url)) ||
       a.url.localeCompare(b.url) ||
       a.type.localeCompare(b.type),
   );

@@ -111,7 +111,38 @@ function movers(data: Trends["queries"], pages: boolean) {
       .join("");
     return `<div class="group ${up ? "positive" : "negative"}"><h3>${up ? "↗ بیشترین رشد کلیک" : "↘ بیشترین افت کلیک"}</h3>${body || "<p>در ردیف‌های قابل مقایسه موردی پیدا نشد.</p>"}</div>`;
   };
-  return `<section class="movers"><h2>${title}</h2><div class="columns">${block(true)}${block(false)}</div></section>`;
+  const { common, union, currentOnly, previousOnly } = data.sample;
+  const coverage =
+    "مشترک در هر دو نمونه · " +
+    fa(common) +
+    " از " +
+    fa(union) +
+    (union ? " (" + fa((100 * common) / union) + "٪)" : "") +
+    " · فقط دورهٔ جاری " +
+    fa(currentOnly) +
+    " · فقط دورهٔ قبل " +
+    fa(previousOnly);
+  const singles = data.onePeriod
+    .slice(0, 12)
+    .map((r) => {
+      const p = r.current ?? r.previous;
+      if (!p) return "";
+      return (
+        "<li><bdi>" +
+        (pages ? reportPageLink(r.key) : esc(r.key)) +
+        "</bdi> · فقط " +
+        (r.current ? "دورهٔ جاری" : "دورهٔ قبل") +
+        " · " +
+        fa(p.clicks) +
+        " کلیک · " +
+        fa(p.impressions) +
+        " نمایش · جایگاه " +
+        (p.impressions ? fa(p.position) : "—") +
+        "</li>"
+      );
+    })
+    .join("");
+  return `<section class="movers"><h2>${title}</h2><div class="columns">${block(true)}${block(false)}</div><p>${coverage}</p>${singles ? "<details><summary>نمونه‌های یک دوره · نبود ردیف در دورهٔ دیگر به معنی صفر نیست</summary><ul>" + singles + "</ul></details>" : ""}</section>`;
 }
 export function trendView(data: Trends | null) {
   if (!data)

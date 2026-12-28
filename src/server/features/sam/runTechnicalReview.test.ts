@@ -132,3 +132,16 @@ it("does not claim completion for empty storage", async () => {
   repo.getPagesForAudit.mockResolvedValue([]);
   expect((await run()).status).toBe("partial");
 });
+
+it("separates affected page counts from missing alt occurrences", async () => {
+  repo.getIssuesForAudit.mockResolvedValue(
+    Array.from({ length: 25 }, (_, i) => ({
+      issueType: "images-missing-alt",
+      pageUrl: url + i,
+      detailsJson: JSON.stringify({ imagesMissingAlt: i + 1 }),
+    })),
+  );
+  const report = (await run()).report;
+  expect(report).toContain("۲۵ صفحه");
+  expect(report).toContain("۳۲۵");
+});

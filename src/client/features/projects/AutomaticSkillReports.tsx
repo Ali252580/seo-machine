@@ -88,7 +88,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   const issue = execution.error
     ? getStandardErrorMessage(execution.error)
     : execution.data === false
-      ? "گزارش جدید ثبت نشد. اگر همین حالا بررسی دیگری اجرا کرده‌اید، دو دقیقه صبر کنید."
+      ? "گزارش جدید ثبت نشد. اگر بررسی دیگری در حال اجراست تا پایان آن صبر کنید. تکرار همین بررسی دو دقیقه فاصله می‌خواهد."
       : null;
   function start(name: AutomaticSkill, primary = false) {
     if (!manage) return null;

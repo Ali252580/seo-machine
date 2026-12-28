@@ -121,10 +121,16 @@ export function ImportantPagesFromGsc({
                   </p>
                 </div>
               </div>
+              <p className="text-xs mt-3">
+                {Math.round((page.clicks / maxClicks) * 100).toLocaleString(
+                  "fa",
+                )}
+                ٪ نسبت به صفحهٔ دارای بیشترین کلیک
+              </p>
               <div
                 className="mt-3 h-1.5 overflow-hidden rounded-full bg-base-200"
                 role="img"
-                aria-label={`سهم نسبی کلیک‌ها: ${Math.round((page.clicks / maxClicks) * 100)} درصد`}
+                aria-label={`نسبت به صفحهٔ دارای بیشترین کلیک · ${Math.round((page.clicks / maxClicks) * 100)} درصد`}
               >
                 <div
                   className="h-full rounded-full bg-primary"

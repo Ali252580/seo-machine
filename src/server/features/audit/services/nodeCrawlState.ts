@@ -17,6 +17,14 @@ export const nodeCrawlStateSchema = z.object({
   seen: z.array(z.string()),
   sitemaps: z.array(z.string()),
   seenSitemaps: z.array(z.string()),
+  linkInfo: z
+    .record(
+      z.string(),
+      z.array(
+        z.object({ anchor: z.string().nullable(), nofollow: z.boolean() }),
+      ),
+    )
+    .optional(),
   edges: z.record(z.string(), z.array(z.string())),
   skippedRobots: z.number(),
   recent: z

@@ -23,6 +23,7 @@ import {
   normalizeAndValidateStartUrl,
   resolveStartUrlRedirects,
 } from "@/server/lib/audit/url-policy";
+import { auditCoverage } from "./auditCoverage";
 import { auditProgress, auditSummary } from "./auditProgress";
 import { reconcileRunningAudit } from "@/server/features/audit/services/auditReconciler";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
@@ -243,6 +244,7 @@ async function getResults(auditId: string, projectId: string) {
   }
 
   return {
+    coverage: auditCoverage(audit.config, pages, issues),
     progress:
       audit.status === "completed"
         ? await AuditRepository.completedSnapshot(projectId, audit)

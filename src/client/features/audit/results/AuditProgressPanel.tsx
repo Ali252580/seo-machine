@@ -60,9 +60,14 @@ export function AuditProgressPanel({ report }: { report: Progress }) {
             >
               <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                 <span className="badge badge-sm badge-primary">
-                  {fmt(index + 1)}
+                  اولویت {fmt(index + 1)}
                 </span>
                 {title}
+                {item.groupSize && (
+                  <span className="badge badge-sm badge-outline">
+                    {fmt(item.groupSize)} صفحه در این گروه
+                  </span>
+                )}
                 {item.change !== "observed" && (
                   <span className="badge badge-sm badge-outline">
                     {labels[item.change]}
