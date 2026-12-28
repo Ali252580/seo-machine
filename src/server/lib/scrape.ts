@@ -186,7 +186,10 @@ function articleBodyText(html: string, setup = false) {
     main ??
     DomUtils.findOne((tag) => tag.name === "article", document.children) ??
     DomUtils.findOne((tag) => tag.name === "body", document.children);
-  const nodes = body?.children ?? document.children;
+  const fullBody = setup
+    ? DomUtils.findOne((tag) => tag.name === "body", document.children)
+    : undefined;
+  const nodes = fullBody?.children ?? body?.children ?? document.children;
   for (const tag of DomUtils.findAll(
     (node) =>
       /^(?:nav|header|footer|aside|script|style|noscript|form)$/.test(
@@ -205,7 +208,7 @@ function articleBodyText(html: string, setup = false) {
   const text = [...new Set(lines)].join("\n");
   if (setup && text.length < 80) {
     // Builders often put the service description directly in div/span nodes.
-    const all = (body?.children ?? document.children)
+    const all = (fullBody?.children ?? body?.children ?? document.children)
       .map((node) => DomUtils.textContent(node))
       .join(" ")
       .replace(/\s+/gu, " ")

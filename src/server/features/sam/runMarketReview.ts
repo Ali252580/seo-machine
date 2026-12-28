@@ -169,10 +169,14 @@ export async function runMarketReview(args: Params): Promise<Result> {
     const main = await readProjectSample(domain, context.keyPages);
     if (!main)
       return unavailable(
-        "صفحهٔ اصلی پروژه خوانده نشد. دسترسی سایت را بررسی کنید.",
+        "متن کافی از صفحهٔ اصلی یا صفحات کلیدی به دست نیامد. دسترسی و محتوای صفحات را بررسی کنید.",
       );
     home = main;
-    if (local) pages.push(main);
+    if (local) {
+      pages.push(main);
+      if (main.contact && main.contact !== main.url)
+        targets = [...new Set([main.contact, ...targets])].slice(0, 4);
+    }
   }
   for (let i = 0; i < targets.length; i += 4) {
     const batch = await Promise.all(targets.slice(i, i + 4).map(inspect));

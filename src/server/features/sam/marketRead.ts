@@ -7,11 +7,31 @@ export type Page = {
   excerpt: string;
   phone: boolean;
   localSchema: boolean;
+  contact?: string;
 };
+function findContact(html: string, base: string) {
+  for (const [, href] of html.matchAll(
+    /<a\b[^>]*?\shref\s*=\s*["']([^"']{1,2048})["']/gi,
+  )) {
+    if (!URL.canParse(href, base)) continue;
+    const u = new URL(href, base);
+    if (
+      host(u.href) === host(base) &&
+      pageKey(u.href, host(base)) &&
+      /^\/(?:fa\/)?(?:contact(?:-us)?|تماس(?:-با-ما)?)\/?$/i.test(
+        decodeURI(u.pathname),
+      )
+    )
+      return u.href;
+  }
+  return undefined;
+}
 export async function inspect(url: string): Promise<Page | null> {
+  let contact: string | undefined;
   let phone = false,
     localSchema = false;
-  const { page } = await readSetupPage(url, host(url), (html) => {
+  const { page } = await readSetupPage(url, host(url), (html, finalUrl) => {
+    contact = findContact(html, finalUrl || url);
     phone = /href\s*=\s*["']tel:/i.test(html);
     localSchema =
       /"@type"\s*:\s*"(LocalBusiness|HomeAndConstructionBusiness|Plumber|Electrician|HVACBusiness)"/i.test(
@@ -23,7 +43,8 @@ export async function inspect(url: string): Promise<Page | null> {
   return {
     url: page.url,
     title: (page.title ?? "").slice(0, 170),
-    excerpt: page.text.slice(0, 1800),
+    excerpt: page.text.slice(0, 3200),
+    contact,
     phone,
     localSchema,
   };

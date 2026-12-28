@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readPages, readSite } from "@/server/lib/scrape";
+import { readPages, readSite, readSetupPage } from "@/server/lib/scrape";
 
 describe("readSite SSRF guard", () => {
   beforeEach(() => {
@@ -79,6 +79,26 @@ describe("readPages SSRF guard", () => {
     );
   });
 
+  it("reads builder sections outside an empty main without counting navigation", async () => {
+    const url = "https://8.8.8.8/";
+    for (const text of ["real service details ".repeat(8), "short"]) {
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(
+          "<html><title>Office</title><body><nav>" +
+            "ignored ".repeat(30) +
+            "</nav><main><article>tiny</article></main><div>" +
+            text +
+            "</div><footer>ignored</footer></body></html>",
+        ),
+      );
+      const { page } = await readSetupPage(url, "8.8.8.8");
+      if (text === "short") expect(page).toBeUndefined();
+      else {
+        expect(page?.text).toContain(text.trim());
+        expect(page?.text).not.toContain("ignored");
+      }
+    }
+  });
   it("retains service areas from the middle of a long page in the leading excerpt", async () => {
     vi.mocked(fetch).mockResolvedValue(
       new Response(`<main>
