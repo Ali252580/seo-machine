@@ -10,6 +10,7 @@ import { requireProjectContext } from "./middleware";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import {
+  AUTO_CLUSTERS_KEY,
   AUTO_PAGES_KEY,
   getAutomationEnabled,
   setAutomationEnabled,
@@ -50,6 +51,10 @@ export const getProjectAutomation = createServerFn({ method: "POST" })
       ? await getCreditBalance(context.organizationId).catch(() => null)
       : null,
     enabled: await getAutomationEnabled(context.projectId),
+    autoClusters: await getAutomationEnabled(
+      context.projectId,
+      AUTO_CLUSTERS_KEY,
+    ),
     autoPages: await getAutomationEnabled(context.projectId, AUTO_PAGES_KEY),
     skillsEnabled: await getAutomationEnabled(
       context.projectId,
@@ -78,12 +83,18 @@ export const runProjectSkill = createServerFn({ method: "POST" })
   .validator(
     input.extend({
       skill: skillRunSchema.shape.name,
+      saveClusters: z.boolean().default(false),
       saveNewPages: z.boolean().default(false),
     }),
   )
   .handler(({ context, data }) => {
     requireOrgPermission(context, { integration: ["manage"] });
-    return runAutomaticSkill(context.projectId, data.skill, data.saveNewPages);
+    return runAutomaticSkill(
+      context.projectId,
+      data.skill,
+      data.saveNewPages,
+      data.saveClusters,
+    );
   });
 
 export const getArticleTopicAutomation = createServerFn({ method: "POST" })
@@ -118,6 +129,17 @@ export const saveAutoPages = createServerFn({ method: "POST" })
       context.projectId,
       data.enabled,
       AUTO_PAGES_KEY,
+    );
+  });
+export const saveAutoClusters = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input.extend({ enabled: z.boolean() }))
+  .handler(({ context, data }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    return setAutomationEnabled(
+      context.projectId,
+      data.enabled,
+      AUTO_CLUSTERS_KEY,
     );
   });
 export const saveProjectSkillAutomation = createServerFn({ method: "POST" })

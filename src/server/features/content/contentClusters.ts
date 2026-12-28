@@ -143,15 +143,20 @@ export function saveMap(
   projectId: string,
   expected: ContentCluster[],
   next: ContentCluster[],
+  updatedBy: "user" | "sam" = "user",
 ) {
-  return updateMap(projectId, (clusters) =>
-    JSON.stringify(clusters) === JSON.stringify(expected) ? next : null,
+  return updateMap(
+    projectId,
+    (clusters) =>
+      JSON.stringify(clusters) === JSON.stringify(expected) ? next : null,
+    updatedBy,
   );
 }
 
 async function updateMap(
   projectId: string,
   change: (groups: ContentCluster[]) => ContentCluster[] | null,
+  updatedBy: "user" | "sam" = "user",
 ) {
   const table = projectContextSections;
   const where = and(eq(table.projectId, projectId), eq(table.key, KEY));
@@ -167,7 +172,7 @@ async function updateMap(
   if (!next) return { status: "conflict", clusters } as const;
   const values = {
     content: JSON.stringify(contentClustersSchema.parse(next)),
-    updatedBy: "user" as const,
+    updatedBy,
     updatedAt: new Date().toISOString(),
   };
   const saved = row

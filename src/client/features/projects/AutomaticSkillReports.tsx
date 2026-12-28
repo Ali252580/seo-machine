@@ -43,6 +43,15 @@ function ReportBody({
       )}
       <ReadDiagnostics current={current} />
       <div className="flex flex-wrap gap-2">
+        {current.name === "keyword-clustering" && (
+          <Link
+            className="btn btn-sm"
+            to="/p/$projectId/clusters"
+            params={{ projectId }}
+          >
+            مشاهدهٔ نقشهٔ پیلار و کلاستر
+          </Link>
+        )}
         {current.writingTopic && (
           <Link
             className="btn btn-sm"
@@ -97,7 +106,12 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   const execution = useMutation({
     mutationFn: (skill: AutomaticSkill) =>
       runProjectSkill({
-        data: { projectId, skill, saveNewPages: skill === "seo-project-setup" },
+        data: {
+          projectId,
+          skill,
+          saveClusters: skill === "keyword-clustering",
+          saveNewPages: skill === "seo-project-setup",
+        },
       }),
     onSuccess: async () => {
       void queryClient.invalidateQueries({
@@ -105,6 +119,9 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
       });
       await Promise.all([
         query.refetch(),
+        queryClient.invalidateQueries({
+          queryKey: ["contentClusters", projectId],
+        }),
         settings.refetch(),
         queryClient.invalidateQueries({
           queryKey: ["scheduledWritingTopic", projectId],
@@ -150,11 +167,13 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   function start(name: AutomaticSkill, primary = false) {
     if (!manage) return null;
     const label =
-      name === "seo-project-setup"
-        ? "اجرا و ثبت صفحات"
-        : find(name)
-          ? "اجرای دوباره"
-          : "اجرا";
+      name === "keyword-clustering"
+        ? "اجرا و ثبت در نقشه"
+        : name === "seo-project-setup"
+          ? "اجرا و ثبت صفحات"
+          : find(name)
+            ? "اجرای دوباره"
+            : "اجرا";
     return (
       <button
         className={

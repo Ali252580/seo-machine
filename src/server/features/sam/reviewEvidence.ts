@@ -21,8 +21,6 @@ export const reviewInstructions: Partial<Record<AutomaticSkill, string>> = {
     "Use saved audit results and inspect representative pages if absent. Label observations from a sample separately from crawl-wide metrics.",
   "seo-coach":
     "Use compare_search_console_pages or get_search_console_performance first. Give one evidence-backed priority. Never treat missing data as zero.",
-  "keyword-clustering":
-    "Use the supplied verified Search Console query/page pairs and saved keywords. Propose at least one intent group and its actual landing URL when pairs exist, even with few saved terms. No further permission is needed to analyze these rows. Check list_content_clusters for existing targets. Never claim these suggestions have been saved.",
   "link-prospecting":
     "Use backlink evidence for the site and registered competitors. Distinguish verified referring pages from outreach ideas. No messages.",
   "local-seo":

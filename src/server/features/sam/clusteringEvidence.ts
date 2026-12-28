@@ -77,6 +77,9 @@ export async function clusteringEvidence(
   return {
     pairs,
     keywords,
+    searchFailed:
+      source?.status === "unavailable" ||
+      (source?.status === "connected" && !rows),
     connected: source?.status === "connected",
     savedAvailable: !!saved,
     note: note + (saved ? "" : " دریافت کلمات ذخیره‌شده ناموفق بود."),
@@ -108,7 +111,7 @@ export function registerClusteringSources(
 ) {
   used.push("list_saved_keywords");
   if (data.connected) used.push("get_search_console_performance");
-  if (!data.pairs.length) failures.add("get_search_console_performance");
+  if (data.searchFailed) failures.add("get_search_console_performance");
   if (!data.savedAvailable) failures.add("list_saved_keywords");
 }
 

@@ -4,6 +4,7 @@ import {
   getProjectAutomation,
   saveProjectAutomation,
   saveProjectSkillAutomation,
+  saveAutoClusters,
   saveAutoPages,
 } from "@/serverFunctions/automation";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -27,6 +28,11 @@ export function ProjectAutomationSettings({
   const pages = useMutation({
     mutationFn: (enabled: boolean) =>
       saveAutoPages({ data: { projectId, enabled } }),
+    onSuccess: () => client.invalidateQueries({ queryKey }),
+  });
+  const clusters = useMutation({
+    mutationFn: (enabled: boolean) =>
+      saveAutoClusters({ data: { projectId, enabled } }),
     onSuccess: () => client.invalidateQueries({ queryKey }),
   });
   const saveSkills = useMutation({
@@ -102,6 +108,24 @@ export function ProjectAutomationSettings({
         </label>
         {pages.error && (
           <p role="alert">{getStandardErrorMessage(pages.error)}</p>
+        )}
+        <label className="flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="toggle toggle-sm toggle-primary"
+            checked={settings.data?.autoClusters ?? false}
+            disabled={
+              !settings.data?.canManage ||
+              !settings.data.skillsEnabled ||
+              clusters.isPending ||
+              settings.isFetching
+            }
+            onChange={(event) => clusters.mutate(event.target.checked)}
+          />
+          ثبت گروه‌های جدید در نقشهٔ پیلار و کلاستر در اجرای زمان‌بندی‌شده
+        </label>
+        {clusters.error && (
+          <p role="alert">{getStandardErrorMessage(clusters.error)}</p>
         )}
         <p className="text-sm leading-7">
           موضوع پیشنهادی تحقیق کلمات و صفحات مشابه را در{" "}
