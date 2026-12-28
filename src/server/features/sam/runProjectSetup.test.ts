@@ -73,3 +73,37 @@ it("retains all 16 HTTP failures in the persisted report without a model call or
     vi.unstubAllGlobals();
   }
 });
+
+it("explains insufficient credits separately from a successful read", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(
+          "<main><h1>Title</h1><p>" + "a".repeat(90) + "</p></main>",
+        ),
+    ),
+  );
+  try {
+    const result = await runProjectSetup({
+      projectId: "p",
+      domain: "8.8.8.8",
+      customer: {
+        organizationId: "o",
+        userEmail: "a@example.org",
+        userId: "u",
+      },
+      used: [],
+      beforeCall: async () => {
+        throw new Error("INSUFFICIENT_CREDITS");
+      },
+      canSave: async () => true,
+    });
+    expect(result.report).toContain("اعتبار سازمان");
+    expect(result.diagnostics?.filter((d) => d.status === 200)).toHaveLength(
+      16,
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

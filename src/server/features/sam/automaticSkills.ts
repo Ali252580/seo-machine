@@ -1,3 +1,4 @@
+import { AppError } from "@/server/lib/errors";
 import { withRunCredits, runCredits } from "@/server/billing/runCredits";
 import {
   clusteringEvidence,
@@ -29,6 +30,7 @@ import {
   initialTool,
   reviewEvidence,
   reviewInstructions,
+  failedReviewReport,
   missingReviewReport,
 } from "./reviewEvidence";
 import { automaticSkillTools } from "./automaticSkillTools";
@@ -153,7 +155,7 @@ async function executeSkill(
     const beforeCall = async () => {
       if (!(await isEnabled())) throw new Error("Automation disabled");
       if ((await checkUsageCreditsDepleted(customer)).depleted)
-        throw new Error("Insufficient credits");
+        throw new AppError("INSUFFICIENT_CREDITS");
     };
     await beforeCall();
     if (name === "keyword-research") {
@@ -341,11 +343,7 @@ async function executeSkill(
       skill: name,
       error,
     });
-    report = {
-      status: "error",
-      report:
-        "این مرحله تکمیل نشد. تنظیمات سرویس، اعتبار حساب و دسترسی به داده‌ها را بررسی کنید. فراخوانی‌های انجام‌شده ممکن است هزینه داشته باشند؛ نتیجهٔ معتبر تازه‌ای ثبت نشده است.",
-    };
+    report = failedReviewReport(error);
   }
   const run: SkillRun = {
     ...report,

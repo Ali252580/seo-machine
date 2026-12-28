@@ -1,3 +1,4 @@
+import { asAppError } from "@/server/lib/errors";
 import type { AutomaticSkill } from "@/shared/automaticSkills";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { searchArticleSources } from "@/server/features/content/searchArticleSources";
@@ -124,4 +125,14 @@ export function missingReviewReport(missing: string) {
         ? "ابتدا دامنهٔ پروژه را ثبت کنید."
         : "هنوز رقیبی برای تحلیل ثبت نشده است. ابتدا بررسی رقبای بازار را اجرا کنید.",
   };
+}
+
+export function failedReviewReport(error: unknown) {
+  return {
+    status: "error",
+    report:
+      asAppError(error)?.code === "INSUFFICIENT_CREDITS"
+        ? "اعتبار سازمان برای تکمیل بررسی کافی نبود. پیش از تکرار، موجودی کیف پول را بررسی کنید."
+        : "این مرحله تکمیل نشد. تنظیمات سرویس، اعتبار حساب و دسترسی به داده‌ها را بررسی کنید. فراخوانی‌های انجام‌شده ممکن است هزینه داشته باشند؛ نتیجهٔ معتبر تازه‌ای ثبت نشده است.",
+  } as const;
 }

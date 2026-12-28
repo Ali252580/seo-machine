@@ -1,3 +1,4 @@
+import { AppError, asAppError } from "@/server/lib/errors";
 import { generateText } from "ai";
 import { db } from "@/db";
 import { projectKeyPages } from "@/db/schema";
@@ -61,7 +62,7 @@ async function classify(
   const config = await getTextModel();
   if (!config) throw new Error("Missing model");
   const balance = await checkUsageCreditsDepleted(args.customer);
-  if (balance.depleted) throw new Error("Insufficient credits");
+  if (balance.depleted) throw new AppError("INSUFFICIENT_CREDITS");
   const model = config.model("low", "review");
   const result = await generateText({
     model,
@@ -155,7 +156,9 @@ export async function runProjectSetup(
         "هیچ صفحه‌ای اضافه نشد و مدل اجرا نشد. جزئیات دریافت را بررسی کنید. برای خطای شبکه یا پایان مهلت دوباره تلاش کنید. در صورت نبود متن، عنوان و محتوای HTML صفحه را بررسی کنید.",
       ].join("\n\n"),
     };
+  let insufficient = false;
   const chosen = await classify(set, args).catch((error: unknown) => {
+    insufficient = asAppError(error)?.code === "INSUFFICIENT_CREDITS";
     console.error("[setup] page classification failed", { projectId, error });
     return null;
   });
@@ -166,7 +169,9 @@ export async function runProjectSetup(
       report: [
         summary,
         gsc.note,
-        "انتخاب صفحات با هوش مصنوعی تکمیل نشد. صفحه‌ای ثبت نشده است.",
+        insufficient
+          ? "اعتبار سازمان برای انتخاب صفحات کافی نبود. صفحه‌ای ثبت نشد. پیش از اجرای دوباره، موجودی کیف پول را بررسی کنید."
+          : "انتخاب صفحات با هوش مصنوعی تکمیل نشد. صفحه‌ای ثبت نشده است.",
       ].join("\n\n"),
     };
   const fresh = chosen.filter((p) => !known.has(pageKey(p.url, domain)));

@@ -75,3 +75,20 @@ export function guide(runs: SkillRun[]) {
     complete: runs.filter((r) => r.status === "reviewed").length,
   };
 }
+
+export function runMessage(
+  name: AutomaticSkill,
+  balance: number | null | undefined,
+  last?: number,
+) {
+  return [
+    tasks[name][0],
+    "موجودی سازمان · " +
+      (balance == null ? "نامشخص" : balance.toLocaleString("fa") + " اعتبار"),
+    last !== undefined
+      ? "هزینهٔ اجرای قبل · " + last.toLocaleString("fa") + " اعتبار"
+      : "هزینهٔ قبلی ثبت نشده است.",
+    "خواندن صفحات و سرچ کنسول رایگان است. هزینهٔ مدل و ابزارهای پولی به مصرف بستگی دارد و سقف ثابت ندارد.",
+    "اجرا شود؟",
+  ].join("\n");
+}

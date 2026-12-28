@@ -1,3 +1,4 @@
+import { normalizeEscapes } from "@/shared/urlEscapes";
 import { projectSearch } from "@/server/features/content/pillarSearchConsole";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
 import { pageKey } from "./setupPages";
@@ -87,4 +88,21 @@ export function registerClusteringSources(
   if (data.connected) used.push("get_search_console_performance");
   if (!data.pairs.length) failures.add("get_search_console_performance");
   if (!data.savedAvailable) failures.add("list_saved_keywords");
+}
+
+export function previewByPage(
+  data: Awaited<ReturnType<typeof clusteringEvidence>>,
+) {
+  const groups = new Map<string, Set<string>>();
+  for (const { url, query } of data.pairs) {
+    const key = normalizeEscapes(url);
+    const terms = groups.get(key) ?? new Set<string>();
+    terms.add(query);
+    groups.set(key, terms);
+  }
+  return {
+    note: data.note,
+    savedCount: data.keywords.length,
+    pages: Array.from(groups, ([url, terms]) => ({ url, terms: [...terms] })),
+  };
 }

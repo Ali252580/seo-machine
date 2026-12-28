@@ -1,3 +1,7 @@
+import {
+  clusteringEvidence,
+  previewByPage,
+} from "@/server/features/sam/clusteringEvidence";
 import { getCreditBalance } from "@/server/billing/subscription";
 import { createServerFn } from "@tanstack/react-start";
 import { searchSetupPages } from "@/server/features/sam/runProjectSetup";
@@ -19,6 +23,15 @@ import { skillRunSchema } from "@/shared/automaticSkills";
 import { reviewStoredTopic } from "@/server/features/content/editorialTerms";
 
 const input = z.object({ projectId: z.string().min(1) });
+export const previewClustering = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input)
+  .handler(async ({ context }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    return previewByPage(
+      await clusteringEvidence(context.projectId, context.project.domain),
+    );
+  });
 export const checkSetupSearchConsole = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)

@@ -1,5 +1,6 @@
 import { it, expect, vi } from "vitest";
 import {
+  previewByPage,
   clusteringEvidence,
   clusteringSummary,
   registerClusteringSources,
@@ -39,6 +40,10 @@ it("collects verified query/page evidence with only two saved terms", async () =
   );
   expect(data.keywords).toEqual(["a", "b"]);
   expect(data.pairs).toHaveLength(1);
+  expect(previewByPage(data)).toMatchObject({
+    savedCount: 2,
+    pages: [{ url: "https://example.org/service", terms: ["تعمیر پکیج"] }],
+  });
   const used: string[] = [];
   const failures = new Set<string>();
   registerClusteringSources(data, used, failures);

@@ -1,3 +1,4 @@
+import { ClusteringPreview } from "./ClusteringPreview";
 import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -16,7 +17,7 @@ import { Markdown } from "@/client/components/Markdown";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 import { useState, useRef } from "react";
-import { guide, groups, statuses, tasks } from "./automationGuide";
+import { runMessage, guide, groups, statuses, tasks } from "./automationGuide";
 function ReportBody({
   current,
   projectId,
@@ -182,18 +183,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
         onClick={() => {
           const last = find(name)?.chargedCredits;
           const balance = settings.data?.creditBalance;
-          const message = [
-            tasks[name][0],
-            "موجودی سازمان · " +
-              (balance == null
-                ? "نامشخص"
-                : balance.toLocaleString("fa") + " اعتبار"),
-            last !== undefined
-              ? "هزینهٔ اجرای قبل · " + last.toLocaleString("fa") + " اعتبار"
-              : "هزینهٔ قبلی ثبت نشده است.",
-            "خواندن صفحات و سرچ کنسول رایگان است. هزینهٔ مدل و ابزارهای پولی به مصرف بستگی دارد و سقف ثابت ندارد.",
-            "اجرا شود؟",
-          ].join("\n");
+          const message = runMessage(name, balance, last);
           if (!window.confirm(message)) return;
           dialog.current?.close();
           execution.mutate(name, {
@@ -309,6 +299,10 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
               </Link>
             )}
           </div>
+          {manage &&
+            group.skills.some((skill) => skill === "keyword-clustering") && (
+              <ClusteringPreview key={projectId} projectId={projectId} />
+            )}
           {group.title === "وضعیت سایت" && (check.data || check.error) && (
             <p
               role="status"
