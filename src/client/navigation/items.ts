@@ -55,6 +55,11 @@ const projectNavItems = [
     icon: TrendingUp,
   },
   {
+    to: "/p/$projectId/live-rank" as const,
+    label: "ردیابی رتبه زنده",
+    icon: TrendingUp,
+  },
+  {
     to: "/p/$projectId/search-performance" as const,
     label: "تحلیل سرچ کنسول",
     icon: GoogleGlyphMuted,
@@ -132,6 +137,7 @@ const synonyms: Record<string, string> = {
   saved: "فهرست علاقه مندی ذخیره",
   clusters: "لینک داخلی پیلار کلاستر خوشه",
   "search-performance": "گوگل تحلیل سرچ کنسول GSC کلیک نمایش regex",
+  "live-rank": "جایگاه دستی رتبه زنده گوگل live rank",
   "rank-tracking": "افت جایگاه رتبه رقبا موبایل دسکتاپ serp",
   domain: "ترافیک سایت دامنه رقیب",
   audit:
@@ -175,6 +181,7 @@ export function getProjectNavGroups(projectId: string) {
       items: [
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/rank-tracking"),
+        byPath("/p/$projectId/live-rank"),
         byPath("/p/$projectId/domain"),
       ],
     },
