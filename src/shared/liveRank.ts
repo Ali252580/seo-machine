@@ -17,7 +17,7 @@ export const targetSchema = place.extend({
   query: z
     .string()
     .min(1)
-    .max(220)
+    .max(200)
     .refine((q) => !!q.trim() && !hasControls(q)),
   locale: z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/),
   depth: z.union([z.literal(10), z.literal(30), z.literal(50), z.literal(100)]),
@@ -146,12 +146,21 @@ export function measure(t: Target, input: Observation) {
     locationVerification: "SELF_REPORTED" as const,
   };
 }
-export type Snapshot = ReturnType<typeof measure>;
+export type Snapshot = Omit<
+  ReturnType<typeof measure>,
+  "source" | "locationVerification"
+> & {
+  source: "IRAN_VPS" | "USER_CONFIRMED";
+  locationVerification: "BROWSER_TARGET" | "SELF_REPORTED";
+};
 export type Run = {
   id: string;
   target: Target;
   created: string;
   finished?: string;
+  started?: string;
+  lease?: string;
+  error?: "GOOGLE_CHALLENGE" | "TIMEOUT" | "UNREADABLE" | "BROWSER_ERROR";
   snapshot?: Snapshot;
 };
 export function scope(t: Target) {

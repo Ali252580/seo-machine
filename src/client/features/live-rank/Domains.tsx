@@ -37,7 +37,8 @@ export function Domains({
               <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
               پیش‌فرض دامنه‌های جدید{" "}
               <strong>
-                {data.country === "IR" ? "ایران، تهران" : data.country} · دستی
+                {data.country === "IR" ? "ایران، تهران" : data.country} · سرور
+                ایران
               </strong>
             </p>
           </div>
@@ -69,7 +70,7 @@ export function Domains({
           {Array.from(groups, ([key, runs]) => {
             const t = runs[0].target;
             const last = runs.find((r) => r.snapshot)?.snapshot;
-            const pending = runs.filter((r) => !r.snapshot).length;
+            const pending = runs.filter((r) => !r.finished).length;
             return (
               <button
                 key={key}
@@ -85,7 +86,7 @@ export function Domains({
                     <strong className="text-base-content/80">
                       {t.country}، {t.city}
                     </strong>{" "}
-                    · {devices[t.device]} · دستی · {t.locale} · عمق{" "}
+                    · {devices[t.device]} · سرور ایران · {t.locale} · عمق{" "}
                     {num(t.depth)} ·{" "}
                     {t.mode === "subdomains"
                       ? "با زیردامنه"
@@ -95,7 +96,7 @@ export function Domains({
                     {last && (
                       <> · آخرین بررسی {formatPersianDate(last.observedAt)}</>
                     )}
-                    {!!pending && <> · {num(pending)} منتظر مشاهده</>}
+                    {!!pending && <> · {num(pending)} در صف یا در حال اجرا</>}
                   </p>
                 </div>
                 <div className="hidden sm:flex items-center gap-6 text-sm pointer-events-none">

@@ -3,12 +3,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { liveHistory, changeLiveRun } from "@/serverFunctions/liveRank";
 import { type Run, type Target } from "@/shared/liveRank";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { NewCheck, ObservationForm } from "./Forms";
+import { WorkerPanel, failures, outstanding } from "./WorkerPanel";
+import { NewCheck } from "./Forms";
 import { Results } from "./Results";
 import { Modal } from "@/client/components/Modal";
 import { Layout } from "./Layout";
 import { X, ArrowLeft } from "lucide-react";
-import { RankTrackingDetailHeader } from "../rank-tracking/RankTrackingDetailHeader";
+import { RankTrackingDetailHeader } from "./RankTrackingDetailHeader";
 import { configKey, groupRuns, Domains, type Data } from "./Domains";
 import { type ComparePeriod } from "@/types/schemas/rank-tracking";
 import {
@@ -19,7 +20,7 @@ import { Overview } from "./Overview";
 
 type Actions = {
   start: (t: Target, extra?: string[]) => void;
-  resume: (run: Run) => void;
+  cancel: (run: Run) => void;
   select: (key: string) => void;
   configure: (edit: boolean) => void;
   busy: boolean;
@@ -38,7 +39,7 @@ function Detail({
   const t = runs[0].target;
   const lastCheckedAt =
     runs.find((r) => r.snapshot)?.snapshot?.observedAt ?? null;
-  const pending = runs.filter((r) => !r.snapshot);
+  const pending = runs.filter((r) => !r.finished);
   const locationCode =
     LOCATION_OPTIONS.find(
       (l) => getIsoCountryCode(l.code) === t.country.toLowerCase(),
@@ -65,10 +66,7 @@ function Detail({
       r.target.device !== t.device,
   );
   function checkAll() {
-    if (pending.length) {
-      actions.resume(pending[0]);
-      return;
-    }
+    if (pending.length) return;
     const queries = [...new Set(runs.map((r) => r.target.query))];
     actions.start(t, queries.slice(1));
   }
@@ -96,23 +94,48 @@ function Detail({
           onToggleAddKeywords={() => actions.configure(false)}
           onCheckNow={checkAll}
           checkBusy={actions.busy}
-          checkDisabled={!data.editable}
+          checkDisabled={!data.editable || !!pending.length}
         />
         <div className="px-4 pb-3 text-xs text-base-content/60">
-          ثبت دستی با تأیید شما · بدون مصرف اعتبار · دریافت خودکار غیرفعال
+          اجرای خودکار پس از افزودن کلمات یا شروع بررسی · بدون سرویس رتبه‌گیری
+          تجاری
         </div>
+        {outstanding(runs).map((r) => (
+          <div
+            key={r.id}
+            role="status"
+            className="flex items-center flex-wrap gap-3 px-4 py-2 text-sm bg-warning/10"
+          >
+            <strong>{r.target.query}</strong>
+            {failures[r.error!]}
+            <button
+              className="btn btn-sm ms-auto"
+              disabled={actions.busy || !data.editable || pending.length > 0}
+              onClick={() => actions.start(r.target)}
+            >
+              بررسی دوباره
+            </button>
+          </div>
+        ))}
         {pending.map((r) => (
           <div
             key={r.id}
             className="flex justify-between items-center border-t border-base-300 px-4 py-2 gap-3 text-sm"
           >
             <span className="truncate">{r.target.query}</span>
+            <span>
+              {r.started
+                ? Date.now() - Date.parse(r.started) > 90000
+                  ? "ارتباط قطع شده"
+                  : "در حال بررسی"
+                : "در صف سرور ایران"}
+            </span>
             <button
               className="btn btn-sm btn-outline btn-primary"
-              disabled={actions.busy || !data.editable}
-              onClick={() => actions.resume(r)}
+              disabled={actions.busy || !data.editable || !!r.started}
+              onClick={() => actions.cancel(r)}
             >
-              ادامه بررسی
+              لغو
             </button>
           </div>
         ))}
@@ -122,14 +145,8 @@ function Detail({
             period={period}
             runs={runs}
             start={
-              data.editable && !actions.busy
-                ? (target) => {
-                    const wait = pending.find(
-                      (p) => p.target.query === target.query,
-                    );
-                    if (wait) actions.resume(wait);
-                    else actions.start(target);
-                  }
+              data.editable && !actions.busy && !pending.length
+                ? actions.start
                 : undefined
             }
           />
@@ -163,13 +180,17 @@ async function submitRun(data: Parameters<typeof changeLiveRun>[0]["data"]) {
 export function LiveRank({ projectId }: { projectId: string }) {
   const key = ["personal-live-rank", projectId];
   const cache = useQueryClient();
-  const [active, open] = useState<Run | null>(null);
+
   const [selected, select] = useState("");
   const [form, setForm] = useState<"settings" | "add" | null>(null);
   const query = useQuery({
     queryKey: key,
     queryFn: () => liveHistory({ data: { projectId } }),
     retry: false,
+    refetchInterval: (q) =>
+      q.state.data?.worker.online && q.state.data?.runs.some((r) => !r.finished)
+        ? 5000
+        : 30000,
   });
   const change = useMutation({
     mutationFn: submitRun,
@@ -178,7 +199,7 @@ export function LiveRank({ projectId }: { projectId: string }) {
     onSuccess: async (run) => {
       await cache.invalidateQueries({ queryKey: key });
       if (run) select(configKey(run.target));
-      open(run?.snapshot ? null : run);
+
       setForm(null);
     },
   });
@@ -198,7 +219,6 @@ export function LiveRank({ projectId }: { projectId: string }) {
   const busy = change.isPending;
   function close() {
     if (!busy) {
-      open(null);
       setForm(null);
       change.reset();
     }
@@ -208,7 +228,8 @@ export function LiveRank({ projectId }: { projectId: string }) {
     busy,
     select,
     configure: (edit) => setForm(edit ? "settings" : "add"),
-    resume: open,
+    cancel: (r) =>
+      change.mutate({ projectId, id: r.id, action: { kind: "cancel" } }),
     start: (target, other = []) =>
       change.mutate({
         projectId,
@@ -228,32 +249,18 @@ export function LiveRank({ projectId }: { projectId: string }) {
       ) : (
         <>
           <Domains data={data} add={() => setForm("add")} select={select} />
-          <p className="text-xs text-base-content/60">
-            مشاهدهٔ شخصی گوگل · بدون مصرف اعتبار · دریافت خودکار غیرفعال
-          </p>
         </>
       )}
-      {!data.editable && <p>ثبت مشاهده به دسترسی مدیریت پروژه نیاز دارد.</p>}
-      {change.isSuccess && change.data?.snapshot && !active && (
-        <p className="text-xs text-success" role="status">
-          مشاهده ذخیره شد.
-        </p>
-      )}
-      {(form || active) && (
-        <Modal
-          onClose={close}
-          labelledBy="live-title"
-          maxWidth={active ? "max-w-3xl" : "max-w-lg"}
-        >
+      <WorkerPanel data={data} projectId={projectId} />
+      {form && (
+        <Modal onClose={close} labelledBy="live-title" maxWidth="max-w-lg">
           <div className="flex items-center justify-between">
             <h2 id="live-title" className="text-lg font-semibold">
-              {active
-                ? "بررسی زنده"
-                : form === "settings"
-                  ? "تنظیمات بررسی جدید"
-                  : runs
-                    ? "افزودن کلمه"
-                    : "افزودن دامنه"}
+              {form === "settings"
+                ? "تنظیمات بررسی جدید"
+                : runs
+                  ? "افزودن کلمه"
+                  : "افزودن دامنه"}
             </h2>
             <button
               className="btn btn-ghost btn-sm btn-square"
@@ -270,36 +277,13 @@ export function LiveRank({ projectId }: { projectId: string }) {
               می‌ماند.
             </p>
           )}
-          {active ? (
-            <ObservationForm
-              key={active.id}
-              run={active}
-              busy={busy}
-              save={(input) =>
-                change.mutate({
-                  projectId,
-                  id: active.id,
-                  action: { kind: "save", input },
-                })
-              }
-              cancel={() =>
-                change.mutate({
-                  projectId,
-                  id: active.id,
-                  action: { kind: "cancel" },
-                })
-              }
-              close={close}
-            />
-          ) : (
-            <NewCheck
-              {...data}
-              initial={runs?.[0].target}
-              edit={form === "settings"}
-              start={actions.start}
-              busy={busy}
-            />
-          )}
+          <NewCheck
+            {...data}
+            initial={runs?.[0].target}
+            edit={form === "settings"}
+            start={actions.start}
+            busy={busy}
+          />
           {change.isError && (
             <p role="alert" className="text-error">
               {getStandardErrorMessage(
@@ -310,9 +294,7 @@ export function LiveRank({ projectId }: { projectId: string }) {
           )}
         </Modal>
       )}
-      {change.isError && !active && !form && (
-        <p role="alert">ایجاد بررسی انجام نشد.</p>
-      )}
+      {change.isError && !form && <p role="alert">ایجاد بررسی انجام نشد.</p>}
     </Layout>
   );
 }

@@ -1,7 +1,5 @@
 import type { FormEvent } from "react";
 export const field = "input input-bordered w-full mt-1";
-export const panel =
-  "rounded-2xl bg-base-100 border border-base-300 shadow-sm p-5 space-y-4 text-sm";
 export const devices = { mobile: "موبایل", desktop: "دسکتاپ" };
 export const num = (n: number) => n.toLocaleString("fa");
 export function Place({
@@ -15,6 +13,7 @@ export function Place({
         کشور <span className="opacity-60"> (کد دوحرفی)</span>
         <input
           name="country"
+          readOnly
           className={field}
           required
           maxLength={2}
@@ -27,6 +26,7 @@ export function Place({
         شهر
         <input
           name="city"
+          readOnly
           className={field}
           required
           maxLength={80}
@@ -40,7 +40,7 @@ export function Place({
           name="device"
           defaultValue={initial.device}
         >
-          <option value="mobile">موبایل</option>
+          <option value="mobile">موبایل شبیه‌سازی‌شده</option>
           <option value="desktop">دسکتاپ</option>
         </select>
       </label>

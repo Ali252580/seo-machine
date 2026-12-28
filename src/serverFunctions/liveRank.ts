@@ -7,26 +7,24 @@ import { AppError } from "@/server/lib/errors";
 import { requireProjectContext } from "./middleware";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { hasOrgPermission } from "@/lib/org-permissions";
-import {
-  measure,
-  belongsTo,
-  record,
-  targetSchema,
-  observationSchema,
-  scope,
-  type Run,
-} from "@/shared/liveRank";
-import { LOCATIONS, getIsoCountryCode } from "@/shared/keyword-locations";
+import { belongsTo, targetSchema, scope, type Run } from "@/shared/liveRank";
+import { connect, connection, prefix } from "@/server/features/liveRankQueue";
 const base = z.object({ projectId: z.string().min(1) });
-function prefix(user: string) {
-  return (
-    "system:live-rank:" +
-    Array.from(new TextEncoder().encode(user), (n) =>
-      n.toString(16).padStart(2, "0"),
-    ).join("") +
-    ":"
-  );
-}
+export const pairRankWorker = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    base.extend({
+      fingerprint: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .nullable(),
+    }),
+  )
+  .handler(async ({ context: c, data }) => {
+    requireOrgPermission(c, { integration: ["manage"] });
+    await connect(c.projectId, c.userId, data.fingerprint);
+    return { ok: true };
+  });
 export const liveHistory = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(base)
@@ -44,13 +42,13 @@ export const liveHistory = createServerFn({ method: "POST" })
       .orderBy(desc(table.updatedAt));
     const runs = rows
       .map(({ content }): Run => JSON.parse(content))
-      .filter((r) => belongsTo(domain, r.target));
+      .filter((r) => belongsTo(domain, r.target))
+      .map((r) => ({ ...r, lease: undefined }));
     return {
       domain,
-      country: LOCATIONS[c.project.locationCode]
-        ? getIsoCountryCode(c.project.locationCode).toUpperCase()
-        : "",
-      language: c.project.languageCode,
+      country: "IR",
+      language: "fa",
+      worker: await connection(c.projectId, c.userId),
       runs,
       editable: hasOrgPermission(c.role, { integration: ["manage"] }),
     };
@@ -68,7 +66,7 @@ const request = base.extend({
         .max(14)
         .optional(),
     }),
-    z.object({ kind: z.literal("save"), input: observationSchema }),
+
     z.object({ kind: z.literal("cancel") }),
   ]),
 });
@@ -83,7 +81,11 @@ export const changeLiveRun = createServerFn({ method: "POST" })
     const where = and(eq(table.projectId, projectId), eq(table.key, key));
     const { id, action } = data;
     if (action.kind === "start") {
-      if (!belongsTo(domain, action.target))
+      if (
+        action.target.country !== "IR" ||
+        action.target.city !== "تهران" ||
+        !belongsTo(domain, action.target)
+      )
         throw new AppError("VALIDATION_ERROR");
       const run: Run = {
         id,
@@ -125,34 +127,12 @@ export const changeLiveRun = createServerFn({ method: "POST" })
       return run;
     }
     const current = and(where, eq(table.content, row.content));
-    if (action.kind === "cancel") {
-      if (run.snapshot) throw new AppError("CONFLICT");
-      await db.delete(table).where(current);
-      return null;
-    }
-    if (run.snapshot) {
-      try {
-        if (
-          JSON.stringify(run.snapshot) ===
-          JSON.stringify(measure(run.target, action.input))
-        )
-          return run;
-      } catch {
-        throw new AppError("VALIDATION_ERROR");
-      }
+    if (run.snapshot || run.finished || run.lease)
       throw new AppError("CONFLICT");
-    }
-    let next: Run;
-    try {
-      next = record(run, action.input);
-    } catch {
-      throw new AppError("VALIDATION_ERROR");
-    }
-    const changed = await db
-      .update(table)
-      .set({ content: JSON.stringify(next), updatedAt: next.finished })
+    const deleted = await db
+      .delete(table)
       .where(current)
       .returning({ key: table.key });
-    if (!changed.length) throw new AppError("CONFLICT");
-    return next;
+    if (!deleted.length) throw new AppError("CONFLICT");
+    return null;
   });

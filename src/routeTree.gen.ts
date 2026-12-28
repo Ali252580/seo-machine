@@ -33,6 +33,7 @@ import { Route as AuthenticatedOauthConsentRouteImport } from './routes/_authent
 import { Route as AuthenticatedSubscribeRouteImport } from './routes/_authenticated.subscribe'
 import { Route as AcceptInvitationIdRouteImport } from './routes/accept-invitation.$id'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiLiveRankWorkerRouteImport } from './routes/api/live-rank-worker'
 import { Route as MockupsSignupRouteImport } from './routes/mockups.signup'
 import { Route as RReportIdRouteImport } from './routes/r/$reportId'
 import { Route as AppAdminBillingRouteImport } from './routes/_app/admin/billing'
@@ -197,6 +198,11 @@ const AcceptInvitationIdRoute = AcceptInvitationIdRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLiveRankWorkerRoute = ApiLiveRankWorkerRouteImport.update({
+  id: '/api/live-rank-worker',
+  path: '/api/live-rank-worker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MockupsSignupRoute = MockupsSignupRouteImport.update({
@@ -480,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/subscribe': typeof AuthenticatedSubscribeRoute
   '/accept-invitation/$id': typeof AcceptInvitationIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/live-rank-worker': typeof ApiLiveRankWorkerRoute
   '/mockups/signup': typeof MockupsSignupRoute
   '/r/$reportId': typeof RReportIdRoute
   '/p/$projectId': typeof ProjectPProjectIdRouteRouteWithChildren
@@ -548,6 +555,7 @@ export interface FileRoutesByTo {
   '/subscribe': typeof AuthenticatedSubscribeRoute
   '/accept-invitation/$id': typeof AcceptInvitationIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/live-rank-worker': typeof ApiLiveRankWorkerRoute
   '/mockups/signup': typeof MockupsSignupRoute
   '/r/$reportId': typeof RReportIdRoute
   '/admin/billing': typeof AppAdminBillingRoute
@@ -617,6 +625,7 @@ export interface FileRoutesById {
   '/_authenticated/subscribe': typeof AuthenticatedSubscribeRoute
   '/accept-invitation/$id': typeof AcceptInvitationIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/live-rank-worker': typeof ApiLiveRankWorkerRoute
   '/mockups/signup': typeof MockupsSignupRoute
   '/r/$reportId': typeof RReportIdRoute
   '/_app/': typeof AppIndexRoute
@@ -689,6 +698,7 @@ export interface FileRouteTypes {
     | '/subscribe'
     | '/accept-invitation/$id'
     | '/api/health'
+    | '/api/live-rank-worker'
     | '/mockups/signup'
     | '/r/$reportId'
     | '/p/$projectId'
@@ -757,6 +767,7 @@ export interface FileRouteTypes {
     | '/subscribe'
     | '/accept-invitation/$id'
     | '/api/health'
+    | '/api/live-rank-worker'
     | '/mockups/signup'
     | '/r/$reportId'
     | '/admin/billing'
@@ -825,6 +836,7 @@ export interface FileRouteTypes {
     | '/_authenticated/subscribe'
     | '/accept-invitation/$id'
     | '/api/health'
+    | '/api/live-rank-worker'
     | '/mockups/signup'
     | '/r/$reportId'
     | '/_app/'
@@ -889,6 +901,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OpenaiAppsChallengeRoute: typeof Char91DotwellKnownChar93OpenaiAppsChallengeRoute
   AcceptInvitationIdRoute: typeof AcceptInvitationIdRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiLiveRankWorkerRoute: typeof ApiLiveRankWorkerRoute
   MockupsSignupRoute: typeof MockupsSignupRoute
   RReportIdRoute: typeof RReportIdRoute
   ApiAdminBillingRoute: typeof ApiAdminBillingRoute
@@ -1071,6 +1084,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/live-rank-worker': {
+      id: '/api/live-rank-worker'
+      path: '/api/live-rank-worker'
+      fullPath: '/api/live-rank-worker'
+      preLoaderRoute: typeof ApiLiveRankWorkerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mockups/signup': {
@@ -1618,6 +1638,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OpenaiAppsChallengeRoute,
   AcceptInvitationIdRoute: AcceptInvitationIdRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiLiveRankWorkerRoute: ApiLiveRankWorkerRoute,
   MockupsSignupRoute: MockupsSignupRoute,
   RReportIdRoute: RReportIdRoute,
   ApiAdminBillingRoute: ApiAdminBillingRoute,

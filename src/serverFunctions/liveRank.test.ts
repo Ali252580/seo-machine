@@ -1,6 +1,7 @@
+import { z } from "zod";
 import { expect, it, vi } from "vitest";
 import { liveHistory, changeLiveRun } from "./liveRank";
-import type { Target, Observation } from "@/shared/liveRank";
+import type { Target } from "@/shared/liveRank";
 const c = vi.hoisted(() => ({
   userId: "u",
   projectId: "a",
@@ -26,13 +27,19 @@ vi.mock("@tanstack/react-start", () => ({
     }),
   }),
 }));
-vi.mock("@/db/schema", async () => import("@/db/project-context.schema"));
+vi.mock("@/db/schema", async () => ({
+  ...(await import("@/db/project-context.schema")),
+  ...(await import("@/db/app.schema")),
+}));
 vi.mock("@/db", async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const { drizzle } = await import("drizzle-orm/sqlite-proxy");
   const conn = new DatabaseSync(":memory:");
   conn.exec(
     "create table project_context_sections (project_id text,key text,title text, content text,updated_at text,updated_by text,primary key(project_id,key))",
+  );
+  conn.exec(
+    "create table projects (id text,domain text,archived_at text);insert into projects values ('a','example.ir',NULL)",
   );
   return {
     db: drizzle(async (sql, params, method) => {
@@ -62,40 +69,68 @@ const start = () =>
   });
 const history = async () =>
   (await liveHistory({ data: { projectId: c.projectId } })).runs;
-it("persists one snapshot and isolates runs by authenticated user and project", async () => {
+import { pairRankWorker } from "./liveRank";
+import { handleWorker, digestKey } from "@/server/features/liveRankQueue";
+const secret = "0".repeat(64);
+function send(body: unknown, token = secret, project = "a") {
+  const raw = JSON.stringify(body);
+  return handleWorker(
+    new Request("https://example.ir/api/live-rank-worker", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + token,
+        "x-project-id": project,
+        "content-length": String(new TextEncoder().encode(raw).length),
+      },
+      body: raw,
+    }),
+  );
+}
+it("queues automatic checks, isolates data, validates worker callbacks, handles captcha and revocation", async () => {
   await start();
   await start();
   expect(await history()).toHaveLength(1);
-  const input: Observation = {
-    city: "تهران",
-    country: "IR",
-    device: "mobile",
-    count: 10,
-    confirmed: true,
-    observedAt: new Date().toISOString(),
-    evidence: { kind: "found", position: 3, url: "https://example.ir" },
-  };
-  const save = () =>
-    changeLiveRun({
-      data: { projectId: c.projectId, id, action: { kind: "save", input } },
-    });
   c.projectId = "b";
   expect(await history()).toEqual([]);
-  await expect(save()).rejects.toThrow("NOT_FOUND");
   c.projectId = "a";
   c.userId = "other";
   expect(await history()).toEqual([]);
-  await expect(save()).rejects.toThrow("NOT_FOUND");
   c.userId = "u";
   c.role = "viewer";
-  await expect(save()).rejects.toThrow("denied");
+  await expect(start()).rejects.toThrow("denied");
   c.role = "owner";
-  await save();
-  await save();
-  expect(await history()).toMatchObject([{ snapshot: { rank: 3 } }]);
-  await expect(
-    changeLiveRun({ data: { projectId: "a", id, action: { kind: "cancel" } } }),
-  ).rejects.toThrow("CONFLICT");
+  const poll = { kind: "poll" };
+  expect((await send(poll)).status).toBe(403);
+  await pairRankWorker({
+    data: { projectId: "a", fingerprint: await digestKey(secret) },
+  });
+  expect((await send(poll, "1".repeat(64))).status).toBe(403);
+  expect((await send(poll, secret, "b")).status).toBe(403);
+  const jobSchema = z
+    .object({ id: z.string(), lease: z.string(), query: z.string() })
+    .passthrough();
+  const getJob = async () =>
+    z.object({ job: jobSchema }).parse(await (await send(poll)).json()).job;
+  const job = await getJob();
+  expect(job.query).toBe(target.query);
+  expect(job.target).toBeUndefined();
+  expect(await (await send(poll)).json()).not.toHaveProperty("job");
+  const done = {
+    kind: "complete",
+    id,
+    lease: job.lease,
+    observedAt: new Date().toISOString(),
+    links: ["https://a.com", "https://example.ir/سلام"],
+  };
+  expect((await send({ ...done, lease: crypto.randomUUID() })).status).toBe(
+    409,
+  );
+  expect((await send({ ...done, links: [] })).status).toBe(400);
+  expect((await send(done)).status).toBe(200);
+  expect((await send(done)).status).toBe(409);
+  expect(await history()).toMatchObject([
+    { snapshot: { rank: 2, source: "IRAN_VPS", complete: false } },
+  ]);
   const batch = {
     data: {
       projectId: "a",
@@ -110,7 +145,26 @@ it("persists one snapshot and isolates runs by authenticated user and project", 
   await changeLiveRun(batch);
   await changeLiveRun(batch);
   expect((await history()).filter((r) => !r.snapshot)).toHaveLength(2);
-  expect((await history()).some((r) => r.target.query === "second")).toBe(true);
+  const second = await getJob();
+  expect(
+    (
+      await send({
+        kind: "failed",
+        code: "GOOGLE_CHALLENGE",
+        id: second.id,
+        lease: second.lease,
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    z.object({ pause: z.number() }).parse(await (await send(poll)).json())
+      .pause,
+  ).toBeGreaterThan(890);
+  const runs = await history();
+  expect(runs.filter((r) => r.snapshot)).toHaveLength(1);
+  expect(runs.find((r) => r.error)?.snapshot).toBeUndefined();
+  await pairRankWorker({ data: { projectId: "a", fingerprint: null } });
+  expect((await send(poll)).status).toBe(403);
   target.target = "other.ir";
   await expect(start()).rejects.toThrow("VALIDATION_ERROR");
 });

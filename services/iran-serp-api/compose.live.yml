@@ -1,0 +1,20 @@
+services:
+  rank:
+    build:
+      context: .
+      dockerfile: Dockerfile.live
+    restart: unless-stopped
+    init: true
+    mem_limit: 1500m
+    shm_size: 256m
+    environment:
+      RANK_APP_ORIGIN: https://seo-machine-api-lyart.vercel.app
+      RANK_PROJECT_ID: ${RANK_PROJECT_ID:?set RANK_PROJECT_ID}
+    volumes:
+      - identity:/data
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+volumes:
+  identity: {}

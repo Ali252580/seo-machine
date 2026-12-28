@@ -5,7 +5,7 @@ import { it, expect, vi } from "vitest";
 import { Results } from "./Results";
 import { distribution } from "./Overview";
 import { LiveRank } from "./LiveRank";
-import { ObservationForm } from "./Forms";
+import { NewCheck } from "./Forms";
 import { getProjectNavGroups } from "@/client/navigation/items";
 import { record, type Run } from "@/shared/liveRank";
 vi.mock("@/serverFunctions/liveRank", () => ({
@@ -34,21 +34,18 @@ it("keeps both project links adjacent", () => {
     "/p/$projectId/live-rank",
   );
 });
-it("opens only a user-initiated Google link with the exact query", () => {
+it("starts a server job without asking for rank entry", () => {
   const html = render(
-    h(ObservationForm, {
-      run,
+    h(NewCheck, {
+      domain: "example.ir",
+      language: "fa",
+      country: "IR",
       busy: false,
-      close: vi.fn(),
-      save: vi.fn(),
-      cancel: vi.fn(),
+      start: vi.fn(),
     }),
   );
-  expect(html).toContain(
-    new URLSearchParams({ q: run.target.query }).toString(),
-  );
-  expect(html).toContain("فهرست لینک‌ها");
-  expect(html).toContain("منتظر مشاهده");
+  expect(html).toContain("شروع بررسی");
+  expect(html).not.toContain('name="rank"');
 });
 it("renders a resumable check and partial history separately", () => {
   const client = new QueryClient();
@@ -66,6 +63,7 @@ it("renders a resumable check and partial history separately", () => {
     language: "fa",
     country: "IR",
     editable: true,
+    worker: { online: false, paired: false, lastSeen: null },
     runs: [partial, { ...run, id: "pending" }],
   });
   const html = render(
@@ -75,8 +73,8 @@ it("renders a resumable check and partial history separately", () => {
   expect(table).toContain("در ۳۰ نتیجه یافت نشد");
   expect(distribution([partial], 30)[0].notRanking).toBe(1);
   expect(table).toContain("بررسی ناقص");
-  expect(html).toContain("منتظر مشاهده");
+  expect(html).toContain("در صف یا در حال اجرا");
   expect(html).toContain("دامنه‌های تحت ردیابی");
-  expect(html).toContain("دریافت خودکار غیرفعال");
+  expect(html).toContain("متصل نشده");
   expect(table).not.toContain("در ۱۰۰ نتیجه یافت نشد");
 });

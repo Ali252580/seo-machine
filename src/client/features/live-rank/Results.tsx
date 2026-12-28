@@ -52,8 +52,8 @@ function Evidence({ run }: { run: Run }) {
         <time dateTime={s.observedAt}>{stamp(s.observedAt)}</time>
       </div>
       <p>
-        مشاهدهٔ شخصی · {s.evidence === "list" ? "فهرست مرتب" : "ثبت دستی"} ·{" "}
-        {s.country}، {s.city} · {devices[s.device]} · موقعیت اعلامی
+        مرورگر سرور ایران · {s.country}، {s.city} · {devices[s.device]} · موقعیت
+        هدف‌گذاری‌شده، تأیید جغرافیایی نشده
       </p>
       {(s.city !== run.target.city ||
         s.country !== run.target.country ||
@@ -178,7 +178,7 @@ function RankTable({
               {num(t.depth)}
             </span>
             <p>
-              {devices[x.device]} · {x.city} · دستی
+              {devices[x.device]} · {x.city} · سرور ایران
             </p>
             {stamp(x.observedAt)}
           </div>
@@ -318,7 +318,7 @@ export function Results({
         <div className="rounded-2xl border border-dashed border-base-300 p-7 text-center text-sm">
           {search
             ? "عبارتی پیدا نشد."
-            : "با ثبت اولین مشاهده، رتبه و لینک اینجا نمایش داده می‌شوند."}
+            : "پس از اولین پاسخ معتبر سرور، رتبه و لینک اینجا نمایش داده می‌شوند."}
         </div>
       )}
       {!!groups.size && (

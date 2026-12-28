@@ -1,0 +1,7 @@
+FROM mcr.microsoft.com/playwright:v1.59.1-noble
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev && mkdir -p /data && chown pwuser:pwuser /data
+COPY src/live-worker.mjs src/google-scraper.mjs src/search-policy.mjs ./src/
+USER pwuser
+ENTRYPOINT ["node","src/live-worker.mjs"]
