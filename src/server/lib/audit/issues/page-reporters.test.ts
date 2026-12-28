@@ -161,6 +161,34 @@ describe("runPageReporters", () => {
     expect(types).toContain("thin-content");
   });
 
+  it("compares relative HTML and header canonicals without changing path semantics", () => {
+    const url = "https://example.com/a/%d8%b9";
+    const types = issueTypes(
+      makePage({ url, canonicalUrl: "%D8%B9#top", headerCanonicalUrl: url }),
+    );
+    expect(
+      issueTypes(
+        makePage({
+          url: "https://site.test/a%2Fb",
+          canonicalUrl: "https://site.test/a/b",
+        }),
+      ),
+    ).toContain("canonicalized-page");
+    expect(types).not.toContain("canonical-conflict");
+    expect(types).not.toContain("canonicalized-page");
+    for (const canonicalUrl of [
+      url + "?id=1",
+      url + "/",
+      url.replace("/a/", "/A/"),
+      url.replace("example.com", "other.org"),
+      url + "%2F",
+    ]) {
+      expect(issueTypes(makePage({ url, canonicalUrl }))).toContain(
+        "canonicalized-page",
+      );
+    }
+  });
+
   it("flags indexability and canonical signals", () => {
     expect(
       issueTypes(makePage({ isIndexable: false, robotsMeta: "noindex" })),
@@ -229,6 +257,19 @@ function makeSlimPage(overrides: Partial<SlimPage>): SlimPage {
 }
 
 describe("findDuplicates", () => {
+  it("keeps self-canonical Persian pages in duplicate analysis", () => {
+    const issues = findDuplicates([
+      makeSlimPage({
+        url: "https://site.test/%d8%b9",
+        canonicalUrl: "/%D8%B9",
+        title: "Same",
+      }),
+      makeSlimPage({ url: "https://site.test/b", title: "Same" }),
+    ]);
+    expect(
+      issues.filter((i) => i.issueType === "duplicate-title"),
+    ).toHaveLength(2);
+  });
   it("flags duplicate titles across pages and includes the other URLs", () => {
     const issues = findDuplicates([
       makeSlimPage({ url: "https://example.com/a", title: "Same" }),

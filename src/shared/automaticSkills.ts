@@ -23,6 +23,19 @@ export const skillRunSchema = skillReportSchema.extend({
   status: z.enum(["reviewed", "partial", "needs_input", "error"]),
   updatedAt: z.string().datetime(),
   tools: z.array(z.string()).max(4),
+  chargedCredits: z.number().nonnegative().optional(),
+  diagnostics: z
+    .array(
+      z.object({
+        url: z.string(),
+        finalUrl: z.string(),
+        status: z.number().optional(),
+        ms: z.number(),
+        reason: z.string(),
+      }),
+    )
+    .max(16)
+    .optional(),
   writingTopic: writingTopicSchema.optional(),
   topicMarket: z
     .object({

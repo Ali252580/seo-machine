@@ -33,6 +33,32 @@ function ReportBody({
           timeStyle: "short",
         })}
       </p>
+      {current.chargedCredits !== undefined && (
+        <p className="text-sm">
+          کسر از اعتبار سازمان در این اجرا ·{" "}
+          {current.chargedCredits.toLocaleString("fa")} اعتبار
+        </p>
+      )}
+      {!!current.diagnostics?.length && (
+        <details
+          className="text-sm"
+          open={current.diagnostics.every((d) => d.reason !== "خوانده شد")}
+        >
+          <summary className="cursor-pointer">جزئیات دریافت صفحات</summary>
+          <ul className="divide-y divide-base-300">
+            {current.diagnostics.map((d) => (
+              <li key={d.url} className="py-2 [overflow-wrap:anywhere]">
+                <div dir="ltr">
+                  {d.url}
+                  {d.url !== d.finalUrl && " → " + d.finalUrl}
+                </div>
+                {d.reason} · {d.status && <bdi>HTTP {d.status} · </bdi>}
+                {d.ms.toLocaleString("fa")} میلی‌ثانیه
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <div className="flex flex-wrap gap-2">
         {current.writingTopic && (
           <Link
@@ -75,6 +101,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   const settings = useQuery({
     queryKey: ["projectAutomation", projectId],
     queryFn: () => getProjectAutomation({ data: { projectId } }),
+    refetchInterval: 60000,
   });
   const query = useQuery({
     queryKey: ["automaticSkillRuns", projectId],
@@ -95,6 +122,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
       });
       await Promise.all([
         query.refetch(),
+        settings.refetch(),
         queryClient.invalidateQueries({
           queryKey: ["scheduledWritingTopic", projectId],
         }),
@@ -152,6 +180,21 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
         aria-label={label + " برای " + tasks[name][0]}
         disabled={execution.isPending}
         onClick={() => {
+          const last = find(name)?.chargedCredits;
+          const balance = settings.data?.creditBalance;
+          const message = [
+            tasks[name][0],
+            "موجودی سازمان · " +
+              (balance == null
+                ? "نامشخص"
+                : balance.toLocaleString("fa") + " اعتبار"),
+            last !== undefined
+              ? "هزینهٔ اجرای قبل · " + last.toLocaleString("fa") + " اعتبار"
+              : "هزینهٔ قبلی ثبت نشده است.",
+            "خواندن صفحات و سرچ کنسول رایگان است. هزینهٔ مدل و ابزارهای پولی به مصرف بستگی دارد و سقف ثابت ندارد.",
+            "اجرا شود؟",
+          ].join("\n");
+          if (!window.confirm(message)) return;
           dialog.current?.close();
           execution.mutate(name, {
             onSuccess: (ok) => {

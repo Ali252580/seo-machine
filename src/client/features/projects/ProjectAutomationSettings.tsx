@@ -117,6 +117,12 @@ export function ProjectAutomationSettings({
           ببینید.
         </p>
         <p className="text-sm leading-7">
+          {settings.data?.creditBalance != null && (
+            <>
+              موجودی سازمان · {settings.data.creditBalance.toLocaleString("fa")}{" "}
+              اعتبار.{" "}
+            </>
+          )}
           تحقیق کلمات، بررسی رقبا، سئوی محلی و تحلیل هوش مصنوعی اعتبار مصرف
           می‌کنند. هزینه سقف مبلغ ندارد. محتوا منتشر و پیامی ارسال نمی‌شود.
         </p>

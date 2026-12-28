@@ -1,3 +1,4 @@
+import { keepStoredIssue } from "@/server/lib/audit/issues/storedCanonical";
 import { and, desc, eq, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { audits, auditIssues, auditPages, projects } from "@/db/schema";
@@ -46,5 +47,5 @@ export async function completedSnapshot(
       .from(auditIssues)
       .where(eq(auditIssues.auditId, run.id)),
   ]);
-  return { ...run, pages, issues };
+  return { ...run, pages, issues: issues.filter(keepStoredIssue) };
 }

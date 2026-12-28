@@ -118,7 +118,7 @@ async function addPages(args: Params, rows: ReturnType<typeof selectedPages>) {
 }
 export async function runProjectSetup(
   args: Params,
-): Promise<Pick<SkillRun, "status" | "report">> {
+): Promise<Pick<SkillRun, "status" | "report" | "diagnostics">> {
   const { projectId, domain, used } = args;
   if (!domain)
     return {
@@ -147,8 +147,13 @@ export async function runProjectSetup(
     " صفحه قابل خواندن بود.";
   if (!set.pages.length)
     return {
+      diagnostics: set.diagnostics,
       status: "partial",
-      report: [summary, gsc.note, "هیچ صفحه‌ای اضافه نشد."].join("\n\n"),
+      report: [
+        summary,
+        gsc.note,
+        "هیچ صفحه‌ای اضافه نشد و مدل اجرا نشد. جزئیات دریافت را بررسی کنید. برای خطای شبکه یا پایان مهلت دوباره تلاش کنید. در صورت نبود متن، عنوان و محتوای HTML صفحه را بررسی کنید.",
+      ].join("\n\n"),
     };
   const chosen = await classify(set, args).catch((error: unknown) => {
     console.error("[setup] page classification failed", { projectId, error });
@@ -156,6 +161,7 @@ export async function runProjectSetup(
   });
   if (!chosen)
     return {
+      diagnostics: set.diagnostics,
       status: "partial",
       report: [
         summary,
@@ -175,6 +181,7 @@ export async function runProjectSetup(
     saved < fresh.length;
   const competitors = context.competitors.map((c) => c.domain).slice(0, 10);
   return {
+    diagnostics: set.diagnostics,
     status: partial ? "partial" : "reviewed",
     report: [
       summary,

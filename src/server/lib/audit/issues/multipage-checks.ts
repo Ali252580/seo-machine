@@ -1,3 +1,4 @@
+import { sameCanonical } from "../url-utils";
 /**
  * Pure cross-page checks (no database access): duplicate grouping and
  * redirect chain/loop detection. The D1-backed checks (broken links,
@@ -40,7 +41,9 @@ function isOkHtmlPage(page: SlimPage): boolean {
 function isDuplicateCandidate(page: SlimPage): boolean {
   if (!isOkHtmlPage(page) || !page.isIndexable) return false;
   const effectiveCanonical = page.canonicalUrl ?? page.headerCanonicalUrl;
-  return !effectiveCanonical || effectiveCanonical === page.url;
+  return (
+    !effectiveCanonical || sameCanonical(effectiveCanonical, page.url, page.url)
+  );
 }
 
 export function findDuplicates(pages: SlimPage[]): DetectedIssue[] {

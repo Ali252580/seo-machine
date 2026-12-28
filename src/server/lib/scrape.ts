@@ -1,3 +1,4 @@
+import { gscSiteMatchesProjectDomain } from "@/server/features/gsc/gscProjectSite";
 // Lightweight, dependency-free site reading shared by the chat agents
 // (onboarding + SAM): discover URLs from the sitemap (falling back to the
 // homepage) and extract readable text from each page via plain fetch. This is
@@ -50,43 +51,63 @@ async function readBoundedText(response: Response): Promise<string | null> {
   return result;
 }
 
-async function fetchText(url: string): Promise<string | null> {
-  try {
-    const response = await fetch(url, {
-      headers: { "user-agent": USER_AGENT, accept: "text/html,*/*" },
-      // Manual redirects so we can re-validate each hop against the SSRF guard;
-      // redirect:"follow" would let a 30x to an internal host bypass it.
-      redirect: "manual",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
+type ReadTrace = { finalUrl: string; status?: number; reason?: string };
 
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) return null;
-      let redirectUrl: string;
-      try {
-        // Re-validates host, blocks private IPs, and does DoH DNS resolution.
-        redirectUrl = await normalizeAndValidateStartUrl(
-          new URL(location, url).toString(),
-        );
-      } catch {
-        return null; // blocked or invalid redirect destination
-      }
-      // One hop only; fetch the validated destination without following further.
-      const redirected = await fetch(redirectUrl, {
+async function fetchText(
+  url: string,
+  trace: ReadTrace = { finalUrl: url },
+  domain?: string,
+): Promise<string | null> {
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  try {
+    for (let hop = 0; hop <= 4; hop++) {
+      trace.finalUrl = url;
+      trace.status = undefined;
+      const response = await fetch(url, {
         headers: { "user-agent": USER_AGENT, accept: "text/html,*/*" },
         redirect: "manual",
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal,
       });
-      if (!redirected.ok) return null;
-      return await readBoundedText(redirected);
+      trace.status = response.status;
+      if (response.ok) {
+        if (!response.body) {
+          trace.reason = "پاسخ خالی";
+          return null;
+        }
+        const html = await readBoundedText(response);
+        if (!html)
+          trace.reason = html === null ? "حجم بیش از ۲ مگابایت" : "پاسخ خالی";
+        return html;
+      }
+      await response.body?.cancel();
+      if (response.status < 300 || response.status >= 400) {
+        trace.reason = "خطای HTTP";
+        return null;
+      }
+      const location = response.headers.get("location");
+      if (!location || hop === 4) {
+        trace.reason = "تغییر مسیر ناقص یا طولانی";
+        return null;
+      }
+      try {
+        url = await normalizeAndValidateStartUrl(new URL(location, url).href);
+        if (domain && !gscSiteMatchesProjectDomain(url, domain)) {
+          trace.reason = "تغییر مسیر خارج از دامنه";
+          return null;
+        }
+      } catch {
+        trace.reason = "مقصد تغییر مسیر نامعتبر یا مسدود";
+        return null;
+      }
     }
-
-    if (!response.ok) return null;
-    return await readBoundedText(response);
-  } catch {
-    return null;
+  } catch (error) {
+    trace.reason =
+      signal.aborted ||
+      (error instanceof Error && error.name === "TimeoutError")
+        ? "پایان مهلت دریافت"
+        : "خطای شبکه";
   }
+  return null;
 }
 
 /** Public reads keep the same DNS, redirect, timeout and response-size guards. */
@@ -155,7 +176,7 @@ function decodeEntities(value: string): string {
 }
 
 /** Use the page's actual sections as evidence for a rewrite. */
-function articleBodyText(html: string) {
+function articleBodyText(html: string, setup = false) {
   const document = parseDocument(html);
   const main = DomUtils.findOne(
     (tag) => tag.name === "main" || tag.attribs.role === "main",
@@ -182,6 +203,18 @@ function articleBodyText(html: string) {
     .map((tag) => DomUtils.textContent(tag).replace(/\s+/gu, " ").trim())
     .filter(Boolean);
   const text = [...new Set(lines)].join("\n");
+  if (setup && text.length < 80) {
+    // Builders often put the service description directly in div/span nodes.
+    const all = (body?.children ?? document.children)
+      .map((node) => DomUtils.textContent(node))
+      .join(" ")
+      .replace(/\s+/gu, " ")
+      .trim();
+    return (all.length > text.length ? all : text).slice(
+      0,
+      ARTICLE_PAGE_CHAR_LIMIT,
+    );
+  }
   if (!text) return htmlToText(html).slice(0, ARTICLE_PAGE_CHAR_LIMIT);
   if (text.length <= ARTICLE_PAGE_CHAR_LIMIT) return text;
   // Service areas often sit near the middle of the page, outside both excerpts.
@@ -207,6 +240,49 @@ function articleBodyText(html: string) {
     "\n…\n" +
     text.slice(-2_400)
   );
+}
+
+export async function readSetupPage(raw: string, domain: string) {
+  const started = Date.now();
+  const trace: ReadTrace = { finalUrl: raw };
+  const finish = (reason: string, page?: ScrapedPage) => ({
+    page,
+    trace: {
+      url: raw,
+      finalUrl: trace.finalUrl.split(/[?#]/)[0],
+      status: trace.status,
+      ms: Date.now() - started,
+      reason,
+    },
+  });
+  let url: string;
+  try {
+    url = await normalizeAndValidateStartUrl(raw);
+    if (!gscSiteMatchesProjectDomain(url, domain))
+      return finish("خارج از دامنه");
+  } catch {
+    return finish("نشانی نامعتبر یا مسدود");
+  }
+  const html = await fetchText(url, trace, domain);
+  if (!html) return finish(trace.reason ?? "دریافت ناموفق");
+  try {
+    const title =
+      extractTitle(html) ||
+      htmlToText(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? "");
+    if (!title) return finish("بدون عنوان و H1");
+    if (
+      /\b404\b|not found|صفحه پیدا نشد|just a moment|access denied/i.test(title)
+    )
+      return finish("صفحهٔ خطا یا مسدود");
+    const text = articleBodyText(html, true);
+    if (text.trim().length < 80) return finish("متن کمتر از ۸۰ نویسه");
+    return finish(
+      "خوانده شد",
+      structuredClone({ url: trace.finalUrl, title, text }),
+    );
+  } catch {
+    return finish("خطای استخراج متن");
+  }
 }
 
 /** Fetches one (already-validated) URL and shapes it as a page, or null if it

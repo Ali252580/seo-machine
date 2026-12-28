@@ -1,3 +1,4 @@
+import { normalizeEscapes } from "@/shared/urlEscapes";
 /**
  * URL normalization and utility functions for the site audit crawler.
  */
@@ -33,7 +34,7 @@ export function normalizeUrl(url: string, base?: string): string | null {
     // Lowercase hostname
     parsed.hostname = parsed.hostname.toLowerCase();
 
-    return parsed.toString();
+    return normalizeEscapes(parsed.toString());
   } catch {
     return null;
   }
@@ -155,4 +156,9 @@ export function detectUrlTemplate(pathname: string): string {
  */
 export function getOrigin(url: string): string {
   return new URL(url).origin;
+}
+
+export function sameCanonical(a: string, b: string, base: string) {
+  const left = normalizeUrl(a, base);
+  return left !== null && left === normalizeUrl(b, base);
 }

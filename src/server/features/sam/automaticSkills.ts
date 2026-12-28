@@ -1,3 +1,9 @@
+import { withRunCredits, runCredits } from "@/server/billing/runCredits";
+import {
+  clusteringEvidence,
+  clusteringSummary,
+  registerClusteringSources,
+} from "./clusteringEvidence";
 import { and, asc, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { generateText, stepCountIs } from "ai";
 import { db } from "@/db";
@@ -23,6 +29,7 @@ import {
   initialTool,
   reviewEvidence,
   reviewInstructions,
+  missingReviewReport,
 } from "./reviewEvidence";
 import { automaticSkillTools } from "./automaticSkillTools";
 import { capToolOutput } from "./samToolOutput";
@@ -67,6 +74,13 @@ export async function runAutomaticSkill(
   requested?: AutomaticSkill,
   saveNewPages = false,
 ) {
+  return withRunCredits(() => executeSkill(projectId, requested, saveNewPages));
+}
+async function executeSkill(
+  projectId: string,
+  requested: AutomaticSkill | undefined,
+  saveNewPages: boolean,
+) {
   const isEnabled = async () =>
     requested !== undefined ||
     (await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY));
@@ -110,7 +124,7 @@ export async function runAutomaticSkill(
   const used: string[] = [];
   let report: Pick<
     SkillRun,
-    "status" | "report" | "writingTopic" | "topicMarket"
+    "status" | "report" | "writingTopic" | "topicMarket" | "diagnostics"
   >;
   try {
     const textModel = await getTextModel();
@@ -203,6 +217,11 @@ export async function runAutomaticSkill(
       const instructions = await (await getActiveSamSkillSource()).load(name);
       if (!instructions) throw new Error("Skill unavailable");
       const failures = new Set<string>();
+      const clustering =
+        name === "keyword-clustering"
+          ? await clusteringEvidence(projectId, owner.domain)
+          : null;
+      if (clustering) registerClusteringSources(clustering, used, failures);
       const evidence = await reviewEvidence({
         name,
         owner,
@@ -212,14 +231,15 @@ export async function runAutomaticSkill(
         failures,
         beforeCall,
       });
-      if (evidence && "missing" in evidence)
+      if (clustering && !clustering.pairs.length && !clustering.keywords.length)
         report = {
           status: "needs_input",
           report:
-            evidence.missing === "project domain"
-              ? "ابتدا دامنهٔ پروژه را ثبت کنید."
-              : "هنوز رقیبی برای تحلیل ثبت نشده است. ابتدا بررسی رقبای بازار را اجرا کنید.",
+            clustering.note +
+            " برای گروه‌بندی، اتصال و دامنه را بررسی یا کلمات هدف را ذخیره کنید. مدل اجرا نشد.",
         };
+      else if (evidence?.missing)
+        report = missingReviewReport(evidence.missing);
       else {
         await beforeCall();
         const first = initialTool[name];
@@ -256,7 +276,7 @@ export async function runAutomaticSkill(
                   locationCode: owner.locationCode,
                   languageCode: owner.languageCode,
                 },
-                evidence,
+                evidence: clustering ?? evidence,
                 context,
                 previousReports: previous
                   .filter((r) => r.name !== name)
@@ -279,6 +299,7 @@ export async function runAutomaticSkill(
                   ? { type: "tool" as const, toolName: first }
                   : "auto",
           }),
+          maxRetries: 0,
           maxOutputTokens: 3000,
           abortSignal: AbortSignal.timeout(70000),
           onStepFinish: async (step) => {
@@ -308,6 +329,8 @@ export async function runAutomaticSkill(
             result.text.replace(/^```(?:json)?\s*|\s*```$/g, "").trim(),
           ),
         );
+        if (clustering)
+          report.report = clusteringSummary(clustering, report.report);
         if (report.status === "reviewed" && (!used.length || failures.size > 0))
           report.status = "partial";
       }
@@ -326,6 +349,7 @@ export async function runAutomaticSkill(
   }
   const run: SkillRun = {
     ...report,
+    chargedCredits: runCredits(),
     name,
     updatedAt: new Date().toISOString(),
     tools: used,

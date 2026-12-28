@@ -1,3 +1,4 @@
+import { getCreditBalance } from "@/server/billing/subscription";
 import { createServerFn } from "@tanstack/react-start";
 import { searchSetupPages } from "@/server/features/sam/runProjectSetup";
 import { z } from "zod";
@@ -32,6 +33,9 @@ export const getProjectAutomation = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)
   .handler(async ({ context }) => ({
+    creditBalance: hasOrgPermission(context.role, { integration: ["manage"] })
+      ? await getCreditBalance(context.organizationId).catch(() => null)
+      : null,
     enabled: await getAutomationEnabled(context.projectId),
     autoPages: await getAutomationEnabled(context.projectId, AUTO_PAGES_KEY),
     skillsEnabled: await getAutomationEnabled(

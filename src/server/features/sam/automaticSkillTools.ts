@@ -34,13 +34,7 @@ const allowed: Record<AutomaticSkill, string[]> = {
     "get_keyword_metrics",
     "get_serp_results",
   ],
-  "keyword-clustering": [
-    "list_content_clusters",
-    ...reading,
-    "list_saved_keywords",
-    "get_search_console_performance",
-    "get_serp_results",
-  ],
+  "keyword-clustering": ["list_content_clusters", ...reading],
   "competitive-landscape": [
     "list_saved_keywords",
     "get_search_console_performance",

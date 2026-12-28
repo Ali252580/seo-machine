@@ -8,7 +8,6 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 export const initialTool: Partial<Record<AutomaticSkill, string>> = {
   "seo-coach": "compare_search_console_pages",
   "seo-audit": "get_audit_issues",
-  "keyword-clustering": "list_saved_keywords",
   "link-prospecting": "map_links",
   "local-seo": "read_pages",
 };
@@ -22,7 +21,7 @@ export const reviewInstructions: Partial<Record<AutomaticSkill, string>> = {
   "seo-coach":
     "Use compare_search_console_pages or get_search_console_performance first. Give one evidence-backed priority. Never treat missing data as zero.",
   "keyword-clustering":
-    "Start with list_saved_keywords and list_content_clusters. Group by intent and match existing URLs, including key pages. Never claim these suggestions have been saved.",
+    "Use the supplied verified Search Console query/page pairs and saved keywords. Propose at least one intent group and its actual landing URL when pairs exist, even with few saved terms. No further permission is needed to analyze these rows. Check list_content_clusters for existing targets. Never claim these suggestions have been saved.",
   "link-prospecting":
     "Use backlink evidence for the site and registered competitors. Distinguish verified referring pages from outreach ideas. No messages.",
   "local-seo":
@@ -115,4 +114,14 @@ export async function reviewEvidence({
     failures.add("web_search");
     return { pages, discoveryUnavailable: true };
   }
+}
+
+export function missingReviewReport(missing: string) {
+  return {
+    status: "needs_input" as const,
+    report:
+      missing === "project domain"
+        ? "ابتدا دامنهٔ پروژه را ثبت کنید."
+        : "هنوز رقیبی برای تحلیل ثبت نشده است. ابتدا بررسی رقبای بازار را اجرا کنید.",
+  };
 }

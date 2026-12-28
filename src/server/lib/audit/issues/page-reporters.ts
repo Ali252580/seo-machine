@@ -1,3 +1,4 @@
+import { sameCanonical } from "../url-utils";
 /**
  * Per-page issue reporters.
  *
@@ -123,7 +124,7 @@ export function runPageReporters(page: CrawledPageResult): DetectedIssue[] {
   if (
     page.canonicalUrl &&
     page.headerCanonicalUrl &&
-    page.canonicalUrl !== page.headerCanonicalUrl
+    !sameCanonical(page.canonicalUrl, page.headerCanonicalUrl, page.url)
   ) {
     report("canonical-conflict", {
       htmlCanonical: page.canonicalUrl,
@@ -131,7 +132,10 @@ export function runPageReporters(page: CrawledPageResult): DetectedIssue[] {
     });
   }
   const effectiveCanonical = page.canonicalUrl ?? page.headerCanonicalUrl;
-  if (effectiveCanonical && effectiveCanonical !== page.url) {
+  if (
+    effectiveCanonical &&
+    !sameCanonical(effectiveCanonical, page.url, page.url)
+  ) {
     report("canonicalized-page", { canonicalUrl: effectiveCanonical });
   }
 

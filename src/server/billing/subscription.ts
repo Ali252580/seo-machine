@@ -1,3 +1,4 @@
+import { recordDebit } from "./runCredits";
 import { isVerifiedPlatformAdmin } from "./platform-admin";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { and, eq, gte, sql } from "drizzle-orm";
@@ -214,6 +215,7 @@ export async function trackUsageCreditSpend(args: {
     .where(eq(billingUsage.id, chargeId))
     .limit(1);
   if (charged.length === 0) throw new AppError("INSUFFICIENT_CREDITS");
+  recordDebit(credits);
 
   await captureServerEvent({
     distinctId: args.customer.userId,

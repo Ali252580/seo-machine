@@ -1,4 +1,5 @@
-import { discoverSiteUrls, readPages } from "@/server/lib/scrape";
+import { normalizeEscapes } from "@/shared/urlEscapes";
+import { discoverSiteUrls, readSetupPage } from "@/server/lib/scrape";
 import { gscSiteMatchesProjectDomain } from "@/server/features/gsc/gscProjectSite";
 import { sort } from "remeda";
 import { z } from "zod";
@@ -25,7 +26,7 @@ export function pageKey(raw: string, domain: string) {
       )
     )
       return "";
-    return u.pathname.replace(/\/$/, "") || "/";
+    return normalizeEscapes(u.pathname).replace(/\/$/, "") || "/";
   } catch {
     return "";
   }
@@ -39,11 +40,13 @@ export async function collectSetupPages(
     urls: [] as string[],
     anchors: {} as Record<string, string>,
   }));
+  const topKeys = new Set(topUrls.map((url) => pageKey(url, domain)));
   const seen = new Set<string>();
   const known = new Set(existing.map((url) => pageKey(url, domain)));
   const urls = [
     ...Object.keys(index.anchors ?? {}),
     ...index.urls,
+    ...existing,
     ...topUrls,
   ].filter((url) => {
     const key = pageKey(url, domain);
@@ -59,7 +62,7 @@ export async function collectSetupPages(
       return -20;
     return (
       (index.anchors?.[url] ? 6 : 0) +
-      (topUrls.includes(url) ? 4 : 0) +
+      (topKeys.has(key) ? 4 : 0) +
       (known.has(key) ? -7 : 0) +
       (/\/(?:category|services|products)\//i.test(path) ? 2 : 0) +
       (/خدمات|قیمت|درباره|تماس|محصولات|services|about|contact|pricing/i.test(
@@ -72,26 +75,34 @@ export async function collectSetupPages(
   }
   const selected = sort(urls, (a, b) => score(b) - score(a)).slice(0, 16);
   const pages = [];
+  const diagnostics = [];
+  const accepted = new Set<string>();
   const deadline = Date.now() + 32000;
-  for (let i = 0; i < selected.length && Date.now() < deadline; i += 4) {
+  for (let i = 0; i < selected.length; i += 4) {
+    const group = selected.slice(i, i + 4);
+    if (Date.now() >= deadline) {
+      for (const url of group)
+        diagnostics.push({
+          url,
+          finalUrl: url,
+          ms: 0,
+          status: undefined,
+          reason: "پایان مهلت گروه؛ دریافت نشد",
+        });
+      continue;
+    }
     const batch = await Promise.all(
-      selected
-        .slice(i, i + 4)
-        .map(
-          async (url) =>
-            (await readPages([url], 1, { articleBody: true }).catch(() => null))
-              ?.pages[0],
-        ),
+      group.map((url) => readSetupPage(url, domain)),
     );
-    for (const page of batch) {
-      if (
-        !page?.title ||
-        page.text.trim().length < 80 ||
-        /404|not found|صفحه پیدا نشد|just a moment|access denied/i.test(
-          page.title,
-        )
-      )
+    for (const { page, trace } of batch) {
+      diagnostics.push(trace);
+      if (!page || !page.title) continue;
+      const key = pageKey(page.url, domain);
+      if (!key || accepted.has(key)) {
+        trace.reason = key ? "مقصد تکراری" : "مقصد نامناسب برای ثبت";
         continue;
+      }
+      accepted.add(key);
       pages.push({
         url: page.url,
         title: page.title.replace(/\s+/gu, " ").slice(0, 175),
@@ -99,7 +110,12 @@ export async function collectSetupPages(
       });
     }
   }
-  return { pages, discovered: urls.length, planned: selected.length };
+  return {
+    pages,
+    diagnostics,
+    discovered: urls.length,
+    planned: selected.length,
+  };
 }
 type Pages = Awaited<ReturnType<typeof collectSetupPages>>["pages"];
 export const setupPrompt =

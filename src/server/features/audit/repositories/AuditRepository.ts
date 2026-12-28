@@ -1,3 +1,4 @@
+import { keepStoredIssue } from "@/server/lib/audit/issues/storedCanonical";
 /**
  * Data access layer for site audit tables.
  * Provider-aware (D1 or Postgres) via the `@/db` handle. Covers audits,
@@ -280,7 +281,7 @@ async function getIssuesForAudit(
   auditId: string,
   filters: { severity?: "critical" | "warning" | "info"; issueType?: string },
 ) {
-  return db.query.auditIssues.findMany({
+  const rows = await db.query.auditIssues.findMany({
     where: and(
       eq(auditIssues.auditId, auditId),
       filters.severity ? eq(auditIssues.severity, filters.severity) : undefined,
@@ -289,6 +290,7 @@ async function getIssuesForAudit(
         : undefined,
     ),
   });
+  return rows.filter(keepStoredIssue);
 }
 
 async function getPagesForAudit(auditId: string) {
@@ -388,7 +390,7 @@ async function getAuditResultsForProject(auditId: string, projectId: string) {
     }),
   ]);
 
-  return { audit, pages, lighthouse, issues };
+  return { audit, pages, lighthouse, issues: issues.filter(keepStoredIssue) };
 }
 
 async function getLighthouseResultById(input: {

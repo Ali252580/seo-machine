@@ -1,3 +1,4 @@
+import { withRunCredits, runCredits } from "./runCredits";
 import type { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -186,6 +187,17 @@ describe("atomic usage ledger", () => {
     expect(
       state.sqlite!.prepare("SELECT COUNT(*) AS n FROM billing_usage").get(),
     ).toMatchObject({ n: 0 });
+  });
+  it("counts only committed debits for this automation", async () => {
+    await charge();
+    await withRunCredits(async () => {
+      expect(runCredits()).toBe(0);
+      await charge();
+      state.failInsert = true;
+      await expect(charge()).rejects.toThrow();
+      expect(runCredits()).toBe(32);
+    });
+    expect(runCredits()).toBeUndefined();
   });
   it("rolls the debit back if writing the ledger fails", async () => {
     state.failInsert = true;

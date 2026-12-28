@@ -1,0 +1,62 @@
+import { it, expect, vi } from "vitest";
+import {
+  clusteringEvidence,
+  clusteringSummary,
+  registerClusteringSources,
+} from "./clusteringEvidence";
+const api = vi.hoisted(() => ({
+  getConnection: vi.fn(),
+  getPerformance: vi.fn(),
+  getSavedKeywords: vi.fn(),
+}));
+vi.mock("@/server/features/gsc/services/GscService", () => ({
+  GscService: api,
+}));
+vi.mock("@/server/features/keywords/services/KeywordResearchService", () => ({
+  KeywordResearchService: api,
+}));
+const siteUrl = "sc-domain:example.org";
+it("collects verified query/page evidence with only two saved terms", async () => {
+  api.getConnection.mockResolvedValue({ siteUrl });
+  api.getSavedKeywords.mockResolvedValue({
+    rows: [{ keyword: "a" }, { keyword: "b" }],
+  });
+  api.getPerformance.mockResolvedValue({
+    siteUrl,
+    rows: [
+      { keys: ["تعمیر پکیج", "https://example.org/service"] },
+      { keys: ["foreign", "https://other.org/page"] },
+    ],
+  });
+  const data = await clusteringEvidence("project", "example.org");
+  expect(api.getPerformance).toHaveBeenCalledWith(
+    expect.objectContaining({
+      projectId: "project",
+      dimensions: ["query", "page"],
+      dataState: "final",
+      dateRange: "last_28_days",
+    }),
+  );
+  expect(data.keywords).toEqual(["a", "b"]);
+  expect(data.pairs).toHaveLength(1);
+  const used: string[] = [];
+  const failures = new Set<string>();
+  registerClusteringSources(data, used, failures);
+  expect(used).toEqual([
+    "list_saved_keywords",
+    "get_search_console_performance",
+  ]);
+  expect(failures.size).toBe(0);
+  expect(clusteringSummary(data)).toContain(
+    "تعمیر پکیج ← https://example.org/service",
+  );
+});
+it("rejects another property and distinguishes an empty dataset", async () => {
+  api.getConnection.mockResolvedValue({ siteUrl: "sc-domain:other.org" });
+  api.getSavedKeywords.mockResolvedValue({ rows: [] });
+  const data = await clusteringEvidence("project", "example.org");
+  expect(data.note).toContain("یکی نیست");
+  expect(api.getPerformance).not.toHaveBeenCalled();
+  expect(data.keywords).toEqual([]);
+  expect(data.pairs).toEqual([]);
+});
