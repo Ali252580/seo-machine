@@ -8,7 +8,6 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 
 export const initialTool: Partial<Record<AutomaticSkill, string>> = {
   "seo-coach": "compare_search_console_pages",
-  "seo-audit": "get_audit_issues",
   "link-prospecting": "map_links",
   "local-seo": "read_pages",
 };
@@ -17,8 +16,6 @@ export const reviewInstructions: Partial<Record<AutomaticSkill, string>> = {
     "Identify only evidence-backed competing businesses. Exclude listing portals, media, marketplaces, affiliates, and content directories. Label search discoveries as candidates, separate from registered domains. Web citations do not establish Google ranking. Prefer supplied results to duplicate paid requests.",
   "competitor-analysis":
     "Compare the sampled registered competitors against this project. At most three were sampled. Separate inaccessible sites. Compare actual services, content and gaps. Do not query the project domain in place of a rival or infer traffic.",
-  "seo-audit":
-    "Use saved audit results and inspect representative pages if absent. Label observations from a sample separately from crawl-wide metrics.",
   "seo-coach":
     "Use compare_search_console_pages or get_search_console_performance first. Give one evidence-backed priority. Never treat missing data as zero.",
   "link-prospecting":

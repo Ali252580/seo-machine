@@ -19,13 +19,7 @@ const allowed: Record<AutomaticSkill, string[]> = {
     "compare_search_console_pages",
     "get_search_opportunities",
   ],
-  "seo-audit": [
-    ...reading,
-    "get_audit_issues",
-    "get_audit_pages",
-    "get_backlinks_overview",
-    "get_domain_overview",
-  ],
+  "seo-audit": ["read_pages", "get_audit_issues", "get_audit_pages"],
   "keyword-research": [
     ...reading,
     "list_saved_keywords",

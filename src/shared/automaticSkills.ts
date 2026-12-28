@@ -24,6 +24,7 @@ export const skillRunSchema = skillReportSchema.extend({
   updatedAt: z.string().datetime(),
   tools: z.array(z.string()).max(4),
   chargedCredits: z.number().nonnegative().optional(),
+  auditId: z.string().optional(),
   diagnostics: z
     .array(
       z.object({

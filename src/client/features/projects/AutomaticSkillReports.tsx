@@ -1,93 +1,19 @@
-import { ReadDiagnostics } from "./ReadDiagnostics";
+import { ReportBody } from "./SkillReportBody";
 import { ClusteringPreview } from "./ClusteringPreview";
 import { formatPersianDate } from "@/shared/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  automaticSkills,
-  type AutomaticSkill,
-  type SkillRun,
-} from "@/shared/automaticSkills";
+import { automaticSkills, type AutomaticSkill } from "@/shared/automaticSkills";
 import {
   checkSetupSearchConsole,
   getProjectAutomation,
   getProjectSkillRuns,
   runProjectSkill,
 } from "@/serverFunctions/automation";
-import { Markdown } from "@/client/components/Markdown";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 import { useState, useRef } from "react";
 import { runMessage, guide, groups, statuses, tasks } from "./automationGuide";
-function ReportBody({
-  current,
-  projectId,
-}: {
-  current: SkillRun;
-  projectId: string;
-}) {
-  return (
-    <div className="space-y-4 p-4">
-      <p className="text-xs">
-        {statuses[current.status]} ·{" "}
-        {formatPersianDate(current.updatedAt, {
-          dateStyle: "medium",
-          timeStyle: "short",
-        })}
-      </p>
-      {current.chargedCredits !== undefined && (
-        <p className="text-sm">
-          کسر از اعتبار سازمان در این اجرا ·{" "}
-          {current.chargedCredits.toLocaleString("fa")} اعتبار
-        </p>
-      )}
-      <ReadDiagnostics current={current} />
-      <div className="flex flex-wrap gap-2">
-        {current.name === "keyword-clustering" && (
-          <Link
-            className="btn btn-sm"
-            to="/p/$projectId/clusters"
-            params={{ projectId }}
-          >
-            مشاهدهٔ نقشهٔ پیلار و کلاستر
-          </Link>
-        )}
-        {current.writingTopic && (
-          <Link
-            className="btn btn-sm"
-            to="/p/$projectId/content"
-            params={{ projectId }}
-            search={{ mode: "article" }}
-            hash="topic-research"
-          >
-            بررسی موضوع مقاله
-          </Link>
-        )}
-        {[
-          "competitor-analysis",
-          "competitive-landscape",
-          "seo-project-setup",
-          "local-seo",
-        ].includes(current.name) && (
-          <Link
-            className="btn btn-sm"
-            to="/p/$projectId/context"
-            params={{ projectId }}
-          >
-            ویرایش اطلاعات سایت و رقبا
-          </Link>
-        )}
-      </div>
-      <div className="overflow-x-auto text-sm [overflow-wrap:anywhere]">
-        <Markdown>{current.report}</Markdown>
-      </div>
-      <details className="text-xs">
-        <summary className="cursor-pointer">ابزارهای استفاده‌شده</summary>
-        {current.tools.join("، ") || "ابزاری ثبت نشده است"}
-      </details>
-    </div>
-  );
-}
 export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const settings = useQuery({

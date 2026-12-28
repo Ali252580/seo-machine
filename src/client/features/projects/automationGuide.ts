@@ -11,7 +11,7 @@ export const tasks = {
   ],
   "seo-audit": [
     "مشکلات فنی",
-    "خطاهای ثبت‌شده و نمونه‌ای از صفحات سایت را بررسی می‌کند.",
+    "آخرین خزش و نمونه‌ای از صفحات زنده را رایگان بررسی می‌کند.",
   ],
   "competitive-landscape": [
     "پیدا کردن رقبا",
@@ -81,6 +81,8 @@ export function runMessage(
   balance: number | null | undefined,
   last?: number,
 ) {
+  if (name === "seo-audit")
+    return "آخرین خزش و حداکثر سه صفحهٔ زنده بررسی می‌شود. اعتبار مصرف نمی‌شود و خزش تازه‌ای شروع نمی‌شود. اجرا شود؟";
   return [
     tasks[name][0],
     "موجودی سازمان · " +

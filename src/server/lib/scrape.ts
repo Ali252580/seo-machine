@@ -242,7 +242,11 @@ function articleBodyText(html: string, setup = false) {
   );
 }
 
-export async function readSetupPage(raw: string, domain: string) {
+export async function readSetupPage(
+  raw: string,
+  domain: string,
+  inspectHtml?: (html: string, finalUrl: string) => void,
+) {
   const started = Date.now();
   const trace: ReadTrace = { finalUrl: raw };
   const finish = (reason: string, page?: ScrapedPage) => ({
@@ -274,6 +278,7 @@ export async function readSetupPage(raw: string, domain: string) {
       /\b404\b|not found|صفحه پیدا نشد|just a moment|access denied/i.test(title)
     )
       return finish("صفحهٔ خطا یا مسدود");
+    inspectHtml?.(html, trace.finalUrl);
     const text = articleBodyText(html, true);
     if (text.trim().length < 80) return finish("متن کمتر از ۸۰ نویسه");
     return finish(
