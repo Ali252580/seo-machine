@@ -8,20 +8,10 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 
 export const initialTool: Partial<Record<AutomaticSkill, string>> = {
   "seo-coach": "compare_search_console_pages",
-  "link-prospecting": "map_links",
-  "local-seo": "read_pages",
 };
 export const reviewInstructions: Partial<Record<AutomaticSkill, string>> = {
-  "competitive-landscape":
-    "Identify only evidence-backed competing businesses. Exclude listing portals, media, marketplaces, affiliates, and content directories. Label search discoveries as candidates, separate from registered domains. Web citations do not establish Google ranking. Prefer supplied results to duplicate paid requests.",
-  "competitor-analysis":
-    "Compare the sampled registered competitors against this project. At most three were sampled. Separate inaccessible sites. Compare actual services, content and gaps. Do not query the project domain in place of a rival or infer traffic.",
   "seo-coach":
     "Use compare_search_console_pages or get_search_console_performance first. Give one evidence-backed priority. Never treat missing data as zero.",
-  "link-prospecting":
-    "Use backlink evidence for the site and registered competitors. Distinguish verified referring pages from outreach ideas. No messages.",
-  "local-seo":
-    "Only use a verified project service area. Resolve location with search_serp_locations when necessary. Do not assume the country is the target city.",
 };
 type Options = {
   name: AutomaticSkill;
@@ -41,18 +31,16 @@ export async function reviewEvidence({
   failures,
   beforeCall,
 }: Options) {
-  if (name !== "competitive-landscape" && name !== "competitor-analysis")
+  if (name !== "competitive-landscape" && name !== "link-prospecting")
     return null;
   const domain = owner.domain;
   if (!domain) return { missing: "project domain" };
   const rivals = competitors
     .map((c) => c.domain)
     .filter((d) => !gscSiteMatchesProjectDomain(d, domain));
-  if (name === "competitor-analysis" && !rivals.length)
-    return { missing: "registered competitor" };
   await beforeCall();
   used.push("read_pages");
-  const targets = [domain, ...rivals.slice(0, 3)];
+  const targets = [domain];
   const pages = await Promise.all(
     targets.map(async (host) => {
       const page = (
@@ -74,16 +62,20 @@ export async function reviewEvidence({
   );
   const key = await getOptionalEnvValue("OPENAI_API_KEY");
   const home = pages[0];
-  if (name !== "competitive-landscape" || !key || !home.title) return { pages };
+  if (!key || !home.url) return { pages, missingKey: !key };
   await beforeCall();
   used.push("web_search");
   try {
     const sources = await searchArticleSources(
       key,
-      domain + " " + home.title.slice(0, 140),
+      domain + " " + (home.title || home.excerpt || "").slice(0, 180),
       owner,
       customer,
-      { rivals: rivals.slice(0, 4), competitorDiscovery: true },
+      {
+        rivals: rivals.slice(0, 4),
+        competitorDiscovery: name === "competitive-landscape",
+        linkProspects: name === "link-prospecting",
+      },
     );
     const seen = new Set<string>();
     const candidates = sources
@@ -106,20 +98,11 @@ export async function reviewEvidence({
       .slice(0, 10);
     if (!candidates.length) failures.add("web_search");
     return { pages, candidates };
-  } catch {
+  } catch (error) {
+    if (asAppError(error)?.code === "INSUFFICIENT_CREDITS") throw error;
     failures.add("web_search");
-    return { pages, discoveryUnavailable: true };
+    return { pages, discoveryUnavailable: true, code: asAppError(error)?.code };
   }
-}
-
-export function missingReviewReport(missing: string) {
-  return {
-    status: "needs_input" as const,
-    report:
-      missing === "project domain"
-        ? "ابتدا دامنهٔ پروژه را ثبت کنید."
-        : "هنوز رقیبی برای تحلیل ثبت نشده است. ابتدا بررسی رقبای بازار را اجرا کنید.",
-  };
 }
 
 export function failedReviewReport(error: unknown) {

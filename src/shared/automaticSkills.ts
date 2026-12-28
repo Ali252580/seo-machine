@@ -9,7 +9,7 @@ export const automaticSkills = [
   { name: "seo-audit", title: "بررسی مشکلات سایت" },
   { name: "keyword-clustering", title: "گروه‌بندی کلمات و صفحات هدف" },
   { name: "competitive-landscape", title: "بررسی رقبای بازار" },
-  { name: "competitor-analysis", title: "تحلیل رقیب ثبت‌شده" },
+  { name: "competitor-analysis", title: "مقایسه با رقبا" },
   { name: "link-prospecting", title: "فرصت‌های دریافت لینک" },
   { name: "local-seo", title: "بررسی سئوی محلی" },
 ] as const;
@@ -25,6 +25,12 @@ export const skillRunSchema = skillReportSchema.extend({
   tools: z.array(z.string()).max(4),
   chargedCredits: z.number().nonnegative().optional(),
   auditId: z.string().optional(),
+  discovery: z
+    .object({
+      domain: z.string(),
+      urls: z.array(z.string().url().max(2048)).max(5),
+    })
+    .optional(),
   diagnostics: z
     .array(
       z.object({
