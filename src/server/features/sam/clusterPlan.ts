@@ -8,6 +8,7 @@ import {
 } from "@/shared/contentClusters";
 import { previewGroup } from "@/shared/contentClusterChanges";
 import { shortPageLabel } from "@/shared/pageNames";
+import { phraseKey } from "@/shared/iranKeywordResearch";
 import { pageKey } from "./setupPages";
 import type { clusteringEvidence } from "./clusteringEvidence";
 
@@ -30,6 +31,11 @@ export function candidates(
 ) {
   const taken = new Set(
     existing.flatMap((g) => [g.pillar, ...g.pages].map((p) => key(p.url))),
+  );
+  const seenTitles = new Set(
+    existing.flatMap((g) =>
+      [g.pillar, ...g.pages].map((p) => phraseKey(p.title)),
+    ),
   );
   const titles = new Map<string, string>();
   for (const page of inventory) {
@@ -56,7 +62,9 @@ export function candidates(
       topics.get(id)?.trim() ||
       shortPageLabel(url)
     ).slice(0, 180);
-    if (!title) continue;
+    const label = phraseKey(title);
+    if (!title || seenTitles.has(label)) continue;
+    seenTitles.add(label);
     taken.add(id);
     const queries = data.pairs
       .filter((p) => key(p.url) === id)
@@ -76,32 +84,51 @@ export function buildGroups(
 ) {
   const groups: ContentCluster[] = [];
   const used = new Set<number>();
-  for (const { pillar, members, topic } of plan.groups.slice(
-    0,
-    Math.min(6, 20 - existing.length),
-  )) {
-    const ids = [pillar, ...members];
+  const pillars = new Set(plan.groups.map((g) => g.pillar));
+  const max = Math.min(6, 20 - existing.length);
+  let invalid = 0;
+  let omitted = 0;
+  for (const { pillar, members, topic } of plan.groups) {
+    if (groups.length === max) break;
+    if (used.has(pillar)) continue;
     if (
+      !pages[pillar] ||
       !members.length ||
-      members.length > 20 ||
-      new Set(ids).size !== ids.length ||
-      ids.some((i) => used.has(i) || !pages[i]) ||
-      (!hasKeywords && !ids.some((i) => pages[i].queries.length)) ||
       !/^([\p{L}\p{N} ‌،()-]){2,100}$/u.test(topic.trim())
-    )
+    ) {
+      invalid++;
       continue;
+    }
+    // Reserve all pillar URLs before assigning support, even for later groups.
+    const distinct = [...new Set(members)].filter(
+      (i) => pages[i] && !pillars.has(i) && !used.has(i),
+    );
+    const support = distinct.slice(0, 20);
+    omitted += members.length - support.length;
+    const ids = [pillar, ...support];
+    if (members.some((i) => !pages[i])) invalid++;
+    if (
+      !support.length ||
+      (!hasKeywords && !ids.some((i) => pages[i].queries.length))
+    ) {
+      if (!members.some((i) => !pages[i])) invalid++;
+      continue;
+    }
     const page = (i: number) => ({ title: pages[i].title, url: pages[i].url });
     const group = {
       pillar: { ...page(pillar), pillarTopics: [topic.trim()] },
-      pages: members.map(page),
+      pages: support.map(page),
     };
     const checked = previewGroup(JSON.stringify({ group }), domain, [
       ...existing,
       ...groups,
     ]);
-    if ("error" in checked) continue;
+    if ("error" in checked) {
+      invalid++;
+      continue;
+    }
     groups.push(group);
     ids.forEach((i) => used.add(i));
   }
-  return groups;
+  return { groups, invalid, omitted };
 }

@@ -99,7 +99,7 @@ it("returns a proposal when writing is disabled", async () => {
   expect(api.saveMap).not.toHaveBeenCalled();
 });
 it("rejects unknown and repeated ids and empty clusters", async () => {
-  plan([[0], [99], [], [1, 1]].map((members) => ({ ...group, members })));
+  plan([[0], [99], []].map((members) => ({ ...group, members })));
   expect((await run()).status).toBe("partial");
   expect(api.saveMap).not.toHaveBeenCalled();
 });
@@ -117,6 +117,30 @@ it("uses GSC alone and avoids reusing pages across groups", async () => {
   });
   api.getSavedKeywords.mockResolvedValue({ rows: [] });
   plan([group, group]);
-  expect((await run()).status).toBe("partial");
+  expect((await run()).status).toBe("reviewed");
   expect(api.saveMap.mock.calls[0][2]).toHaveLength(1);
+});
+
+it("keeps distinct members, reserves later pillars and excludes alternate URLs with identical titles", async () => {
+  api.readDiscoveredPages.mockResolvedValue([
+    page("a"),
+    page("b"),
+    { ...page("alias"), title: "b" },
+    page("c"),
+    page("d"),
+  ]);
+  plan([
+    { ...group, members: [1, 1, 2] },
+    { pillar: 2, members: [1, 3], topic: "رفع نشتی" },
+  ]);
+  expect((await run()).status).toBe("reviewed");
+  const groups = api.saveMap.mock.calls[0][2];
+  expect(groups[0].pages).toEqual([page("b")]);
+  expect(groups[1].pillar.url).toBe(page("c").url);
+  expect(groups[1].pages).toEqual([page("d")]);
+});
+it("flags a fabricated ID but retains the real page", async () => {
+  plan([{ ...group, members: [1, 99] }]);
+  expect((await run()).status).toBe("partial");
+  expect(api.saveMap.mock.calls[0][2][0].pages).toEqual([page("b")]);
 });
