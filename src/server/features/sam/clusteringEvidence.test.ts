@@ -65,3 +65,27 @@ it("rejects another property and distinguishes an empty dataset", async () => {
   expect(data.keywords).toEqual([]);
   expect(data.pairs).toEqual([]);
 });
+
+it("surfaces service queries even when the leading forty rows are domain sitelinks", async () => {
+  api.getConnection.mockResolvedValue({ siteUrl });
+  api.getSavedKeywords.mockResolvedValue({ rows: [] });
+  api.getPerformance.mockResolvedValue({
+    siteUrl,
+    rows: [
+      ...Array.from({ length: 50 }, (_, i) => ({
+        keys: ["www.example.org", "https://example.org/" + i],
+      })),
+      { keys: ["تعمیر پکیج", "https://example.org/a"] },
+      { keys: ["تعمیر پکیج", "https://example.org/b"] },
+      { keys: ["نصب رادیاتور", "https://example.org/a"] },
+    ],
+  });
+  const data = await clusteringEvidence("project", "example.org");
+  expect(data.pairs.map((p) => p.query)).toEqual([
+    "تعمیر پکیج",
+    "نصب رادیاتور",
+    "تعمیر پکیج",
+    "www.example.org",
+  ]);
+  expect(previewByPage(data).queryCount).toBe(3);
+});

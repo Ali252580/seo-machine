@@ -22,22 +22,44 @@ export async function clusteringEvidence(
     dimensions: ["query", "page"],
     rowLimit: 250,
   });
-  const pairs = (rows ?? [])
-    .flatMap((row) => {
-      const [query, url] = row.keys ?? [];
-      return query?.trim() && url && domain && pageKey(url, domain)
-        ? [
-            {
-              query,
-              url,
-              clicks: row.clicks,
-              impressions: row.impressions,
-              position: row.position,
-            },
-          ]
-        : [];
-    })
-    .slice(0, 40);
+  const candidates = (rows ?? []).flatMap((row) => {
+    const [query, url] = row.keys ?? [];
+    return query?.trim() && url && domain && pageKey(url, domain)
+      ? [
+          {
+            query,
+            url,
+            clicks: row.clicks,
+            impressions: row.impressions,
+            position: row.position,
+          },
+        ]
+      : [];
+  });
+  // A domain-only search can return dozens of sitelinks before any service queries.
+  const seen = new Set<string>();
+  const distinct: typeof candidates = [];
+  const repeated: typeof candidates = [];
+  const navigational: typeof candidates = [];
+  for (const pair of candidates) {
+    const term = pair.query.trim().toLowerCase();
+    const host = new URL(pair.url).hostname.replace(/^www\./, "");
+    if (
+      term.replace(/^(?:https?:\/\/)?(?:www\.)?/, "").replace(/\/$/, "") ===
+      host
+    )
+      navigational.push(pair);
+    else if (seen.has(term)) repeated.push(pair);
+    else {
+      seen.add(term);
+      distinct.push(pair);
+    }
+  }
+  const pairs = [
+    ...distinct,
+    ...repeated,
+    ...navigational.slice(0, distinct.length ? 1 : 40),
+  ].slice(0, 40);
   const keywords = saved?.rows.map((r) => r.keyword) ?? [];
   const note = !source
     ? "دامنهٔ پروژه ثبت نشده است."
@@ -102,6 +124,7 @@ export function previewByPage(
   }
   return {
     note: data.note,
+    queryCount: new Set(data.pairs.map((p) => p.query)).size,
     savedCount: data.keywords.length,
     pages: Array.from(groups, ([url, terms]) => ({ url, terms: [...terms] })),
   };
