@@ -1,5 +1,5 @@
 import type { DirectoryResult } from "./admin-directory";
-import type { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -19,7 +19,7 @@ vi.mock("@/db", async () => {
   }
   state.sqlite = sqlite;
   return {
-    db: drizzle(async (query, params) => {
+    db: drizzle(async (query, params: SQLInputValue[]) => {
       state.select();
       const statement = sqlite.prepare(query);
       statement.setReturnArrays(true);

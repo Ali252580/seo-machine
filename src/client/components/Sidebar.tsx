@@ -58,10 +58,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   const samAllowed = !blocked.includes("sam");
   const liveAccess = useLiveAccess(!!projectId);
   const navGroups = projectId
-    ? getProjectNavGroups(
-        projectId,
-        liveAccess.isSuccess && liveAccess.data === true,
-      )
+    ? getProjectNavGroups(projectId, liveAccess.isSuccess && liveAccess.data)
     : [connectNavGroup];
   const navigate = useNavigate();
   const location = useLocation();

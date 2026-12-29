@@ -234,7 +234,7 @@ export function AdminBillingPage() {
     );
   }
 
-  const data = query.data!;
+  const data = query.data;
   if ("staff" in data)
     return <StaffPanel data={data} onSaved={refreshWallet} />;
   if ("directory" in data)

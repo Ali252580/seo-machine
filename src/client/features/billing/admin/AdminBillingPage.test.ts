@@ -1,10 +1,10 @@
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { Route } from "@/routes/_app/admin/billing";
+import { AdminBillingPage } from "./AdminPage";
 
 let hash = "";
-const overview = vi.hoisted(() => vi.fn());
+const overview = vi.hoisted(() => vi.fn<() => unknown>());
 vi.mock("@tanstack/react-router", () => ({
   useLocation: ({ select }: { select: (l: object) => string }) =>
     select({ hash, pathname: "/admin/billing", searchStr: "" }),
@@ -43,8 +43,7 @@ vi.mock("@/client/features/billing/OpenAIProjects", () => ({
   OpenAIProjects: () => null,
 }));
 
-const render = () =>
-  renderToStaticMarkup(createElement(Route.options.component as ComponentType));
+const render = () => renderToStaticMarkup(createElement(AdminBillingPage));
 
 it("does not render a cached billing overview when access is denied", () => {
   overview.mockReturnValue({
@@ -58,60 +57,57 @@ it("does not render a cached billing overview when access is denied", () => {
 });
 
 it("renders the overview, workspace controls, and ledger under the original navigation targets", () => {
-  overview.mockReturnValue({
-    data: {
-      summary: {
-        users: 1,
-        organizations: 1,
-        activeProjects: 0,
-        connectedProjects: 0,
-        totalBalanceUsd: 12,
-        salesUsd: 0,
-        manualCreditsUsd: 0,
-        successfulPayments: 0,
-      },
-      report: {
-        rawCostUsd: 0,
-        chargedUsd: 0,
-        marginUsd: 0,
-        paidIrt: 0,
-        paidUsdt: 0,
-        packages: [],
-        byFeature: [],
-        byProvider: [],
-      },
-      projects: [],
-      payments: [],
-      usage: [],
-      usageCount: 0,
-      workspaces: [
-        {
-          id: "w1",
-          name: "Team",
-          ownerEmail: "admin@example.com",
-          memberEmails: ["admin@example.com"],
-          memberCount: 2,
-          projectCount: 0,
-          balanceUsd: 12,
-          topupsUsd: 0,
-          successfulPayments: 0,
-          usageUsd: 0,
-        },
-      ],
-      users: [
-        {
-          id: "u1",
-          email: "admin@example.com",
-          name: "Admin",
-          workspaces: [{ id: "w1", name: "Team", role: "owner" }],
-          usageUsd: 0,
-          calls: 0,
-          createdAt: "2026-01-01T00:00:00Z",
-        },
-      ],
+  const base = {
+    summary: {
+      users: 1,
+      organizations: 1,
+      activeProjects: 0,
+      connectedProjects: 0,
+      totalBalanceUsd: 12,
+      salesUsd: 0,
+      manualCreditsUsd: 0,
+      successfulPayments: 0,
     },
-  });
-  const base = overview().data;
+    report: {
+      rawCostUsd: 0,
+      chargedUsd: 0,
+      marginUsd: 0,
+      paidIrt: 0,
+      paidUsdt: 0,
+      packages: [],
+      byFeature: [],
+      byProvider: [],
+    },
+    projects: [],
+    payments: [],
+    usage: [],
+    usageCount: 0,
+    workspaces: [
+      {
+        id: "w1",
+        name: "Team",
+        ownerEmail: "admin@example.com",
+        memberEmails: ["admin@example.com"],
+        memberCount: 2,
+        projectCount: 0,
+        balanceUsd: 12,
+        topupsUsd: 0,
+        successfulPayments: 0,
+        usageUsd: 0,
+      },
+    ],
+    users: [
+      {
+        id: "u1",
+        email: "admin@example.com",
+        name: "Admin",
+        workspaces: [{ id: "w1", name: "Team", role: "owner" }],
+        usageUsd: 0,
+        calls: 0,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+    ],
+  };
   const directory = {
     view: "users",
     page: 1,
