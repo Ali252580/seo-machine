@@ -1,3 +1,4 @@
+import { WalletReviewPanel } from "./WalletReviewPanel";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import { Growth } from "./Growth";
 import { CustomerHealth } from "./CustomerHealth";
@@ -59,6 +60,11 @@ function isDirectory(active: ReturnType<typeof adminSection>) {
     active === "admin-projects"
   );
 }
+function searchHint(active: string) {
+  return active === "admin-usage"
+    ? "جست‌وجوی کاربر، پروژه یا سرویس"
+    : "جست‌وجوی نام، ایمیل یا دامنه";
+}
 function isLedger(active: ReturnType<typeof adminSection>) {
   return active === "admin-usage" || active === "admin-payments";
 }
@@ -86,14 +92,21 @@ function useAdminSection() {
   );
   if (subject) options.set("id", decodeURIComponent(subject));
   const directoryQuery =
-    active === "admin-users" || active === "admin-organizations"
-      ? "&" + options.toString()
-      : "";
-  return { active, subject, requested, directoryQuery, params };
+    active === "admin-reconciliation"
+      ? "&view=reconciliation"
+      : active === "admin-users" || active === "admin-organizations"
+        ? "&" + options.toString()
+        : "";
+  return {
+    active,
+    subject,
+    requested,
+    directoryQuery,
+    tab: requested.get("tab") ?? "",
+  };
 }
 export function AdminBillingPage() {
-  const { active, subject, requested, directoryQuery, params } =
-    useAdminSection();
+  const { active, subject, requested, directoryQuery, tab } = useAdminSection();
   const directory = isDirectory(active);
   const ledger = isLedger(active);
   const report = [
@@ -199,7 +212,7 @@ export function AdminBillingPage() {
   const data = query.data;
   if ("staff" in data)
     return <StaffPanel data={data} onSaved={refreshWallet} />;
-  if ("directory" in data)
+  if ("directory" in data || "reconciliation" in data)
     return (
       <main
         dir="rtl"
@@ -217,19 +230,20 @@ export function AdminBillingPage() {
           </button>
         </div>
         <AdminNavigation active={active} />
-        <AdminUsers
-          account={accountId}
-          key={directoryQuery}
-          data={data}
-          refreshWallet={refreshWallet}
-          tab={new URLSearchParams(params).get("tab") ?? ""}
-        />
+        {"reconciliation" in data ? (
+          <WalletReviewPanel data={data} stale={query.isError} />
+        ) : (
+          <AdminUsers
+            account={accountId}
+            key={directoryQuery}
+            data={data}
+            refreshWallet={refreshWallet}
+            tab={tab}
+          />
+        )}
       </main>
     );
-  const searchLabel =
-    active === "admin-usage"
-      ? "جست‌وجوی کاربر، پروژه یا سرویس"
-      : "جست‌وجوی نام، ایمیل یا دامنه";
+  const searchLabel = searchHint(active);
   const rows = filterAdminBilling(data, search);
   return (
     <main

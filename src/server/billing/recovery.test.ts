@@ -65,6 +65,8 @@ vi.mock("@/server/lib/runtime-env", () => ({
       : "owner@example.com",
 }));
 
+import { handleAdminBillingRequest } from "./admin-overview";
+import { walletReview } from "./wallet-review";
 import { activeSessions, recover, myNotices, reconcile } from "./recovery";
 const actor = {
   userId: "root",
@@ -90,6 +92,25 @@ INSERT INTO billing_payments (id, organization_id, provider, status, amount_cred
 });
 
 describe("recovery", () => {
+  it("restricts wallet review to verified platform owners", async () => {
+    const request = new Request(
+      "https://example.com/api/admin/billing?from=2026-12-01&to=2026-12-03&view=reconciliation",
+    );
+    state.requireHostedSession.mockResolvedValue({
+      user: { email: "alice@example.com", emailVerified: true },
+    });
+    expect((await handleAdminBillingRequest(request)).status).toBe(403);
+    state.requireHostedSession.mockResolvedValue({
+      user: { email: actor.userEmail, emailVerified: true },
+    });
+    const response = await handleAdminBillingRequest(request);
+    const payload: Awaited<ReturnType<typeof walletReview>> =
+      await response.json();
+    expect(
+      payload.reconciliation.find((x) => x.id === "a")?.ledger?.difference,
+    ).toBe(-5000);
+    expect(payload.reconciliation.find((x) => x.id === "b")?.ledger).toBeNull();
+  });
   const base = { target: "alice", reason: "private fixture reason" };
   it("logs out only the selected account session", async () => {
     const cmd = { ...base, kind: "logout" as const, ids: ["one"] };
@@ -201,6 +222,19 @@ describe("recovery", () => {
       opening: 757,
       difference: -5,
     });
+    const { reconciliation, unassigned } = await walletReview();
+    expect(reconciliation.find((x) => x.id === "a")?.ledger).toMatchObject({
+      credits: 10000,
+      debits: 0,
+      difference: -5000,
+    });
+    const shared = reconciliation.filter((x) => x.id === "a");
+    expect(shared).toHaveLength(1);
+    expect(shared[0]?.members).toHaveLength(2);
+    expect(unassigned.some((x) => x.id === "root")).toBe(true);
+    expect(reconciliation.find((x) => x.id === "b")?.ledger).toEqual(
+      await reconcile("b"),
+    );
     conn.exec("DELETE FROM billing_usage WHERE organization_id='b'");
     expect(await reconcile("b")).toMatchObject({
       opening: null,

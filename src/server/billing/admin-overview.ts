@@ -54,6 +54,11 @@ export async function handleAdminBillingRequest(request: Request) {
     if (!range.success)
       return adminResponse({ error: "VALIDATION_ERROR" }, 400);
 
+    if (search.get("view") === "reconciliation") {
+      if (role !== "owner") return adminResponse({ error: "FORBIDDEN" }, 403);
+      const { walletReview } = await import("./wallet-review");
+      return adminResponse(await walletReview());
+    }
     if (role === "owner" && search.has("view")) {
       const { directoryInput, buildDirectory } =
         await import("./admin-directory");

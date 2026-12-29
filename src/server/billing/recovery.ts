@@ -171,9 +171,12 @@ export async function myNotices(
 
 // Keep the pre-snapshot grant independent of future pricing changes.
 const legacyStandardGrant = 1000;
-export async function reconcile(org: string) {
-  const [row] = await db
+export function walletRows(id?: string) {
+  // Explicit outer reference keeps every subquery scoped to the same wallet.
+  const org = sql`billing_customer_status.organization_id`;
+  return db
     .select({
+      id: wallet.organizationId,
       balance: wallet.creditBalance,
       recorded: wallet.openingCredits,
       // Old admin-created wallets could start at zero even if a top-up
@@ -215,8 +218,15 @@ export async function reconcile(org: string) {
         ),
     })
     .from(wallet)
-    .where(eq(wallet.organizationId, org));
-  if (!row) return null;
+    .where(id === undefined ? undefined : eq(wallet.organizationId, id));
+}
+export async function reconcile(org: string) {
+  const [row] = await walletRows(org);
+  return row ? compareWallet(row) : null;
+}
+export function compareWallet(
+  row: Awaited<ReturnType<typeof walletRows>>[number],
+) {
   const {
     recorded,
     inferred,

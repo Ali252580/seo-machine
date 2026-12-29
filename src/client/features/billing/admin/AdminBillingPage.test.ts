@@ -67,6 +67,39 @@ vi.mock("@/client/features/billing/OpenAIProjects", () => ({
 }));
 
 const render = () => renderToStaticMarkup(createElement(AdminBillingPage));
+const row = (id: string, difference: number) => ({
+  id,
+  name: id,
+  members: [],
+  ledger: {
+    balance: 1000 + difference,
+    expected: 1000,
+    difference,
+    opening: 1000,
+    debits: 0,
+    credits: 0,
+    source: "recorded",
+  },
+});
+it("shows both kinds of discrepancies before matching wallets", () => {
+  hash = "admin-reconciliation";
+  overview.mockReturnValue({
+    data: {
+      reconciliation: [row("ok", 0), row("extra", 5), row("short", -20)],
+      unassigned: [],
+    },
+  });
+  const html = render();
+  hash = "";
+  expect(html).toContain("کسری");
+  expect(html).toContain("مازاد");
+  expect(html.indexOf("/short?tab=usage")).toBeLessThan(
+    html.indexOf("/extra?tab=usage"),
+  );
+  expect(html.indexOf("/extra?tab=usage")).toBeLessThan(
+    html.indexOf("/ok?tab=usage"),
+  );
+});
 
 it("does not render a cached billing overview when access is denied", () => {
   overview.mockReturnValue({

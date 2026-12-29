@@ -1,3 +1,4 @@
+import type { WalletReview } from "@/server/billing/wallet-review";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
 import type { StaffView } from "@/server/billing/staff-view";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
@@ -27,7 +28,7 @@ export async function getAdminBillingOverview(
   range: { from: string; to: string },
   signal: AbortSignal,
   directory = "",
-): Promise<AdminBillingOverview | StaffView | DirectoryResult> {
+): Promise<AdminBillingOverview | StaffView | DirectoryResult | WalletReview> {
   const response = await fetch(
     `${ADMIN_BILLING_PATH}?${new URLSearchParams(range)}${directory}`,
     { signal },
@@ -38,7 +39,10 @@ export async function getAdminBillingOverview(
   if (response.status === 403) throw new Error("FORBIDDEN");
   if (response.status === 400) throw new Error("VALIDATION_ERROR");
   if (!response.ok) throw new Error("UPSTREAM_UNAVAILABLE");
-  const data: DirectoryResult | AdminBillingOverview | StaffView =
-    await response.json();
+  const data:
+    | DirectoryResult
+    | AdminBillingOverview
+    | StaffView
+    | WalletReview = await response.json();
   return data;
 }
