@@ -1,3 +1,4 @@
+import { activeRule } from "@/server/features/accessRules";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -95,6 +96,7 @@ export async function changeGuest(actor: Actor, input: GrantChange) {
     .where(
       and(
         eq(accountRestrictions.userId, uid),
+        activeRule(accountRestrictions),
         inArray(accountRestrictions.scope, ["account", "reports"]),
       ),
     );

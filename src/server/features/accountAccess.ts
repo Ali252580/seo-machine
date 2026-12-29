@@ -1,4 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { activeRule, priorAccess } from "./accessRules";
+import { changeWindow, type AccessDays } from "@/shared/accessWindow";
+import { and, eq, isNull, gt, or } from "drizzle-orm";
 import { db } from "@/db";
 import { accountRestrictions as restrictions, user } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
@@ -9,7 +11,7 @@ export async function readRestrictions(userId: string) {
   const rows = await db
     .select({ scope: restrictions.scope })
     .from(restrictions)
-    .where(eq(restrictions.userId, userId));
+    .where(and(eq(restrictions.userId, userId), activeRule(restrictions)));
   if (!rows.length) return [];
   const [account] = await db
     .select({ userEmail: user.email, emailVerified: user.emailVerified })
@@ -23,9 +25,14 @@ export async function changeAccess(
   admin: Identity,
   id: string,
   scope: Scope,
-  enabled: boolean,
-  reason: string,
+  {
+    enabled,
+    reason,
+    days,
+  }: { enabled: boolean; reason: string; days?: AccessDays },
 ) {
+  if (scope === "account" && days !== undefined)
+    throw new AppError("VALIDATION_ERROR");
   const isAdmin = await platformAdminCheck();
   if (!isAdmin(admin) || id === admin.userId) throw new AppError("FORBIDDEN");
   const [account] = await db
@@ -36,31 +43,58 @@ export async function changeAccess(
   if (!account) throw new AppError("NOT_FOUND");
   if (isAdmin(account)) throw new AppError("FORBIDDEN");
   const { auditedChange } = await import("@/server/billing/admin-actions");
+
+  const { stamp, expiresAt, resumeAt, details } = changeWindow(days, enabled);
+  const match = and(eq(restrictions.userId, id), eq(restrictions.scope, scope));
+  const current = and(match, activeRule(restrictions, stamp));
+  const rule = db
+    .select({ id: restrictions.userId })
+    .from(restrictions)
+    .where(
+      expiresAt
+        ? and(
+            match,
+            or(
+              isNull(restrictions.expiresAt),
+              gt(restrictions.expiresAt, stamp),
+            ),
+          )
+        : current,
+    );
+  const pause = resumeAt
+    ? db
+        .select({ id: restrictions.userId })
+        .from(restrictions)
+        .where(and(current, isNull(restrictions.expiresAt)))
+    : undefined;
+  const fields = {
+    changedBy: admin.userId,
+    changedAt: stamp,
+    expiresAt,
+    resumeAt,
+  };
   await auditedChange(
     {
       actor: admin.userId,
       action: "access:" + scope,
       target: id,
       reason,
-      previous: sql`case when exists(select 1 from account_restrictions where user_id=${id} and scope=${scope}) then 'off' else 'on' end`,
+      previous: priorAccess(rule, true, pause, !!expiresAt),
+      details,
       result: enabled ? "on" : "off",
     },
     (tx) =>
-      enabled
-        ? tx
-            .delete(restrictions)
-            .where(
-              and(eq(restrictions.userId, id), eq(restrictions.scope, scope)),
-            )
-        : tx
-            .insert(restrictions)
-            .values({
-              userId: id,
-              scope,
-              changedBy: admin.userId,
-              changedAt: new Date().toISOString(),
-            })
-            .onConflictDoNothing(),
+      resumeAt
+        ? tx.update(restrictions).set(fields).where(match)
+        : enabled
+          ? tx.delete(restrictions).where(match)
+          : tx
+              .insert(restrictions)
+              .values({ userId: id, scope, ...fields })
+              .onConflictDoUpdate({
+                target: [restrictions.userId, restrictions.scope],
+                set: fields,
+              }),
   );
   return { scope, enabled };
 }

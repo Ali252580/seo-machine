@@ -327,3 +327,74 @@ describe("read-only project guests", () => {
     expect(await listGuests("a")).toEqual([]);
   });
 });
+
+it("enforces timed feature restrictions and grants at the exact boundary, including paused permanent rules", async () => {
+  const { changeAccess, readRestrictions } =
+    await import("../features/accountAccess");
+  const { grantLive, liveAllowed, requireLive } =
+    await import("../features/liveRankAccess");
+  const { getAdminBillingOverview } = await import("./admin-overview");
+  const summary = async () =>
+    (
+      await getAdminBillingOverview({ from: "2026-01-01", to: "2026-01-31" })
+    ).users.find((u) => u.id === "bob");
+  const start = Date.parse("2026-01-01T10:00:00Z");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(start);
+    const daily = { enabled: false, reason: "timed", days: 1 } as const;
+    await expect(
+      changeAccess(actor, "bob", "account", daily),
+    ).rejects.toThrow();
+    await expect(grantLive(actor, "bob", false, "stale", 1)).rejects.toThrow();
+    await changeAccess(actor, "bob", "quick-wins", daily);
+    await grantLive(actor, "bob", true, "trial", 1);
+    expect(await liveAllowed("alice")).toBe(false);
+    expect(await liveAllowed("bob")).toBe(true);
+    expect(await readRestrictions("bob")).toEqual(["quick-wins"]);
+    const until = "2026-01-02T10:00:00.000Z";
+    expect(await summary()).toMatchObject({
+      blocked: ["quick-wins"],
+      liveRankEnabled: true,
+      accessWindows: { "quick-wins": until, "live-rank": until },
+    });
+    expect(
+      state
+        .sqlite!.prepare(
+          "SELECT details FROM admin_events WHERE reason='trial'",
+        )
+        .get()?.details,
+    ).toContain(until);
+    vi.setSystemTime(start + 86400000);
+    expect(await readRestrictions("bob")).toEqual([]);
+    await expect(requireLive("bob")).rejects.toThrow("FORBIDDEN");
+    expect((await summary())?.accessWindows).toEqual({});
+    await changeAccess(actor, "bob", "audit", {
+      enabled: false,
+      reason: "permanent",
+    });
+    await grantLive(actor, "bob", true, "permanent");
+    await grantLive(actor, "bob", false, "pause", 7);
+    await changeAccess(actor, "bob", "audit", {
+      enabled: true,
+      reason: "pause",
+      days: 7,
+    });
+    expect(await liveAllowed("bob")).toBe(false);
+    expect(await readRestrictions("bob")).toEqual([]);
+    await expect(grantLive(actor, "bob", true, "stale", 1)).rejects.toThrow();
+    vi.setSystemTime(start + 8 * 86400000);
+    expect(await liveAllowed("bob")).toBe(true);
+    expect(await readRestrictions("bob")).toEqual(["audit"]);
+    await grantLive(actor, "bob", false, "remove");
+    await changeAccess(actor, "bob", "audit", {
+      enabled: true,
+      reason: "remove",
+    });
+    await grantLive(actor, "bob", true, "trial", 90);
+    await grantLive(actor, "bob", false, "cancel");
+    expect(await liveAllowed("bob")).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});

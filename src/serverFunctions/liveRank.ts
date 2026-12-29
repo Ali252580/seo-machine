@@ -1,3 +1,4 @@
+import { accessDays } from "@/shared/accessWindow";
 import { reasonSchema } from "@/shared/adminActions";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -32,11 +33,12 @@ export const setLiveAccess = createServerFn({ method: "POST" })
     z.object({
       accountId: z.string().min(1).max(255),
       enabled: z.boolean(),
+      days: accessDays.optional(),
       reason: reasonSchema,
     }),
   )
   .handler(({ context, data }) =>
-    grantLive(context, data.accountId, data.enabled, data.reason),
+    grantLive(context, data.accountId, data.enabled, data.reason, data.days),
   );
 const base = z.object({ projectId: z.string().min(1) });
 export const pairRankWorker = createServerFn({ method: "POST" })

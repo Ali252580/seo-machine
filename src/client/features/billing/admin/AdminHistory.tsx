@@ -41,6 +41,23 @@ const states: Record<string, string> = {
   on: "فعال",
   off: "غیرفعال",
 };
+function duration(action: string, details: string | null) {
+  if (!action.startsWith("access:") || !details) return null;
+  try {
+    const parsed: unknown = JSON.parse(details);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "until" in parsed &&
+      typeof parsed.until === "string" &&
+      Number.isFinite(Date.parse(parsed.until))
+    )
+      return "موقت تا " + new Date(parsed.until).toLocaleString("fa-IR");
+  } catch {
+    return null;
+  }
+  return null;
+}
 function teamSubject(action: string, details: string | null) {
   if (!action.startsWith("team:") || !details) return "";
   try {
@@ -103,7 +120,8 @@ export function AdminHistory({
           <time>{new Date(e.createdAt).toLocaleString("fa-IR")}</time>
           <div>
             از <bdi>{states[e.previous] ?? e.previous}</bdi> به{" "}
-            <bdi>{states[e.result] ?? e.result}</bdi>
+            <bdi>{states[e.result] ?? e.result}</bdi>{" "}
+            <span className="text-info">{duration(e.action, e.details)}</span>
           </div>
           <div>
             ثبت‌کننده <bdi>{e.by}</bdi>

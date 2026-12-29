@@ -1,6 +1,8 @@
+import { activeRule, priorAccess } from "./accessRules";
+import { changeWindow, type AccessDays } from "@/shared/accessWindow";
 import { db } from "@/db";
 import { accountRestrictions, liveRankGrants, user } from "@/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, gt, or } from "drizzle-orm";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { isVerifiedPlatformAdmin } from "@/server/billing/platform-admin";
 import { AppError } from "@/server/lib/errors";
@@ -30,7 +32,10 @@ export async function liveAllowed(userId: string) {
         eq(accountRestrictions.scope, "account"),
       ),
     )
-    .leftJoin(liveRankGrants, eq(liveRankGrants.userId, user.id))
+    .leftJoin(
+      liveRankGrants,
+      and(eq(liveRankGrants.userId, user.id), activeRule(liveRankGrants)),
+    )
     .where(eq(user.id, userId))
     .limit(1);
   return (
@@ -49,6 +54,7 @@ export async function grantLive(
   id: string,
   enabled: boolean,
   reason: string,
+  days?: AccessDays,
 ) {
   const isAdmin = await platformAdminCheck();
   if (!isAdmin(admin)) throw new AppError("FORBIDDEN");
@@ -60,26 +66,58 @@ export async function grantLive(
   if (!account) throw new AppError("NOT_FOUND");
   if (isAdmin(account)) throw new AppError("VALIDATION_ERROR");
   const { auditedChange } = await import("@/server/billing/admin-actions");
+
+  const { stamp, expiresAt, resumeAt, details } = changeWindow(days, !enabled);
+  const match = eq(liveRankGrants.userId, id);
+  const current = and(match, activeRule(liveRankGrants, stamp));
+  const rule = db
+    .select({ id: liveRankGrants.userId })
+    .from(liveRankGrants)
+    .where(
+      expiresAt
+        ? and(
+            match,
+            or(
+              isNull(liveRankGrants.expiresAt),
+              gt(liveRankGrants.expiresAt, stamp),
+            ),
+          )
+        : current,
+    );
+  const pause = resumeAt
+    ? db
+        .select({ id: liveRankGrants.userId })
+        .from(liveRankGrants)
+        .where(and(current, isNull(liveRankGrants.expiresAt)))
+    : undefined;
+  const fields = {
+    grantedBy: admin.userId,
+    grantedAt: stamp,
+    expiresAt,
+    resumeAt,
+  };
   await auditedChange(
     {
       actor: admin.userId,
       action: "access:live-rank",
       target: id,
       reason,
-      previous: sql`case when exists(select 1 from live_rank_grants where user_id=${id}) then 'on' else 'off' end`,
+      previous: priorAccess(rule, false, pause, !!expiresAt),
+      details,
       result: enabled ? "on" : "off",
     },
     (tx) =>
-      enabled
-        ? tx
-            .insert(liveRankGrants)
-            .values({
-              userId: id,
-              grantedBy: admin.userId,
-              grantedAt: new Date().toISOString(),
-            })
-            .onConflictDoNothing()
-        : tx.delete(liveRankGrants).where(eq(liveRankGrants.userId, id)),
+      resumeAt
+        ? tx.update(liveRankGrants).set(fields).where(match)
+        : !enabled
+          ? tx.delete(liveRankGrants).where(match)
+          : tx
+              .insert(liveRankGrants)
+              .values({ userId: id, ...fields })
+              .onConflictDoUpdate({
+                target: liveRankGrants.userId,
+                set: fields,
+              }),
   );
   return { enabled };
 }

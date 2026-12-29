@@ -1,3 +1,4 @@
+import { AUTUMN_SEO_DATA_CREDITS_PER_USD } from "@/shared/billing";
 import { z } from "zod";
 import {
   getOptionalEnvValue,
@@ -6,6 +7,23 @@ import {
 import { requireHostedSession } from "@/middleware/ensure-user/hosted";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { isVerifiedPlatformAdmin } from "@/server/billing/platform-admin";
+import { ruleActive, type AccessWindow } from "@/shared/accessWindow";
+
+export function creditedTotal(
+  payments: { status: string; provider: string; amountCredits: number }[],
+  manual: boolean,
+) {
+  return (
+    payments
+      .filter(
+        (p) =>
+          p.status === "credited" && (p.provider === "admin_credit") === manual,
+      )
+      .reduce((sum, p) => sum + p.amountCredits, 0) /
+    AUTUMN_SEO_DATA_CREDITS_PER_USD
+  );
+}
+
 const day = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -52,12 +70,37 @@ export async function canAccessAdminBilling(
   return isVerifiedPlatformAdmin(identity, configured, designated);
 }
 
-export function groupRestrictions(rows: { userId: string; scope: string }[]) {
-  const result = new Map<string, string[]>();
-  for (const r of rows) {
-    const list = result.get(r.userId) ?? [];
-    list.push(r.scope);
-    result.set(r.userId, list);
+export function groupRestrictions(
+  rows: (AccessWindow & { userId: string; scope: string })[],
+) {
+  const now = new Date().toISOString();
+  const groups = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const items = groups.get(row.userId) ?? [];
+    items.push(row);
+    groups.set(row.userId, items);
   }
-  return result;
+  return (user: {
+    id: string;
+    grant: string | null;
+    expiresAt: string | null;
+    resumeAt: string | null;
+  }) => {
+    const rules = groups.get(user.id) ?? [];
+    const blocked = rules
+      .filter((row) => ruleActive(row, now))
+      .map((row) => row.scope);
+    const windows: Record<string, string> = {};
+    for (const row of rules) {
+      const until = row.expiresAt ?? row.resumeAt;
+      if (until && until > now) windows[row.scope] = until;
+    }
+    const until = user.expiresAt ?? user.resumeAt;
+    if (user.grant && until && until > now) windows["live-rank"] = until;
+    return {
+      blocked,
+      accessWindows: windows,
+      liveRankEnabled: !!user.grant && ruleActive(user, now),
+    };
+  };
 }

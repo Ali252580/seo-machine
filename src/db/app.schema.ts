@@ -453,6 +453,8 @@ export const liveRankGrants = sqliteTable("live_rank_grants", {
     .references(() => user.id, { onDelete: "cascade" }),
   grantedBy: text("granted_by").notNull(),
   grantedAt: text("granted_at").notNull(),
+  expiresAt: text("expires_at"),
+  resumeAt: text("resume_at"),
 });
 
 export const accountRestrictions = sqliteTable(
@@ -464,6 +466,8 @@ export const accountRestrictions = sqliteTable(
     scope: text("scope").notNull(),
     changedBy: text("changed_by").notNull(),
     changedAt: text("changed_at").notNull(),
+    expiresAt: text("expires_at"),
+    resumeAt: text("resume_at"),
   },
   (t) => [primaryKey({ columns: [t.userId, t.scope] })],
 );

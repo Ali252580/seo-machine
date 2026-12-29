@@ -1,4 +1,4 @@
-import { groupRestrictions } from "./admin-http";
+import { groupRestrictions, creditedTotal } from "./admin-http";
 import {
   projectStages,
   customerHealth,
@@ -120,6 +120,8 @@ export async function getAdminBillingOverview(
         emailVerified: user.emailVerified,
         staffRole: adminStaff.role,
         grant: liveRankGrants.userId,
+        expiresAt: liveRankGrants.expiresAt,
+        resumeAt: liveRankGrants.resumeAt,
         createdAt: user.createdAt,
       })
       .from(user)
@@ -214,6 +216,8 @@ export async function getAdminBillingOverview(
       .select({
         userId: accountRestrictions.userId,
         scope: accountRestrictions.scope,
+        expiresAt: accountRestrictions.expiresAt,
+        resumeAt: accountRestrictions.resumeAt,
       })
       .from(accountRestrictions),
     db
@@ -229,7 +233,7 @@ export async function getAdminBillingOverview(
     paidOrganizations(),
   ]);
 
-  const blockedByUser = groupRestrictions(restrictions);
+  const accountAccess = groupRestrictions(restrictions);
   const userById = new Map(users.map((row) => [row.id, row]));
   const organizationById = new Map(organizations.map((row) => [row.id, row]));
   const trackingByProject = new Map(
@@ -342,20 +346,8 @@ export async function getAdminBillingOverview(
       ).length,
       totalBalanceUsd,
       totalTopupsUsd,
-      salesUsd:
-        payments
-          .filter(
-            (p) => p.status === "credited" && p.provider !== "admin_credit",
-          )
-          .reduce((n, p) => n + p.amountCredits, 0) /
-        AUTUMN_SEO_DATA_CREDITS_PER_USD,
-      manualCreditsUsd:
-        payments
-          .filter(
-            (p) => p.status === "credited" && p.provider === "admin_credit",
-          )
-          .reduce((n, p) => n + p.amountCredits, 0) /
-        AUTUMN_SEO_DATA_CREDITS_PER_USD,
+      salesUsd: creditedTotal(payments, false),
+      manualCreditsUsd: creditedTotal(payments, true),
       successfulPayments: payments.filter(
         (row) => row.status === "credited" && row.provider !== "admin_credit",
       ).length,
@@ -381,9 +373,9 @@ export async function getAdminBillingOverview(
       emailVerified: row.emailVerified,
       lastUsageAt: latestUsage.get(row.id)?.createdAt ?? null,
       lastFeature: latestUsage.get(row.id)?.feature ?? null,
-      blocked: blockedByUser.get(row.id) ?? [],
+      ...accountAccess(row),
       staffRole: row.staffRole ?? ("user" as const),
-      liveRankEnabled: !!row.grant,
+
       liveRankAdmin: adminCheck({
         userEmail: row.email,
         emailVerified: row.emailVerified,

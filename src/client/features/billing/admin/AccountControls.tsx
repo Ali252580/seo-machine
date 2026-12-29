@@ -1,3 +1,4 @@
+import { accessDays, type AccessDays } from "@/shared/accessWindow";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,11 +19,12 @@ const labels = {
 };
 export function AccountControls({ account }: { account: Account }) {
   const [confirm, setConfirm] = useState<Edit | null>(null);
+  const [days, setDays] = useState<AccessDays>();
   const [reason, setReason] = useState("");
   const client = useQueryClient();
   const update = useMutation({
     mutationFn: async (edit: Edit) => {
-      const data = { accountId: account.id, reason };
+      const data = { accountId: account.id, reason, days };
       if ("role" in edit)
         await setStaffRole({ data: { ...data, role: edit.role } });
       else if (edit.scope === "live-rank")
@@ -33,6 +35,7 @@ export function AccountControls({ account }: { account: Account }) {
         });
     },
     onSuccess: async () => {
+      setDays(undefined);
       setConfirm(null);
       setReason("");
       await Promise.all(
@@ -49,7 +52,12 @@ export function AccountControls({ account }: { account: Account }) {
     return <p className="badge badge-primary badge-soft">مدیر پلتفرم</p>;
   const blocked = account.blocked ?? [];
   const disabled = blocked.includes("account");
-  const features = Object.keys(featureLabels).filter(isFeature);
+  const features = [
+    ...Object.keys(featureLabels).filter(isFeature),
+    "live-rank" as const,
+  ];
+  const isOn = (key: (typeof features)[number]) =>
+    key === "live-rank" ? !!account.liveRankEnabled : !blocked.includes(key);
   return (
     <div className="space-y-3 border-t border-base-200 pt-4">
       <div className="flex items-center justify-between gap-2">
@@ -117,6 +125,15 @@ export function AccountControls({ account }: { account: Account }) {
                 می‌شوند.
               </p>
             )}
+          {"scope" in confirm && confirm.scope !== "account" && (
+            <Duration
+              until={account.accessWindows?.[confirm.scope]}
+              enabled={confirm.enabled}
+              days={days}
+              setDays={setDays}
+              pending={update.isPending}
+            />
+          )}
           <input
             className="input w-full"
             aria-label="دلیل تغییر"
@@ -145,6 +162,7 @@ export function AccountControls({ account }: { account: Account }) {
               className="btn btn-sm"
               disabled={update.isPending}
               onClick={() => {
+                setDays(undefined);
                 setConfirm(null);
                 setReason("");
                 update.reset();
@@ -174,11 +192,8 @@ export function AccountControls({ account }: { account: Account }) {
         <summary className="cursor-pointer font-semibold">
           دسترسی قابلیت‌ها{" "}
           <span className="badge badge-ghost badge-sm">
-            {(
-              features.filter((f) => !blocked.includes(f)).length +
-              Number(!!account.liveRankEnabled)
-            ).toLocaleString("fa-IR")}{" "}
-            از {(features.length + 1).toLocaleString("fa-IR")}
+            {features.filter(isOn).length.toLocaleString("fa-IR")} از{" "}
+            {features.length.toLocaleString("fa-IR")}
           </span>
         </summary>
         <p className="my-2 text-xs leading-6 text-base-content/65">
@@ -189,41 +204,110 @@ export function AccountControls({ account }: { account: Account }) {
           disabled={update.isPending || !!confirm}
           className="divide-y divide-base-200"
         >
-          {features.map((key) => (
-            <label
-              key={key}
-              className="flex cursor-pointer items-center justify-between gap-2 py-2 text-xs"
-            >
-              <span>{featureLabels[key]}</span>
-              <input
-                type="checkbox"
-                className="toggle toggle-sm toggle-primary"
-                role="switch"
-                checked={!blocked.includes(key)}
-                onChange={(event) =>
-                  setConfirm({ scope: key, enabled: event.target.checked })
-                }
-              />
-            </label>
-          ))}
-          <div className="flex items-center flex-wrap justify-between gap-3 border-t border-base-200 pt-4">
-            <span>
-              ردیابی رتبه زنده{" "}
-              <span className="text-xs text-base-content/60">(آزمایشی)</span>
-            </span>
-            <input
-              type="checkbox"
-              className="toggle toggle-sm toggle-primary"
-              role="switch"
-              aria-label={"ردیابی رتبه زنده برای " + account.email}
-              checked={!!account.liveRankEnabled}
-              onChange={(e) =>
-                setConfirm({ scope: "live-rank", enabled: e.target.checked })
-              }
-            />
-          </div>
+          {features.map((key) => {
+            const enabled = isOn(key),
+              live = key === "live-rank",
+              until = account.accessWindows?.[key];
+            return (
+              <label
+                key={key}
+                className="flex items-center justify-between cursor-pointer gap-3 py-2.5 text-sm"
+              >
+                <span>
+                  {labels[key]}
+                  {live && " (آزمایشی)"}
+                  <span
+                    className={
+                      "block text-xs mt-1 " +
+                      (until ? "text-info" : "text-base-content/65")
+                    }
+                  >
+                    {until
+                      ? (enabled ? "فعال تا " : "غیرفعال تا ") +
+                        localTime(until)
+                      : enabled !== live
+                        ? "پیش‌فرض"
+                        : "تنظیم مدیر"}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  className="toggle toggle-sm toggle-primary"
+                  role="switch"
+                  aria-label={labels[key] + " برای " + account.email}
+                  checked={enabled}
+                  onChange={(event) => {
+                    setDays(live && !enabled && !until ? 7 : undefined);
+                    setConfirm({ scope: key, enabled: event.target.checked });
+                  }}
+                />
+              </label>
+            );
+          })}
         </fieldset>
       </details>
+    </div>
+  );
+}
+
+function localTime(stamp: string) {
+  return new Date(stamp).toLocaleString("fa-IR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+function Duration({
+  days,
+  setDays,
+  until,
+  enabled,
+  pending,
+}: {
+  days?: AccessDays;
+  setDays: (value?: AccessDays) => void;
+  until?: string;
+  enabled: boolean;
+  pending: boolean;
+}) {
+  return (
+    <div className="space-y-2 text-sm">
+      <p>فقط همین حساب · بدون تغییر نقش یا اعتبار</p>
+      {until ? (
+        <p>
+          با تأیید، تغییر موقت پیش از پایان آن در {localTime(until)} لغو می‌شود.
+        </p>
+      ) : (
+        <>
+          <label className="flex items-center justify-between gap-2">
+            مدت تغییر
+            <select
+              aria-label="مدت تغییر"
+              className="select select-sm w-auto"
+              disabled={pending}
+              value={days ?? 0}
+              onChange={(event) =>
+                setDays(accessDays.safeParse(Number(event.target.value)).data)
+              }
+            >
+              <option value="0">بدون انقضا</option>
+              {accessDays.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.value.toLocaleString("fa-IR")} روز
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs leading-6">
+            {days
+              ? "پس از " +
+                days.toLocaleString("fa-IR") +
+                " روز، دسترسی خودکار " +
+                (enabled ? "غیرفعال" : "فعال") +
+                " می‌شود."
+              : "این تغییر تا اقدام بعدی مدیر برقرار می‌ماند."}
+          </p>
+        </>
+      )}
     </div>
   );
 }

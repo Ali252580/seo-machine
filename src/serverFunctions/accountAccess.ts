@@ -1,3 +1,4 @@
+import { accessDays } from "@/shared/accessWindow";
 import { reasonSchema } from "@/shared/adminActions";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -15,14 +16,15 @@ export const setAccountAccess = createServerFn({ method: "POST" })
       accountId: z.string().min(1).max(255),
       scope: z.string(),
       enabled: z.boolean(),
+      days: accessDays.optional(),
       reason: reasonSchema,
     }),
   )
   .handler(({ context, data }) => {
-    const { accountId, scope, enabled } = data;
+    const { accountId, scope } = data;
     if (scope !== "account" && !isFeature(scope))
       throw new Error("VALIDATION_ERROR");
-    return changeAccess(context, accountId, scope, enabled, data.reason);
+    return changeAccess(context, accountId, scope, data);
   });
 
 export const setStaffRole = createServerFn({ method: "POST" })
