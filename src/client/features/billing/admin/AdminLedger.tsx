@@ -1,19 +1,52 @@
+import { useState } from "react";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import { formatPersianDate } from "@/shared/format";
 import { billingUsageCsv } from "@/client/features/billing/admin-export";
 import { AdminTable, EmptyRow } from "./AdminTable";
 import { date, usd, featureLabel } from "./format";
 export function AdminLedger({
+  section,
   usage,
   visiblePayments,
   usageCount,
   range,
 }: {
+  section: "admin-usage" | "admin-payments";
   usage: AdminBillingOverview["usage"];
   visiblePayments: AdminBillingOverview["payments"];
   usageCount: number;
   range: { from: string; to: string };
 }) {
+  const [page, setPage] = useState(0);
+  const total =
+    section === "admin-usage" ? usage.length : visiblePayments.length;
+  const pages = Math.ceil(total / 25);
+  const current = Math.max(0, Math.min(pages - 1, page));
+  const start = current * 25;
+  const pager = pages > 1 && (
+    <div className="flex items-center justify-center gap-4 text-sm">
+      <button
+        type="button"
+        className="btn btn-sm"
+        disabled={!current}
+        onClick={() => setPage(current - 1)}
+      >
+        قبلی
+      </button>
+      <span aria-live="polite">
+        صفحهٔ {(current + 1).toLocaleString("fa-IR")} از{" "}
+        {pages.toLocaleString("fa-IR")}
+      </span>
+      <button
+        type="button"
+        className="btn btn-sm"
+        disabled={current === pages - 1}
+        onClick={() => setPage(current + 1)}
+      >
+        بعدی
+      </button>
+    </div>
+  );
   const exportUsage = () => {
     const url = URL.createObjectURL(
       new Blob(["\uFEFF", billingUsageCsv(usage)], {
@@ -26,7 +59,7 @@ export function AdminLedger({
     link.click();
     URL.revokeObjectURL(url);
   };
-  return (
+  return section === "admin-usage" ? (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-base-content/60">
@@ -61,7 +94,7 @@ export function AdminLedger({
               <td colSpan={9}>مصرفی در این بازه یا جست‌وجو ثبت نشده است.</td>
             </tr>
           ) : (
-            usage.map((row) => (
+            usage.slice(start, start + 25).map((row) => (
               <tr key={row.id}>
                 <td dir="ltr">{row.userEmail}</td>
                 <td>{row.organizationName}</td>
@@ -84,7 +117,10 @@ export function AdminLedger({
           )}
         </tbody>
       </AdminTable>
-
+      {pager}
+    </>
+  ) : (
+    <>
       <AdminTable id="admin-payments" title="تاریخچه شارژها">
         <thead>
           <tr>
@@ -102,7 +138,7 @@ export function AdminLedger({
               شارژی در این بازه یا جست‌وجو پیدا نشد.
             </EmptyRow>
           )}
-          {visiblePayments.map((row) => (
+          {visiblePayments.slice(start, start + 25).map((row) => (
             <tr key={row.id}>
               <td>{row.organizationName}</td>
               <td>
@@ -129,6 +165,7 @@ export function AdminLedger({
           ))}
         </tbody>
       </AdminTable>
+      {pager}
     </>
   );
 }

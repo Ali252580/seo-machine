@@ -4,7 +4,17 @@ import {
 } from "@/client/components/WorkspaceTitle";
 import { WalletRateSettings } from "@/client/features/billing/WalletRateSettings";
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
-import { createFileRoute } from "@tanstack/react-router";
+import {
+  Users,
+  Wallet,
+  Globe,
+  Receipt,
+  ChartColumn,
+  History,
+  Plug,
+  BookOpen,
+} from "lucide-react";
+import { Link, useLocation, createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -30,7 +40,72 @@ export const Route = createFileRoute("/_app/admin/billing")({
   component: AdminBillingPage,
 });
 
+const tabs = [
+  ["admin-users", "کاربران", Users],
+  ["admin-accounts", "کیف پول", Wallet],
+  ["admin-projects", "پروژه‌ها", Globe],
+  ["admin-payments", "شارژها", Receipt],
+  ["admin-usage", "مصرف", History],
+  ["admin-report", "گزارش", ChartColumn],
+  ["admin-api", "سرویس‌ها", Plug],
+  ["admin-skills", "مهارت‌ها", BookOpen],
+] as const;
+function adminSection(hash: string) {
+  const active =
+    hash.startsWith("workspace-") || hash === "admin-rate"
+      ? "admin-accounts"
+      : (tabs.find(([id]) => id === hash)?.[0] ?? "admin-users");
+  return active;
+}
+
+function AdminNavigation({
+  active,
+}: {
+  active: ReturnType<typeof adminSection>;
+}) {
+  return (
+    <nav
+      aria-label="بخش‌های پنل مدیریت"
+      className="grid grid-cols-4 xl:grid-cols-8 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5"
+    >
+      {tabs.map(([id, label, Icon]) => (
+        <Link
+          key={id}
+          to="/admin/billing"
+          hash={id}
+          hashScrollIntoView={false}
+          aria-current={active === id ? "page" : undefined}
+          className={
+            "flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-medium focus-visible:outline-primary " +
+            (active === id
+              ? "bg-primary/10 font-bold text-primary ring-1 ring-inset ring-primary/25"
+              : "text-base-content/75 hover:bg-base-200")
+          }
+        >
+          <Icon aria-hidden="true" className="size-4" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function isDirectory(active: ReturnType<typeof adminSection>) {
+  return (
+    active === "admin-users" ||
+    active === "admin-accounts" ||
+    active === "admin-projects"
+  );
+}
+function isLedger(active: ReturnType<typeof adminSection>) {
+  return active === "admin-usage" || active === "admin-payments";
+}
 function AdminBillingPage() {
+  const hash = useLocation({ select: (l) => l.hash });
+  const active = adminSection(hash);
+  const directory = isDirectory(active);
+  const ledger = isLedger(active);
+  const report = active === "admin-report";
   const { data: session, isPending: sessionPending } = useSession();
   const accountId = session?.user?.id;
   const client = useQueryClient();
@@ -95,7 +170,7 @@ function AdminBillingPage() {
     return (
       <div className="p-4 space-y-4 overflow-auto" dir="rtl">
         <p role="status">در حال دریافت گزارش مدیریتی…</p>
-        {access.data === true && !access.isError && (
+        {active === "admin-api" && access.data === true && !access.isError && (
           <AdminApiBalances accountId={accountId} costs={[]} />
         )}
       </div>
@@ -137,6 +212,10 @@ function AdminBillingPage() {
   }
 
   const data = query.data!;
+  const searchLabel =
+    active === "admin-usage"
+      ? "جست‌وجوی کاربر، پروژه یا سرویس"
+      : "جست‌وجوی نام، ایمیل یا دامنه";
   const rows = filterAdminBilling(data, search);
   return (
     <main
@@ -166,98 +245,101 @@ function AdminBillingPage() {
           به‌روزرسانی انجام نشد. آخرین گزارش دریافتی را می‌بینید.
         </p>
       )}
-      <nav
-        className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-base-300 bg-base-200/50 p-1.5 [&>a]:shrink-0 [&>a]:whitespace-nowrap sm:flex-wrap sm:p-2"
-        aria-label="بخش‌های پنل مدیریت"
-      >
-        <a className="btn btn-ghost btn-sm" href="#admin-api">
-          سرویس‌ها و کلیدهای API
-        </a>
-        <a className="btn btn-ghost btn-sm" href="#admin-users">
-          کاربران
-        </a>
-        <a className="btn btn-ghost btn-sm" href="#admin-accounts">
-          فضاهای کاری و موجودی
-        </a>
-        <a className="btn btn-ghost btn-sm" href="#admin-rate">
-          تنظیم نرخ ریال
-        </a>
-        <a className="btn btn-ghost btn-sm" href="#admin-projects">
-          پروژه‌ها و اتصال‌ها
-        </a>
-        <a className="btn btn-ghost btn-sm" href="#admin-payments">
-          شارژها
-        </a>
-        <a className="btn btn-ghost btn-sm" href="#admin-usage">
-          مصرف
-        </a>
-        <a className="btn btn-ghost btn-sm" href="#admin-skills">
-          مهارت‌های سئو
-        </a>
-      </nav>
-
-      <form
-        className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setRange(draft);
-        }}
-      >
-        <label className="min-w-0 text-sm">
-          از تاریخ (UTC)
-          <input
-            type="date"
-            required
-            className="input input-bordered mt-1 block w-full min-w-0"
-            value={draft.from}
-            max={draft.to}
-            onChange={(event) =>
-              setDraft({ ...draft, from: event.target.value })
-            }
-          />
-        </label>
-        <label className="min-w-0 text-sm">
-          تا تاریخ (UTC)
-          <input
-            type="date"
-            required
-            className="input input-bordered mt-1 block w-full min-w-0"
-            value={draft.to}
-            min={draft.from}
-            onChange={(event) => setDraft({ ...draft, to: event.target.value })}
-          />
-        </label>
-        <button className="btn btn-primary col-span-2" type="submit">
-          اعمال بازه
-        </button>
-        <label className="col-span-2 min-w-0 text-sm">
-          جست‌وجوی ایمیل، نام یا دامنه
-          <input
-            type="search"
-            className="input input-bordered mt-1 block w-full min-w-0"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-      </form>
-      <WalletRateSettings
-        enabled={data.canSetRate}
-        quote={data.walletQuote}
-        onSaved={refreshWallet}
-      />
-      <AdminBillingSummary data={data} />
-      <AdminServices data={data} accountId={accountId} />
-      <AdminBillingBreakdown report={data.report} />
-      <AdminDirectory data={data} rows={rows} refreshWallet={refreshWallet} />
-      <AdminLedger
-        usage={rows.usage}
-        visiblePayments={rows.visiblePayments}
-        usageCount={data.usageCount}
-        range={range}
-      />
-      <section id="admin-skills">
-        <AdminSeoSkills />
-      </section>
+      <AdminNavigation active={active} />
+      {(directory || ledger || report) && (
+        <form
+          className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setRange(draft);
+          }}
+        >
+          {(report || ledger) && (
+            <>
+              <label className="min-w-0 text-sm">
+                از تاریخ (UTC)
+                <input
+                  type="date"
+                  required
+                  className="input input-bordered mt-1 block w-full min-w-0"
+                  value={draft.from}
+                  max={draft.to}
+                  onChange={(event) =>
+                    setDraft({ ...draft, from: event.target.value })
+                  }
+                />
+              </label>
+              <label className="min-w-0 text-sm">
+                تا تاریخ (UTC)
+                <input
+                  type="date"
+                  required
+                  className="input input-bordered mt-1 block w-full min-w-0"
+                  value={draft.to}
+                  min={draft.from}
+                  onChange={(event) =>
+                    setDraft({ ...draft, to: event.target.value })
+                  }
+                />
+              </label>
+              <button className="btn btn-primary col-span-2" type="submit">
+                اعمال بازه
+              </button>
+            </>
+          )}
+          {!report && (
+            <label className="col-span-2 min-w-0 flex-1 text-sm">
+              <input
+                aria-label={searchLabel}
+                placeholder={searchLabel + "…"}
+                type="search"
+                className="input input-bordered block w-full min-w-0 rounded-xl"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+          )}
+        </form>
+      )}
+      {directory && (
+        <AdminDirectory
+          section={active}
+          data={data}
+          rows={rows}
+          refreshWallet={refreshWallet}
+        />
+      )}
+      {active === "admin-accounts" && (
+        <WalletRateSettings
+          enabled={data.canSetRate}
+          quote={data.walletQuote}
+          onSaved={refreshWallet}
+        />
+      )}
+      {report && (
+        <section id="admin-report" className="space-y-4">
+          <AdminBillingSummary data={data} />
+          <AdminBillingBreakdown report={data.report} />
+        </section>
+      )}
+      {active === "admin-api" && (
+        <AdminServices data={data} accountId={accountId} />
+      )}
+      {ledger && (
+        <AdminLedger
+          key={JSON.stringify([active, search, range])}
+          section={active}
+          usage={rows.usage}
+          visiblePayments={rows.visiblePayments}
+          usageCount={data.usageCount}
+          range={range}
+        />
+      )}
+      {active === "admin-skills" && (
+        <section id="admin-skills">
+          <AdminSeoSkills />
+        </section>
+      )}
     </main>
   );
 }

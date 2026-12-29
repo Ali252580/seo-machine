@@ -17,7 +17,9 @@ export function AdminTable({
         {title}
       </h2>
       <div className="overflow-x-auto">
-        <table className="table table-sm">{children}</table>
+        <table className="table table-sm [&_thead]:bg-base-200/60 [&_th]:whitespace-nowrap [&_th]:py-3 [&_td]:py-3 [&_tbody_tr:hover]:bg-base-200/30">
+          {children}
+        </table>
       </div>
     </section>
   );

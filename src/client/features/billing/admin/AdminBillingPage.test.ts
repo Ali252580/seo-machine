@@ -3,8 +3,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { Route } from "@/routes/_app/admin/billing";
 
+let hash = "";
 const overview = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => hash,
+  Link: ({
+    hash: target,
+    children,
+  }: {
+    hash: string;
+    children: React.ReactNode;
+  }) => createElement("a", { href: "#" + target }, children),
   createFileRoute: () => (options: unknown) => ({ options }),
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -99,7 +108,11 @@ it("renders the overview, workspace controls, and ledger under the original navi
     },
   });
   const html = render();
+  expect(html).toContain('id="admin-users"');
+  expect(html).not.toContain("دفتر مصرف");
+  expect(html).not.toContain("افزایش موجودی");
   for (const id of [
+    "report",
     "api",
     "accounts",
     "users",
@@ -107,12 +120,20 @@ it("renders the overview, workspace controls, and ledger under the original navi
     "usage",
     "payments",
     "skills",
-  ])
-    expect(html).toContain('id="admin-' + id + '"');
+  ]) {
+    hash = "admin-" + id;
+    expect(html).toContain('href="#' + hash + '"');
+    expect(render()).toContain('id="' + hash + '"');
+  }
   expect(html).toContain('href="#workspace-w1"');
   expect(html).toContain("$12.00");
-  expect(html).toContain("افزایش موجودی");
+  hash = "workspace-w1";
+  expect(render()).toContain("افزایش موجودی");
+  hash = "admin-rate";
+  expect(render()).toContain("افزایش موجودی");
   expect(html).toContain("ردیابی رتبه زنده");
   expect(html).toContain("خاموش");
-  expect(html).toContain("خروجی CSV مصرف");
+  hash = "admin-usage";
+  expect(render()).toContain("خروجی CSV مصرف");
+  hash = "";
 });
