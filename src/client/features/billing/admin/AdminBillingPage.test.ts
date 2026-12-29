@@ -6,7 +6,8 @@ import { Route } from "@/routes/_app/admin/billing";
 let hash = "";
 const overview = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
-  useLocation: () => hash,
+  useLocation: ({ select }: { select: (l: object) => string }) =>
+    select({ hash, pathname: "/admin/billing", searchStr: "" }),
   Link: ({
     hash: target,
     children,
@@ -110,8 +111,44 @@ it("renders the overview, workspace controls, and ledger under the original navi
       ],
     },
   });
+  const base = overview().data;
+  const directory = {
+    view: "users",
+    page: 1,
+    pages: 1,
+    total: 1,
+    counts: { all: 1, used: 0, unused: 1, empty: 1 },
+    q: "",
+    group: "all",
+    role: "all",
+    order: "new",
+    status: "all",
+  };
+  const page = {
+    ...base,
+    range: { from: "2026-01-01", to: "2026-01-30" },
+    directory,
+    sessions: [],
+    users: [
+      { ...base.users[0], staffRole: "user", blocked: [], emailVerified: true },
+    ],
+  };
+  overview.mockReturnValue({ data: page });
   const html = render();
   expect(html).toContain('id="admin-users"');
+  expect(html).toContain("/admin/users/u1?");
+  overview.mockReturnValue({
+    data: {
+      ...page,
+      directory: { ...directory, id: "u1", q: "example" },
+      runs: [],
+      actors: [],
+      invites: [],
+    },
+  });
+  expect(render()).toContain("q=example");
+  expect(render()).toContain("عضویت‌ها");
+  overview.mockReturnValue({ data: base });
   expect(html).not.toContain("دفتر مصرف");
   expect(html).toContain("افزایش موجودی");
   expect(html).toContain("مشخصات و دسترسی");
@@ -123,7 +160,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
     "report",
     "api",
     "accounts",
-    "users",
+
     "projects",
     "usage",
     "payments",

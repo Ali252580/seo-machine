@@ -1,3 +1,4 @@
+import type { DirectoryResult } from "./admin-directory";
 import type { DatabaseSync } from "node:sqlite";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -188,4 +189,76 @@ it("exports filtered system usage beyond the visible page", async () => {
       full.usage.filter((row) => matchesUsage(row, "سیستم")),
     ).split("\r\n"),
   ).toHaveLength(503);
+});
+
+describe("owner directory", () => {
+  const fetchPage = async (query: string) => {
+    const response = await handleAdminBillingRequest(
+      new Request(overviewRequest.url + "&" + query),
+    );
+    expect(response.status).toBe(200);
+    const result: DirectoryResult = await response.json();
+    return result;
+  };
+  it("scopes user and organization records and never returns session secrets", async () => {
+    state.requireHostedSession.mockResolvedValue({
+      user: { id: "admin", email: "admin@example.com", emailVerified: true },
+    });
+    const conn = state.sqlite!;
+    conn.exec(`INSERT INTO "user"(id,name,email,email_verified) VALUES ('dual','Dual','dual@demo.test',1);
+INSERT INTO organization(id,name,slug,created_at) VALUES ('org2','Other','other',1764676800000);
+INSERT INTO member(id,organization_id,user_id,role,created_at) VALUES ('m2','o','dual','member',1764676800000),('m3','org2','dual','owner',1764676800000);
+INSERT INTO projects(id,organization_id,name,domain) VALUES ('p2','org2','Other','other.test');
+INSERT INTO session(id,user_id,token,expires_at,created_at,updated_at) VALUES ('s','dual','private-fixture',1999999999000,1764676800000,1764676800000);
+INSERT INTO invitation(id,organization_id,email,status,expires_at,inviter_id) VALUES('inv','org2','guest@demo.test','pending',1999999999000,'dual');`);
+    const user = await fetchPage("view=users&id=dual");
+    expect(user.workspaces).toHaveLength(2);
+    expect(user.projects).toHaveLength(2);
+    expect(user.sessions[0].at).toBe(new Date(1764676800000).toISOString());
+    expect(JSON.stringify(user)).not.toContain("private-fixture");
+    const org = await fetchPage("view=organizations&id=org2");
+    expect(org.users).toHaveLength(1);
+    expect(org.users[0].workspaces).toHaveLength(1);
+    expect(org.projects.map((p) => p.id)).toEqual(["p2"]);
+    expect(org.invites).toHaveLength(1);
+    expect(JSON.stringify(org)).not.toContain("owner@example.com");
+    expect(
+      (
+        await fetchPage("view=users&q=other.test&role=user&status=enabled")
+      ).users.map((u) => u.id),
+    ).toEqual(["dual"]);
+    expect((await fetchPage("view=users&id=missing")).directory.total).toBe(0);
+    state.requireHostedSession.mockResolvedValue({
+      user: { id: "dual", email: "dual@demo.test", emailVerified: true },
+    });
+    expect(
+      (
+        await handleAdminBillingRequest(
+          new Request(overviewRequest.url + "&view=users&id=u"),
+        )
+      ).status,
+    ).toBe(403);
+  });
+  it("filters and sorts the entire 10k directory before returning one page", async () => {
+    state.requireHostedSession.mockResolvedValue({
+      user: { id: "admin", email: "admin@example.com", emailVerified: true },
+    });
+    state.sqlite!.exec(
+      `WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<10000) INSERT INTO "user"(id,name,email,email_verified) SELECT 'batch-'||i,'Label '||i,'batch-'||i||'@large.test',1 FROM seq;`,
+    );
+    const page = await fetchPage(
+      "view=users&q=large.test&order=name&page=400&group=unused&role=user&status=enabled",
+    );
+    expect(page.directory).toMatchObject({
+      total: 10000,
+      pages: 400,
+      page: 400,
+    });
+    expect(page.users).toHaveLength(25);
+    expect(page.workspaces).toHaveLength(0);
+    expect(page.usage).toHaveLength(0);
+    expect(
+      (await fetchPage("view=users&q=batch-10000")).users.map((u) => u.id),
+    ).toEqual(["batch-10000"]);
+  });
 });

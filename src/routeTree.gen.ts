@@ -50,6 +50,10 @@ import { Route as ApiRankTrackingTickRouteImport } from './routes/api/rank-track
 import { Route as ApiRecommendationsTickRouteImport } from './routes/api/recommendations/tick'
 import { Route as STokenIndexRouteImport } from './routes/s/$token/index'
 import { Route as STokenRawRouteImport } from './routes/s/$token/raw'
+import { Route as AppAdminOrganizationsIndexRouteImport } from './routes/_app/admin/organizations.index'
+import { Route as AppAdminOrganizationsIdRouteImport } from './routes/_app/admin/organizations.$id'
+import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
+import { Route as AppAdminUsersIdRouteImport } from './routes/_app/admin/users.$id'
 import { Route as ProjectPProjectIdIndexRouteImport } from './routes/_project/p/$projectId/index'
 import { Route as ProjectPProjectIdAuditRouteImport } from './routes/_project/p/$projectId/audit'
 import { Route as ProjectPProjectIdBacklinksRouteImport } from './routes/_project/p/$projectId/backlinks'
@@ -287,6 +291,27 @@ const STokenRawRoute = STokenRawRouteImport.update({
   path: '/s/$token/raw',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAdminOrganizationsIndexRoute =
+  AppAdminOrganizationsIndexRouteImport.update({
+    id: '/admin/organizations/',
+    path: '/admin/organizations/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppAdminOrganizationsIdRoute = AppAdminOrganizationsIdRouteImport.update({
+  id: '/admin/organizations/$id',
+  path: '/admin/organizations/$id',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
+  id: '/admin/users/',
+  path: '/admin/users/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppAdminUsersIdRoute = AppAdminUsersIdRouteImport.update({
+  id: '/admin/users/$id',
+  path: '/admin/users/$id',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const ProjectPProjectIdIndexRoute = ProjectPProjectIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -510,6 +535,8 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof AppSettingsIndexRoute
   '/onboarding/': typeof AuthenticatedOnboardingIndexRoute
   '/s/$token/': typeof STokenIndexRoute
+  '/admin/organizations/$id': typeof AppAdminOrganizationsIdRoute
+  '/admin/users/$id': typeof AppAdminUsersIdRoute
   '/p/$projectId/audit': typeof ProjectPProjectIdAuditRouteWithChildren
   '/p/$projectId/backlinks': typeof ProjectPProjectIdBacklinksRoute
   '/p/$projectId/blog': typeof ProjectPProjectIdBlogRoute
@@ -531,6 +558,8 @@ export interface FileRoutesByFullPath {
   '/api/billing/nextpay/callback': typeof ApiBillingNextpayCallbackRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
+  '/admin/organizations/': typeof AppAdminOrganizationsIndexRoute
+  '/admin/users/': typeof AppAdminUsersIndexRoute
   '/p/$projectId/': typeof ProjectPProjectIdIndexRoute
   '/p/$projectId/rank-tracking/$configId': typeof ProjectPProjectIdRankTrackingConfigIdRoute
   '/p/$projectId/reports/$reportId': typeof ProjectPProjectIdReportsReportIdRoute
@@ -579,6 +608,8 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsIndexRoute
   '/onboarding': typeof AuthenticatedOnboardingIndexRoute
   '/s/$token': typeof STokenIndexRoute
+  '/admin/organizations/$id': typeof AppAdminOrganizationsIdRoute
+  '/admin/users/$id': typeof AppAdminUsersIdRoute
   '/p/$projectId/backlinks': typeof ProjectPProjectIdBacklinksRoute
   '/p/$projectId/blog': typeof ProjectPProjectIdBlogRoute
   '/p/$projectId/brand-lookup': typeof ProjectPProjectIdBrandLookupRoute
@@ -597,6 +628,8 @@ export interface FileRoutesByTo {
   '/api/billing/nextpay/callback': typeof ApiBillingNextpayCallbackRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
+  '/admin/organizations': typeof AppAdminOrganizationsIndexRoute
+  '/admin/users': typeof AppAdminUsersIndexRoute
   '/p/$projectId': typeof ProjectPProjectIdIndexRoute
   '/p/$projectId/rank-tracking/$configId': typeof ProjectPProjectIdRankTrackingConfigIdRoute
   '/p/$projectId/reports/$reportId': typeof ProjectPProjectIdReportsReportIdRoute
@@ -652,6 +685,8 @@ export interface FileRoutesById {
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_authenticated/onboarding/': typeof AuthenticatedOnboardingIndexRoute
   '/s/$token/': typeof STokenIndexRoute
+  '/_app/admin/organizations/$id': typeof AppAdminOrganizationsIdRoute
+  '/_app/admin/users/$id': typeof AppAdminUsersIdRoute
   '/_project/p/$projectId/audit': typeof ProjectPProjectIdAuditRouteWithChildren
   '/_project/p/$projectId/backlinks': typeof ProjectPProjectIdBacklinksRoute
   '/_project/p/$projectId/blog': typeof ProjectPProjectIdBlogRoute
@@ -673,6 +708,8 @@ export interface FileRoutesById {
   '/api/billing/nextpay/callback': typeof ApiBillingNextpayCallbackRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
+  '/_app/admin/organizations/': typeof AppAdminOrganizationsIndexRoute
+  '/_app/admin/users/': typeof AppAdminUsersIndexRoute
   '/_project/p/$projectId/': typeof ProjectPProjectIdIndexRoute
   '/_project/p/$projectId/rank-tracking/$configId': typeof ProjectPProjectIdRankTrackingConfigIdRoute
   '/_project/p/$projectId/reports/$reportId': typeof ProjectPProjectIdReportsReportIdRoute
@@ -725,6 +762,8 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/onboarding/'
     | '/s/$token/'
+    | '/admin/organizations/$id'
+    | '/admin/users/$id'
     | '/p/$projectId/audit'
     | '/p/$projectId/backlinks'
     | '/p/$projectId/blog'
@@ -746,6 +785,8 @@ export interface FileRouteTypes {
     | '/api/billing/nextpay/callback'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
+    | '/admin/organizations/'
+    | '/admin/users/'
     | '/p/$projectId/'
     | '/p/$projectId/rank-tracking/$configId'
     | '/p/$projectId/reports/$reportId'
@@ -794,6 +835,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/onboarding'
     | '/s/$token'
+    | '/admin/organizations/$id'
+    | '/admin/users/$id'
     | '/p/$projectId/backlinks'
     | '/p/$projectId/blog'
     | '/p/$projectId/brand-lookup'
@@ -812,6 +855,8 @@ export interface FileRouteTypes {
     | '/api/billing/nextpay/callback'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
+    | '/admin/organizations'
+    | '/admin/users'
     | '/p/$projectId'
     | '/p/$projectId/rank-tracking/$configId'
     | '/p/$projectId/reports/$reportId'
@@ -866,6 +911,8 @@ export interface FileRouteTypes {
     | '/_app/settings/'
     | '/_authenticated/onboarding/'
     | '/s/$token/'
+    | '/_app/admin/organizations/$id'
+    | '/_app/admin/users/$id'
     | '/_project/p/$projectId/audit'
     | '/_project/p/$projectId/backlinks'
     | '/_project/p/$projectId/blog'
@@ -887,6 +934,8 @@ export interface FileRouteTypes {
     | '/api/billing/nextpay/callback'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
+    | '/_app/admin/organizations/'
+    | '/_app/admin/users/'
     | '/_project/p/$projectId/'
     | '/_project/p/$projectId/rank-tracking/$configId'
     | '/_project/p/$projectId/reports/$reportId'
@@ -1218,6 +1267,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof STokenRawRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/admin/organizations/': {
+      id: '/_app/admin/organizations/'
+      path: '/admin/organizations'
+      fullPath: '/admin/organizations/'
+      preLoaderRoute: typeof AppAdminOrganizationsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/admin/organizations/$id': {
+      id: '/_app/admin/organizations/$id'
+      path: '/admin/organizations/$id'
+      fullPath: '/admin/organizations/$id'
+      preLoaderRoute: typeof AppAdminOrganizationsIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/admin/users/': {
+      id: '/_app/admin/users/'
+      path: '/admin/users'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AppAdminUsersIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/admin/users/$id': {
+      id: '/_app/admin/users/$id'
+      path: '/admin/users/$id'
+      fullPath: '/admin/users/$id'
+      preLoaderRoute: typeof AppAdminUsersIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_project/p/$projectId/': {
       id: '/_project/p/$projectId/'
       path: '/'
@@ -1470,6 +1547,10 @@ interface AppRouteRouteChildren {
   AppAdminBillingRoute: typeof AppAdminBillingRoute
   AppHelpDataforseoApiKeyRoute: typeof AppHelpDataforseoApiKeyRoute
   AppHelpOpenrouterApiKeyRoute: typeof AppHelpOpenrouterApiKeyRoute
+  AppAdminOrganizationsIdRoute: typeof AppAdminOrganizationsIdRoute
+  AppAdminUsersIdRoute: typeof AppAdminUsersIdRoute
+  AppAdminOrganizationsIndexRoute: typeof AppAdminOrganizationsIndexRoute
+  AppAdminUsersIndexRoute: typeof AppAdminUsersIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
@@ -1483,6 +1564,10 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminBillingRoute: AppAdminBillingRoute,
   AppHelpDataforseoApiKeyRoute: AppHelpDataforseoApiKeyRoute,
   AppHelpOpenrouterApiKeyRoute: AppHelpOpenrouterApiKeyRoute,
+  AppAdminOrganizationsIdRoute: AppAdminOrganizationsIdRoute,
+  AppAdminUsersIdRoute: AppAdminUsersIdRoute,
+  AppAdminOrganizationsIndexRoute: AppAdminOrganizationsIndexRoute,
+  AppAdminUsersIndexRoute: AppAdminUsersIndexRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

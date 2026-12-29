@@ -1,3 +1,4 @@
+import type { DirectoryResult } from "@/server/billing/admin-directory";
 import type { StaffView } from "@/server/billing/staff-view";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import {
@@ -25,17 +26,19 @@ export async function getPlatformAdminAccess(signal: AbortSignal) {
 export async function getAdminBillingOverview(
   range: { from: string; to: string },
   signal: AbortSignal,
-): Promise<AdminBillingOverview | StaffView> {
+  directory = "",
+): Promise<AdminBillingOverview | StaffView | DirectoryResult> {
   const response = await fetch(
-    `${ADMIN_BILLING_PATH}?${new URLSearchParams(range)}`,
+    `${ADMIN_BILLING_PATH}?${new URLSearchParams(range)}${directory}`,
     { signal },
   );
-  if (response.status === 404)
+  if (!directory && response.status === 404)
     return legacyAdminOverview({ data: range, signal });
   if (response.status === 401) throw new Error("UNAUTHENTICATED");
   if (response.status === 403) throw new Error("FORBIDDEN");
   if (response.status === 400) throw new Error("VALIDATION_ERROR");
   if (!response.ok) throw new Error("UPSTREAM_UNAVAILABLE");
-  const data: AdminBillingOverview | StaffView = await response.json();
+  const data: DirectoryResult | AdminBillingOverview | StaffView =
+    await response.json();
   return data;
 }

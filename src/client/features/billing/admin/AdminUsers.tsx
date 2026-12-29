@@ -1,218 +1,268 @@
+import type { DirectoryResult } from "@/server/billing/admin-directory";
 import { staffRoles } from "@/shared/adminActions";
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { sort } from "remeda";
-import { UserDetails, type DirectoryProps, type Account } from "./UserDetails";
+import { UserDetails } from "./UserDetails";
 import { date, usd } from "./format";
+import { CustomerDetail } from "./CustomerDetail";
 const num = (n: number) => n.toLocaleString("fa-IR");
-const groups = [
-  ["all", "همه"],
-  ["used", "دارای مصرف"],
-  ["unused", "بدون مصرف"],
-  ["empty", "بدون پروژهٔ فعال"],
-] as const;
-const access = (u: Account) =>
-  u.liveRankAdmin
-    ? "admin"
-    : u.blocked?.includes("account")
-      ? "disabled"
-      : "enabled";
-const grid =
-  "lg:grid lg:grid-cols-[minmax(0,1.6fr)_1fr_0.85fr_0.85fr_6rem] lg:items-center lg:gap-4";
-export function AdminUsers(props: DirectoryProps) {
-  const { data, rows } = props;
-  const [group, setGroup] = useState("all");
-  const [filter, setFilter] = useState("all");
-  const [order, setOrder] = useState("new");
-  const available = rows.visibleUsers.filter(
-    (u) =>
-      filter === "all" ||
-      access(u) === filter ||
-      (!u.liveRankAdmin && u.staffRole === filter),
-  );
-  const projects = (u: Account) =>
-    u.workspaces.reduce(
-      (n, w) => n + (rows.workspaceById.get(w.id)?.projectCount ?? 0),
-      0,
+const groups = {
+  all: "همه",
+  used: "دارای مصرف",
+  unused: "بدون مصرف",
+  empty: "بدون پروژهٔ فعال",
+};
+export function AdminUsers({
+  data,
+  refreshWallet,
+  tab,
+}: {
+  data: DirectoryResult;
+  refreshWallet: () => void;
+  tab: string;
+}) {
+  const { directory: d } = data;
+  const org = d.view === "organizations";
+  const base = "/admin/" + d.view;
+  const query = new URLSearchParams({
+    q: d.q,
+    role: d.role,
+    status: d.status,
+    order: d.order,
+    group: d.group,
+    page: String(d.page),
+  });
+  const url = (patch: Record<string, string>) =>
+    base +
+    "?" +
+    new URLSearchParams({ ...Object.fromEntries(query), ...patch });
+  const rows = {
+    workspaceById: new Map(data.workspaces.map((w) => [w.id, w])),
+    matchesWorkspace: () => true,
+  };
+  if (d.id)
+    return (
+      <CustomerDetail
+        data={data}
+        tab={tab}
+        back={base + "?" + query}
+        refreshWallet={refreshWallet}
+      />
     );
-  const matches = (u: Account, key: string) =>
-    key === "all" ||
-    (key === "used"
-      ? u.calls > 0
-      : key === "unused"
-        ? u.calls === 0
-        : projects(u) === 0);
-  const users = sort(
-    available.filter((u) => matches(u, group)),
-    (a, b) =>
-      order === "cost"
-        ? b.usageUsd - a.usageUsd
-        : order === "name"
-          ? a.name.localeCompare(b.name, "fa")
-          : b.createdAt.localeCompare(a.createdAt),
-  );
   return (
-    <section
-      id="admin-users"
-      className="rounded-2xl border border-base-300 bg-base-100 shadow-sm"
-      data-ph-mask
-    >
-      <header className="flex flex-wrap gap-3 justify-between items-center p-4">
-        <div
-          className="flex flex-wrap gap-1"
-          role="group"
-          aria-label="وضعیت کاربران"
-        >
-          {groups.map(([id, label]) => (
-            <button
-              type="button"
-              className={
-                "rounded-lg px-3 py-2 text-xs font-medium " +
-                (id === group
-                  ? "bg-primary/10 text-primary"
-                  : "hover:bg-base-200")
-              }
-              key={id}
-              onClick={() => setGroup(id)}
-              aria-pressed={id === group}
-            >
-              {label}{" "}
-              <span className="ms-1 tabular-nums">
-                {num(available.filter((u) => matches(u, id)).length)}
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <select
-            className="select select-sm w-auto"
-            aria-label="فیلتر وضعیت حساب"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">همهٔ حساب‌ها</option>
-            <option value="disabled">حساب غیرفعال</option>
-            <option value="enabled">حساب فعال</option>
-            <option value="support">پشتیبان</option>
-            <option value="finance">مسئول مالی</option>
-            <option value="admin">مدیر پلتفرم</option>
-          </select>
-          <select
-            className="select select-sm w-auto"
-            aria-label="مرتب‌سازی کاربران"
-            value={order}
-            onChange={(e) => setOrder(e.target.value)}
-          >
-            <option value="new">تازه‌ترین عضویت</option>
-            <option value="cost">بیشترین مصرف</option>
-            <option value="name">نام کاربر</option>
-          </select>
-        </div>
-      </header>
-      <div className="flex flex-wrap justify-between gap-2 px-5 pb-3 text-xs text-base-content/65">
-        <span role="status">
-          {num(users.length)} کاربر از {num(data.users.length)}
-        </span>
-        {data.range && (
-          <span>
-            بازهٔ مصرف از {date(data.range.from)} تا {date(data.range.to)}
-          </span>
-        )}
-      </div>
-      <div
-        className={
-          "hidden bg-base-200/60 px-5 py-3 text-xs text-base-content/70 " + grid
-        }
+    <section id={"admin-" + d.view} className="space-y-4">
+      <form
+        method="get"
+        action={base}
+        className="rounded-2xl bg-base-100 border border-base-300 p-4 flex gap-2 flex-wrap"
       >
-        <span>کاربر</span>
-        <span>فضای کاری و پروژه</span>
-        <span>مصرف شخصی</span>
-        <span>وضعیت حساب</span>
-        <span>عملیات</span>
-      </div>
-      {!users.length && (
-        <p className="p-6 text-center text-sm text-base-content/60">
-          کاربری با این مشخصات پیدا نشد.
-        </p>
-      )}
-      {users.map((u) => (
-        <details
-          key={u.id}
-          name="admin-user"
-          className="group/user border-t border-base-200 open:border-primary/25"
+        <input
+          name="q"
+          type="search"
+          maxLength={256}
+          aria-label="جست‌وجو"
+          placeholder="نام، ایمیل، دامنه یا شناسهٔ کاربر، سازمان و پروژه"
+          defaultValue={d.q}
+          className="input flex-1 min-w-56"
+        />
+        {!org && (
+          <>
+            <input type="hidden" name="group" value={d.group} />
+            <select
+              name="status"
+              aria-label="وضعیت حساب"
+              defaultValue={d.status}
+              className="select w-auto"
+            >
+              <option value="all">همهٔ وضعیت‌ها</option>
+              <option value="enabled">فعال</option>
+              <option value="disabled">غیرفعال</option>
+              <option value="pending">در انتظار تأیید ایمیل</option>
+            </select>
+            <select
+              name="role"
+              aria-label="نقش پلتفرم"
+              defaultValue={d.role}
+              className="select w-auto"
+            >
+              <option value="all">همهٔ نقش‌ها</option>
+              <option value="user">کاربر عادی</option>
+              <option value="admin">مدیر پلتفرم</option>
+              <option value="support">پشتیبان</option>
+              <option value="finance">مسئول مالی</option>
+            </select>
+          </>
+        )}
+        <select
+          name="order"
+          defaultValue={d.order}
+          aria-label="مرتب‌سازی"
+          className="select w-auto"
         >
-          <summary
-            className={
-              "grid grid-cols-2 gap-3 cursor-pointer list-none p-4 text-sm hover:bg-base-200/30 lg:px-5 " +
-              grid
-            }
-          >
-            <span className="col-span-2 lg:col-span-1 flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary"
+          <option value="new">تازه‌ترین عضویت</option>
+          <option value="cost">بیشترین مصرف</option>
+          <option value="name">نام</option>
+          {!org && <option value="activity">آخرین مصرف</option>}
+        </select>
+        <button className="btn btn-primary" type="submit">
+          اعمال فیلتر
+        </button>
+        <a className="btn btn-ghost" href={base}>
+          پاک کردن
+        </a>
+      </form>
+      {!org && (
+        <nav aria-label="وضعیت کاربران" className="flex flex-wrap gap-2">
+          {Object.entries(d.counts).map(([k, n]) => (
+            <a
+              key={k}
+              className={
+                "btn btn-sm " +
+                (d.group === k ? "btn-primary btn-soft" : "btn-ghost")
+              }
+              href={url({ group: k, page: "1" })}
+            >
+              {Object.entries(groups).find(([key]) => key === k)?.[1]} ·{" "}
+              {num(n)}
+            </a>
+          ))}
+        </nav>
+      )}
+      <div className="flex justify-between gap-2 text-sm flex-wrap">
+        <strong role="status">
+          {num(d.total)} {org ? "سازمان" : "کاربر"}
+        </strong>
+        <span>
+          بازهٔ مصرف از {date(data.range.from)} تا {date(data.range.to)}
+        </span>
+      </div>
+      <div className="divide-y divide-base-200 rounded-2xl bg-base-100 border border-base-300 overflow-hidden">
+        {!d.total && <p className="p-6">نتیجه‌ای با این فیلترها پیدا نشد.</p>}
+        {org
+          ? data.workspaces.map((w) => (
+              <a
+                key={w.id}
+                className="grid gap-3 p-5 text-sm sm:grid-cols-4 hover:bg-base-200"
+                href={base + "/" + encodeURIComponent(w.id) + "?" + query}
               >
-                {Array.from(u.name.trim() || u.email)[0]}
-              </span>
-              <span className="min-w-0">
-                <bdi className="block font-semibold wrap-anywhere">
-                  {u.name}{" "}
-                  <span className="badge badge-sm">
-                    {
-                      staffRoles[
-                        u.liveRankAdmin ? "owner" : (u.staffRole ?? "user")
-                      ]
-                    }
-                  </span>
-                </bdi>
-                <span
-                  dir="ltr"
-                  className="block text-right text-xs text-base-content/70 break-all"
-                >
-                  {u.email}
-                </span>
-              </span>
-            </span>
-            <span className="text-xs leading-6">
-              {num(u.workspaces.length)} فضای کاری
-              <br />
-              {num(projects(u))} پروژهٔ فعال
-            </span>
-            <span>
-              <bdi dir="ltr" className="font-medium tabular-nums">
-                {usd(u.usageUsd)}
-              </bdi>
-              <span className="block text-xs text-base-content/60">
-                {num(u.calls)} درخواست
-              </span>
-            </span>
-            <span className="flex gap-1 items-center">
-              <span className="text-xs lg:hidden">حساب</span>
-              <span
-                className={
-                  "badge badge-sm badge-soft " +
-                  (u.liveRankAdmin
-                    ? "badge-primary"
-                    : u.blocked?.includes("account")
-                      ? "badge-error"
-                      : "badge-success")
-                }
-              >
-                {u.liveRankAdmin
-                  ? "فعال"
-                  : u.blocked?.includes("account")
-                    ? "غیرفعال"
-                    : "فعال"}
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-primary font-medium text-xs justify-self-end lg:justify-self-start">
-              مدیریت{" "}
-              <ChevronDown className="size-4 group-open/user:rotate-180" />
-            </span>
-          </summary>
-          <UserDetails account={u} {...props} />
-        </details>
-      ))}
+                <div className="break-all">
+                  <strong>{w.name}</strong>
+                  <p>{w.ownerEmail ?? "مالک ثبت نشده"}</p>
+                </div>
+                <div>
+                  {num(w.memberCount)} عضو · {num(w.projectCount)} پروژهٔ فعال
+                </div>
+                <div>
+                  موجودی <bdi>{usd(w.balanceUsd)}</bdi>
+                  <p>
+                    مصرف <bdi>{usd(w.usageUsd)}</bdi>
+                  </p>
+                </div>
+                <strong className="text-primary">پروندهٔ سازمان ←</strong>
+              </a>
+            ))
+          : data.users.map((u) => {
+              const session = data.sessions.find((s) => s.id === u.id)?.at;
+              const disabled = u.blocked.includes("account");
+              return (
+                <div key={u.id} className="p-4 space-y-3">
+                  <div className="grid items-center gap-3 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1.2fr_1fr_1fr_auto]">
+                    <div className="min-w-0">
+                      <strong>{u.name}</strong>{" "}
+                      <span className="badge badge-sm badge-ghost">
+                        {staffRoles[u.liveRankAdmin ? "owner" : u.staffRole]}
+                      </span>
+                      <p className="text-xs break-all mt-1">
+                        <bdi>{u.email}</bdi>
+                      </p>
+                    </div>
+                    <div className="text-xs space-y-1">
+                      {!u.workspaces.length && "بدون سازمان"}
+                      {u.workspaces.map((w) => {
+                        const wallet = rows.workspaceById.get(w.id);
+                        return (
+                          <a
+                            className="block link link-hover wrap-anywhere"
+                            key={w.id}
+                            href={
+                              "/admin/organizations/" + encodeURIComponent(w.id)
+                            }
+                          >
+                            {w.name} · {num(wallet?.projectCount ?? 0)} پروژه{" "}
+                            <span className="block text-base-content/65">
+                              موجودی سازمان{" "}
+                              <bdi>{usd(wallet?.balanceUsd ?? 0)}</bdi>
+                            </span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                    <div className="text-xs leading-6">
+                      <p>عضویت {date(u.createdAt)}</p>
+                      <p>آخرین نشست {session ? date(session) : "ثبت نشده"}</p>
+                    </div>
+                    <div className="text-xs leading-6">
+                      <p>
+                        مصرف شخصی <bdi>{usd(u.usageUsd)}</bdi>
+                      </p>
+                      <p>{num(u.calls)} درخواست</p>
+                      {u.lastUsageAt && <p>آخرین مصرف {date(u.lastUsageAt)}</p>}
+                    </div>
+                    <div className="flex flex-wrap gap-2 items-center lg:flex-col">
+                      <span
+                        className={
+                          "badge badge-soft badge-sm " +
+                          (disabled
+                            ? "badge-error"
+                            : u.emailVerified
+                              ? "badge-success"
+                              : "badge-warning")
+                        }
+                      >
+                        {disabled
+                          ? "غیرفعال"
+                          : u.emailVerified
+                            ? "فعال"
+                            : "ایمیل تأییدنشده"}
+                      </span>
+                      <a
+                        className="btn btn-sm btn-outline btn-primary"
+                        href={
+                          base + "/" + encodeURIComponent(u.id) + "?" + query
+                        }
+                      >
+                        پروندهٔ کاربر
+                      </a>
+                    </div>
+                  </div>
+                  <details name="admin-user">
+                    <summary className="cursor-pointer text-xs font-medium text-primary">
+                      مدیریت سریع
+                    </summary>
+                    <UserDetails
+                      account={u}
+                      data={data}
+                      rows={rows}
+                      refreshWallet={refreshWallet}
+                    />
+                  </details>
+                </div>
+              );
+            })}
+      </div>
+      {d.pages > 1 && (
+        <nav className="flex justify-center gap-3 items-center">
+          {d.page > 1 && (
+            <a className="btn btn-sm" href={url({ page: String(d.page - 1) })}>
+              قبلی
+            </a>
+          )}
+          صفحهٔ {num(d.page)} از {num(d.pages)}
+          {d.page < d.pages && (
+            <a className="btn btn-sm" href={url({ page: String(d.page + 1) })}>
+              بعدی
+            </a>
+          )}
+        </nav>
+      )}
     </section>
   );
 }

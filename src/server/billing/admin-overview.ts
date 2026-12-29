@@ -48,6 +48,19 @@ export async function handleAdminBillingRequest(request: Request) {
     if (!range.success)
       return adminResponse({ error: "VALIDATION_ERROR" }, 400);
 
+    if (role === "owner" && search.has("view")) {
+      const { directoryInput, buildDirectory } =
+        await import("./admin-directory");
+      const options = directoryInput.safeParse(Object.fromEntries(search));
+      if (!options.success)
+        return adminResponse({ error: "VALIDATION_ERROR" }, 400);
+      return adminResponse(
+        await buildDirectory(
+          await getAdminBillingOverview(range.data, !!options.data.id),
+          options.data,
+        ),
+      );
+    }
     return adminResponse(
       role === "owner"
         ? await getAdminBillingOverview(range.data)
@@ -124,6 +137,7 @@ export async function getAdminBillingOverview(
       .select({
         organizationId: billingCustomerStatus.organizationId,
         creditBalance: billingCustomerStatus.creditBalance,
+        plan: billingCustomerStatus.paidPlanId,
       })
       .from(billingCustomerStatus),
     db
@@ -275,6 +289,7 @@ export async function getAdminBillingOverview(
     return {
       id: row.id,
       name: row.name,
+      plan: statusByOrganization.get(row.id)?.plan ?? null,
       ownerEmail: owner ? (userById.get(owner.userId)?.email ?? null) : null,
       memberEmails: orgMembers.flatMap(
         (item) => userById.get(item.userId)?.email ?? [],

@@ -153,7 +153,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
             icon={Shield}
             label="پنل مدیریت"
             onNavigate={onNavigate}
-            linkProps={{ to: "/admin/billing" }}
+            linkProps={{ to: "/admin/users" }}
           />
         </nav>
       )}

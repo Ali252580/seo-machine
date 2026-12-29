@@ -7,8 +7,8 @@ import { WalletCreditForm } from "./WalletCreditForm";
 import { money, featureLabel, date } from "./format";
 export type Account = AdminBillingOverview["users"][number];
 export type DirectoryProps = {
-  data: AdminBillingOverview;
-  rows: AdminBillingRows;
+  data: Pick<AdminBillingOverview, "projects" | "walletRialsPerDollar">;
+  rows: Pick<AdminBillingRows, "workspaceById" | "matchesWorkspace">;
   refreshWallet: () => void;
 };
 const roles: Record<string, string> = {
@@ -40,7 +40,12 @@ export function UserDetails({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-bold wrap-anywhere">
-                  <bdi>{w.name}</bdi>
+                  <a
+                    className="link link-primary"
+                    href={"/admin/organizations/" + encodeURIComponent(w.id)}
+                  >
+                    <bdi>{w.name}</bdi>
+                  </a>
                 </h3>
                 <span className="badge badge-sm badge-ghost">
                   {roles[w.role] ?? w.role}

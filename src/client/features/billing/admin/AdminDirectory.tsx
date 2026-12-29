@@ -1,5 +1,4 @@
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/billing";
-import { AdminUsers } from "./AdminUsers";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { AdminBillingRows } from "./filterAdminBilling";
 import { AdminTable, EmptyRow } from "./AdminTable";
@@ -48,7 +47,14 @@ export function AdminDirectory({
                 id={`workspace-${row.id}`}
                 className="scroll-mt-4 target:bg-primary/10"
               >
-                <td>{row.name}</td>
+                <td>
+                  <a
+                    className="link link-primary"
+                    href={"/admin/organizations/" + encodeURIComponent(row.id)}
+                  >
+                    {row.name}
+                  </a>
+                </td>
                 <td dir="ltr">{row.ownerEmail ?? "—"}</td>
                 <td>{row.memberCount.toLocaleString("fa-IR")}</td>
                 <td>
@@ -94,9 +100,6 @@ export function AdminDirectory({
         </AdminTable>
       )}
 
-      {section === "admin-users" && (
-        <AdminUsers rows={rows} data={data} refreshWallet={refreshWallet} />
-      )}
       {section === "admin-projects" && (
         <AdminTable id="admin-projects" title="پروژه‌ها و اتصال‌ها">
           <thead>
