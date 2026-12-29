@@ -1,4 +1,7 @@
 import { isCrawlableUrl } from "@/server/lib/audit/url-policy";
+export function urlKey(url: string) {
+  return url.replace(/%[0-9a-f]{2}/gi, (x) => x.toUpperCase());
+}
 export function publicUrl(raw: string, host?: string) {
   try {
     const u = new URL(raw);

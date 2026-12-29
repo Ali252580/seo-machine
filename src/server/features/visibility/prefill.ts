@@ -3,17 +3,22 @@ import { db } from "@/db";
 import { projects, audits, auditPages } from "@/db/schema";
 import { getPersianCountryName } from "@/shared/keyword-locations";
 import { contextHints, hints } from "./brandHints";
+import { urlKey } from "./urls";
 import { publicUrl, type Scope } from "./scope";
 
 function text(value: string | null | undefined, limit = 140) {
-  const raw = value?.trim() ?? "";
+  const raw =
+    value
+      ?.replaceAll("&#8230;", "…")
+      .replace(/[\u202A-\u202E]/g, "")
+      .trim() ?? "";
   if (/https?:\/\/|@|(?:token|secret|password)\s*[:=]/i.test(raw)) return "";
   return raw.replace(/[<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, limit);
 }
 const aboutPath = /^(?:about(?:-us)?|درباره(?:[-‌ ]?ما)?)$/i;
 const contactPath = /^(?:contact(?:-us)?|تماس(?:[-‌ ]?(?:با[-‌ ]?)?ما)?)$/i;
 function normal(url: string) {
-  return new URL(url).href.replace(/%[0-9a-f]{2}/gi, (x) => x.toUpperCase());
+  return urlKey(new URL(url).href);
 }
 function path(url: string) {
   return decodeURIComponent(new URL(url).pathname).replace(/^\/|\/$/g, "");

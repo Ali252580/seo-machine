@@ -6,7 +6,7 @@ import { sha256Hex } from "@/server/lib/audit/ids";
 import { AppError } from "@/server/lib/errors";
 import { agents, catalog } from "@/shared/visibility/catalog";
 import { proof } from "@/shared/visibility/proof";
-import { publicUrl } from "./urls";
+import { publicUrl, urlKey } from "./urls";
 import { append, current, within } from "./store";
 import type { Scope } from "./scope";
 import { sample, policy, previewHome } from "./sample";
@@ -15,7 +15,7 @@ import { evaluate, type Snapshot } from "./rules";
 const crawl = z.object({
   robots: z.string().max(512000).nullable(),
   robotsStatus: z.number().optional(),
-  seen: z.array(z.string()).optional(),
+  edges: z.record(z.string(), z.array(z.string())).optional(),
   seenSitemaps: z.array(z.string()).optional(),
   visibility: z.record(z.string(), proof).optional(),
 });
@@ -47,7 +47,7 @@ async function snapshot(
     status: state?.robotsStatus ?? (state?.robots ? 200 : null),
   };
   const t = auditPages;
-  const pages = await db
+  const fetched = await db
     .select({
       url: t.url,
       statusCode: t.statusCode,
@@ -67,14 +67,28 @@ async function snapshot(
     .where(eq(t.auditId, id))
     .orderBy(t.url)
     .limit(2000);
-  const urls = sample(origin, profile.profile, [
-    ...pages.map((p) => p.url),
-    ...(state?.seen ?? []),
-  ]);
+  const urls = sample(
+    origin,
+    profile.profile,
+    fetched.map((p) => p.url),
+  );
+  const selected = new Map(urls.map((url) => [urlKey(url), url]));
+  const inbound = new Set<string>();
+  for (const [from, targets] of Object.entries(state?.edges ?? {})) {
+    if (!publicUrl(from, c.host)) continue;
+    for (const target of targets)
+      if (urlKey(target) !== urlKey(from)) inbound.add(urlKey(target));
+  }
+  const pages = fetched.map((p) => ({
+    ...p,
+    url: selected.get(urlKey(p.url)) ?? p.url,
+    linked: inbound.has(urlKey(p.url)),
+  }));
   const proofs = Object.fromEntries(
-    Object.entries(state?.visibility ?? {}).filter(
-      ([url, v]) => urls.includes(url) && v.version === profile.id,
-    ),
+    Object.entries(state?.visibility ?? {}).flatMap(([url, v]) => {
+      const key = selected.get(urlKey(url));
+      return key && v.version === profile.id ? [[key, v] as const] : [];
+    }),
   );
   const sitemaps = (state?.seenSitemaps ?? []).filter(
     (url) => publicUrl(url, c.host) && new URL(url).origin === origin,
@@ -107,7 +121,7 @@ const stored = z.object({
     .object({ agent: z.string(), line: z.number() })
     .nullable()
     .optional(),
-  version: z.literal("v1"),
+  version: z.enum(["v1", "v2"]),
   externalRequests: z.literal(0),
   runs: z.array(
     z.object({
@@ -250,7 +264,7 @@ export async function run(
     urls: s.urls,
     hash: await sha256Hex(JSON.stringify(s.urls)),
     sitemaps: s.sitemaps,
-    version: "v1",
+    version: "v2",
     externalRequests: 0,
     ...summarize(s, profile),
   };

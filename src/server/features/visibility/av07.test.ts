@@ -30,6 +30,8 @@ it("AV-07 فارسی • ممیزی دو خزش و گزارش بدون شبکه�
         crawl: {
           robots: body.replaceAll("\\n", "\n"),
           robotsStatus: 200,
+          seen: [origin + "/not-crawled"],
+          edges: { [origin + "/about"]: [url] },
           visibility: { [url]: visible },
         },
       });
@@ -41,6 +43,11 @@ it("AV-07 فارسی • ممیزی دو خزش و گزارش بدون شبکه�
       ).run("page" + id, id, url);
     }
     const first = await run(c, "first", v.id, "one");
+    expect(first.report.urls).not.toContain(origin + "/not-crawled");
+    expect(
+      first.report.runs[0].rows.find((r) => r.rule === 5 && r.url === url)
+        ?.state,
+    ).toBe("pass");
     expect(first.report.runs[0].critical).toBe(true);
     expect(first.report.runs[0].rows[0].evidence).toContain("خط 2");
     expect((await run(c, "first", v.id, "one")).id).toBe(first.id);

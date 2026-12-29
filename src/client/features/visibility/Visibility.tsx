@@ -221,11 +221,15 @@ function Workspace({
             </p>
           )}
           {report.profile === profile.id && data.manage && (
-            <Tools key={selected} id={selected} projectId={projectId} />
+            <Tools
+              key={"tools-" + selected}
+              id={selected}
+              projectId={projectId}
+            />
           )}
           <AccessHelp report={report} />
           <Findings
-            key={selected}
+            key={"findings-" + selected}
             report={report}
             download={
               data.manage

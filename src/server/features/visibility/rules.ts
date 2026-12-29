@@ -2,7 +2,7 @@ import type { Profile } from "@/shared/visibility/profile";
 import { clean } from "@/shared/visibility/profile";
 import type { Proof } from "@/shared/visibility/proof";
 import { policy, type Rules } from "./sample";
-import { publicUrl } from "./urls";
+import { publicUrl, urlKey } from "./urls";
 export type Page = {
   url: string;
   statusCode: number | null;
@@ -13,6 +13,7 @@ export type Page = {
   canonicalUrl: string | null;
   headerCanonicalUrl: string | null;
   inSitemap: boolean;
+  linked?: boolean;
   crawlDepth: number | null;
   title: string | null;
   h1Count: number;
@@ -63,7 +64,7 @@ export type Snapshot = {
 function canonical(url: string, value: string | null) {
   if (!value) return true;
   try {
-    return new URL(value, url).href === url;
+    return urlKey(new URL(value, url).href) === urlKey(url);
   } catch {
     return false;
   }
@@ -178,8 +179,14 @@ export function evaluate(s: Snapshot, p: Profile, agent: string) {
       );
       add(
         5,
-        page ? page.inSitemap || (page.crawlDepth ?? 0) > 0 : null,
-        page?.inSitemap ? "sitemap" : "عمق پیوند " + (page?.crawlDepth ?? "—"),
+        page
+          ? page.inSitemap || page.linked || (page.crawlDepth ?? 0) > 0
+          : null,
+        page?.inSitemap
+          ? "sitemap"
+          : page?.linked
+            ? "پیوند داخلی از صفحهٔ دیگر"
+            : "عمق پیوند " + (page?.crawlDepth ?? "—"),
       );
     }
     function contentRules() {

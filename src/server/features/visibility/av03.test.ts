@@ -17,6 +17,10 @@ it("AV-03 keeps agents, origin, line numbers and transport errors separate", () 
   for (const status of [null, 503])
     expect(policy({ ...r, status })(url, "Googlebot").allowed).toBeNull();
   expect(policy({ ...r, status: 404 })(url, "Googlebot").allowed).toBe(true);
+  const fa = origin + "/%d8%aa";
+  expect(
+    sample(origin, { ...profile, about: fa }, [origin + "/%D8%AA"]),
+  ).not.toContain(origin + "/%D8%AA");
   const links = [
     "/private",
     "/a?token=123",

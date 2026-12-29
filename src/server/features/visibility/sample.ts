@@ -1,7 +1,7 @@
 import { sort } from "remeda";
 import robotsParser from "robots-parser";
 import type { Profile } from "@/shared/visibility/profile";
-import { publicUrl } from "./urls";
+import { publicUrl, urlKey } from "./urls";
 export type Rules = {
   origin: string;
   body: string | null;
@@ -31,7 +31,7 @@ export function sample(origin: string, p: Profile, urls: string[], limit = 50) {
     const u = publicUrl(url);
     return u && new URL(u).origin === origin ? u : null;
   };
-  const selected = new Set<string>();
+  const selected = new Map<string, string>();
   const cap = Math.min(50, Math.max(1, limit));
   for (const url of [
     origin + "/",
@@ -40,14 +40,17 @@ export function sample(origin: string, p: Profile, urls: string[], limit = 50) {
     ...p.pages.map((i) => i.url),
   ]) {
     const u = valid(url);
-    if (u && selected.size < cap) selected.add(u);
+    if (u && selected.size < cap && !selected.has(urlKey(u)))
+      selected.set(urlKey(u), u);
   }
+  const queued = new Set(selected.keys());
   const groups = new Map<string, string[]>();
   for (const url of sort([...new Set(urls)], (a, b) =>
     a.localeCompare(b, "en"),
   )) {
     const u = valid(url);
-    if (!u || selected.has(u)) continue;
+    if (!u || queued.has(urlKey(u))) continue;
+    queued.add(urlKey(u));
     const parts = new URL(u).pathname.split("/").filter(Boolean);
     const group = parts.length < 2 ? "/" : parts[0];
     const list = groups.get(group) ?? [];
@@ -57,10 +60,11 @@ export function sample(origin: string, p: Profile, urls: string[], limit = 50) {
   for (let i = 0; selected.size < cap; i++) {
     const before = selected.size;
     for (const list of groups.values())
-      if (list[i] && selected.size < cap) selected.add(list[i]);
+      if (list[i] && selected.size < cap)
+        selected.set(urlKey(list[i]), list[i]);
     if (before === selected.size) break;
   }
-  return [...selected];
+  return [...selected.values()];
 }
 
 export function previewHome(r: Rules, agent: string, urls: string[]) {
