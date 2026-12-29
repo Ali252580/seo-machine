@@ -1,5 +1,5 @@
 import { pgTable, index, text, integer } from "drizzle-orm/pg-core";
-import { user } from "./better-auth-schema";
+import { user, member, organization } from "./better-auth-schema";
 export const supportCases = pgTable("support_cases", {
   id: text("id").primaryKey(),
   customer: text("customer")
@@ -51,3 +51,43 @@ export const directoryViews = pgTable(
   },
   (t) => [index("directory_views_owner_idx").on(t.owner)],
 );
+
+export const ownershipRequests = pgTable("ownership_requests", {
+  org: text("org")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  id: text("id").notNull(),
+  source: text("source")
+    .notNull()
+    .references(() => member.id, { onDelete: "cascade" }),
+  recipient: text("recipient")
+    .notNull()
+    .references(() => member.id, { onDelete: "cascade" }),
+  expires: text("expires").notNull(),
+});
+export const directoryExports = pgTable(
+  "directory_exports",
+  {
+    id: text("id").primaryKey(),
+    owner: identity("owner"),
+    scope: text("scope").notNull(),
+    status: text("status").notNull(),
+    expires: text("expires").notNull(),
+    total: integer("total").notNull(),
+  },
+  (t) => [index("directory_exports_owner_idx").on(t.owner, t.expires)],
+);
+export const directoryParts = pgTable("directory_parts", {
+  id: text("id").primaryKey(),
+  job: text("job")
+    .notNull()
+    .references(() => directoryExports.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+});
+
+export const inviteBudget = pgTable("invite_budget", {
+  id: text("id").primaryKey(),
+  day: text("day").notNull(),
+  used: integer("used").notNull(),
+  cap: integer("cap").notNull(),
+});

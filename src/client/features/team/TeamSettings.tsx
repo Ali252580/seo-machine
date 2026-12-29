@@ -1,3 +1,4 @@
+import { OwnershipOffer } from "./OwnershipOffer";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -113,6 +114,12 @@ export function TeamSettings() {
 
   return (
     <section className="space-y-3">
+      <OwnershipOffer
+        key={orgContextQuery.data?.organizationId}
+        org={orgContextQuery.data?.organizationId}
+        name={orgContextQuery.data?.organizationName}
+        uid={session?.user?.id}
+      />
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-sm font-medium text-base-content/50">Members</h2>
         {canManageTeam ? (

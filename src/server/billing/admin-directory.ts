@@ -1,3 +1,4 @@
+import { pendingTransfer } from "./team-admin";
 import { customerOps } from "./customer-ops";
 import type { AdminBillingOverview as Overview } from "./admin-overview";
 import {
@@ -26,7 +27,7 @@ export { directoryInput };
 type Filters = z.infer<typeof directoryInput>;
 const normalize = (s: string) =>
   s.toLowerCase().replaceAll("ي", "ی").replaceAll("ك", "ک").trim();
-export function directoryPage(data: Overview, input: Filters) {
+export function directoryPage(data: Overview, input: Filters, all = false) {
   const { view, id, group, status, role, order } = input;
   const q = normalize(input.q);
   const orgView = view === "organizations";
@@ -106,10 +107,11 @@ export function directoryPage(data: Overview, input: Filters) {
           : b.createdAt.localeCompare(a.createdAt)) || a.id.localeCompare(b.id);
   users.sort(compare);
   orgs.sort(compare);
-  const subset = users.slice(start, start + 25);
+  const subset = all ? users : users.slice(start, start + 25);
+  const workspaces = all ? orgs : orgs.slice(start, start + 25);
   const ids = new Set(
     orgView
-      ? orgs.slice(start, start + 25).map((w) => w.id)
+      ? workspaces.map((w) => w.id)
       : subset.flatMap((u) => u.workspaces.map((w) => w.id)),
   );
   return {
@@ -128,7 +130,7 @@ export function directoryPage(data: Overview, input: Filters) {
             }))
         : subset,
     workspaces: orgView
-      ? orgs.slice(start, start + 25)
+      ? workspaces
       : data.workspaces
           .filter((w) => ids.has(w.id))
           .map((w) => ({ ...w, memberEmails: [], ownerEmail: null })),
@@ -168,6 +170,7 @@ export async function buildDirectory(data: Overview, input: Filters) {
     detail
       ? db
           .select({
+            id: invitation.id,
             name: organization.name,
             email: invitation.email,
             role: invitation.role,
@@ -216,6 +219,7 @@ export async function buildDirectory(data: Overview, input: Filters) {
                 and(
                   or(
                     eq(adminEvents.action, "credit"),
+                    like(adminEvents.action, "team:%"),
                     like(adminEvents.action, "limit:%"),
                   ),
                   inArray(adminEvents.target, orgIds),
@@ -225,6 +229,8 @@ export async function buildDirectory(data: Overview, input: Filters) {
                       eq(adminEvents.target, id),
                       or(
                         eq(adminEvents.action, "role"),
+                        eq(adminEvents.action, "internal"),
+                        like(adminEvents.action, "export:%"),
                         like(adminEvents.action, "case:%"),
                         like(adminEvents.action, "access:%"),
                       ),
@@ -242,6 +248,7 @@ export async function buildDirectory(data: Overview, input: Filters) {
   const latest = new Map(runs.map((r) => [r.projectId, r]));
   return {
     ...subset,
+    transfer: detail && !userView && id ? await pendingTransfer(id) : null,
     ops,
     agents: detail
       ? data.users

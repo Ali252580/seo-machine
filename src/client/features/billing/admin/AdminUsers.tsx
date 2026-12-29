@@ -1,3 +1,4 @@
+import { DirectoryExport } from "./DirectoryExport";
 import { SavedViews } from "./SavedViews";
 import { Stage } from "./CustomerHealth";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
@@ -46,6 +47,7 @@ export function AdminUsers({
   if (d.id)
     return (
       <CustomerDetail
+        account={account}
         data={data}
         tab={tab}
         back={base + "?" + query}
@@ -114,7 +116,10 @@ export function AdminUsers({
           پاک کردن
         </a>
       </form>
-      <SavedViews filters={d} account={account} />
+      <div className="grid gap-2 sm:grid-cols-2 items-start">
+        <SavedViews filters={d} account={account} />
+        <DirectoryExport data={data} />
+      </div>
       {!org && (
         <nav aria-label="وضعیت کاربران" className="flex flex-wrap gap-2">
           {Object.entries(d.counts).map(([k, n]) => (

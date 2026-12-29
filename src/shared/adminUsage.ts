@@ -12,7 +12,7 @@ type UsageRow = {
 };
 
 // Neutralize spreadsheet formulas in user-supplied names and identifiers.
-const cell = (value: string | number | null) => {
+export const cell = (value: string | number | null) => {
   const text = String(value ?? "");
   const safe = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;

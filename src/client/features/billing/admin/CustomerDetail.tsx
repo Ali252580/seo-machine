@@ -1,3 +1,4 @@
+import { OrganizationTeam } from "./OrganizationTeam";
 import { HealthInfo, Stage } from "./CustomerHealth";
 import { Cases, Limits } from "./CustomerOps";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
@@ -29,11 +30,13 @@ export function CustomerDetail({
   data,
   back,
   tab,
+  account,
   refreshWallet,
 }: {
   data: DirectoryResult;
   back: string;
   tab: string;
+  account?: string;
   refreshWallet: () => void;
 }) {
   const { directory: d, workspaces, projects, users, range } = data;
@@ -145,38 +148,37 @@ export function CustomerDetail({
           </div>
         </div>
       )}
-      {active === "members" && (
+      {active === "members" && org && (
+        <OrganizationTeam
+          data={data}
+          refresh={refreshWallet}
+          account={account}
+        />
+      )}
+      {active === "members" && u && (
         <section className={card}>
           {!workspaces.length && <p>عضویتی ثبت نشده است.</p>}
-          {u
-            ? u.workspaces.map((w) => (
-                <p key={w.id}>
-                  <a
-                    className="link"
-                    href={"/admin/organizations/" + encodeURIComponent(w.id)}
-                  >
-                    {w.name}
-                  </a>{" "}
-                  · {roles[w.role] ?? w.role}
-                </p>
-              ))
-            : users.map((m) => (
-                <p key={m.id}>
-                  <a
-                    className="link"
-                    href={"/admin/users/" + encodeURIComponent(m.id)}
-                  >
-                    {m.name} · <bdi>{m.email}</bdi>
-                  </a>{" "}
-                  · {roles[m.workspaces[0].role] ?? m.workspaces[0].role}
-                </p>
-              ))}
+          {u.workspaces.map((w) => (
+            <p key={w.id}>
+              <a
+                className="link"
+                href={
+                  "/admin/organizations/" +
+                  encodeURIComponent(w.id) +
+                  "?tab=members"
+                }
+              >
+                {w.name}
+              </a>{" "}
+              · {roles[w.role] ?? w.role}
+            </p>
+          ))}
           <h3 className="font-bold">دعوت‌های در انتظار</h3>
           {!data.invites.length && <p>دعوت فعالی وجود ندارد.</p>}
           {data.invites.map((i) => (
-            <p key={i.email + i.name}>
-              {org ? i.email : i.name} · {roles[i.role ?? "member"] ?? i.role} ·
-              انقضا {date(i.expires)}
+            <p key={i.id}>
+              {i.name} · {roles[i.role ?? "member"] ?? i.role} · انقضا{" "}
+              {date(i.expires)}
             </p>
           ))}
         </section>

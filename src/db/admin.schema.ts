@@ -1,5 +1,5 @@
 import { sqliteTable, integer, text, index } from "drizzle-orm/sqlite-core";
-import { user } from "./better-auth-schema";
+import { user, member, organization } from "./better-auth-schema";
 export const adminStaff = sqliteTable("admin_staff", {
   userId: text("user_id")
     .primaryKey()
@@ -77,3 +77,43 @@ export const directoryViews = sqliteTable(
   },
   (t) => [index("directory_views_owner_idx").on(t.owner)],
 );
+
+export const ownershipRequests = sqliteTable("ownership_requests", {
+  org: text("org")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  id: text("id").notNull(),
+  source: text("source")
+    .notNull()
+    .references(() => member.id, { onDelete: "cascade" }),
+  recipient: text("recipient")
+    .notNull()
+    .references(() => member.id, { onDelete: "cascade" }),
+  expires: text("expires").notNull(),
+});
+export const directoryExports = sqliteTable(
+  "directory_exports",
+  {
+    id: text("id").primaryKey(),
+    owner: identity("owner"),
+    scope: text("scope").notNull(),
+    status: text("status").notNull(),
+    expires: text("expires").notNull(),
+    total: integer("total").notNull(),
+  },
+  (t) => [index("directory_exports_owner_idx").on(t.owner, t.expires)],
+);
+export const directoryParts = sqliteTable("directory_parts", {
+  id: text("id").primaryKey(),
+  job: text("job")
+    .notNull()
+    .references(() => directoryExports.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+});
+
+export const inviteBudget = sqliteTable("invite_budget", {
+  id: text("id").primaryKey(),
+  day: text("day").notNull(),
+  used: integer("used").notNull(),
+  cap: integer("cap").notNull(),
+});

@@ -1,3 +1,4 @@
+import { teamLabels } from "@/shared/teamAdmin";
 import { statuses, categories } from "@/shared/customerOps";
 import { HealthInfo } from "./CustomerHealth";
 import { useState } from "react";
@@ -8,6 +9,11 @@ import { featureLabels } from "@/shared/accountAccess";
 import { WalletCreditForm } from "./WalletCreditForm";
 const actions: Record<string, string> = {
   ...featureLabels,
+  ...Object.fromEntries(
+    Object.entries(teamLabels).map(([k, v]) => ["team:" + k, v]),
+  ),
+  "export:users": "خروجی آماری کاربران",
+  "export:organizations": "خروجی آماری سازمان‌ها",
   internal: "حساب داخلی یا تست",
   account: "حساب",
   "live-rank": "ردیابی رتبه زنده",
@@ -18,9 +24,27 @@ const actions: Record<string, string> = {
 };
 const states: Record<string, string> = {
   ...staffRoles,
+  admin: "مدیر سازمان",
+  member: "عضو",
+  owner: staffRoles.owner,
+  pending: "در انتظار",
+  queued: "درخواست ثبت شد",
+  new: "جدید",
+  removed: "حذف عضویت",
+  declined: "رد شد",
+  canceled: "لغو شد",
   on: "فعال",
   off: "غیرفعال",
 };
+function teamSubject(action: string, details: string | null) {
+  if (!action.startsWith("team:") || !details) return "";
+  try {
+    const parsed: { subject?: unknown } = JSON.parse(details);
+    return typeof parsed.subject === "string" ? parsed.subject : "";
+  } catch {
+    return "";
+  }
+}
 export function AdminHistory({
   events,
   names,
@@ -37,11 +61,12 @@ export function AdminHistory({
         : e.action.startsWith("limit:")
           ? "سقف مصرف"
           : (actions[e.action.replace(/^access:/, "")] ?? e.action),
+      person: teamSubject(e.action, e.details),
       by: names.get(e.actor) ?? e.actor,
       subject: names.get(e.target) ?? e.target,
     }))
     .filter((e) =>
-      [e.id, e.by, e.subject, e.reason, e.label]
+      [e.id, e.by, e.subject, e.person, e.reason, e.label]
         .join(" ")
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -73,6 +98,11 @@ export function AdminHistory({
           <div>
             ثبت‌کننده <bdi>{e.by}</bdi>
           </div>
+          {e.person && (
+            <div>
+              مقصد عملیات <bdi>{names.get(e.person) ?? e.person}</bdi>
+            </div>
+          )}
           <p>{e.reason}</p>
           <code dir="ltr" className="text-xs">
             {e.id}

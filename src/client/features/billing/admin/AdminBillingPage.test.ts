@@ -1,3 +1,8 @@
+vi.mock("@/serverFunctions/teamAdmin", () => ({
+  queueDirectoryExport: vi.fn(),
+  fetchDirectoryExport: vi.fn(),
+  updateTeam: vi.fn(),
+}));
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";

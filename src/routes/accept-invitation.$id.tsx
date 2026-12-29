@@ -12,6 +12,15 @@ export const Route = createFileRoute("/accept-invitation/$id")({
       throw notFound();
     }
   },
+  server: {
+    handlers: {
+      POST: async ({ params, request }) => {
+        const { platformInvitePreview } =
+          await import("@/server/billing/team-preview");
+        return platformInvitePreview(request.headers, params.id);
+      },
+    },
+  },
   component: AcceptInvitationPage,
 });
 
@@ -74,12 +83,21 @@ function InvitationCard({
   const [declined, setDeclined] = useState(false);
 
   const invitationQuery = useQuery({
-    queryKey: ["invitation", invitationId],
+    queryKey: ["invitation", invitationId, userEmail],
     queryFn: async () => {
       const result = await authClient.organization.getInvitation({
         query: { id: invitationId },
       });
       if (result.error) {
+        const response = await fetch(
+          "/accept-invitation/" + encodeURIComponent(invitationId),
+          { method: "POST", cache: "no-store" },
+        );
+        if (response.ok) {
+          const preview: { organizationName: string; inviterEmail: string } =
+            await response.json();
+          return preview;
+        }
         throw new Error(result.error.message || "Invitation not found");
       }
       return result.data;
