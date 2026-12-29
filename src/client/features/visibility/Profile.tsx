@@ -61,7 +61,11 @@ export function ProfileForm({
       .join("\n"),
     pages: base?.pages
       .map((x) =>
-        [x.url, x.topic, x.question, "answer" in x ? x.answer : ""].join(" | "),
+        [
+          x.url,
+          x.topic,
+          ...(x.question ? [x.question, "answer" in x ? x.answer : ""] : []),
+        ].join(" | "),
       )
       .join("\n"),
   };
@@ -86,9 +90,9 @@ export function ProfileForm({
       </summary>
       {!p && data.initial && (
         <p className="my-3 text-sm" role="status">
-          اطلاعات موجود از تنظیمات پروژه، آخرین ممیزی و صفحات کلیدی به‌صورت
-          خودکار وارد شد. موارد خالی شاهد کافی ندارند. قبل از ذخیره بازبینی
-          کنید.
+          اطلاعات موجود از تنظیمات پروژه، شناخت‌نامه، آخرین ممیزی و صفحات کلیدی
+          به‌صورت خودکار وارد شد. موارد خالی شاهد کافی ندارند. قبل از ذخیره
+          بازبینی کنید.
         </p>
       )}
       <p className="my-3 text-sm">
@@ -114,11 +118,13 @@ export function ProfileForm({
             ...entries,
             confirmed: true,
             competitors: split(text("competitors")).map((row) => {
-              const [name, domain] = row.split("|");
+              const [name, domain] = row.split("|").map((part) => part.trim());
               return { name, domain };
             }),
             pages: split(text("pages")).map((row) => {
-              const [url, topic, question = "", answer = ""] = row.split("|");
+              const [url, topic, question = "", answer = ""] = row
+                .split("|")
+                .map((part) => part.trim());
               return { url, topic, question, answer };
             }),
           });

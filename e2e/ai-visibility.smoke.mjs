@@ -18,14 +18,14 @@ import {Visibility} from "@/client/features/visibility/Visibility.tsx";
 createRoot(document.querySelector("#root")).render(<QueryClientProvider client={new QueryClient()}><Visibility projectId="p"/></QueryClientProvider>);`,
   "/rpc.js": `const {profile,first,latest}= ${JSON.stringify(input)};
 export const useSession=()=>({data:{user:{id:"u"}}});
-export const visibilityProfile=async()=>({current:profile,manage:true,host:"example.com",suggestions:[]});
+let saved=false;export const visibilityProfile=async()=>({current:saved?profile:null,initial:{...profile.profile,pages:[{url:"https://example.com/roof",topic:"بام سبز",question:""}]},manage:true,host:"example.com",suggestions:[]});
 const runs=[];
 export const previewVisibility=async()=>({latest:{id:"sample",at:first.report.at,urls:first.report.urls},previous:runs.map(r=>({id:r.id,at:r.report.at,version:1}))});
 export const runVisibility=async()=>{const row=runs.length?latest:first;runs.unshift(row);return row};
 export const readVisibility=async({data})=>runs.find(r=>r.id===data.id).report;
 export const exportVisibility=async()=>"";
 export const visibilityTools=async()=>[];
-export const saveVisibility=async()=>{};`,
+export const saveVisibility=async()=>{saved=true;};`,
 };
 const result = await build({
   configFile: false,
@@ -86,6 +86,11 @@ try {
   page.on("pageerror", (error) => console.error(error.message));
   await page.goto(root);
   await page.addScriptTag({ content: bundle });
+  const pages = page.getByRole("textbox", { name: /صفحات اولویت/ });
+  assert.equal(await pages.inputValue(), "https://example.com/roof | بام سبز");
+  await pages.fill("https://example.com/roof | بام سبز |  | ");
+  await page.getByRole("button", { name: "بازبینی اطلاعات" }).click();
+  await page.getByRole("button", { name: "تأیید و ذخیرهٔ نسخه" }).click();
   await page.getByRole("button", { name: "بررسی آمادگی سایت" }).press("Enter");
   const barrier = page.getByText(/مشاهده راه رفع/);
   await barrier.press("Enter");

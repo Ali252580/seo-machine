@@ -1,7 +1,8 @@
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "@/db";
-import { projects, projectKeyPages, audits, auditPages } from "@/db/schema";
+import { projects, audits, auditPages } from "@/db/schema";
 import { getPersianCountryName } from "@/shared/keyword-locations";
+import { contextHints, hints } from "./brandHints";
 import { publicUrl, type Scope } from "./scope";
 
 function text(value: string | null | undefined, limit = 140) {
@@ -11,6 +12,9 @@ function text(value: string | null | undefined, limit = 140) {
 }
 const aboutPath = /^(?:about(?:-us)?|درباره(?:[-‌ ]?ما)?)$/i;
 const contactPath = /^(?:contact(?:-us)?|تماس(?:[-‌ ]?(?:با[-‌ ]?)?ما)?)$/i;
+function normal(url: string) {
+  return new URL(url).href.replace(/%[0-9a-f]{2}/gi, (x) => x.toUpperCase());
+}
 function path(url: string) {
   return decodeURIComponent(new URL(url).pathname).replace(/^\/|\/$/g, "");
 }
@@ -59,6 +63,7 @@ export async function prefill(c: Scope) {
     ? await db
         .select({
           url: t.url,
+          status: t.statusCode,
           title: t.title,
           og: t.ogTitle,
           description: t.metaDescription,
@@ -67,31 +72,44 @@ export async function prefill(c: Scope) {
           header: t.xRobotsTag,
         })
         .from(t)
-        .where(and(eq(t.auditId, audit.id), eq(t.statusCode, 200)))
+        .where(eq(t.auditId, audit.id))
         .orderBy(t.url)
         .limit(2000)
     : [];
   const visible = rows.filter(
     (p) =>
+      p.status === 200 &&
       publicUrl(p.url, c.host) &&
       !/\b(noindex|none)\b/i.test([p.meta, p.header].join(" ")),
   );
   const home = visible.find((p) => path(p.url) === "");
-  const keys = await db
-    .select({ url: projectKeyPages.url, topic: projectKeyPages.topic })
-    .from(projectKeyPages)
-    .where(eq(projectKeyPages.projectId, c.projectId))
-    .limit(50);
+  const { keys, overview } = await contextHints(c);
+  const allowed = new Set(visible.map((p) => normal(p.url)));
+  const seen = new Set(
+    rows.filter((p) => publicUrl(p.url, c.host)).map((p) => normal(p.url)),
+  );
   const valid = keys.filter(
     (k) =>
       publicUrl(k.url, c.host) &&
-      (!audit || visible.some((p) => p.url === k.url)),
+      (!seen.has(normal(k.url)) || allowed.has(normal(k.url))),
   );
   const all = [...visible, ...valid];
   const about = visible.find((p) => aboutPath.test(path(p.url)));
   const title = home?.title || home?.og;
+  const market = getPersianCountryName(project.market) ?? "";
+  const info = hints(
+    overview,
+    visible
+      .map((p) => [p.title, p.description, p.og].join(" "))
+      .join(" ")
+      .slice(0, 120000),
+    market,
+  );
   const name =
-    brand(about?.title || about?.og) || brand(title) || text(project.name);
+    info.name ||
+    brand(about?.title || about?.og) ||
+    brand(title) ||
+    text(project.name);
   const description = text(
     home?.description || home?.summary || about?.description || title,
     600,
@@ -104,7 +122,11 @@ export async function prefill(c: Scope) {
   const pages = valid
     .flatMap((k) => {
       const topic = text(
-        k.topic || visible.find((p) => p.url === k.url)?.title,
+        (
+          k.topic ||
+          visible.find((p) => normal(p.url) === normal(k.url))?.title ||
+          path(k.url).replaceAll("-", " ")
+        ).split("»")[0],
       );
       return topic &&
         path(k.url) &&
@@ -118,7 +140,9 @@ export async function prefill(c: Scope) {
     name,
     latin: /^[a-z][a-z0-9 .-]*$/i.test(project.name) ? text(project.name) : "",
     locale: project.locale === "fa" ? "fa-IR" : project.locale,
-    market: getPersianCountryName(project.market) ?? "",
+    market,
+    services: info.services,
+    regions: info.regions,
     activity,
     description,
     about: all.find((p) => aboutPath.test(path(p.url)))?.url ?? "",
