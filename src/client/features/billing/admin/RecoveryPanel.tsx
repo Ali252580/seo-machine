@@ -42,13 +42,17 @@ export function Reconciliation({
                     ? "برآورد از اولین برداشت در " +
                       time(l.firstDebit) +
                       " با کسر شارژهای قبلی"
-                    : "بر اساس تاریخچهٔ نخستین شارژ"}
+                    : l.source === "standard"
+                      ? "بر مبنای اعتبار پیش‌فرض کیف پول‌های قدیمی بدون تراکنش مالی"
+                      : "بر اساس تاریخچهٔ نخستین شارژ"}
               </p>
               <p className={l.difference ? "text-warning" : "text-success"}>
                 ماندهٔ محاسبه‌شده {num(l.expected)} اعتبار ·{" "}
                 {l.difference
                   ? "اختلاف " + num(l.difference) + " اعتبار"
-                  : "مطابق با سوابق"}
+                  : l.source === "standard"
+                    ? "مطابق با اعتبار پیش‌فرض"
+                    : "مطابق با سوابق"}
               </p>
               {l.source === "debit" && (
                 <p>مصرف پیش از اولین برداشت ثبت‌شده قابل تفکیک نیست.</p>

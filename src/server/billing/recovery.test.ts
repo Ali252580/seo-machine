@@ -126,6 +126,40 @@ describe("recovery", () => {
     expect(await myNotices({ ...ctx, organizationId: "b" })).toEqual([]);
     expect(await myNotices({ ...ctx, role: "member" })).toEqual([]);
   });
+  it("checks a legacy idle wallet against its grant, never its current balance", async () => {
+    const conn = state.sqlite!;
+    conn.exec(`INSERT INTO organization(id,name,slug,created_at) VALUES ('idle','Idle','idle',1764676800000);
+   INSERT INTO billing_customer_status(organization_id,customer_json,synced_at) VALUES ('idle','{}','2026-12-01');`);
+    expect(await reconcile("idle")).toMatchObject({
+      source: "standard",
+      opening: 1000,
+      expected: 1000,
+      difference: 0,
+    });
+    conn.exec(
+      "UPDATE billing_customer_status SET credit_balance=990 WHERE organization_id='idle'",
+    );
+    expect(await reconcile("idle")).toMatchObject({
+      balance: 990,
+      expected: 1000,
+      difference: -10,
+    });
+    conn.exec(
+      "INSERT INTO billing_payments(id,organization_id,provider,status,amount_credits) VALUES ('unsettled','idle','admin_credit','verified',100)",
+    );
+    expect(await reconcile("idle")).toMatchObject({
+      opening: null,
+      difference: null,
+    });
+    conn.exec(
+      "UPDATE billing_customer_status SET opening_credits=0,credit_balance=0 WHERE organization_id='idle'",
+    );
+    expect(await reconcile("idle")).toMatchObject({
+      source: "recorded",
+      opening: 0,
+      difference: 0,
+    });
+  });
   it("reports discrepancies without updating the wallet", async () => {
     expect(await reconcile("a")).toMatchObject({
       expected: 10000,

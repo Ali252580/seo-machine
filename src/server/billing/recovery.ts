@@ -1,3 +1,4 @@
+import { standardOpening } from "./opening";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -168,11 +169,19 @@ export async function myNotices(
   return visible.filter((p) => p.domain && wanted.get(p.id) === p.domain);
 }
 
+// Keep the pre-snapshot grant independent of future pricing changes.
+const legacyStandardGrant = 1000;
 export async function reconcile(org: string) {
   const [row] = await db
     .select({
       balance: wallet.creditBalance,
       recorded: wallet.openingCredits,
+      // Old admin-created wallets could start at zero even if a top-up
+      // never settled. A zero total alone cannot identify a standard wallet.
+      hasFunding: sql<number>`case when exists (
+        select 1 from billing_payments where organization_id=${org}
+        and (status='credited' or provider='admin_credit')
+      ) then 1 else 0 end`.mapWith(Number),
       // Legacy wallets predate the usage ledger. Reconstruct the carry-in
       // independently of today's balance. Payments settle at updated_at, not
       // necessarily when the payment intent was created. Ignore free admin use.
@@ -218,14 +227,25 @@ export async function reconcile(org: string) {
     debits,
   } = row;
   const legacy = inferred === null ? beforeCredit : inferred;
-  const opening = recorded ?? (legacy === null ? null : Number(legacy));
+  // Compare against the historical grant, never against the observed balance.
+  const baseline =
+    firstDebit === null && !row.hasFunding && debits === 0 && credits === 0
+      ? legacyStandardGrant
+      : null;
+  const opening = recorded ?? (legacy === null ? baseline : Number(legacy));
   const source =
-    recorded !== null ? "recorded" : inferred !== null ? "debit" : "credit";
+    recorded !== null
+      ? "recorded"
+      : inferred !== null
+        ? "debit"
+        : beforeCredit !== null
+          ? "credit"
+          : "standard";
   if (
     opening === null ||
     !Number.isSafeInteger(opening) ||
     opening < 0 ||
-    opening > 1000
+    opening > Math.max(legacyStandardGrant, standardOpening.openingCredits)
   )
     return {
       balance,
