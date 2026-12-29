@@ -1,3 +1,7 @@
+import updatePrompt from "./agentUpdatePrompt.md?raw";
+
+export const agentUpdatePrompt = updatePrompt.trim();
+
 // The endpoint comes from the current instance, so moving domains needs no prompt edit.
 export function getAgentSetupPrompt(origin: string) {
   const base = new URL(origin).origin;
