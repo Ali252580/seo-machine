@@ -2,7 +2,12 @@ import { it, expect, vi } from "vitest";
 import { snapshotRange, series, readTrends } from "./snapshotTrends";
 import { trendView } from "./trendView";
 import { buildSearchSnapshot } from "./searchSnapshot";
-const { getPerformance } = vi.hoisted(() => ({ getPerformance: vi.fn() }));
+const { getPerformance } = vi.hoisted(() => ({
+  getPerformance:
+    vi.fn<
+      (req: { dimensions: string[]; startDate: string }) => Promise<unknown>
+    >(),
+}));
 vi.mock("@/server/features/gsc/services/GscService", () => ({
   GscService: {
     getConnection: async () => ({ siteUrl: "https://site.test/" }),

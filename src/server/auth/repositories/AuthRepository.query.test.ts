@@ -26,7 +26,7 @@ beforeAll(async () => {
   // testDb only exists at runtime, so the module under test must load after
   // these mocks — the one sanctioned use of doMock + dynamic import.
   vi.doMock("@/db", () => ({ db: testDb }));
-  vi.doMock("@/db/d1/client", () => ({ d1Db: testDb }));
+  vi.doMock("@/db/d1/client", () => ({ getD1Db: () => testDb }));
   vi.doMock("@/db/pg/client", () => ({ pgDb: null }));
 
   await client.executeMultiple(`

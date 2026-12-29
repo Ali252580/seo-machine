@@ -1,3 +1,4 @@
+import { storedField } from "../../storedFields";
 import { nodeCrawlStateSchema } from "./nodeCrawlState";
 export function auditCoverage(
   config: string,
@@ -9,7 +10,9 @@ export function auditCoverage(
   }[],
   issues: { pageUrl: string; issueType: string; detailsJson: string | null }[],
 ) {
-  const crawl = nodeCrawlStateSchema.safeParse(JSON.parse(config).crawl).data;
+  const crawl = nodeCrawlStateSchema.safeParse(
+    storedField(config, "crawl"),
+  ).data;
   const broken = new Map(
     pages
       .filter((p) => p.fetchClass === "ok" && p.statusCode === 404)
@@ -38,7 +41,9 @@ export function auditCoverage(
   for (const issue of issues) {
     if (issue.issueType !== "broken-internal-link") continue;
     try {
-      const dest = broken.get(JSON.parse(issue.detailsJson ?? "{}")?.targetUrl);
+      const target = storedField(issue.detailsJson, "targetUrl");
+      if (typeof target !== "string") continue;
+      const dest = broken.get(target);
       if (dest && !dest.sources.has(issue.pageUrl))
         dest.sources.set(issue.pageUrl, {
           url: issue.pageUrl,

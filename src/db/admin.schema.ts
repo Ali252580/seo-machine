@@ -1,3 +1,4 @@
+import { projects } from "./app.schema";
 import { sqliteTable, integer, text, index } from "drizzle-orm/sqlite-core";
 import { user, member, organization } from "./better-auth-schema";
 export const adminStaff = sqliteTable("admin_staff", {
@@ -117,3 +118,21 @@ export const inviteBudget = sqliteTable("invite_budget", {
   used: integer("used").notNull(),
   cap: integer("cap").notNull(),
 });
+
+export const projectGuests = sqliteTable(
+  "project_guests",
+  {
+    uid: identity("uid").primaryKey(),
+    id: text("id").notNull(),
+    org: text("org")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    project: text("project")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    domain: text("domain").notNull(),
+    email: text("email").notNull(),
+    expires: text("expires").notNull(),
+  },
+  (t) => [index("project_guests_org_idx").on(t.org, t.project)],
+);

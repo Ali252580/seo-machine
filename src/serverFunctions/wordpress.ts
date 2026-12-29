@@ -9,7 +9,6 @@ import {
   connectWordPress,
   disconnectWordPress,
   getWordPressConnection,
-  listWordPressPages,
 } from "@/server/features/wordpress/WordPressService";
 import { createKeywordDraft } from "@/server/features/wordpress/createKeywordDraft";
 
@@ -22,13 +21,6 @@ export const getWordPressStatus = createServerFn({ method: "POST" })
     connection: await getWordPressConnection(context.projectId),
     canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
   }));
-
-export const findWordPressPages = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
-  .validator(scoped.extend({ search: z.string().trim().min(2).max(100) }))
-  .handler(({ context, data }) =>
-    listWordPressPages(context.projectId, data.search),
-  );
 
 export const saveWordPressConnection = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

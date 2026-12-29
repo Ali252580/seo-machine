@@ -1,3 +1,4 @@
+import { formText } from "@/client/lib/formText";
 import type { FormEvent } from "react";
 export const field = "input input-bordered w-full mt-1";
 export const devices = { mobile: "موبایل", desktop: "دسکتاپ" };
@@ -50,7 +51,7 @@ export function Place({
 export function values(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
-  const text = (key: string) => String(form.get(key) ?? "");
+  const text = (key: string) => formText(form, key);
   return {
     text,
     place: {

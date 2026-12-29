@@ -1,3 +1,4 @@
+import type { OrganicHit } from "@/server/features/rank-tracking/services/competitionSnapshot";
 import { z } from "zod";
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
 import { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo/shared";
@@ -118,7 +119,7 @@ export async function fetchLiveSerp(input: {
 }
 
 export interface RankCheckResult {
-  organic?: import("@/server/features/rank-tracking/services/competitionSnapshot").OrganicHit[];
+  organic?: OrganicHit[];
   keywordId: string;
   keyword: string;
   position: number | null;
@@ -229,7 +230,7 @@ export interface RankCheckTaskInput {
   device: "desktop" | "mobile";
 }
 
-export interface PostedRankCheckTask extends RankCheckTaskInput {
+interface PostedRankCheckTask extends RankCheckTaskInput {
   taskId: string;
 }
 

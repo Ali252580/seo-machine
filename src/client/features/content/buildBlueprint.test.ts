@@ -13,9 +13,9 @@ const support = {
 };
 const conflict = { url: "https://site.ir/price", title: "قیمت روف گاردن" };
 const { search, decide, firstProbe } = vi.hoisted(() => ({
-  firstProbe: vi.fn(),
+  firstProbe: vi.fn<(keyword: string) => unknown>(),
   search: vi.fn(),
-  decide: vi.fn(),
+  decide: vi.fn<(request: { data: unknown }) => Promise<unknown>>(),
 }));
 vi.mock("@/serverFunctions/keywordPlans", () => ({
   getKeywordPlans: async () => ({

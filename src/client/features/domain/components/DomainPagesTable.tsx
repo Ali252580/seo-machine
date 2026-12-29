@@ -61,7 +61,7 @@ function DomainPagesTableComponent({
             onClick={() => onSortClick("traffic")}
           />
         ),
-        cell: ({ getValue }) => formatRounded(getValue()),
+        cell: ({ row }) => formatRounded(row.original.organicTraffic),
       }),
       pageColumnHelper.accessor("keywords", {
         header: () => (
@@ -72,7 +72,7 @@ function DomainPagesTableComponent({
             onClick={() => onSortClick("volume")}
           />
         ),
-        cell: ({ getValue }) => formatNumber(getValue()),
+        cell: ({ row }) => formatNumber(row.original.keywords),
       }),
     ],
     [currentSortOrder, domain, onSortClick, sortMode],

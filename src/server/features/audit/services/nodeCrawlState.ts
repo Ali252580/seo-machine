@@ -1,3 +1,4 @@
+import { storedField } from "../../storedFields";
 import { z } from "zod";
 import { normalizeUrl } from "@/server/lib/audit/url-utils";
 import { isCrawlableUrl } from "@/server/lib/audit/url-policy";
@@ -93,7 +94,7 @@ export function enqueueNodePage(
 
 export function nodeLeaseAvailable(config: string, now: number): boolean {
   try {
-    const parsed = nodeCrawlStateSchema.safeParse(JSON.parse(config).crawl);
+    const parsed = nodeCrawlStateSchema.safeParse(storedField(config, "crawl"));
     return parsed.success && parsed.data.leaseUntil <= now;
   } catch {
     return false;

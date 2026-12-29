@@ -50,7 +50,8 @@ export function SavedKeywordsPagination({
         </label>
         <div className="flex items-center gap-2">
           <span className="whitespace-nowrap text-sm tabular-nums text-base-content/70">
-            صفحهٔ {page.toLocaleString("fa-IR")} از {totalPages.toLocaleString("fa-IR")}
+            صفحهٔ {page.toLocaleString("fa-IR")} از{" "}
+            {totalPages.toLocaleString("fa-IR")}
           </span>
           <div className="flex items-center gap-1">
             <button

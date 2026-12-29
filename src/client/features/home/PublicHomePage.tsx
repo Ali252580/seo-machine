@@ -136,7 +136,8 @@ export function PublicHomePage() {
               aria-label="منوی موبایل"
               onClick={(event) => {
                 if (
-                  (event.target as HTMLElement).closest("a") &&
+                  event.target instanceof Element &&
+                  event.target.closest("a") &&
                   mobileMenu.current
                 )
                   mobileMenu.current.open = false;

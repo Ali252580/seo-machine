@@ -75,9 +75,9 @@ export function RankTrackingDetailHeader({
           </span>
         </div>
         <p className="text-xs text-base-content/60">
-          زبان {searchLanguage} &middot; {devicesLabel(config.devices)}{" "}
-          &middot; تا {config.serpDepth.toLocaleString("fa-IR")} نتیجهٔ ارگانیک
-          &middot; {scheduleLabel(config.scheduleInterval)}
+          زبان {searchLanguage} &middot; {devicesLabel(config.devices)} &middot;
+          تا {config.serpDepth.toLocaleString("fa-IR")} نتیجهٔ ارگانیک &middot;{" "}
+          {scheduleLabel(config.scheduleInterval)}
           {run?.lastCheckedAt && (
             <>
               {" "}

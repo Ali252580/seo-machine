@@ -1,3 +1,4 @@
+import { sort as sortCopy } from "remeda";
 import { getDatabaseProvider } from "@/db/provider";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { RankTrackingRepository as repo } from "../repositories/RankTrackingRepository";
@@ -106,7 +107,8 @@ export async function projectRivals(
       );
     }
   }
-  return rows.sort(
+  return sortCopy(
+    rows,
     (a, b) =>
       Number(b.overtook) - Number(a.overtook) ||
       Number(b.ahead) - Number(a.ahead),
@@ -125,6 +127,7 @@ export async function articleRivals(
     .map(summarizeRival);
 }
 
+const midnight = (date: string) => new Date(date + "T00:00:00+03:30");
 export async function reportRankNotes(
   projectId: string,
   site: string,
@@ -135,7 +138,6 @@ export async function reportRankNotes(
   },
   queryPages: GscSearchAnalyticsRow[],
 ) {
-  const midnight = (date: string) => new Date(date + "T00:00:00+03:30");
   const periods = {
     ...monthPeriods(),
     current: midnight(dates.current.startDate),
@@ -204,8 +206,10 @@ export async function reportRankNotes(
       });
     }
   }
-  return notes
-    .sort((a, b) => b.priority - a.priority || b.impressions - a.impressions)
+  return sortCopy(
+    notes,
+    (a, b) => b.priority - a.priority || b.impressions - a.impressions,
+  )
     .slice(0, 8)
     .map((n) => n.text);
 }
@@ -250,7 +254,7 @@ export async function competitionReport(
         hostOf(data.siteUrl.replace(/^sc-domain:/, "")) ===
         hostOf(config.domain)
       ) {
-        for (const row of data.rows) {
+        data.rows.forEach((row) => {
           const [term, device] = row.keys ?? [];
           if (term && device)
             analytics.set(queryKey(term) + "/" + device.toLowerCase(), {
@@ -258,7 +262,7 @@ export async function competitionReport(
               impressions: row.impressions,
               position: row.position,
             });
-        }
+        });
         gsc = analytics.size ? "connected" : "empty";
       } else gsc = "different_site";
     } catch {
@@ -270,16 +274,15 @@ export async function competitionReport(
     month: periods.month,
     priorMonth: periods.priorMonth,
     gsc,
-    rows: rows
-      .map((row) => ({
+    rows: sortCopy(
+      rows.map((row) => ({
         ...row,
         search: analytics.get(queryKey(row.keyword) + "/" + row.device) ?? null,
-      }))
-      .sort(
-        (a, b) =>
-          Number(b.overtook) - Number(a.overtook) ||
-          Number(b.ahead) - Number(a.ahead) ||
-          (b.search?.impressions ?? 0) - (a.search?.impressions ?? 0),
-      ),
+      })),
+      (a, b) =>
+        Number(b.overtook) - Number(a.overtook) ||
+        Number(b.ahead) - Number(a.ahead) ||
+        (b.search?.impressions ?? 0) - (a.search?.impressions ?? 0),
+    ),
   };
 }

@@ -23,7 +23,7 @@ async function authorize(actor: Actor) {
   if ((await platformRole(actor)) !== "owner") throw new AppError("FORBIDDEN");
 }
 type Input = z.infer<typeof exportSchema>;
-export function exportCells(
+function exportCells(
   data: Awaited<ReturnType<typeof getAdminBillingOverview>>,
   filters: Input["filters"],
 ) {

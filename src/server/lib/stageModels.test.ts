@@ -50,7 +50,9 @@ it.each([
       prompt: "test",
       maxRetries: 0,
     });
-    expect(JSON.parse(String(api.mock.calls[0][1].body)).model).toBe(model);
+    const sent = api.mock.calls[0][1].body;
+    if (typeof sent !== "string") throw Error("Expected JSON");
+    expect(JSON.parse(sent)).toMatchObject({ model });
     expect(res.providerMetadata?.openai?.costUsd).toBeCloseTo(
       expected / 1000,
       9,

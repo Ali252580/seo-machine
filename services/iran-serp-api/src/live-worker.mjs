@@ -2,9 +2,23 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
-import { createGoogleScraper } from "./google-scraper.mjs";
-import { GoogleChallengeError, validateInput } from "./search-policy.mjs";
+import { createGoogleScraper, loadChromium } from "./google-scraper.mjs";
+import {
+  GoogleChallengeError,
+  validateInput,
+  isObject,
+} from "./search-policy.mjs";
 
+/**
+ * @typedef {ReturnType<typeof validateInput>} Input
+ * @typedef {{id:string,lease:string} & Record<string,unknown>} Job
+ * @typedef {{organic_results:{position:number,link:string}[],search_metadata?:{checked_at:string}}} Evidence
+ */
+
+/**
+ * @param {Job} job
+ * @param {(input:Input)=>Promise<Evidence>} scrape
+ */
 export async function collect(job, scrape) {
   const { id, lease } = job;
   try {
@@ -15,6 +29,7 @@ export async function collect(job, scrape) {
       response.organic_results.some((row, i) => row.position !== i + 1)
     )
       return { id, lease, kind: "failed", code: "UNREADABLE" };
+    if (!response.search_metadata) throw new Error("Missing search metadata");
     return {
       kind: "complete",
       id,
@@ -37,6 +52,20 @@ export async function collect(job, scrape) {
     return { kind: "failed", id, lease, code };
   }
 }
+/** @param {unknown} result */
+function readPoll(result) {
+  if (!isObject(result)) throw new Error("Invalid poll result");
+  const { job, pause } = result;
+  if (!job) return { pause: typeof pause === "number" ? pause : 30 };
+  if (
+    !isObject(job) ||
+    typeof job.id !== "string" ||
+    typeof job.lease !== "string"
+  )
+    throw new Error("Invalid job lease");
+  return { job: { ...job, id: job.id, lease: job.lease } };
+}
+
 async function run() {
   const project = process.env.RANK_PROJECT_ID;
   const url = new URL("/api/live-rank-worker", process.env.RANK_APP_ORIGIN);
@@ -54,10 +83,14 @@ async function run() {
     console.log(fingerprint);
     return;
   }
-  const { chromium } = await import("playwright");
-  const { scrapeGoogle, closeBrowser } = createGoogleScraper(() =>
+  const chromium = await loadChromium();
+  const scraper = createGoogleScraper(() =>
     chromium.launch({ headless: true, timeout: 15000 }),
   );
+  /**
+   * @param {unknown} message
+   * @returns {Promise<unknown>}
+   */
   const post = async (message) => {
     const res = await fetch(url, {
       method: "POST",
@@ -71,18 +104,20 @@ async function run() {
       body: JSON.stringify(message),
     });
     if (!res.ok) throw Error("Server status " + res.status);
-    return res.json();
+    /** @type {unknown} */
+    const result = await res.json();
+    return result;
   };
   let stopped = false;
   process.once("SIGTERM", () => {
     stopped = true;
-    void closeBrowser();
+    void scraper.closeBrowser();
   });
   let cooldown = 0;
   for (;;) {
     if (stopped) return;
     try {
-      const { job, pause } = await post({ kind: "poll" });
+      const { job, pause } = readPoll(await post({ kind: "poll" }));
       if (!job) {
         await delay(Math.min(45, Math.max(5, pause || 30)) * 1000);
         continue;
@@ -97,7 +132,7 @@ async function run() {
         await delay(45000);
         continue;
       }
-      const output = await collect(job, scrapeGoogle);
+      const output = await collect(job, (input) => scraper.scrapeGoogle(input));
       if (output.code === "GOOGLE_CHALLENGE") cooldown = Date.now() + 900000;
       await post(output);
       console.log("Search state", output.code ?? output.kind);

@@ -3,7 +3,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, vi, it } from "vitest";
 import { KeywordArchitecture } from "./KeywordArchitecture";
-const state = vi.hoisted(() => ({ open: false, query: vi.fn() }));
+const state = vi.hoisted(() => ({
+  open: false,
+  query: vi.fn<(options: { queryKey: unknown[] }) => unknown>(),
+}));
 vi.mock("react", async (original) => ({
   ...(await original<typeof React>()),
   useState: (initial: unknown) => [

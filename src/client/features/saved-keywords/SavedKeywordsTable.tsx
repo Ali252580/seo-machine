@@ -75,7 +75,7 @@ export function SavedKeywordsTable({
             helpText="تعداد جست‌وجوی ماهانه در کشور انتخاب‌شده"
           />
         ),
-        cell: ({ getValue }) => formatSavedKeywordNumber(getValue()),
+        cell: ({ row }) => formatSavedKeywordNumber(row.original.searchVolume),
       }),
       columnHelper.accessor("cpc", {
         header: ({ column }) => (
@@ -85,8 +85,8 @@ export function SavedKeywordsTable({
             helpText="هزینهٔ تخمینی هر کلیک تبلیغاتی"
           />
         ),
-        cell: ({ getValue }) => {
-          const value = getValue();
+        cell: ({ row }) => {
+          const value = row.original.cpc;
           return <ClickCost usd={value} />;
         },
       }),
@@ -98,8 +98,8 @@ export function SavedKeywordsTable({
             helpText="رقابت تبلیغاتی بین صفر تا یک است. عدد بزرگ‌تر به معنی رقابت بیشتر تبلیغ‌دهندگان است."
           />
         ),
-        cell: ({ getValue }) => {
-          const value = getValue();
+        cell: ({ row }) => {
+          const value = row.original.competition;
           return value == null ? "-" : value.toFixed(2);
         },
       }),
@@ -111,7 +111,9 @@ export function SavedKeywordsTable({
             helpText="برآورد دشواری رسیدن به ده نتیجهٔ اول گوگل از صفر تا صد است."
           />
         ),
-        cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
+        cell: ({ row }) => (
+          <DifficultyBadge value={row.original.keywordDifficulty} />
+        ),
       }),
       columnHelper.display({
         id: "tags",
@@ -124,17 +126,19 @@ export function SavedKeywordsTable({
         header: ({ column }) => (
           <SortableHeader column={column} label="زمان ذخیره" />
         ),
-        cell: ({ getValue }) => (
-          <span className="text-xs">{formatSavedKeywordDate(getValue())}</span>
+        cell: ({ row }) => (
+          <span className="text-xs">
+            {formatSavedKeywordDate(row.original.createdAt)}
+          </span>
         ),
       }),
       columnHelper.accessor("fetchedAt", {
         header: ({ column }) => (
           <SortableHeader column={column} label="آخرین دریافت" />
         ),
-        cell: ({ getValue }) => (
+        cell: ({ row }) => (
           <span className="text-xs text-base-content/55">
-            {formatSavedKeywordDate(getValue())}
+            {formatSavedKeywordDate(row.original.fetchedAt)}
           </span>
         ),
       }),

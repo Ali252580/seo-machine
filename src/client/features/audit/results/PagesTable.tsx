@@ -92,8 +92,8 @@ function buildPagesColumns({
   return [
     pageColumnHelper.accessor("url", {
       header: ({ column }) => <SortableHeader column={column} label="صفحه" />,
-      cell: ({ getValue }) => {
-        const url = getValue();
+      cell: ({ row }) => {
+        const url = row.original.url;
         return (
           <ExternalUrlCell
             value={url}
@@ -110,12 +110,12 @@ function buildPagesColumns({
     }),
     pageColumnHelper.accessor("statusCode", {
       header: ({ column }) => <SortableHeader column={column} label="وضعیت" />,
-      cell: ({ getValue }) => <HttpStatusBadge code={getValue()} />,
+      cell: ({ row }) => <HttpStatusBadge code={row.original.statusCode} />,
       sortingFn: nullableNumberSort,
     }),
     pageColumnHelper.accessor("title", {
       header: ({ column }) => <SortableHeader column={column} label="عنوان" />,
-      cell: ({ getValue, row }) => {
+      cell: ({ row }) => {
         if (isRedirect(row.original)) {
           const target = row.original.redirectUrl;
           return (
@@ -132,7 +132,7 @@ function buildPagesColumns({
             </span>
           );
         }
-        const title = getValue();
+        const title = row.original.title;
         if (title) {
           return <span className="break-words">{title}</span>;
         }
@@ -149,13 +149,17 @@ function buildPagesColumns({
     }),
     pageColumnHelper.accessor("h1Count", {
       header: ({ column }) => <SortableHeader column={column} label="H1" />,
-      cell: ({ getValue, row }) =>
-        hasAnalyzedContent(row.original) ? getValue() : <EmptyCell />,
+      cell: ({ row }) =>
+        hasAnalyzedContent(row.original) ? row.original.h1Count : <EmptyCell />,
     }),
     pageColumnHelper.accessor("wordCount", {
       header: ({ column }) => <SortableHeader column={column} label="کلمات" />,
-      cell: ({ getValue, row }) =>
-        hasAnalyzedContent(row.original) ? getValue() : <EmptyCell />,
+      cell: ({ row }) =>
+        hasAnalyzedContent(row.original) ? (
+          row.original.wordCount
+        ) : (
+          <EmptyCell />
+        ),
     }),
     pageColumnHelper.display({
       id: "images",
@@ -177,8 +181,8 @@ function buildPagesColumns({
     }),
     pageColumnHelper.accessor("responseTimeMs", {
       header: ({ column }) => <SortableHeader column={column} label="سرعت" />,
-      cell: ({ getValue }) => {
-        const value = getValue();
+      cell: ({ row }) => {
+        const value = row.original.responseTimeMs;
         return value ? (
           <span className="text-xs">{value}ms</span>
         ) : (

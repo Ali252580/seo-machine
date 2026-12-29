@@ -30,7 +30,7 @@ it("lists old and new drafts without mixing projects, modes or empty entries", (
     length: values.size,
     key: (i: number) => [...values.keys()][i],
     getItem: (key: string) => values.get(key) ?? null,
-  } as Storage;
+  };
   expect(savedDraftEntries(storage, "a", false)).toEqual([
     { title: "Old", draft: "legacy" },
     { title: "New", draft: "123" },
@@ -55,8 +55,8 @@ it("uses an existing heading for untitled drafts without changing saved content"
   const storage = {
     length: 1,
     key: () => "openseo-article-a",
-    getItem: () => saved,
-  } as unknown as Storage;
+    getItem: (_key: string) => saved,
+  };
   expect(savedDraftEntries(storage, "a", false)).toEqual([
     { title: "راهنمای بام سبز", draft: "legacy" },
   ]);
@@ -64,10 +64,11 @@ it("uses an existing heading for untitled drafts without changing saved content"
 });
 import { competingDrafts, reservationKey } from "./contentWorkspaceData";
 
+const make = (key: string, value: object) =>
+  [key, JSON.stringify(value)] as const;
 it("checks written and explicitly planned drafts across modes while excluding self, untouched forms and other projects", () => {
   const d = { title: "راهنمای آبیاری", keyword: "آبیاری گیاه", content: "" };
-  const make = (key: string, value: object) =>
-    [key, JSON.stringify(value)] as const;
+
   const data = new Map([
     make("openseo-blog-a:draft:current", { ...d, content: "text" }),
     make("openseo-blog-a:draft:untouched", d),
@@ -86,8 +87,8 @@ it("checks written and explicitly planned drafts across modes while excluding se
   const store = {
     length: data.size,
     key: (i: number) => [...data.keys()][i],
-    getItem: (k: string) => data.get(k),
-  } as Storage;
+    getItem: (k: string) => data.get(k) ?? null,
+  };
   expect(
     competingDrafts(
       store,

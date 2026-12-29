@@ -112,7 +112,7 @@ export function snapshotView(html: string, trends?: Trends | null) {
               .toArray()
               .map((child) => {
                 const text = escapeText($(child).text());
-                return child.type === "tag" && child.name === "bdi"
+                return "name" in child && child.name === "bdi"
                   ? "<bdi>" + reportPageLink($(child).text()) + "</bdi>"
                   : text;
               })

@@ -3,7 +3,10 @@ import type { KeywordResearchControllerState } from "./types";
 import type { KeywordResearchRow } from "@/types/keywords";
 import { ideaSources } from "@/shared/iranKeywordResearch";
 
-type Controls = KeywordResearchControllerState["controlsForm"];
+type Controls = Pick<
+  KeywordResearchControllerState["controlsForm"],
+  "setFieldValue"
+>;
 export function KeywordSource({
   row,
   controls,
@@ -38,8 +41,13 @@ export function GoogleRelatedSearches({
 }: {
   controller: Pick<
     KeywordResearchControllerState,
-    "seedSnapshot" | "rows" | "relatedSearches"
-  >;
+    "rows" | "relatedSearches"
+  > & {
+    seedSnapshot: Pick<
+      KeywordResearchControllerState["seedSnapshot"],
+      "isFetching" | "isError" | "isPending" | "error" | "refetch"
+    >;
+  };
 }) {
   const { seedSnapshot, rows, relatedSearches } = controller;
   if (

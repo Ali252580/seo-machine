@@ -134,7 +134,7 @@ export function KeywordResearchDesktopTable({
                   className="justify-end"
                 />
               ),
-              cell: ({ getValue }) => formatNumber(getValue()),
+              cell: ({ row }) => formatNumber(row.original.searchVolume),
               meta: {
                 headerClassName: "text-right",
                 cellClassName:
@@ -157,8 +157,8 @@ export function KeywordResearchDesktopTable({
                   className="justify-end"
                 />
               ),
-              cell: ({ getValue }) => {
-                const value = getValue();
+              cell: ({ row }) => {
+                const value = row.original.cpc;
                 return <ClickCost usd={value} />;
               },
               meta: {
@@ -179,8 +179,8 @@ export function KeywordResearchDesktopTable({
                   className="justify-end"
                 />
               ),
-              cell: ({ getValue }) => {
-                const value = getValue();
+              cell: ({ row }) => {
+                const value = row.original.competition;
                 return value == null ? "-" : value.toFixed(2);
               },
               meta: {
@@ -201,7 +201,9 @@ export function KeywordResearchDesktopTable({
                   className="justify-end"
                 />
               ),
-              cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
+              cell: ({ row }) => (
+                <DifficultyBadge value={row.original.keywordDifficulty} />
+              ),
               meta: {
                 headerClassName: "text-right",
                 cellClassName: "text-right",
@@ -211,7 +213,7 @@ export function KeywordResearchDesktopTable({
         : []),
       keywordColumnHelper.accessor("intent", {
         header: iran ? "هدف احتمالی" : "هدف جست‌وجو",
-        cell: ({ getValue }) => <IntentBadge intent={getValue()} />,
+        cell: ({ row }) => <IntentBadge intent={row.original.intent} />,
         meta: {
           headerClassName: "text-center",
           cellClassName: "whitespace-nowrap text-center",

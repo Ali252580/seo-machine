@@ -1,3 +1,4 @@
+import { sort as sortCopy } from "remeda";
 import { load } from "cheerio";
 import { linkPhrases } from "@/shared/completeArticleLinks";
 import {
@@ -81,15 +82,16 @@ export function clusterLinkEvidence(
     const links = anchors.filter((a) => a.destination === destination);
     const existing = links.find((a) => !a.weak && !a.restricted) ?? links[0];
     const title = normalizeTopicText(target.title.split("|")[0]);
-    const phrases = [...new Set([...linkPhrases(target.title), title])]
-      .filter(
+    const phrases = sortCopy(
+      [...new Set([...linkPhrases(target.title), title])].filter(
         (label) =>
           label.length >= 3 &&
           !/^(?:اینجا|ادامه مطلب|کلیک کنید|صفحه اصلی|اطلاعات بیشتر|بیشتر بخوانید|خواندن مطلب)$/.test(
             label,
           ),
-      )
-      .sort((a, b) => b.length - a.length);
+      ),
+      (a, b) => b.length - a.length,
+    );
     const conflict = anchors.find(
       (a) =>
         a.destination !== destination &&

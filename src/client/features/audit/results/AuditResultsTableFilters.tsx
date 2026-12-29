@@ -174,7 +174,8 @@ export function TableFilterToggle({
         ) : null}
       </button>
       <span className="text-sm tabular-nums text-base-content/60">
-        {resultCount.toLocaleString("fa-IR")} از {totalCount.toLocaleString("fa-IR")}
+        {resultCount.toLocaleString("fa-IR")} از{" "}
+        {totalCount.toLocaleString("fa-IR")}
       </span>
     </div>
   );

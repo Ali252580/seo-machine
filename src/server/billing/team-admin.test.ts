@@ -174,7 +174,7 @@ describe("team controls", () => {
     const req = await pendingTransfer("a");
     expect(role("ma")).toBe("owner");
     expect(role("mb")).toBe("member");
-    const answer = { org: "a", id: req!.id, accept: true };
+    const answer = { org: "a", id: req.id, accept: true };
     await expect(
       answerTransfer({ ...staff, userId: "alice" }, answer),
     ).rejects.toThrow();
@@ -185,7 +185,7 @@ describe("team controls", () => {
     await answerTransfer(staff, { ...answer, accept: false });
     expect(role("ma")).toBe("owner");
     await manageTeam(actor, offer);
-    const retry = { ...answer, id: (await pendingTransfer("a"))!.id };
+    const retry = { ...answer, id: (await pendingTransfer("a")).id };
     await expect(answerTransfer(staff, answer)).rejects.toThrow();
     await answerTransfer(staff, retry);
     await expect(answerTransfer(staff, retry)).rejects.toThrow();
@@ -239,4 +239,91 @@ it("exports 10000 filtered rows exactly once, rejects other actors and expires",
   await expect(readExport(actor, { id, part: 40 })).rejects.toThrow();
   state.sqlite!.exec("UPDATE directory_exports SET expires='2000-01-01'");
   await expect(readExport(actor, { id })).rejects.toThrow();
+});
+
+describe("read-only project guests", () => {
+  const outsider = {
+    userId: "outside",
+    userEmail: "outside@example.com",
+    emailVerified: true,
+  };
+  const share = {
+    op: "share" as const,
+    org: "a",
+    project: "shared",
+    email: outsider.userEmail,
+    days: 7 as const,
+    reason: "share for review",
+  };
+  beforeAll(() => {
+    state.sqlite!
+      .exec(`INSERT INTO "user"(id,name,email,email_verified) VALUES ('outside','Outside','outside@example.com',1);
+ INSERT INTO projects(id,name,domain,organization_id) VALUES('shared','Secret Project','example.test','a'),('other','Private','other.test','a');
+ INSERT INTO rank_tracking_configs(id,project_id,domain,serp_depth) VALUES ('track','shared','example.test',20);
+ INSERT INTO rank_check_runs(id,config_id,project_id,status,completed_at) VALUES ('last','track','shared','completed','2026-01-02');
+ INSERT INTO rank_snapshots(run_id,tracking_keyword_id,keyword,device,position) VALUES ('last','term1','secret','desktop',10),('last','term2','secret','desktop',11);
+ INSERT INTO audits(id,project_id,started_by_user_id,start_url,status,pages_crawled,completed_at) VALUES ('one','shared','alice','https://example.test/secret','completed',12,'2026-01-01'),('two','other','alice','https://other.test','completed',99,'2026-01-03');`);
+  });
+  it("does not grant workspace access or leak another project, even through a direct request", async () => {
+    const { changeGuest, readGuest, listGuests } =
+      await import("./project-guest");
+    await expect(changeGuest(outsider, share)).rejects.toThrow();
+    await expect(changeGuest(actor, { ...share, org: "b" })).rejects.toThrow();
+    await expect(
+      changeGuest(actor, { ...share, email: staff.userEmail }),
+    ).rejects.toThrow();
+    await changeGuest(actor, share);
+    await expect(
+      changeGuest(actor, { ...share, project: "other" }),
+    ).rejects.toThrow();
+    expect(await readGuest(outsider, "other")).toBeNull();
+    expect(await readGuest(staff, "shared")).toBeNull();
+    expect(await readGuest({ ...outsider, emailVerified: false })).toBeNull();
+    expect(await readGuest({ ...outsider, blocked: ["reports"] })).toBeNull();
+    expect(
+      (await readGuest({ ...outsider, blocked: ["audit"] }))?.checks,
+    ).toEqual([]);
+    const report = await readGuest(outsider);
+    expect(report?.history).toEqual([
+      { at: "2026-01-02", measured: 2, top: 1 },
+    ]);
+    expect(
+      (await readGuest({ ...outsider, blocked: ["rank-tracking"] }))?.history,
+    ).toEqual([]);
+    expect(report?.checks).toEqual([{ at: "2026-01-01", pages: 12 }]);
+    expect(JSON.stringify(report)).not.toMatch(/secret|other.test|alice|99/i);
+    expect(
+      state
+        .sqlite!.prepare("SELECT id FROM member WHERE user_id='outside'")
+        .get(),
+    ).toBeUndefined();
+    expect(await listGuests("b")).toEqual([]);
+    const [grant] = await listGuests("a");
+    const revoke = {
+      op: "revoke" as const,
+      org: "a",
+      project: "shared",
+      id: grant.id,
+      reason: "end review",
+    };
+    await expect(
+      changeGuest(actor, { ...revoke, project: "other" }),
+    ).rejects.toThrow();
+    await changeGuest(actor, revoke);
+    expect(await readGuest(outsider)).toBeNull();
+    await changeGuest(actor, share);
+    await expect(changeGuest(actor, revoke)).rejects.toThrow();
+    state.sqlite!.exec("UPDATE project_guests SET expires='2000-01-01'");
+    expect(await readGuest(outsider)).toBeNull();
+    await changeGuest(actor, share);
+    state.sqlite!.exec(
+      "UPDATE projects SET archived_at='today' WHERE id='shared';UPDATE projects SET archived_at=NULL WHERE id='shared'",
+    );
+    expect(await readGuest(outsider)).toBeNull();
+    await changeGuest(actor, share);
+    state.sqlite!.exec(
+      "UPDATE projects SET domain='replacement.test' WHERE id='shared'",
+    );
+    expect(await listGuests("a")).toEqual([]);
+  });
 });

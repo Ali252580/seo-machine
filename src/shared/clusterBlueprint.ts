@@ -42,7 +42,6 @@ const schema = z.object({
   gaps: z.array(short).max(6),
   reason: z.string().trim().min(3).max(400),
 });
-export type Decision = z.infer<typeof schema>;
 export function parseDecision(raw: string | null) {
   if (!raw) return null;
   try {

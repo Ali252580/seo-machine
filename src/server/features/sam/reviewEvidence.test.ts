@@ -60,12 +60,12 @@ it("serializes concurrent calls, records failures and stops at four", async () =
     failures,
   );
   await Promise.all(
-    Array.from({ length: 5 }, (_, i) =>
-      t.get_search_console_performance.execute!(
+    Array.from({ length: 5 }, async (_, i) => {
+      await t.get_search_console_performance.execute!(
         {},
         { toolCallId: String(i), messages: [] },
-      ),
-    ),
+      );
+    }),
   );
   expect(exec).toHaveBeenCalledTimes(4);
   expect(used.length).toBe(4);
@@ -118,7 +118,7 @@ it.skipIf(process.env.SEO_SKILLS_API_TEST !== "1")(
           model: cfg.model("low", "review"),
           tools: schemas,
           toolChoice: initialTool[name]
-            ? { type: "tool", toolName: initialTool[name]! }
+            ? { type: "tool", toolName: initialTool[name] }
             : "required",
           prompt:
             "Pick a read tool to start " +

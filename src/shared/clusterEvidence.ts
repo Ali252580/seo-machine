@@ -8,7 +8,7 @@ import { topicKey } from "./keywordStrategy";
 import { phraseKey } from "./iranKeywordResearch";
 
 type Page = DiscoveredClusterPage;
-export function verifiedText(page: Page) {
+function verifiedText(page: Page) {
   return (
     page.bodyKind === "text" &&
     isEditorialPage(page.url) &&

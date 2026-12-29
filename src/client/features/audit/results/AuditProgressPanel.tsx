@@ -1,3 +1,4 @@
+import { keys as typedKeys } from "remeda";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { auditIssueCopy } from "@/shared/auditIssueCopy";
 import type { AuditResultsData } from "./types";
@@ -88,7 +89,7 @@ export function AuditProgressPanel({ report }: { report: Progress }) {
             {fmt(report.matchedPages)} نشانی مشترک با پاسخ قابل بررسی
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {(Object.keys(labels) as Array<keyof typeof labels>).map((key) => {
+            {typedKeys(labels).map((key) => {
               const count = report.counts[key];
               if (!count && (key === "observed" || key === "unknown"))
                 return null;

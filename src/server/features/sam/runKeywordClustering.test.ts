@@ -2,7 +2,14 @@ import { it, vi, expect, beforeEach } from "vitest";
 import { runKeywordClustering } from "./runKeywordClustering";
 const api = vi.hoisted(() => ({
   generateText: vi.fn(),
-  saveMap: vi.fn(),
+  saveMap:
+    vi.fn<
+      (
+        project: string,
+        user: string,
+        groups: { pillar: { url: string }; pages: unknown[] }[],
+      ) => Promise<unknown>
+    >(),
   readContentClusters: vi.fn(),
   readDiscoveredPages: vi.fn(),
   getProjectContext: vi.fn(),

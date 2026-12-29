@@ -121,14 +121,14 @@ async function getSerpLiveAnalysis(
     search,
     billingCustomer,
     (entries) => {
-      if (Array.isArray(entries)) related.push(...entries);
+      if (isSearchList(entries)) related.push(...entries);
     },
   );
   for (const item of live) {
     if (
       item.type === "related_searches" &&
       (item.page == null || item.page === 1) &&
-      Array.isArray(item.items)
+      isSearchList(item.items)
     )
       related.push(...item.items);
   }
@@ -239,3 +239,7 @@ async function getSerpApiResults(
 }
 
 export const getSerpAnalysis = getSerpLiveAnalysis;
+
+function isSearchList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}

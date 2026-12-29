@@ -31,7 +31,7 @@ it("keeps relevant questions and routes overlaps away from new articles", () => 
     expect.objectContaining({
       phrase: "قیمت لوله کشی",
       action: "related",
-      page: expect.objectContaining({ url: price.url }),
+      page: objectContaining({ url: price.url }),
     }),
   );
   expect(writingQuestions(ideas)).toEqual(["لوله كشي چیست", "آموزش لوله کشی"]);
@@ -68,3 +68,7 @@ it("respects same-site search terms, ambiguous matches and canonical URLs", () =
   );
   expect(googleContentIdeas({ ...only, phrases: [] })).toEqual([]);
 });
+
+function objectContaining(value: object): unknown {
+  return expect.objectContaining(value);
+}

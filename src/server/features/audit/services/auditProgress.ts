@@ -1,3 +1,4 @@
+import { storedField } from "../../storedFields";
 import { AUDIT_ISSUE_TYPES, type AuditIssueType } from "@/shared/audit-issues";
 
 type Page = {
@@ -26,7 +27,7 @@ type Finding = {
   statusCode: number | null;
 };
 type Change = "new" | "persistent" | "observed" | "absent" | "unknown";
-export type AuditFinding = Finding & { change: Change };
+type AuditFinding = Finding & { change: Change };
 
 // Changes in link discovery and site-wide group membership depend on crawl coverage.
 // Report those findings, but don't infer a repair from absence in a later sample.
@@ -63,7 +64,7 @@ const priority = [
 function targetOf(issue: Issue) {
   if (issue.issueType !== "broken-internal-link") return null;
   try {
-    const target = JSON.parse(issue.detailsJson ?? "{}")?.targetUrl;
+    const target = storedField(issue.detailsJson, "targetUrl");
     return typeof target === "string" ? target : null;
   } catch {
     return null;
@@ -73,8 +74,10 @@ function targetOf(issue: Issue) {
 function duplicateSize(issue: Issue) {
   if (!issue.issueType.startsWith("duplicate-")) return;
   try {
-    const n = JSON.parse(issue.detailsJson ?? "{}")?.groupSize;
-    return Number.isSafeInteger(n) && n >= 2 ? Number(n) : undefined;
+    const n = storedField(issue.detailsJson, "groupSize");
+    return typeof n === "number" && Number.isSafeInteger(n) && n >= 2
+      ? Number(n)
+      : undefined;
   } catch {
     return;
   }
@@ -92,6 +95,9 @@ function pageOrder(page?: Page) {
     /خدمات|اجرا|نصب|تعمیر|سفارش/.test(page.title ?? "")
     ? -1
     : 0;
+}
+function isIssueType(t: string): t is AuditIssueType {
+  return Object.hasOwn(AUDIT_ISSUE_TYPES, t);
 }
 function indexSnapshot(snapshot: AuditSnapshot) {
   const origin = new URL(snapshot.startUrl).origin;
@@ -113,7 +119,7 @@ function indexSnapshot(snapshot: AuditSnapshot) {
       page.fetchClass !== "ok" ||
       !page.statusCode ||
       excluded.has(issue.issueType) ||
-      !Object.hasOwn(AUDIT_ISSUE_TYPES, issue.issueType)
+      !isIssueType(issue.issueType)
     )
       continue;
     const target = targetOf(issue);
@@ -125,7 +131,7 @@ function indexSnapshot(snapshot: AuditSnapshot) {
         (destination.statusCode ?? 0) < 400)
     )
       continue;
-    const type = issue.issueType as AuditIssueType;
+    const type = issue.issueType;
     const key = JSON.stringify([page.url, type, target]);
     findings.set(key, {
       type,

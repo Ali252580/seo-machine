@@ -10,7 +10,6 @@ import {
   Pencil,
 } from "lucide-react";
 import type { ContentCluster } from "@/shared/contentClusters";
-import "./cluster-map.css";
 
 const pageSize = 5;
 

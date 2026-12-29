@@ -2,8 +2,30 @@ import type * as Ai from "ai";
 import { expect, it, vi } from "vitest";
 import type { EnsuredProject } from "@/middleware/ensure-user/types";
 
+const project: EnsuredProject = {
+  id: "project",
+  organizationId: "org",
+  name: "Test",
+  domain: null,
+  createdAt: "2026-01-01",
+  archivedAt: null,
+  locationCode: 2364,
+  languageCode: "fa",
+};
 const { generate, getModel } = vi.hoisted(() => ({
-  generate: vi.fn(),
+  generate:
+    vi.fn<
+      (request: {
+        model: string;
+        maxOutputTokens?: number;
+        system: string;
+        tools?: unknown;
+        messages: unknown[];
+        abortSignal?: AbortSignal;
+        onStepFinish?: unknown;
+        prompt?: string;
+      }) => Promise<unknown>
+    >(),
   getModel: vi.fn(),
 }));
 vi.mock("ai", async (importOriginal) => ({
@@ -72,7 +94,7 @@ it.each([
       "test-session",
       "عنوان و شواهد",
       {
-        project: { id: "project" } as EnsuredProject,
+        project,
         userId: "u",
         userEmail: "u@example.test",
         organizationId: "org",
@@ -81,7 +103,7 @@ it.each([
       true,
       profile,
     );
-    const request = generate.mock.lastCall?.[0];
+    const request = generate.mock.lastCall![0];
     expect(getModel).toHaveBeenLastCalledWith({ article: true });
     expect(request.maxOutputTokens).toBe(budget);
     expect(request.system).toContain(`Selected writing profile: ${profile}`);
@@ -149,7 +171,7 @@ it.each([
     "test-session",
     "عنوان و شواهد",
     {
-      project: { id: "project" } as EnsuredProject,
+      project,
       userId: "u",
       userEmail: "u@example.test",
       organizationId: "org",
@@ -217,7 +239,7 @@ it("commits only the accepted review to the article session", async () => {
     "test-session",
     "عنوان و شواهد",
     {
-      project: { id: "project" } as EnsuredProject,
+      project,
       userId: "u",
       userEmail: "u@example.test",
       organizationId: "org",

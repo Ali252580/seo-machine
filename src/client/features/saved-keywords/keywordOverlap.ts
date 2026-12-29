@@ -1,13 +1,14 @@
+import { z } from "zod";
 import type { QueryClient } from "@tanstack/react-query";
 import { clusterLinkUrlKey } from "@/shared/contentClusters";
 import { resolveMarket } from "@/shared/keyword-locations";
 import { phraseKey } from "@/shared/iranKeywordResearch";
 type Market = { locationCode: number; languageCode: string };
 type Term = Market & { keyword: string; id: string };
-type Snapshot = {
-  items: { url: string; rank: number }[];
-  requestedKeyword?: string;
-};
+const snapshotSchema = z.object({
+  items: z.array(z.object({ url: z.string(), rank: z.number() })),
+  requestedKeyword: z.string().optional(),
+});
 
 // Read only already-purchased results. Never infer overlap from domains alone.
 export function cachedKeywordOverlap(
@@ -30,7 +31,7 @@ export function cachedKeywordOverlap(
       (code !== undefined && typeof code !== "number")
     )
       continue;
-    const snapshot = query.state.data as Snapshot | undefined;
+    const snapshot = snapshotSchema.safeParse(query.state.data).data;
     if (
       !snapshot?.items?.length ||
       (snapshot.requestedKeyword &&

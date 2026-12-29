@@ -1,3 +1,4 @@
+import { storedField } from "../storedFields";
 import { afterEach, expect, it, vi } from "vitest";
 import { requestArticleImage } from "./requestArticleImage";
 
@@ -37,8 +38,8 @@ it("recovers from timeouts and invalid bytes using distinct models", async () =>
   });
   expect(
     new Set(
-      request.mock.calls.map(
-        ([, init]) => JSON.parse(String(init?.body)).model,
+      request.mock.calls.map(([, init]) =>
+        storedField(typeof init?.body === "string" ? init.body : null, "model"),
       ),
     ).size,
   ).toBe(3);

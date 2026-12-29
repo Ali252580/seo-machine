@@ -14,7 +14,6 @@ export {
   buildLlmTarget,
   CHATGPT_LANGUAGE_CODE,
   CHATGPT_LOCATION_CODE,
-  MAX_TASKS_PER_POST,
   type LlmPlatform,
 } from "@/server/lib/dataforseo/shared";
 
@@ -26,7 +25,6 @@ export { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget
 // at DataForSEO (the task was charged at task_post), so routing these through
 // the metering seam would charge the customer twice; business categories are
 // free ($0), so a zero-credit org can still list them.
-export { fetchRankCheckTaskResult } from "@/server/lib/dataforseo/serp";
 export {
   fetchBusinessDataTaskResult,
   fetchBusinessListingsCategories,
@@ -46,7 +44,6 @@ export type {
   SerpLiveItem,
   RankCheckResult,
   RankCheckTaskInput,
-  PostedRankCheckTask,
 } from "@/server/lib/dataforseo/serp";
 
 export type {

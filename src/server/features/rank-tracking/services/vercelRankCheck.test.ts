@@ -12,7 +12,14 @@ const mocks = vi.hoisted(() => ({
   insertSnapshots: vi.fn(),
   updateKeywordMetrics: vi.fn(),
   updateConfig: vi.fn(),
-  rankCheck: vi.fn(),
+  rankCheck:
+    vi.fn<
+      (input: {
+        device: string;
+        keywordId: string;
+        keyword: string;
+      }) => Promise<unknown>
+    >(),
 }));
 
 vi.mock("@vercel/functions", () => ({
@@ -30,7 +37,13 @@ vi.mock("@/server/lib/serpapi/rank-tracking", () => ({
   createSerpApiRankClient: () => ({ rankCheck: mocks.rankCheck }),
 }));
 
-const config = {
+const config: RankTrackingConfig = {
+  scheduleInterval: "weekly",
+  isActive: true,
+  lastCheckedAt: null,
+  nextCheckAt: null,
+  lastSkipReason: null,
+  createdAt: "2026-01-01",
   id: "config-1",
   projectId: "project-1",
   domain: "example.com",
@@ -39,7 +52,7 @@ const config = {
   locationName: null,
   devices: "both",
   serpDepth: 10,
-} as RankTrackingConfig;
+};
 
 describe("Vercel Iran rank runner", () => {
   beforeEach(() => {

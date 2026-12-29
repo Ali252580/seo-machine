@@ -32,9 +32,14 @@ const input = {
   clickstream: false,
 } as const;
 const run = () =>
-  research({ ...input, keywords: [...input.keywords] }, {
-    organizationId: "org",
-  } as Parameters<typeof research>[1]);
+  research(
+    { ...input, keywords: [...input.keywords] },
+    {
+      organizationId: "org",
+      userId: "u",
+      userEmail: "u@example.test",
+    },
+  );
 const row = {
   keyword: "قیمت روف گاردن",
   searchVolume: null,

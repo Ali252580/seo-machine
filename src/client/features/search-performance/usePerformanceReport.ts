@@ -9,8 +9,8 @@ import {
   exportSearchChanges,
   exportStriking,
   type ExportTarget,
-  type Tab,
-} from "@/client/features/search-performance/SearchPerformanceParts";
+} from "./performanceExport";
+import { type Tab } from "@/client/features/search-performance/SearchPerformanceParts";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { pagePathSuggestions } from "./pagePathSuggestions";
 import {

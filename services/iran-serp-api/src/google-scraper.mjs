@@ -2,7 +2,39 @@ import { GoogleChallengeError, validatePage } from "./search-policy.mjs";
 
 const SEARCH_TIMEOUT_MS = 40_000;
 
+/**
+ * @typedef {import("@playwright/test").Browser} Browser
+ * @typedef {ReturnType<typeof import("./search-policy.mjs").validateInput>} SearchInput
+ */
+
+/**
+ * The standalone service installs Playwright independently of the app.
+ * @param {unknown} mod
+ * @returns {mod is Pick<typeof import("@playwright/test"), "chromium">}
+ */
+function hasChromium(mod) {
+  return (
+    !!mod &&
+    typeof mod === "object" &&
+    "chromium" in mod &&
+    !!mod.chromium &&
+    typeof mod.chromium === "object" &&
+    "launch" in mod.chromium &&
+    typeof mod.chromium.launch === "function"
+  );
+}
+
+export async function loadChromium() {
+  /** @type {unknown} */
+  const runtime = await import("playwright");
+  if (!hasChromium(runtime))
+    throw new Error("Missing Playwright Chromium runtime");
+  return runtime.chromium;
+}
+
+/** @param {() => Promise<Browser>} launchBrowser */
 export function createGoogleScraper(launchBrowser) {
+  /** @type {Promise<Browser> | undefined} */
   let browserPromise;
 
   function getBrowser() {
@@ -23,6 +55,7 @@ export function createGoogleScraper(launchBrowser) {
   }
 
   return {
+    /** @param {SearchInput} input */
     async scrapeGoogle(input) {
       const deadline = Date.now() + SEARCH_TIMEOUT_MS;
       return scrapeWithBrowser(await getBrowser(), input, deadline);
@@ -33,7 +66,12 @@ export function createGoogleScraper(launchBrowser) {
   };
 }
 
-/** Scrapes Google result pages from a browser located in Iran. */
+/**
+ * Scrapes Google result pages from a browser located in Iran.
+ * @param {Browser} browser
+ * @param {SearchInput} input
+ * @param {number} deadline
+ */
 async function scrapeWithBrowser(
   browser,
   { query, language, device, depth },
@@ -61,6 +99,7 @@ async function scrapeWithBrowser(
   const seen = new Set();
   const features = new Set(["organic"]);
   let pagesUsed = 0;
+  /** @type {Promise<void>|undefined} */
   let contextClose;
   const closeContext = () => (contextClose ??= context.close());
   const timer = setTimeout(
@@ -109,6 +148,7 @@ async function scrapeWithBrowser(
       const pageData = await page.evaluate(() => {
         const rows = [];
         for (const anchor of document.querySelectorAll("#search a")) {
+          if (!(anchor instanceof HTMLAnchorElement)) continue;
           const heading = anchor.querySelector("h3");
           if (!heading || !anchor.href) continue;
           if (anchor.closest("[data-text-ad], #tads, #bottomads")) continue;

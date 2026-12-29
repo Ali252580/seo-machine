@@ -31,8 +31,8 @@ const server = await createServer({
     tailwind(),
     {
       name: "navigation-smoke-fixture",
-      configureServer(server) {
-        server.middlewares.use((req, res, next) => {
+      configureServer(vite) {
+        vite.middlewares.use((req, res, next) => {
           if (req.url !== "/") return next();
           res.setHeader("Content-Type", "text/html");
           res.end(

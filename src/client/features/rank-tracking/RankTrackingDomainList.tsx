@@ -18,7 +18,10 @@ import {
   updateRankTrackingConfig,
 } from "@/serverFunctions/rank-tracking";
 import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
-import { DEFAULT_RANK_TARGET, rankTargetLabel } from "@/shared/keyword-locations";
+import {
+  DEFAULT_RANK_TARGET,
+  rankTargetLabel,
+} from "@/shared/keyword-locations";
 import { Modal } from "@/client/components/Modal";
 import {
   applyDomainListFilters,
@@ -240,7 +243,9 @@ function DomainRow({
       <div className="min-w-0 flex-1 pointer-events-none">
         <p className="font-medium truncate">{summary.domain}</p>
         <p className="text-xs text-base-content/60">
-          <strong className="text-base-content/80">{rankTargetLabel(summary)}</strong>{" "}
+          <strong className="text-base-content/80">
+            {rankTargetLabel(summary)}
+          </strong>{" "}
           &middot; {devicesLabel(summary.devices)} &middot;{" "}
           {scheduleLabel(summary.scheduleInterval)}
           {summary.lastRunCompletedAt && (

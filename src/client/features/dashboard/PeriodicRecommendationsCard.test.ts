@@ -3,7 +3,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  query: vi.fn(),
+  query:
+    vi.fn<
+      (options: {
+        queryKey: unknown[];
+        queryFn: () => Promise<unknown>;
+        refetchInterval: (query: {
+          state: { data?: { status: string } };
+        }) => number | false;
+      }) => unknown
+    >(),
   read: vi.fn(),
   refresh: vi.fn(),
   mutation: vi.fn(),
@@ -92,27 +101,28 @@ it("distinguishes a first run, a completed empty run and a deferred request", ()
   expect(markup).toContain("بررسی تازه شروع نشد");
 });
 
-it("puts explicitly high-priority actions first", () => {
-  const item = (priority: "high" | "low") => ({
-    id: priority,
-    title: `Example ${priority}`,
-    skill: "seo-audit",
-    action: "Example action",
-    evidence: "Example evidence",
-    page: null,
-    plan: {
-      decision: "improve",
-      rationale: "Example rationale",
-      steps: [],
-      outline: [],
-      planning: {
-        priority,
-        effort: "small",
-        dependencies: [],
-        reviewAfterDays: 14,
-      },
+const item = (priority: "high" | "low") => ({
+  id: priority,
+  title: `Example ${priority}`,
+  skill: "seo-audit",
+  action: "Example action",
+  evidence: "Example evidence",
+  page: null,
+  plan: {
+    decision: "improve",
+    rationale: "Example rationale",
+    steps: [],
+    outline: [],
+    planning: {
+      priority,
+      effort: "small",
+      dependencies: [],
+      reviewAfterDays: 14,
     },
-  });
+  },
+});
+
+it("puts explicitly high-priority actions first", () => {
   const items = [item("low"), item("high")];
   mocks.query.mockReturnValue({
     data: { status: "ready", sources: {}, items },

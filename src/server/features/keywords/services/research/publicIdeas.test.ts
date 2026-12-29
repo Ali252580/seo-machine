@@ -31,7 +31,8 @@ it("sends no credentials and restores keywords by ID", async () => {
   const [url, init] = api.mock.calls[0];
   expect(url).toBe("https://ai-gateway.kilo.ai/api/v1/chat/completions");
   expect(init.headers).toEqual({ "Content-Type": "application/json" });
-  expect(JSON.parse(String(init.body)).model).toBe("kilo-auto/free");
+  if (typeof init.body !== "string") throw new Error("Missing JSON body");
+  expect(JSON.parse(init.body)).toMatchObject({ model: "kilo-auto/free" });
 });
 it("rejects duplicated, invented and omitted IDs", async () => {
   for (const ids of [[0, 0], [1, 2], [0]]) {
@@ -47,6 +48,8 @@ it("does not retry or fall back on quota failure", async () => {
 });
 it("limits batch size before calling the API", async () => {
   const api = mock([0]);
-  await expect(analyzePublicTerms(Array(11).fill("a"))).rejects.toThrow();
+  await expect(
+    analyzePublicTerms(Array<string>(11).fill("a")),
+  ).rejects.toThrow();
   expect(api).not.toHaveBeenCalled();
 });

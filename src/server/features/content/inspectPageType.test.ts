@@ -26,9 +26,9 @@ it.each([
     ),
   ).toBe(type);
 });
+const script = (data: unknown) =>
+  '<script type="application/ld+json">' + JSON.stringify(data) + "</script>";
 it("reads main entity and leaves product cards inside an article alone", () => {
-  const script = (data: unknown) =>
-    '<script type="application/ld+json">' + JSON.stringify(data) + "</script>";
   expect(
     inspectPageType(
       script({

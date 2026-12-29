@@ -1,3 +1,4 @@
+import { sort as sortCopy } from "remeda";
 import {
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
   CREDIT_PACKAGES_USD,
@@ -46,9 +47,10 @@ export function summarizeBilling(usage: Usage[], payments: Payment[]) {
       rows.push(row);
       groups.set(row[key], rows);
     }
-    return [...groups]
-      .map(([id, rows]) => ({ id, ...sum(rows) }))
-      .sort((a, b) => b.chargedUsd - a.chargedUsd);
+    return sortCopy(
+      [...groups].map(([id, rows]) => ({ id, ...sum(rows) })),
+      (a, b) => b.chargedUsd - a.chargedUsd,
+    );
   };
   const credited = payments.filter(
     (p) => p.status === "credited" && p.provider !== "admin_credit",

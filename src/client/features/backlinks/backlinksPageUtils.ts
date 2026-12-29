@@ -106,15 +106,6 @@ export function formatRelativeTimestamp(value: string) {
   });
 }
 
-export function extractUrlPath(url: string) {
-  try {
-    const parsed = new URL(url);
-    return parsed.pathname + parsed.search + parsed.hash;
-  } catch {
-    return url;
-  }
-}
-
 const ELLIPSIS = "...";
 
 export function truncateMiddle(value: string, maxLength: number) {

@@ -1,3 +1,4 @@
+import { keys as typedKeys } from "remeda";
 import { BrainMatches } from "@/client/features/projects/project-context/ProjectBrainPanel";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -58,7 +59,13 @@ export function ResearchStrategy({
               <select
                 className="select select-sm w-auto"
                 value={goal}
-                onChange={(event) => setGoal(event.target.value as Goal)}
+                onChange={(event) =>
+                  setGoal(
+                    typedKeys(goals).find(
+                      (key) => key === event.target.value,
+                    ) ?? goal,
+                  )
+                }
               >
                 {Object.entries(goals).map(([id, label]) => (
                   <option key={id} value={id}>

@@ -34,7 +34,7 @@ export const indexSchema = z.object({
   runs: z.number(),
 });
 export type Index = z.infer<typeof indexSchema>;
-export type Doc = z.infer<typeof record>;
+type Doc = z.infer<typeof record>;
 type Page = DiscoveredClusterPage;
 const norm = normalizeTopicText;
 const clean = (value: string) =>

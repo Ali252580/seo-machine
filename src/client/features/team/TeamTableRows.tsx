@@ -133,8 +133,7 @@ export function InvitationRow({
         </span>
       </td>
       <td className="text-xs text-base-content/70">
-        Invited &middot; expires{" "}
-        {formatPersianDate(invitation.expiresAt)}
+        Invited &middot; expires {formatPersianDate(invitation.expiresAt)}
       </td>
       <td>
         {canManageTeam ? (

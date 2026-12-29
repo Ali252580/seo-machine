@@ -5,7 +5,14 @@ const repo = vi.hoisted(() => ({
   getLatestAuditForProject: vi.fn(),
   getPagesForAudit: vi.fn(),
   getIssuesForAudit: vi.fn(),
-  readSetupPage: vi.fn(),
+  readSetupPage:
+    vi.fn<
+      (
+        url: string,
+        domain: string,
+        inspect: (html: string, final: string) => void,
+      ) => Promise<unknown>
+    >(),
 }));
 vi.mock("@/server/features/audit/repositories/AuditRepository", () => ({
   AuditRepository: repo,

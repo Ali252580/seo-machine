@@ -1,3 +1,4 @@
+import { sitemapDocument } from "../sitemapDocument";
 import Papa from "papaparse";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import {
@@ -26,17 +27,22 @@ export function parseClusterUpload(
       XMLValidator.validate(text) !== true
     )
       invalid("فایل XML معتبر نیست یا اعلان موجودیت دارد.");
-    const doc = new XMLParser({
-      removeNSPrefix: true,
-      parseTagValue: false,
-    }).parse(text);
+    const parsed = sitemapDocument.safeParse(
+      new XMLParser({
+        isArray: (name) => name === "url" || name === "sitemap",
+        removeNSPrefix: true,
+        parseTagValue: false,
+      }).parse(text),
+    );
+    if (!parsed.success) invalid("ساختار سایت‌مپ معتبر نیست.");
+    const doc = parsed.data;
     if (doc.sitemapindex)
       invalid(
         "این فایل فهرست سایت‌مپ‌هاست؛ یکی از فایل‌های زیرمجموعه شامل نشانی صفحات را بارگذاری کنید.",
       );
     if (!doc.urlset) invalid("فایل باید سایت‌مپ صفحات با ساختار urlset باشد.");
     const entries = doc.urlset.url ?? [];
-    rows = (Array.isArray(entries) ? entries : [entries]).map((entry) => ({
+    rows = entries.map((entry) => ({
       url: typeof entry.loc === "string" ? entry.loc.trim() : "",
       title: "",
     }));

@@ -8,7 +8,7 @@ const mock = vi.hoisted(() => ({
   getTextModel: vi.fn(),
   research: vi.fn(),
   serp: vi.fn(),
-  coverage: vi.fn(),
+  coverage: vi.fn<(term: string) => Promise<unknown>>(),
   home: vi.fn(),
 }));
 vi.mock(

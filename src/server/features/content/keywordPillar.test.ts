@@ -4,7 +4,14 @@ const mocks = vi.hoisted(() => ({
   getConnection: vi.fn(),
   getPerformance: vi.fn(),
   discoverSiteUrls: vi.fn(),
-  readPages: vi.fn(),
+  readPages:
+    vi.fn<
+      (
+        urls: string[],
+        limit: number,
+        options: { inspectHtml: (html: string) => void },
+      ) => Promise<unknown>
+    >(),
 }));
 vi.mock("@/server/features/gsc/services/GscService", () => ({
   GscService: mocks,

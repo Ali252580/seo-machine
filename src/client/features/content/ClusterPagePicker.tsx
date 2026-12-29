@@ -29,7 +29,8 @@ export function ClusterPagePicker({
   const pillar = pages.find((page) => page.url === pillarUrl);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
-  const types = new Set<string>(pages.map(pageTypeOf));
+  const types = new Set(pages.map(pageTypeOf));
+  const activeType = [...types].find((key) => key === type);
   const suggested = pillar
     ? suggestClusterPages(
         pillar,
@@ -47,7 +48,7 @@ export function ClusterPagePicker({
       (selected.includes(page.url) ||
         clusterLinkUrlKey(page.canonicalUrl ?? page.url) !==
           clusterLinkUrlKey(pillar?.canonicalUrl ?? pillarUrl)) &&
-      (!type || !types.has(type) || pageTypeOf(page) === type) &&
+      (!activeType || pageTypeOf(page) === activeType) &&
       matchesClusterPage(page, search),
   );
   return (
@@ -123,13 +124,13 @@ export function ClusterPagePicker({
         <span>نوع صفحهٔ پشتیبان</span>
         <select
           className="select select-bordered w-full"
-          value={types.has(type) ? type : ""}
+          value={activeType ?? ""}
           onChange={(event) => setType(event.target.value)}
         >
           <option value="">همهٔ انواع</option>
           {[...types].map((key) => (
             <option key={key} value={key}>
-              {typeLabels[key as keyof typeof typeLabels]}
+              {typeLabels[key]}
             </option>
           ))}
         </select>

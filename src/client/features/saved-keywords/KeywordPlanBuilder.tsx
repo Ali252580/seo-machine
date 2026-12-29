@@ -1,3 +1,4 @@
+import { keys as typedKeys } from "remeda";
 import { PillarAdvisor } from "@/client/features/content/PillarAdvisor";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { cachedKeywordOverlap } from "./keywordOverlap";
@@ -35,7 +36,7 @@ export function KeywordPlanBuilder({
     ...new Map(rows.map((row) => [phraseKey(row.keyword), row])).values(),
   ];
   const [pillar, setPillar] = useState(
-    () => terms.find((t) => t.id === initialPillarId) ?? suggestPillar(terms)!,
+    () => terms.find((t) => t.id === initialPillarId) ?? suggestPillar(terms),
   );
   const project = useProjectMarket(projectId);
   const ordered = [pillar, ...terms.filter((term) => term.id !== pillar.id)];
@@ -126,7 +127,11 @@ export function KeywordPlanBuilder({
           <select
             className="select w-full"
             value={goal}
-            onChange={(e) => setGoal(e.target.value as Goal)}
+            onChange={(e) =>
+              setGoal(
+                typedKeys(goals).find((key) => key === e.target.value) ?? goal,
+              )
+            }
           >
             {Object.entries(goals).map(([v, label]) => (
               <option key={v} value={v}>
@@ -199,7 +204,10 @@ export function KeywordPlanBuilder({
                   onChange={(e) =>
                     setTypes({
                       ...types,
-                      [term.id]: e.target.value as Assignment["format"],
+                      [term.id]:
+                        typedKeys(formats).find(
+                          (key) => key === e.target.value,
+                        ) ?? group.format,
                     })
                   }
                 >

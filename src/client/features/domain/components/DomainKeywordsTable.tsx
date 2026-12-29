@@ -59,8 +59,8 @@ function DomainKeywordsTableComponent({
       makeSelectionColumn<KeywordRow>(selectAnchorRef),
       keywordColumnHelper.accessor("keyword", {
         header: () => "کلمه کلیدی",
-        cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
+        cell: ({ row }) => (
+          <span className="font-medium">{row.original.keyword}</span>
         ),
       }),
       keywordColumnHelper.accessor("position", {
@@ -72,7 +72,7 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("rank")}
           />
         ),
-        cell: ({ getValue }) => getValue() ?? "-",
+        cell: ({ row }) => row.original.position ?? "-",
       }),
       keywordColumnHelper.accessor("searchVolume", {
         header: () => (
@@ -83,7 +83,7 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("volume")}
           />
         ),
-        cell: ({ getValue }) => formatNumber(getValue()),
+        cell: ({ row }) => formatNumber(row.original.searchVolume),
       }),
       keywordColumnHelper.accessor("traffic", {
         header: () => (
@@ -94,7 +94,7 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("traffic")}
           />
         ),
-        cell: ({ getValue }) => formatRounded(getValue()),
+        cell: ({ row }) => formatRounded(row.original.traffic),
       }),
       keywordColumnHelper.accessor("cpc", {
         header: () => (
@@ -106,8 +106,8 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("cpc")}
           />
         ),
-        cell: ({ getValue }) => {
-          const value = getValue();
+        cell: ({ row }) => {
+          const value = row.original.cpc;
           return <ClickCost usd={value} />;
         },
       }),
@@ -134,7 +134,9 @@ function DomainKeywordsTableComponent({
             onClick={() => onSortClick("score")}
           />
         ),
-        cell: ({ getValue }) => <DifficultyBadge value={getValue()} />,
+        cell: ({ row }) => (
+          <DifficultyBadge value={row.original.keywordDifficulty} />
+        ),
       }),
     ],
     [currentSortOrder, domain, onSortClick, selectAnchorRef, sortMode],

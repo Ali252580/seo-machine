@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { normalizeTopicText, sameTopicTitle } from "@/shared/contentClusters";
 
+const draftRecord = z.object({
+  content: z.string(),
+  keyword: z.unknown(),
+  title: z.unknown(),
+  reservedTopic: z.unknown(),
+});
 export const contentWorkspaceSearch = z.object({
   mode: z.enum(["article", "page"]).optional(),
   workflow: z
@@ -46,8 +52,9 @@ export function reservationKey(keyword: string, title: string) {
   ]);
 }
 
+type DraftStorage = Pick<Storage, "length" | "key" | "getItem">;
 export function savedDraftEntries(
-  storage: Storage,
+  storage: DraftStorage,
   projectId: string,
   blog: boolean,
   includePlanned = false,
@@ -63,7 +70,9 @@ export function savedDraftEntries(
     const key = storage.key(i);
     if (!key || (key !== prefix && !key.startsWith(`${prefix}:`))) continue;
     try {
-      const value = JSON.parse(storage.getItem(key) ?? "null");
+      const value = draftRecord.safeParse(
+        JSON.parse(storage.getItem(key) ?? "null"),
+      ).data;
       if (
         !value ||
         typeof value.content !== "string" ||
@@ -107,7 +116,7 @@ export function savedDraftEntries(
   return drafts;
 }
 
-export function workspaceDrafts(storage: Storage, projectId: string) {
+export function workspaceDrafts(storage: DraftStorage, projectId: string) {
   return (["page", "article"] as const).flatMap((mode) =>
     savedDraftEntries(storage, projectId, mode === "article", true).map(
       (draft) => ({
@@ -119,7 +128,7 @@ export function workspaceDrafts(storage: Storage, projectId: string) {
 }
 
 export function competingDrafts(
-  storage: Storage,
+  storage: DraftStorage,
   project: string,
   current: { mode: "article" | "page"; draft?: string; page?: string },
   keyword: string,

@@ -13,8 +13,15 @@ import type { DiscoveredClusterPage } from "@/shared/contentClusters";
 
 const mocks = vi.hoisted(() => ({
   getConnection: vi.fn(),
-  getPerformance: vi.fn(),
-  readPages: vi.fn(),
+  getPerformance: vi.fn<(input: GscPerformanceInput) => Promise<unknown>>(),
+  readPages:
+    vi.fn<
+      (
+        urls: string[],
+        limit: number,
+        options: { inspectHtml: (html: string) => void },
+      ) => Promise<unknown>
+    >(),
   discoverSiteUrls: vi.fn(),
 }));
 vi.mock("@/server/features/gsc/services/GscService", () => ({

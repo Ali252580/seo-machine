@@ -169,7 +169,10 @@ describe("keyword planning", () => {
     expect(text).toContain("https://site.ir/roof");
     expect(planBrief(entry, plan)).not.toContain("https:");
     expect(
-      planBrief({ ...entry, secondary: Array(40).fill("a".repeat(90)) }, plan),
+      planBrief(
+        { ...entry, secondary: Array<string>(40).fill("a".repeat(90)) },
+        plan,
+      ),
     ).toHaveLength(400);
     expect(planBrief(plan.pages[0], plan)).toContain("معایب");
   });

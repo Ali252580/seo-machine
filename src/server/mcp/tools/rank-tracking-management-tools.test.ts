@@ -212,9 +212,7 @@ describe("rank tracking management MCP tools", () => {
     expect(textContent(result)).toContain(
       "8 keywords × 2 devices = 16 SERP checks",
     );
-    expect(textContent(result)).toContain(
-      "pagination stops",
-    );
+    expect(textContent(result)).toContain("pagination stops");
     expect(result.structuredContent).toMatchObject({
       costCredits: 13,
       method: "live",

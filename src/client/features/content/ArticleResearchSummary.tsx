@@ -1,3 +1,4 @@
+import { sort as sortCopy } from "remeda";
 import { writingQuestions } from "@/shared/googleContentIdeas";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { formatPersianDate } from "@/shared/format";
@@ -6,7 +7,7 @@ import { Liveline } from "liveline";
 
 type Evidence = Awaited<ReturnType<typeof researchContentTarget>>;
 
-export function ArticleResearchSummary({
+function researchSummary({
   evidence,
   coverageStatus,
 }: {
@@ -16,7 +17,8 @@ export function ArticleResearchSummary({
   const suggestions = writingQuestions(evidence.googleIdeas);
   const leadingQuery =
     evidence.searchConsole.status === "connected"
-      ? [...evidence.searchConsole.rows].sort(
+      ? sortCopy(
+          [...evidence.searchConsole.rows],
           (a, b) => b.impressions - a.impressions,
         )[0]
       : undefined;
@@ -60,14 +62,44 @@ export function ArticleResearchSummary({
             : "هنوز نمی‌توان دربارهٔ مقالهٔ تازه تصمیم قطعی گرفت";
   const trend =
     evidence.searchConsole.status === "connected"
-      ? evidence.searchConsole.trendRows
-          .map((row) => ({
-            time: Date.parse(`${row.keys?.[0]}T00:00:00Z`) / 1_000,
-            value: row.clicks,
-          }))
-          .filter((point) => Number.isFinite(point.time))
-          .sort((a, b) => a.time - b.time)
+      ? sortCopy(
+          evidence.searchConsole.trendRows
+            .map((row) => ({
+              time: Date.parse(`${row.keys?.[0]}T00:00:00Z`) / 1_000,
+              value: row.clicks,
+            }))
+            .filter((point) => Number.isFinite(point.time)),
+          (a, b) => a.time - b.time,
+        )
       : [];
+  return {
+    evidence,
+    suggestions,
+    leadingQuery,
+    leadingTerm,
+    overlappingSearchPages,
+    rankRows,
+    decliningRank,
+    landingPage,
+    recommendation,
+    trend,
+  } as const;
+}
+export function ArticleResearchSummary(
+  props: Parameters<typeof researchSummary>[0],
+) {
+  const {
+    evidence,
+    suggestions,
+    leadingQuery,
+    leadingTerm,
+    overlappingSearchPages,
+    rankRows,
+    decliningRank,
+    landingPage,
+    recommendation,
+    trend,
+  } = researchSummary(props);
   return (
     <section
       className="space-y-4 rounded-lg border border-base-300 bg-base-200/50 p-4 text-sm"
@@ -142,8 +174,10 @@ export function ArticleResearchSummary({
               ثبت کرده است. قبل از اضافه‌کردن صفحهٔ تازه، بررسی کنید کدام صفحه
               باید پاسخ اصلی این جست‌وجو باشد.
               <ul className="mt-1 space-y-1">
-                {[...overlappingSearchPages]
-                  .sort((a, b) => b[1].impressions - a[1].impressions)
+                {sortCopy(
+                  [...overlappingSearchPages],
+                  (a, b) => b[1].impressions - a[1].impressions,
+                )
                   .slice(0, 4)
                   .map(([url, row]) => (
                     <li key={url} className="flex flex-wrap gap-2 text-xs">
@@ -241,8 +275,10 @@ export function ArticleResearchSummary({
       {evidence.searchConsole.status === "connected" &&
         evidence.searchConsole.rows.length > 0 && (
           <ul className="space-y-1 text-xs text-base-content/70">
-            {[...evidence.searchConsole.rows]
-              .sort((a, b) => b.impressions - a.impressions)
+            {sortCopy(
+              [...evidence.searchConsole.rows],
+              (a, b) => b.impressions - a.impressions,
+            )
               .slice(0, 3)
               .map((row, index) => (
                 <li key={`${row.keys?.join(":") ?? "row"}-${index}`}>

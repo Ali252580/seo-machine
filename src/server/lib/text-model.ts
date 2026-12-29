@@ -4,7 +4,7 @@ import { buildChatAgentModel, DEFAULT_CHAT_AGENT_MODEL } from "./openrouter";
 import { getEnvValueSync, getOptionalEnvValue } from "./runtime-env";
 
 const APINEX_MODEL = "free/qwen-3.8-max";
-export const OPENAI_TEXT_MODEL = "gpt-5.4-mini";
+const OPENAI_TEXT_MODEL = "gpt-5.4-mini";
 // Standard USD per million input, cached input and output tokens.
 const rates = {
   "gpt-5.4-mini": [0.75, 0.075, 4.5],
@@ -91,7 +91,8 @@ function selectModel(
           supportsStructuredOutputs: true,
           transformRequestBody: ({ max_tokens, ...body }) => ({
             ...body,
-            max_completion_tokens: max_tokens,
+            max_completion_tokens:
+              typeof max_tokens === "number" ? max_tokens : undefined,
             reasoning_effort:
               stage === "article_write" || stage === "article_plan"
                 ? "low"

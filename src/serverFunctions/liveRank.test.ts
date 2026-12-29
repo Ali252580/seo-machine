@@ -1,3 +1,15 @@
+import type { SQLInputValue } from "node:sqlite";
+function sqlValue(value: unknown): SQLInputValue {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "bigint" ||
+    value instanceof Uint8Array
+  )
+    return value;
+  throw new TypeError("Invalid SQL input");
+}
 import {
   changeAccess,
   readRestrictions,
@@ -48,6 +60,7 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/db/schema", async () => ({
   ...(await import("@/db/project-context.schema")),
   ...(await import("@/db/app.schema")),
+  ...(await import("@/db/admin.schema")),
   ...(await import("@/db/better-auth-schema")),
 }));
 vi.mock("@/db/runBatch", async () => {
@@ -93,10 +106,14 @@ vi.mock("@/db", async () => {
     db: drizzle(async (sql, params, method) => {
       const stmt = conn.prepare(sql);
       if (method === "run") {
-        stmt.run(...params);
+        stmt.run(...params.map(sqlValue));
         return { rows: [] };
       }
-      return { rows: stmt.all(...params).map((row) => Object.values(row)) };
+      return {
+        rows: stmt
+          .all(...params.map(sqlValue))
+          .map((row) => Object.values(row)),
+      };
     }),
   };
 });

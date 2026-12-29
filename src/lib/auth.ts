@@ -7,7 +7,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { isDisposableEmailDomain } from "@/server/auth/disposable-email";
 import * as d1Schema from "@/db/d1/schema";
-import { d1Db } from "@/db/d1/client";
+import { getD1Db } from "@/db/d1/client";
 import { pgDb } from "@/db/pg/client";
 import * as pgSchema from "@/db/pg/schema";
 import { getDatabaseProvider } from "@/db/provider";
@@ -129,7 +129,7 @@ function createAuth() {
           provider: "pg",
           schema: pgSchema,
         })
-      : drizzleAdapter(d1Db, {
+      : drizzleAdapter(getD1Db(), {
           provider: "sqlite",
           schema: d1Schema,
         });

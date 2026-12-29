@@ -1,3 +1,5 @@
+import { keys as typedKeys } from "remeda";
+import { formText } from "@/client/lib/formText";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { AdminBillingOverview as Overview } from "@/server/billing/admin-overview";
@@ -21,7 +23,7 @@ const groups = {
   failed: "اجرای ناموفق",
   period: "فعال در بازه",
 };
-const keys = Object.keys(groups) as (keyof typeof groups)[];
+const keys = typedKeys(groups);
 function newestMonths(rows: GrowthRow[]) {
   const months = [...new Set(rows.map((r) => r.month))];
   months.sort((a, b) => b.localeCompare(a));
@@ -106,7 +108,7 @@ function AccountTag({ row, refresh }: { row: GrowthRow; refresh: () => void }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate(String(new FormData(e.currentTarget).get("reason")));
+        save.mutate(formText(new FormData(e.currentTarget), "reason"));
       }}
       className="flex flex-wrap gap-2"
     >
@@ -176,7 +178,7 @@ export function Growth({
     [
       "میانه تا اولین گزارش",
       hours.length
-        ? n((hours[mid]! + hours[Math.floor((hours.length - 1) / 2)]!) / 2) +
+        ? n((hours[mid] + hours[Math.floor((hours.length - 1) / 2)]) / 2) +
           " ساعت"
         : "—",
     ],

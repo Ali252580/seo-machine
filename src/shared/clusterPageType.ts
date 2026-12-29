@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const pageTypes = [
+const pageTypes = [
   "product",
   "article",
   "portfolio",

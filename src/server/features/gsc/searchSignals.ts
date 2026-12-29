@@ -6,7 +6,7 @@ export type SearchSignal = {
   before: number;
   after: number;
 };
-export type SearchSnapshot = {
+type SearchSnapshot = {
   start: string;
   end: string;
   previousStart: string;

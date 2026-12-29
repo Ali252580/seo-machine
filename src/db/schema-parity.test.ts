@@ -1,3 +1,5 @@
+import * as pgAdmin from "./pg/admin.schema";
+import * as sqliteAdmin from "./admin.schema";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getTableColumns, getTableName, is, Table } from "drizzle-orm";
@@ -152,6 +154,7 @@ function checkNames(table: Table, dialect: Dialect): string[] {
 
 const sqliteAppTables = tablesFrom(
   sqliteApp,
+  sqliteAdmin,
   sqliteProjectContext,
   sqliteReports,
   sqliteReportTemplates,
@@ -165,6 +168,7 @@ const sqliteAppTables = tablesFrom(
 );
 const pgAppTables = tablesFrom(
   pgApp,
+  pgAdmin,
   pgProjectContext,
   pgReports,
   pgReportTemplates,

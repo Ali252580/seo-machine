@@ -1,3 +1,4 @@
+import { storedField } from "../../storedFields";
 import { env, waitUntil } from "cloudflare:workers";
 import {
   customerHasManagedAccess,
@@ -304,7 +305,8 @@ async function getCrawlProgress(auditId: string, projectId: string) {
   }
 
   if (audit.workflowInstanceId?.startsWith(NODE_AUDIT_PREFIX)) {
-    return nodeCrawlStateSchema.parse(JSON.parse(audit.config).crawl).recent;
+    return nodeCrawlStateSchema.parse(storedField(audit.config, "crawl"))
+      .recent;
   }
   return AuditProgressKV.getCrawledUrls(auditId);
 }

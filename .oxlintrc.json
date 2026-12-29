@@ -7,6 +7,8 @@
   "plugins": ["typescript", "import", "react", "unicorn", "oxc"],
   "ignorePatterns": [
     "node_modules",
+    "apps/web/.next",
+    "packages/db/.prisma-client",
     "dist",
     ".output",
     "web",

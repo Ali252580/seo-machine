@@ -18,17 +18,23 @@ const mocks = vi.hoisted(() => ({
     canManage: true,
   },
   pending: null as ContentCluster | null,
-  mutate: vi.fn(),
+  mutate:
+    vi.fn<
+      (
+        cluster: ContentCluster | ContentCluster[],
+        options?: { onSettled: () => void },
+      ) => void
+    >(),
   setQueryData: vi.fn(),
   invalidateQueries: vi.fn(),
   save: vi.fn(),
   discover: vi.fn(),
   alternatives: [] as { url: string; title: string }[],
-  discoveryOptions: null as unknown as {
+  discoveryOptions: null as null | {
     queryFn: () => Promise<unknown>;
     enabled: boolean;
   },
-  options: null as unknown as {
+  options: null as null | {
     mutationFn: (clusters: ContentCluster[]) => Promise<unknown>;
     onSuccess: (result: { clusters: ContentCluster[] }) => void;
   },
@@ -117,8 +123,8 @@ it("loads unfiltered site pages and saves a replacement outside the suggested gr
   mocks.alternatives = [replacement];
   mocks.states[3] = [replacement.url];
   const button = findSave(ContentClusterMap({ projectId: "project-a" }));
-  expect(mocks.discoveryOptions.enabled).toBe(true);
-  await mocks.discoveryOptions.queryFn();
+  expect(mocks.discoveryOptions!.enabled).toBe(true);
+  await mocks.discoveryOptions!.queryFn();
   expect(mocks.discover).toHaveBeenCalledWith({
     data: { projectId: "project-a", source: "sitemap", search: "" },
   });
@@ -156,11 +162,11 @@ it("saves the edited group immediately and retains the draft until success", asy
   expect(mocks.mutate).toHaveBeenCalledWith([cluster]);
   expect(mocks.setters[1]).not.toHaveBeenCalled();
   mocks.save.mockResolvedValueOnce({ status: "saved", clusters: [cluster] });
-  await mocks.options.mutationFn([cluster]);
+  await mocks.options!.mutationFn([cluster]);
   expect(mocks.save).toHaveBeenCalledWith({
     data: { projectId: "project-a", clusters: [cluster], expected: [] },
   });
-  mocks.options.onSuccess({ clusters: [cluster] });
+  mocks.options!.onSuccess({ clusters: [cluster] });
   expect(mocks.invalidateQueries).toHaveBeenCalledWith({
     queryKey: ["clusterGoogleIdeas", "project-a"],
   });
@@ -200,13 +206,13 @@ it("saves an existing pillar before support pages are chosen", () => {
 it.each([[1, "", "پیلار"]])(
   "explains incomplete selection instead of silently disabling save",
   (index, value, message) => {
-    mocks.states[index as number] = value;
+    mocks.states[index] = value;
     const button = findSave(ContentClusterMap({ projectId: "project-a" }));
     expect(button?.disabled).toBe(false);
     button!.onClick();
     expect(mocks.mutate).not.toHaveBeenCalled();
     expect(mocks.setters[5]).toHaveBeenCalledWith(
-      expect.stringContaining(message as string),
+      expect.stringContaining(message),
     );
   },
 );
@@ -220,8 +226,10 @@ it("restores the manual picker from persisted pages after reopening", () => {
 
 it("does not fetch replacement pages or offer saving before domain setup", () => {
   mocks.data.domain = null;
-  const tree = ContentClusterMap({ projectId: "unconfigured" });
-  expect(mocks.discoveryOptions.enabled).toBe(false);
+  const tree = ContentClusterMap({
+    projectId: "unconfigured",
+  });
+  expect(mocks.discoveryOptions!.enabled).toBe(false);
   expect(findSave(tree)).toBeUndefined();
 });
 it("does not silently replace another pillar during an edit", () => {
@@ -292,7 +300,9 @@ function findRemove(node: ReactNode): ((url: string) => void) | undefined {
 }
 function deletionDialog(projectId = "project-a") {
   mocks.index = 0;
-  const tree = ContentClusterMap({ projectId });
+  const tree: React.ReactElement<{ children: ReactNode }> = ContentClusterMap({
+    projectId,
+  });
   return Children.toArray(tree.props.children).find(
     (
       child,
@@ -321,10 +331,10 @@ it("asks in the app and deletes only the saved group after explicit confirmation
   expect(mocks.mutate).not.toHaveBeenCalled();
   remove(cluster.pillar.url);
   deletionDialog()!.onConfirm();
-  expect(mocks.mutate).toHaveBeenCalledExactlyOnceWith(
-    cluster,
-    expect.objectContaining({ onSettled: expect.any(Function) }),
-  );
+  expect(mocks.mutate).toHaveBeenCalledTimes(1);
+  const [submitted, callbacks] = mocks.mutate.mock.calls[0];
+  expect(submitted).toEqual(cluster);
+  expect(callbacks?.onSettled).toBeTypeOf("function");
   mocks.pending = cluster;
   const busy = deletionDialog()!;
   expect(busy.title).toContain("در حال حذف");
@@ -335,7 +345,7 @@ it("asks in the app and deletes only the saved group after explicit confirmation
   busy.onConfirm();
   expect(mocks.mutate).toHaveBeenCalledTimes(1);
   mocks.pending = null;
-  mocks.mutate.mock.calls[0][1].onSettled();
+  callbacks!.onSettled();
   expect(deletionDialog()).toBeUndefined();
   expect(mocks.setters[4]).not.toHaveBeenCalled();
 });

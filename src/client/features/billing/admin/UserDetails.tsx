@@ -6,7 +6,7 @@ import { AccountControls } from "./AccountControls";
 import { WalletCreditForm } from "./WalletCreditForm";
 import { money, featureLabel, date } from "./format";
 export type Account = AdminBillingOverview["users"][number];
-export type DirectoryProps = {
+type DirectoryProps = {
   data: Pick<AdminBillingOverview, "projects" | "walletRialsPerDollar">;
   rows: Pick<AdminBillingRows, "workspaceById" | "matchesWorkspace">;
   refreshWallet: () => void;

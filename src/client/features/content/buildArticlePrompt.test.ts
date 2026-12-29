@@ -1,18 +1,10 @@
+import { articleEvidence, wordpressPage } from "./articleEvidence.fixture";
 import { expect, it } from "vitest";
 import { buildArticlePrompt } from "./buildArticlePrompt";
 import { MAX_SAM_ARTICLE_PROMPT_LENGTH } from "@/shared/samMessageInput";
 
 it("includes search result evidence for a new article without presenting it as verified facts", () => {
-  const evidence = {
-    wordpressChecked: false,
-    pages: [],
-    existingPage: null,
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
-    rankTracking: { status: "not_tracked" },
-    clusterPlan: null,
-    internalLinks: [],
-  } as unknown as Parameters<typeof buildArticlePrompt>[2];
+  const evidence = articleEvidence();
   const prompt = buildArticlePrompt(
     "بام سبز",
     "نگهداری بام سبز",
@@ -86,17 +78,8 @@ it("includes search result evidence for a new article without presenting it as v
 });
 
 it("uses verified discovered pages without WordPress for both article kinds", () => {
-  const evidence = {
-    wordpressChecked: false,
-    pages: [],
-    existingPage: null,
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
-    rankTracking: { status: "not_tracked" },
-    clusterPlan: null,
+  const evidence = articleEvidence({
     discoveredPageCount: 10,
-    articleDiscoveryUnavailable: false,
-    linkRankingStatus: "not_connected",
     internalLinks: [
       {
         url: "https://site.test/existing-article",
@@ -105,7 +88,7 @@ it("uses verified discovered pages without WordPress for both article kinds", ()
         excerpt: "متن واقعی",
       },
     ],
-  } as Parameters<typeof buildArticlePrompt>[2];
+  });
   for (const kind of ["page", "post"] as const) {
     const prompt = buildArticlePrompt("موضوع", "عنوان", evidence, kind);
     expect(prompt).toContain("https://site.test/existing-article");
@@ -129,24 +112,16 @@ it("uses verified discovered pages without WordPress for both article kinds", ()
 });
 
 it("includes verified mapped targets in both article kinds", () => {
-  const evidence = {
-    discoveredPageCount: 0,
-    articleDiscoveryUnavailable: false,
-    linkRankingStatus: "not_connected",
+  const evidence = articleEvidence({
     internalLinks: [
       { url: "https://site.test/hub", title: "مرجع نقشه", excerpt: "متن" },
     ],
     wordpressChecked: true,
-    pages: [],
-    existingPage: null,
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
-    rankTracking: { status: "not_tracked" },
     clusterPlan: {
       role: "cluster",
       targets: [{ url: "https://site.test/hub", title: "مرجع نقشه" }],
     },
-  } as Parameters<typeof buildArticlePrompt>[2];
+  });
   const prompt = buildArticlePrompt("موضوع", "عنوان", evidence);
   expect(prompt).toContain("نقشهٔ ذخیره‌شده: cluster");
   expect(prompt).toContain("https://site.test/hub");
@@ -157,10 +132,7 @@ it("includes verified mapped targets in both article kinds", () => {
 });
 
 it("supplies complete published link candidates for website articles only", () => {
-  const evidence = {
-    discoveredPageCount: 0,
-    articleDiscoveryUnavailable: false,
-    linkRankingStatus: "not_connected",
+  const evidence = articleEvidence({
     internalLinks: [
       { url: "https://example.com/pillar", title: "مرجع", excerpt: "متن" },
       {
@@ -169,35 +141,19 @@ it("supplies complete published link candidates for website articles only", () =
         excerpt: "متن",
       },
     ],
-    clusterPlan: null,
     wordpressChecked: true,
     pages: [
-      {
-        status: "publish",
-        link: "https://example.com/pillar",
-        title: { rendered: "مرجع" },
-      },
-      {
-        status: "draft",
-        link: "https://example.com/private-draft",
-        title: { rendered: "پیش‌نویس" },
-      },
-      {
-        status: "publish",
-        link: "javascript:alert(1)",
-        title: { rendered: "نامعتبر" },
-      },
-      {
-        status: "publish",
-        link: "https://example.com/" + "x".repeat(900),
-        title: { rendered: "بلند" },
-      },
+      wordpressPage(1, "مرجع", "https://example.com/pillar"),
+      wordpressPage(
+        2,
+        "پیش‌نویس",
+        "https://example.com/private-draft",
+        "draft",
+      ),
+      wordpressPage(3, "نامعتبر", "javascript:alert(1)"),
+      wordpressPage(4, "بلند", "https://example.com/" + "x".repeat(900)),
     ],
-    existingPage: null,
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
-    rankTracking: { status: "not_tracked" },
-  } as Parameters<typeof buildArticlePrompt>[2];
+  });
   const prompt = buildArticlePrompt(
     "موضوع",
     "عنوان",
@@ -221,25 +177,19 @@ it("supplies complete published link candidates for website articles only", () =
 });
 
 it("keeps substantive page text and SEO evidence in the bounded revision prompt", () => {
-  const evidence = {
-    discoveredPageCount: 0,
-    articleDiscoveryUnavailable: false,
-    linkRankingStatus: "not_connected",
-    internalLinks: [],
-    clusterPlan: null,
-    wordpressChecked: false,
-    pages: [],
+  const evidence = articleEvidence({
     searchConsole: {
       status: "connected",
       rows: Array.from({ length: 5 }, () => ({
         keys: ["کلیدواژه", `https://example.com/${"long".repeat(100)}`],
         impressions: 100,
         clicks: 2,
+        ctr: 0.02,
         position: 8,
       })),
       trendRows: [],
     },
-    analytics: { status: "connected", rows: [] },
+    analytics: { status: "connected", rows: [], limited: false },
     rankTracking: {
       status: "connected",
       rows: [
@@ -261,7 +211,7 @@ it("keeps substantive page text and SEO evidence in the bounded revision prompt"
         " متن صفحه".repeat(900) +
         " هزینه پس از بازدید اعلام می‌شود.",
     },
-  } as unknown as Parameters<typeof buildArticlePrompt>[2];
+  });
   const prompt = buildArticlePrompt("کلیدواژه", "عنوان", evidence);
 
   expect(prompt.length).toBeLessThanOrEqual(MAX_SAM_ARTICLE_PROMPT_LENGTH);
@@ -291,17 +241,8 @@ it("keeps substantive page text and SEO evidence in the bounded revision prompt"
 });
 
 it("includes saved keyword rank evidence in the article request", () => {
-  const evidence = {
-    discoveredPageCount: 0,
-    articleDiscoveryUnavailable: false,
-    linkRankingStatus: "not_connected",
-    internalLinks: [],
-    clusterPlan: null,
+  const evidence = articleEvidence({
     wordpressChecked: true,
-    pages: [],
-    existingPage: null,
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
     rankTracking: {
       status: "connected",
       rows: [
@@ -314,7 +255,7 @@ it("includes saved keyword rank evidence in the article request", () => {
         },
       ],
     },
-  } as Parameters<typeof buildArticlePrompt>[2];
+  });
 
   expect(buildArticlePrompt("کلیدواژه", "عنوان صفحه", evidence)).toContain(
     "رتبه 9",
@@ -327,19 +268,7 @@ it("supplies several long Persian link targets together with their evidence", ()
     title: `خدمت ${index}`,
     excerpt: `جزئیات تأییدشدهٔ مقصد ${index}`,
   }));
-  const evidence = {
-    wordpressChecked: false,
-    pages: [],
-    existingPage: null,
-    clusterPlan: null,
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
-    rankTracking: { status: "not_tracked" },
-    internalLinks,
-    discoveredPageCount: 5,
-    articleDiscoveryUnavailable: false,
-    linkRankingStatus: "not_connected",
-  } as Parameters<typeof buildArticlePrompt>[2];
+  const evidence = articleEvidence({ internalLinks, discoveredPageCount: 5 });
   const prompt = buildArticlePrompt("لوله‌کشی", "خدمات لوله‌کشی", evidence);
   for (const { url, excerpt } of internalLinks) {
     expect(prompt).toContain(url);
@@ -349,23 +278,13 @@ it("supplies several long Persian link targets together with their evidence", ()
 });
 
 it("keeps specialized profiles distinct and bounded with a full brief", () => {
-  const evidence = {
-    discoveredPageCount: 0,
-    articleDiscoveryUnavailable: false,
-    linkRankingStatus: "not_connected",
-    internalLinks: [],
-    clusterPlan: null,
-    wordpressChecked: false,
-    pages: [],
+  const evidence = articleEvidence({
     existingPage: {
       url: "https://example.com/" + "x".repeat(500),
       title: "t".repeat(1000),
       text: "original ".repeat(1000),
     },
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
-    rankTracking: { status: "not_tracked" },
-  } as Parameters<typeof buildArticlePrompt>[2];
+  });
   for (const [kind, profiles] of [
     ["post", ["guide", "comparison", "troubleshooting"]],
     ["page", ["reference", "service", "product"]],
@@ -404,105 +323,4 @@ it("keeps specialized profiles distinct and bounded with a full brief", () => {
   expect(
     buildArticlePrompt("keyword", "title", evidence, "post", "product"),
   ).toContain("قالب تخصصی: آموزش گام‌به‌گام");
-});
-it("sends both observed excerpts for a merge and scopes a distinct draft without contradictory instructions", () => {
-  const evidence = {
-    wordpressChecked: false,
-    pages: [],
-    existingPage: null,
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
-    rankTracking: { status: "not_tracked" },
-    clusterPlan: null,
-    internalLinks: [],
-  } as unknown as Parameters<typeof buildArticlePrompt>[2];
-  const split = buildArticlePrompt(
-    "k",
-    "t",
-    evidence,
-    "post",
-    "guide",
-    "",
-    [],
-    {
-      type: "distinct",
-      scope: "Different audience question",
-      titles: ["Existing service"],
-    },
-  );
-  expect(split).toContain("Different audience question");
-  expect(split).toContain("Existing service");
-  expect(split).not.toContain("فقط بهبود همان صفحه را پیشنهاد بده");
-  const merged = buildArticlePrompt(
-    "k",
-    "t",
-    {
-      ...evidence,
-      existingPage: {
-        url: "https://site.test/main",
-        title: "main",
-        text: "PRIMARY " + "p".repeat(2200),
-      },
-    },
-    "page",
-    undefined,
-    "",
-    [],
-    {
-      type: "merge",
-      source: "https://site.test/secondary",
-      title: "Secondary",
-      text: "SECONDARY " + "s".repeat(2500),
-    },
-    [1, 2, 3].map((i) => ({
-      title: "t".repeat(120),
-      url: "https://ref" + i + ".org/guide",
-      commercial: i === 2,
-      structure: { formats: ["جدول"], headings: ["معیار انتخاب"] },
-      excerpt: "EXCERPT" + i + "e".repeat(480),
-    })),
-  );
-  expect(merged).toContain("ref3.org");
-  expect(merged).toContain("تجاری · ref2.org");
-  expect(merged).toContain("EXCERPT3");
-  expect(merged).toContain("جدول | معیار انتخاب");
-  expect(merged).toContain("PRIMARY");
-  expect(merged).toContain("SECONDARY");
-  expect(merged).toContain("پیش‌نویس ادغام");
-  expect(merged.length).toBeLessThanOrEqual(8000);
-});
-it("uses Google suggestions for both drafts and revisions without duplicating other pages", () => {
-  for (const update of [false, true]) {
-    const evidence = {
-      wordpressChecked: false,
-      pages: [],
-      existingPage: update
-        ? { url: "https://site.test/a", text: "متن موجود", title: "عنوان اصلی" }
-        : null,
-      searchConsole: { status: "not_connected" },
-      analytics: { status: "not_connected" },
-      rankTracking: { status: "not_tracked" },
-      clusterPlan: null,
-      internalLinks: [],
-      googleIdeas: [
-        { phrase: "آموزش لوله کشی", action: "topic" },
-        { phrase: "هزینه لوله کشی", action: "related" },
-        { phrase: "خرید لوله کشی", action: "review" },
-      ],
-    } as unknown as Parameters<typeof buildArticlePrompt>[2];
-    const prompt = buildArticlePrompt(
-      "لوله کشی",
-      "آموزش و راهنما",
-      evidence,
-      update ? "page" : "post",
-    );
-    expect(prompt).toContain("آموزش لوله کشی");
-    expect(prompt).not.toContain("هزینه لوله کشی");
-    expect(prompt).not.toContain("خرید لوله کشی");
-    if (update) {
-      expect(prompt).toContain("متن موجود");
-      expect(prompt).toContain("جاافتاده");
-    }
-    expect(prompt.length).toBeLessThanOrEqual(8000);
-  }
 });

@@ -55,7 +55,9 @@ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.VITE_SUPPORT_EMAIL)) {
 
 const webFile = "web/.env.seomachine";
 if (!existsSync(webFile)) {
-  console.error(`Create ${webFile} from web/.env.seomachine.example before deploying.`);
+  console.error(
+    `Create ${webFile} from web/.env.seomachine.example before deploying.`,
+  );
   process.exit(1);
 }
 const webValues = Object.fromEntries(
@@ -71,7 +73,9 @@ if (
   webValues.VITE_TURNSTILE_SITE_KEY !== values.TURNSTILE_SITE_KEY ||
   webValues.VITE_SUPPORT_EMAIL !== values.VITE_SUPPORT_EMAIL
 ) {
-  console.error(`${webFile} must match the SEO Machine domains, Turnstile site key, and support email in ${file}.`);
+  console.error(
+    `${webFile} must match the SEO Machine domains, Turnstile site key, and support email in ${file}.`,
+  );
   process.exit(1);
 }
 

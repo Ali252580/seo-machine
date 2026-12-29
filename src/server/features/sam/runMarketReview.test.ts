@@ -6,7 +6,16 @@ const api = vi.hoisted(() => ({
   getProjectContext: vi.fn(),
   readSetupPage: vi.fn(),
   readPages: vi.fn(),
-  searchArticleSources: vi.fn(),
+  searchArticleSources:
+    vi.fn<
+      (
+        term: string,
+        market: unknown,
+        customer: unknown,
+        limit: unknown,
+        options: { linkProspects: boolean },
+      ) => Promise<unknown>
+    >(),
   generateText: vi.fn(),
 }));
 vi.mock(

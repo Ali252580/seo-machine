@@ -148,8 +148,8 @@ export function PortalMenu({
                   return;
                 if (!actions.length) return;
                 event.preventDefault();
-                const index = actions.indexOf(
-                  document.activeElement as HTMLElement,
+                const index = actions.findIndex(
+                  (item) => item === document.activeElement,
                 );
                 const next =
                   event.key === "Home"

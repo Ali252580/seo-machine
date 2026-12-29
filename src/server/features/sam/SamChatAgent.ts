@@ -14,7 +14,7 @@ import type {
 import { clearChatTerminal } from "agents/chat";
 import { createCompactFunction } from "agents/experimental/memory/utils";
 import { generateText } from "ai";
-import type { UIMessage } from "ai";
+import { firstUserText, deriveTitle } from "./samChatTitle";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, withPgClient } from "@/db";
@@ -79,19 +79,6 @@ const SAM_MAX_INPUT_TOKENS = 160_000;
 
 const INTERRUPTED_TURN_NOTICE =
   "That reply was cut off before it finished — the work got too big to complete in one go. Everything above is saved. Ask again for a narrower slice (fewer keywords, competitors, or pages), or tell me where to pick up.";
-
-// Derive a short session title from the first user message.
-function deriveTitle(text: string): string {
-  const trimmed = text.replace(/\s+/g, " ").trim();
-  if (!trimmed) return "New chat";
-  return trimmed.length > 60 ? `${trimmed.slice(0, 57)}…` : trimmed;
-}
-
-function firstUserText(messages: UIMessage[]): string {
-  const firstUser = messages.find((message) => message.role === "user");
-  const textPart = firstUser?.parts.find((part) => part.type === "text");
-  return textPart?.text ?? "";
-}
 
 type SamContext = {
   row: NonNullable<
@@ -388,10 +375,11 @@ export class SamChatAgent extends Think {
   }
 
   onStepFinish(ctx: StepContext): void {
-    const costUsd = textModelCostUsd(
-      getTextModelSync(this.env)?.provider,
-      ctx.providerMetadata,
-    ) ?? 0;
+    const costUsd =
+      textModelCostUsd(
+        getTextModelSync(this.env)?.provider,
+        ctx.providerMetadata,
+      ) ?? 0;
     this.recordSpend(costUsd);
     this.telemetry.step(ctx, costUsd);
   }

@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { isSupportedLanguageCode } from "@/shared/keyword-locations";
 
-export { DEFAULT_LOCATION_CODE } from "@/shared/keyword-locations";
-
 export const projectIdSchema = z
   .string()
   .min(1)

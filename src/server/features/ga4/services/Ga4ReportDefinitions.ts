@@ -165,6 +165,12 @@ function reportDimensions(
   return dimensions;
 }
 
+const exact = (fieldName: string, value: string) => ({
+  filter: {
+    fieldName,
+    stringFilter: { matchType: "EXACT", value, caseSensitive: false },
+  },
+});
 function reportFilter(input: Ga4ReportRequestInput): unknown {
   if (input.kind === "site_search") {
     return {
@@ -192,12 +198,6 @@ function reportFilter(input: Ga4ReportRequestInput): unknown {
     };
   }
   if (input.kind === "landing_pages" && input.googleSearch) {
-    const exact = (fieldName: string, value: string) => ({
-      filter: {
-        fieldName,
-        stringFilter: { matchType: "EXACT", value, caseSensitive: false },
-      },
-    });
     const { device, countryId } = input.googleSearch;
     return {
       andGroup: {

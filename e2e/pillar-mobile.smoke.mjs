@@ -86,7 +86,7 @@ try {
       assert.deepEqual(
         overflow,
         [],
-        `width=${width}, open=${open}: ${overflow}`,
+        `width=${width}, open=${open}: ${overflow.join(", ")}`,
       );
     }
   }

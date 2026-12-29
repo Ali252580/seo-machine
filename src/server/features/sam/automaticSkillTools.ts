@@ -1,3 +1,4 @@
+import { isRecord } from "../storedFields";
 import type { ToolSet } from "ai";
 import type { AutomaticSkill } from "@/shared/automaticSkills";
 
@@ -64,7 +65,7 @@ const allowed: Record<AutomaticSkill, string[]> = {
 
 // Bound request size as well as call count: one bulk request can incur many charges.
 export function boundedSkillArgs(name: string, args: unknown) {
-  const values = { ...(args as Record<string, unknown>) };
+  const values = { ...(isRecord(args) ? args : {}) };
   for (const key of ["queries", "keywords", "seeds", "urls"]) {
     if (Array.isArray(values[key]))
       values[key] = values[key].slice(0, key === "seeds" ? 1 : 3);
@@ -119,7 +120,7 @@ export function automaticSkillTools(
                 }
                 await beforeCall();
                 used.push(toolName);
-                const result = await execute(
+                const result: unknown = await execute(
                   boundedSkillArgs(toolName, args),
                   options,
                 );

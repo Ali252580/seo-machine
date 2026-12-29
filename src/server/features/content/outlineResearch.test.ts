@@ -1,7 +1,7 @@
 import { it, expect, vi } from "vitest";
 import { outlineResearch } from "./outlineResearch";
 const mock = vi.hoisted(() => ({
-  generate: vi.fn(),
+  generate: vi.fn<(input: { system: string }) => Promise<unknown>>(),
   check: vi.fn(),
   spend: vi.fn(),
 }));

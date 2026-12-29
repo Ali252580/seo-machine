@@ -1,12 +1,12 @@
 import { getDatabaseProvider } from "./provider";
-import { d1Db } from "./d1/client";
+import { getD1Db } from "./d1/client";
 import { pgDb } from "./pg/client";
 
 // The executor handed to the `build` callback. Typed as the D1 client so call
 // sites get full Drizzle inference; at runtime it is either `d1Db` or a Postgres
 // transaction handle.
-type BatchExecutor = typeof d1Db;
-type BatchStatement = Parameters<typeof d1Db.batch>[0][number];
+type BatchExecutor = ReturnType<typeof getD1Db>;
+type BatchStatement = Parameters<BatchExecutor["batch"]>[0][number];
 
 // D1 caps bound parameters at ~100 per statement; keep batches bounded so each
 // runBatch call stays under that limit. (Postgres allows far more, but the same
@@ -42,6 +42,7 @@ export async function runBatch(
     return;
   }
 
+  const d1Db = getD1Db();
   const statements = build(d1Db);
   if (statements.length === 0) return;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- d1 query builders are BatchItems; length checked above

@@ -17,3 +17,8 @@ drizzle-pg/
 planning/
 worker-configuration.d.ts
 web/
+
+# Generated caches and third-party runtime artifacts
+packages/db/.prisma-client/
+apps/web/.next/
+.seo-cache/

@@ -50,20 +50,3 @@ export const autumn = {
       loadAutumn().then((client) => client.customers.get(...args)),
   },
 };
-
-// track() has no idempotency key, so replaying a deduction Autumn already
-// processed (5xx after a successful write, dropped connection) would
-// double-charge. Retry only 429s, which are rejected before processing.
-export const AUTUMN_TRACK_RETRY_OPTIONS: Parameters<Autumn["track"]>[1] = {
-  retryCodes: ["429"],
-  retries: {
-    strategy: "backoff",
-    backoff: {
-      initialInterval: 250,
-      maxInterval: 2000,
-      exponent: 1.5,
-      maxElapsedTime: 8000,
-    },
-    retryConnectionErrors: false,
-  },
-};

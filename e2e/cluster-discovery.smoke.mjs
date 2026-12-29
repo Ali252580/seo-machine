@@ -4,17 +4,18 @@ import tailwind from "@tailwindcss/vite";
 import path from "node:path";
 import assert from "node:assert/strict";
 
+/** @type {Record<string, string>} */
 const fixtures = {
   "/app.tsx": `import React from "react"; import { createRoot } from "react-dom/client"; import {QueryClient,QueryClientProvider} from "@tanstack/react-query"; import {ContentClusterMap} from "/src/client/features/content/ContentClusterMap.tsx"; import "/src/client/styles/app.css"; createRoot(document.querySelector("#root")).render(<QueryClientProvider client={new QueryClient()}><ContentClusterMap projectId="sample"/></QueryClientProvider>);`,
   "/link.tsx": `import React from 'react'; export const Link=({children,to,params,search,...rest})=><a href={to} {...rest}>{children}</a>;`,
   "/data.js": `export const getGscConnection=async()=>({connected:true,siteUrl:"sc-domain:garden.example"});
-  export const getSerpAnalysis=async({data})=>{window.serpCalls=(window.serpCalls??0)+1;return {items:Array.from({length:10},(_,i)=>({rank:i+1,url:"https://result.example/"+(i<5?"shared":encodeURIComponent(data.keyword))+"/"+i}))}};
+  export const getSerpAnalysis=async({data})=>{document.body.dataset.serpCalls=String(Number(document.body.dataset.serpCalls||0)+1);return {items:Array.from({length:10},(_,i)=>({rank:i+1,url:"https://result.example/"+(i<5?"shared":encodeURIComponent(data.keyword))+"/"+i}))}};
   export const getGa4Connection=async()=>null;
   export const getContentClusters=async()=>({clusters:[],pages:[],canManage:true});
   export const importClusterPages=async()=>({pages:[]});
-  export const saveContentClusters=async({data})=>(window.saved=data);
+  export const saveContentClusters=async({data})=>{document.body.dataset.savedUrl=data.clusters[0]?.pages[0]?.url;return data};
   const pages=["مرجع بام","هزینه ساخت","فهرست خدمات"].map((title,i)=>({url:"https://garden.example/"+["roof-garden","roof-garden/cost","services"][i],title,sources:i===2?["navigation"]:["gsc"],...(i===2?{}:{gsc:{start:"2026-10-01",end:"2026-10-28",terms:["روف گاردن"]}})}));
-  export const discoverClusterPages=async({data})=>{window.calls.push(data.source);return data.source==="gsc" ? (data.search==="خالی" ? [pages[2]] : [pages[0],pages[2],pages[1]]) : [pages[2]];};`,
+  export const discoverClusterPages=async({data})=>{document.body.dataset.lastSource=data.source;return data.source==="gsc" ? (data.search==="خالی" ? [pages[2]] : [pages[0],pages[2],pages[1]]) : [pages[2]];};`,
 };
 const server = await createServer({
   configFile: false,
@@ -57,7 +58,7 @@ const server = await createServer({
           if (req.url !== "/") return next();
           res.setHeader("Content-Type", "text/html");
           res.end(
-            '<html dir="rtl" lang="fa"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div><script>window.calls=[]</script><script type="module" src="/app.tsx"></script></html>',
+            '<html dir="rtl" lang="fa"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div><script type="module" src="/app.tsx"></script></html>',
           );
         });
       },
@@ -99,28 +100,37 @@ try {
     await page
       .getByLabel("صفحهٔ مورد مقایسه", { exact: true })
       .selectOption("https://garden.example/roof-garden/cost");
-    assert.equal(await page.evaluate(() => window.serpCalls ?? 0), 0);
+    assert.equal(
+      await page.evaluate(() => Number(document.body.dataset.serpCalls ?? 0)),
+      0,
+    );
     await page.getByRole("button", { name: "مقایسهٔ نتایج دو عبارت" }).click();
     await page.getByText("۵ نشانی مشترک", { exact: true }).waitFor();
-    assert.equal(await page.evaluate(() => window.serpCalls), 2);
+    assert.equal(
+      await page.evaluate(() => Number(document.body.dataset.serpCalls)),
+      2,
+    );
     await page.getByRole("button", { name: "ذخیرهٔ گروه در نقشه" }).click();
     await page.waitForFunction(
       () =>
-        window.saved?.clusters[0]?.pages[0]?.url ===
+        document.body.dataset.savedUrl ===
         "https://garden.example/roof-garden/cost",
     );
     await page
       .locator(".cluster-diagram")
       .getByText("سرچ کنسول", { exact: true })
       .waitFor();
-    if (!(await section.evaluate((el) => el.open)))
+    if (!(await section.evaluate((el) => el.hasAttribute("open"))))
       await section.locator(":scope > summary").click();
     await section.getByRole("textbox").fill("خالی");
     await run.click();
     await section.getByText(/۰ صفحهٔ یکتا از سرچ کنسول/).waitFor();
     await section.getByRole("button", { name: "بررسی نقشهٔ سایت" }).click();
     await section.getByText("۱ صفحهٔ یکتا پیدا شد.").waitFor();
-    assert.equal(await page.evaluate(() => window.calls.at(-1)), "sitemap");
+    assert.equal(
+      await page.evaluate(() => document.body.dataset.lastSource),
+      "sitemap",
+    );
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

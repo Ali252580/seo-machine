@@ -94,7 +94,7 @@ const contentQuality = parseSkill(
   "writing-skills/seo-content/SKILL.md",
   editorialSkill,
 );
-const articleSkillSteps = {
+const articleSkillSteps: Partial<Record<string, string>> = {
   "keyword-research":
     "Choose the reader's immediate decision from the supplied query, audience, region, and available search evidence. Discard irrelevant and duplicate terms; never print keyword research or describe how a visitor searches.",
   "keyword-clustering":
@@ -118,10 +118,7 @@ export function articleWritingInstructions(
   ).map((name) => {
     const skill = sources.find((item) => item?.name === name);
     if (!skill) throw new Error(`Missing article writing skill: ${name}`);
-    const body =
-      name in articleSkillSteps
-        ? articleSkillSteps[name as keyof typeof articleSkillSteps]
-        : skill.body;
+    const body = articleSkillSteps[name] ?? skill.body;
     return { name, text: `<skill name="${name}">\n${body}\n</skill>` };
   });
   const { minWords, maxWords } =

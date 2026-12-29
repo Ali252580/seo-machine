@@ -31,7 +31,8 @@ it("keeps memory actions available without a manual synonym editor", () => {
     ...base,
     total: 1,
     indexed: 1,
-    pages: 1,
+    pages: [],
+    pageCount: 1,
     keywords: 0,
     examples: [],
     updated: "2026-01-01",
@@ -43,6 +44,7 @@ it("keeps memory actions available without a manual synonym editor", () => {
   });
   const html = render();
   expect(html).toContain("به‌روزرسانی حافظه");
+  expect(html).toContain("۱ صفحه");
   expect(html).not.toContain("alpha = beta");
   expect(html).not.toContain("<textarea");
   client.clear();

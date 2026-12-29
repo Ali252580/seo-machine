@@ -386,7 +386,7 @@ describe("customer operations and growth", () => {
     expect(view?.filters.group).toBe("setup");
     expect(view?.filters).not.toHaveProperty("id");
     expect(view?.filters).not.toHaveProperty("url");
-    const remove = { op: "remove" as const, id: view!.id };
+    const remove = { op: "remove" as const, id: view.id };
     await modifyView({ ...admin, userId: "u" }, remove);
     expect(await savedViews(admin)).toHaveLength(1);
     await modifyView(admin, remove);

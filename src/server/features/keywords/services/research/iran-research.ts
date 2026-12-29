@@ -8,7 +8,7 @@ import { gscSiteMatchesProjectDomain } from "@/server/features/gsc/gscProjectSit
 import type { KeywordResearchRow as Row } from "@/types/keywords";
 import type { GscPerformanceInput } from "@/server/features/gsc/searchAnalytics";
 
-export type IranSample = {
+type IranSample = {
   start: string;
   end: string;
   rows: {

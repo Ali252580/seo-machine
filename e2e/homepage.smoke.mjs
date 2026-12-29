@@ -11,14 +11,19 @@ const server = await createServer({
   server: { host: "127.0.0.1", port: 0 },
   esbuild: { jsx: "automatic" },
   optimizeDeps: {
-    include: ["react", "react/jsx-dev-runtime", "react-dom/client", "lucide-react"],
+    include: [
+      "react",
+      "react/jsx-dev-runtime",
+      "react-dom/client",
+      "lucide-react",
+    ],
   },
   plugins: [
     tailwind(),
     {
       name: "homepage-fixture",
-      configureServer(server) {
-        server.middlewares.use((req, res, next) => {
+      configureServer(vite) {
+        vite.middlewares.use((req, res, next) => {
           if (req.url !== "/") return next();
           res.setHeader("Content-Type", "text/html");
           res.end(
@@ -51,7 +56,7 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       await page.getByRole("heading", { level: 1 }).waitFor();
       await page.evaluate(
-        (theme) => document.documentElement.setAttribute("data-theme", theme),
+        (name) => document.documentElement.setAttribute("data-theme", name),
         theme === "dark" ? "openseo-dark" : "openseo",
       );
       await page.evaluate(() => document.fonts.ready);

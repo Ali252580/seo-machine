@@ -9,9 +9,7 @@ export function SavedKeywordsStatus({
 }) {
   return (
     <div className="flex items-center gap-2 px-1 text-xs text-base-content/60">
-      <span>
-        {totalCount.toLocaleString("fa-IR")} کلمهٔ ذخیره‌شده
-      </span>
+      <span>{totalCount.toLocaleString("fa-IR")} کلمهٔ ذخیره‌شده</span>
       {isFetching ? <Loader2 className="size-3 animate-spin" /> : null}
     </div>
   );

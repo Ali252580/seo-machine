@@ -126,7 +126,7 @@ function GscConnect({ projectId }: { projectId: string }) {
     return (
       <GscProjectDomainRequired
         projectId={projectId}
-        canManage={connection?.canManage === true}
+        canManage={connection?.canManage}
       />
     );
   }

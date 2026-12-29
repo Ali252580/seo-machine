@@ -37,7 +37,7 @@ describe("gscClient", () => {
       "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Aexample.org/sitemaps?sitemapIndex=https%3A%2F%2Fexample.org%2Findex.xml",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({ Authorization: "Bearer tok_123" }),
+        headers: objectContaining({ Authorization: "Bearer tok_123" }),
       }),
     );
   });
@@ -185,3 +185,7 @@ describe("gscClient", () => {
     ).rejects.toBeInstanceOf(GscTokenError);
   });
 });
+
+function objectContaining(value: object): unknown {
+  return expect.objectContaining(value);
+}

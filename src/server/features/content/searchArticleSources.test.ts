@@ -1,7 +1,11 @@
+import { storedField } from "../storedFields";
 import { afterEach, expect, it, vi } from "vitest";
 import { searchArticleSources } from "./searchArticleSources";
 
-const billing = vi.hoisted(() => ({ check: vi.fn(), spend: vi.fn() }));
+const billing = vi.hoisted(() => ({
+  check: vi.fn(),
+  spend: vi.fn<(input: { costUsd: number }) => Promise<unknown>>(),
+}));
 vi.mock("@/server/billing/subscription", () => ({
   checkUsageCreditsDepleted: billing.check,
   trackUsageCreditSpend: billing.spend,
@@ -21,20 +25,18 @@ it("does not charge the wallet for a failed web search", async () => {
   billing.spend.mockClear();
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        Response.json({
-          usage: { input_tokens: 100, output_tokens: 20 },
-          output: [
-            {
-              type: "web_search_call",
-              status: "failed",
-              action: { type: "search" },
-            },
-          ],
-        }),
-      ),
+    vi.fn().mockResolvedValue(
+      Response.json({
+        usage: { input_tokens: 100, output_tokens: 20 },
+        output: [
+          {
+            type: "web_search_call",
+            status: "failed",
+            action: { type: "search" },
+          },
+        ],
+      }),
+    ),
   );
   await expect(
     searchArticleSources("test", "روف گاردن", market, customer),
@@ -44,44 +46,46 @@ it("does not charge the wallet for a failed web search", async () => {
 
 it("charges the search to the project and accepts only public URL citations", async () => {
   billing.check.mockResolvedValue({ depleted: false, monthlyRemaining: 100 });
-  const fetchWeb = vi.fn().mockResolvedValue(
-    Response.json({
-      usage: {
-        input_tokens: 1000,
-        output_tokens: 100,
-        input_tokens_details: { cached_tokens: 100 },
-      },
-      output: [
-        { type: "web_search_call", action: { type: "search" } },
-        {
-          type: "message",
-          content: [
-            {
-              type: "output_text",
-              text: "EN: garden irrigation\nSources",
-              annotations: [
-                {
-                  type: "url_citation",
-                  url: "https://example.org/guide#section",
-                  title: "Guide",
-                },
-                {
-                  type: "url_citation",
-                  url: "javascript:alert(1)",
-                  title: "Invalid",
-                },
-                {
-                  type: "url_citation",
-                  url: "https://user:pass@example.org/document",
-                },
-                { type: "other", url: "https://example.org/not-a-source" },
-              ],
-            },
-          ],
+  const fetchWeb = vi
+    .fn<(url: string, request: { body: string }) => Promise<Response>>()
+    .mockResolvedValue(
+      Response.json({
+        usage: {
+          input_tokens: 1000,
+          output_tokens: 100,
+          input_tokens_details: { cached_tokens: 100 },
         },
-      ],
-    }),
-  );
+        output: [
+          { type: "web_search_call", action: { type: "search" } },
+          {
+            type: "message",
+            content: [
+              {
+                type: "output_text",
+                text: "EN: garden irrigation\nSources",
+                annotations: [
+                  {
+                    type: "url_citation",
+                    url: "https://example.org/guide#section",
+                    title: "Guide",
+                  },
+                  {
+                    type: "url_citation",
+                    url: "javascript:alert(1)",
+                    title: "Invalid",
+                  },
+                  {
+                    type: "url_citation",
+                    url: "https://user:pass@example.org/document",
+                  },
+                  { type: "other", url: "https://example.org/not-a-source" },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
   vi.stubGlobal("fetch", fetchWeb);
 
   expect(
@@ -104,7 +108,9 @@ it("charges the search to the project and accepts only public URL citations", as
     include: ["web_search_call.action.sources"],
     store: false,
   });
-  expect(JSON.parse(JSON.parse(request.body).input)).toMatchObject({
+  const prompt = storedField(request.body, "input");
+  if (typeof prompt !== "string") throw new Error("Missing prompt");
+  expect(JSON.parse(prompt)).toMatchObject({
     country: "ir",
     language: "fa",
   });

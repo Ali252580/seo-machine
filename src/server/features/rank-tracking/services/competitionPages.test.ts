@@ -12,11 +12,9 @@ vi.mock(
   }),
 );
 it("only samples configured rivals, caps reads, reuses both devices and tolerates blocked pages", async () => {
-  read
-    .mockRejectedValueOnce(new Error("blocked"))
-    .mockResolvedValue({
-      pages: [{ text: "some public content ".repeat(30) }],
-    });
+  read.mockRejectedValueOnce(new Error("blocked")).mockResolvedValue({
+    pages: [{ text: "some public content ".repeat(30) }],
+  });
   const sample = await createPageSampler("project", Date.now() + 60000);
   const hits: OrganicHit[] = Array.from({ length: 10 }, (_, i) => ({
     position: i + 1,

@@ -9,6 +9,11 @@ const MAX_BODY_BYTES = 64 * 1024;
 const MAX_ACTIVE_SEARCHES = 2;
 const GOOGLE_CHALLENGE_COOLDOWN_MS = 15 * 60 * 1000;
 
+/**
+ * @param {import("node:http").ServerResponse} response
+ * @param {number} status
+ * @param {unknown} body
+ */
 function json(response, status, body) {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -16,6 +21,10 @@ function json(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
+/**
+ * @param {import("node:http").ServerResponse} response
+ * @param {number} retryAfterMs
+ */
 function sendGoogleChallenge(response, retryAfterMs) {
   response.setHeader("Retry-After", String(Math.ceil(retryAfterMs / 1000)));
   return json(response, 503, {
@@ -24,18 +33,30 @@ function sendGoogleChallenge(response, retryAfterMs) {
   });
 }
 
+/**
+ * @param {import("node:http").IncomingMessage} request
+ * @returns {Promise<unknown>}
+ */
 async function readJson(request) {
   const chunks = [];
   let size = 0;
   // Keep the connection alive long enough to reply when rejecting the body.
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    if (!Buffer.isBuffer(chunk)) throw new Error("Expected request bytes");
     size += chunk.length;
     if (size > MAX_BODY_BYTES) throw new Error("Request body is too large");
     chunks.push(chunk);
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  /** @type {unknown} */
+  const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  return body;
 }
 
+/**
+ * @param {string | undefined} secret
+ * @param {(input: ReturnType<typeof validateInput>) => Promise<unknown>} search
+ * @param {{now?:()=>number}} [options]
+ */
 export function createSearchServer(secret, search, { now = Date.now } = {}) {
   if (!secret) throw new Error("SERVICE_SECRET is required");
   let activeSearches = 0;

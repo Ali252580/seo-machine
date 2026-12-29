@@ -1,6 +1,7 @@
 # Content writing profiles
 
 Research reviewed 2026-10-28:
+
 - https://developers.google.com/search/docs/fundamentals/creating-helpful-content
 - https://developers.google.com/search/docs/specialty/ecommerce/write-high-quality-reviews
 

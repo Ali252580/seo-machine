@@ -1,3 +1,4 @@
+import { isRecord } from "../storedFields";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import {
@@ -110,16 +111,15 @@ export async function requestArticleImage(
       );
       status = response.status;
       const body: unknown = await response.json().catch(() => null);
-      const error = JSON.stringify(
-        (body as { error?: unknown } | null)?.error ?? "",
-      ).slice(0, 2000);
+      const bodyError = isRecord(body) ? body.error : undefined;
+      const error = JSON.stringify(bodyError ?? "").slice(0, 2000);
       if (
         /content[_ -]?(policy|filter)|moderation|safety|unsafe|nsfw|prompt[_ -]?blocked/i.test(
           error,
         )
       )
         throw new AppError("IMAGE_PROMPT_REJECTED");
-      if (response.ok && !(body as { error?: unknown } | null)?.error)
+      if (response.ok && !bodyError)
         return { ...readImage(body, direct), model, provider, attempts };
       if (
         status === 401 ||

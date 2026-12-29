@@ -1,8 +1,5 @@
-import {
-  configuredRials,
-  getWalletQuote,
-  readNobitex,
-} from "./wallet-exchange-rate";
+import { z } from "zod";
+import { readNobitex } from "./wallet-exchange-rate";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { billingCustomerStatus, billingPayments } from "@/db/schema";
@@ -21,7 +18,7 @@ const USDT_TRC20_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 const PACKAGES = CREDIT_PACKAGES_USD;
 
 export function parseCreditPackage(amountUsd: number) {
-  if (!PACKAGES.includes(amountUsd as (typeof PACKAGES)[number])) {
+  if (!PACKAGES.some((value) => value === amountUsd)) {
     throw new AppError("VALIDATION_ERROR", "Invalid credit package");
   }
   return {
@@ -30,39 +27,8 @@ export function parseCreditPackage(amountUsd: number) {
   };
 }
 
-export async function getBillingSummary(organizationId: string) {
-  const [quote, configuredRate] = await Promise.all([
-    getWalletQuote(),
-    getOptionalEnvValue("BILLING_IRT_PER_USD"),
-  ]);
-  const nextPayRate = configuredRials(configuredRate);
-  const [status] = await db
-    .select({
-      balance: billingCustomerStatus.creditBalance,
-      isPaying: billingCustomerStatus.isPaying,
-    })
-    .from(billingCustomerStatus)
-    .where(eq(billingCustomerStatus.organizationId, organizationId))
-    .limit(1);
-  return {
-    credits: status?.balance ?? 0,
-    walletRialsPerDollar: quote.rials,
-    walletQuote: quote,
-    nextPayRate,
-    balanceUsd: (status?.balance ?? 0) / AUTUMN_SEO_DATA_CREDITS_PER_USD,
-    isPaying: (status?.balance ?? 0) > 0,
-    zarinpalEnabled: Boolean(await getOptionalEnvValue("ZARINPAL_MERCHANT_ID")),
-    nextPayEnabled:
-      Boolean(await getOptionalEnvValue("NEXTPAY_API_KEY")) &&
-      Boolean(nextPayRate),
-    usdtEnabled: Boolean(
-      await getOptionalEnvValue("USDT_TRC20_WALLET_ADDRESS"),
-    ),
-    usdtWallet:
-      (await getOptionalEnvValue("USDT_TRC20_WALLET_ADDRESS")) ?? null,
-  };
-}
-
+import { getBillingSummary } from "./wallet-summary";
+export { getBillingSummary };
 async function creditVerifiedPayment(
   paymentId: string,
   organizationId: string,
@@ -145,10 +111,10 @@ export async function createNextPayTopup(args: {
       currency: "IRT",
     }),
   });
-  const result = (await response.json()) as {
-    code?: number;
-    trans_id?: string;
-  };
+  const result = z
+    .object({ code: z.number().optional(), trans_id: z.string().optional() })
+    .catch({})
+    .parse(await response.json());
   if (!response.ok || result.code !== -1 || !result.trans_id) {
     await db
       .update(billingPayments)
@@ -189,7 +155,10 @@ export async function verifyNextPayTopup(transId: string) {
         amount: payment.amountIrt,
       }),
     });
-    const result = (await response.json()) as { code?: number };
+    const result = z
+      .object({ code: z.number().optional() })
+      .catch({})
+      .parse(await response.json());
     if (!response.ok || result.code !== 0) return false;
     await db
       .update(billingPayments)
@@ -234,9 +203,17 @@ async function zarinpalRequest(
   );
   if (!response.ok)
     throw new AppError("UPSTREAM_UNAVAILABLE", "Zarinpal request failed");
-  const result = (await response.json()) as {
-    data?: { code?: number; authority?: string };
-  };
+  const result = z
+    .object({
+      data: z
+        .object({
+          code: z.number().optional(),
+          authority: z.string().optional(),
+        })
+        .optional(),
+    })
+    .catch({})
+    .parse(await response.json());
   return result.data;
 }
 
@@ -339,12 +316,18 @@ export async function verifyZarinpalTopup(authority: string) {
   return updated?.status === "credited";
 }
 
-type TronTransfer = {
-  transaction_id?: string;
-  to?: string;
-  value?: string;
-  token_info?: { address?: string; decimals?: number };
-};
+const transferSchema = z.object({
+  transaction_id: z.string().optional(),
+  to: z.string().optional(),
+  value: z.string().optional(),
+  token_info: z
+    .object({
+      address: z.string().optional(),
+      decimals: z.number().int().min(0).max(30).optional(),
+    })
+    .optional(),
+});
+type TronTransfer = z.infer<typeof transferSchema>;
 
 export function isValidUsdtTransfer(
   transfer: TronTransfer | undefined,
@@ -382,7 +365,10 @@ export async function verifyUsdtTopup(args: {
     redirect: "error",
     signal: AbortSignal.timeout(10000),
   });
-  const result = (await response.json()) as { data?: TronTransfer[] };
+  const result = z
+    .object({ data: z.array(transferSchema).optional() })
+    .catch({})
+    .parse(await response.json());
   const transfer = result.data?.find(
     (item) => item.transaction_id === args.transactionId,
   );

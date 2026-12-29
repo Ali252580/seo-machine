@@ -1,3 +1,4 @@
+import { formText } from "@/client/lib/formText";
 import { reasonSchema } from "@/shared/adminActions";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -105,9 +106,9 @@ export function AdminSeoSkills() {
             const fields = new FormData(event.currentTarget);
             if (!reasonSchema.safeParse(reason).success) return;
             save.mutate({
-              name: String(fields.get("name") ?? "").trim(),
-              description: String(fields.get("description") ?? ""),
-              body: String(fields.get("body") ?? ""),
+              name: formText(fields, "name").trim(),
+              description: formText(fields, "description"),
+              body: formText(fields, "body"),
             });
           }}
         >

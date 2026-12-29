@@ -5,9 +5,10 @@ import { chromium } from "@playwright/test";
 import { createServer } from "vite";
 
 // Use the production gallery, download helper and form. Only the transport and analytics are simulated.
+/** @type {Record<string, string>} */
 const fixtures = {
   "/app.tsx": `import React,{useState} from "react";import {createRoot} from "react-dom/client";import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {ReportPresetGallery} from "/src/client/features/reports/ReportPresetGallery.tsx";import {ReportTemplateForm} from "/src/client/features/reports/ReportTemplateForm.tsx";function App(){const [d,set]=useState(null);return <><ReportPresetGallery remaining={location.search?0:10} onChoose={set}/>{d&&<ReportTemplateForm initialDraft={d} projectId="demo" onClose={()=>set(null)} onSaved={()=>set(null)}/>}</>}createRoot(document.querySelector("main")).render(<QueryClientProvider client={new QueryClient()}><App/></QueryClientProvider>);`,
-  "/mock.js": `export function captureClientEvent(){};export async function saveReportTemplate({data}){window.saved=data;return {ok:true,created:true,templateId:"sample"}}`,
+  "/mock.js": `export function captureClientEvent(){};export async function saveReportTemplate({data}){document.body.dataset.name=data.name; document.body.dataset.projectId=data.projectId;return {ok:true,created:true,templateId:"sample"}}`,
 };
 const server = await createServer({
   configFile: false,
@@ -78,8 +79,14 @@ try {
     await dialog.getByLabel("نام قالب").fill(name + " نمونه");
     await dialog.getByRole("button", { name: "ساخت قالب" }).click();
     await dialog.waitFor({ state: "hidden" });
-    assert.equal(await page.evaluate(() => window.saved.name), name + " نمونه");
-    assert.equal(await page.evaluate(() => window.saved.projectId), "demo");
+    assert.equal(
+      await page.evaluate(() => document.body.dataset.name),
+      name + " نمونه",
+    );
+    assert.equal(
+      await page.evaluate(() => document.body.dataset.projectId),
+      "demo",
+    );
     const downloading = page.waitForEvent("download");
     await card.getByRole("button", { name: "دانلود کاربرگ قابل چاپ" }).click();
     const download = await downloading;

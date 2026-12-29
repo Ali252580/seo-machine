@@ -105,9 +105,16 @@ export function PhotoEditor({
       setReading(true);
       const reader = new FileReader();
       const preview = await new Promise<string>((resolve, reject) => {
-        reader.addEventListener("load", () => resolve(String(reader.result)), {
-          once: true,
-        });
+        reader.addEventListener(
+          "load",
+          () =>
+            typeof reader.result === "string"
+              ? resolve(reader.result)
+              : reject(new Error("Missing image data")),
+          {
+            once: true,
+          },
+        );
         reader.addEventListener("error", reject, { once: true });
         reader.readAsDataURL(file);
       });

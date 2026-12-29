@@ -9,6 +9,8 @@ import { featureLabels } from "@/shared/accountAccess";
 import { WalletCreditForm } from "./WalletCreditForm";
 const actions: Record<string, string> = {
   ...featureLabels,
+  "team:share": "دسترسی مهمان پروژه",
+  "team:revoke": "لغو دسترسی مهمان",
   ...Object.fromEntries(
     Object.entries(teamLabels).map(([k, v]) => ["team:" + k, v]),
   ),
@@ -24,6 +26,9 @@ const actions: Record<string, string> = {
 };
 const states: Record<string, string> = {
   ...staffRoles,
+  guest: "مهمان",
+  revoked: "لغو شد",
+  none: "بدون دسترسی",
   admin: "مدیر سازمان",
   member: "عضو",
   owner: staffRoles.owner,
@@ -39,8 +44,13 @@ const states: Record<string, string> = {
 function teamSubject(action: string, details: string | null) {
   if (!action.startsWith("team:") || !details) return "";
   try {
-    const parsed: { subject?: unknown } = JSON.parse(details);
-    return typeof parsed.subject === "string" ? parsed.subject : "";
+    const parsed: unknown = JSON.parse(details);
+    return parsed &&
+      typeof parsed === "object" &&
+      "subject" in parsed &&
+      typeof parsed.subject === "string"
+      ? parsed.subject
+      : "";
   } catch {
     return "";
   }

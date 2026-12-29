@@ -51,7 +51,7 @@ function due(now: string) {
   );
 }
 
-export async function collectSearchSnapshot(
+async function collectSearchSnapshot(
   projectId: string,
   siteUrl: string,
   now: Date,

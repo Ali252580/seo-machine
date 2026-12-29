@@ -41,13 +41,11 @@ export const searchSerpLocationsTool = {
     },
   },
   handler: async (args: Args) => {
-    const locations = (await searchSerpApiLocations(args)).map(
-      (location) => ({
-        locationName: location.locationName,
-        locationCode: location.locationCode,
-        locationType: location.locationType,
-      }),
-    );
+    const locations = (await searchSerpApiLocations(args)).map((location) => ({
+      locationName: location.locationName,
+      locationCode: location.locationCode,
+      locationType: location.locationType,
+    }));
 
     const text =
       locations.length === 0

@@ -1,4 +1,4 @@
-import { DomUtils, parseDocument } from "htmlparser2";
+import { ElementType, DomUtils, parseDocument } from "htmlparser2";
 
 export type MediaSlot = {
   key: string;
@@ -18,7 +18,7 @@ export function mediaSlots(html: string): MediaSlot[] {
   let parent = "";
   let inIntro = true;
   for (const node of parseDocument(html, { withEndIndices: true }).children) {
-    if (node.type !== "tag") continue;
+    if (node.type !== ElementType.Tag) continue;
     const label = DomUtils.innerText(node).replace(/\s+/gu, " ").trim();
     if (node.name === "h2" || node.name === "h3") {
       inIntro = false;

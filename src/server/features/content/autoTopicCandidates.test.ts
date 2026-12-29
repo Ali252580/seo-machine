@@ -2,20 +2,20 @@ import { expect, it } from "vitest";
 import { autoTopicCandidates } from "./autoTopicCandidates";
 import type { KeywordResearchRow } from "@/types/keywords";
 
+const row = (
+  keyword: string,
+  searchVolume: number | null,
+  intent: KeywordResearchRow["intent"],
+): KeywordResearchRow => ({
+  keyword,
+  searchVolume,
+  intent,
+  trend: [],
+  keywordDifficulty: null,
+  cpc: null,
+  competition: null,
+});
 it("selects measured demand or observed non-seed suggestions with suitable intent", () => {
-  const row = (
-    keyword: string,
-    searchVolume: number | null,
-    intent: KeywordResearchRow["intent"],
-  ): KeywordResearchRow => ({
-    keyword,
-    searchVolume,
-    intent,
-    trend: [],
-    keywordDifficulty: null,
-    cpc: null,
-    competition: null,
-  });
   const rows = [
     row("ناوبری", 100, "navigational"),
     row("خرید", 90, "transactional"),

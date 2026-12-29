@@ -1,3 +1,15 @@
+import type { SQLInputValue } from "node:sqlite";
+function sqlValue(value: unknown): SQLInputValue {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "bigint" ||
+    value instanceof Uint8Array
+  )
+    return value;
+  throw new TypeError("Invalid SQL input");
+}
 import type { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 
@@ -23,10 +35,10 @@ vi.mock("@/db", async () => {
       const statement = sqlite.prepare(query);
       statement.setReturnArrays(true);
       if (method === "run") {
-        statement.run(...params);
+        statement.run(...params.map(sqlValue));
         return { rows: [] };
       }
-      return { rows: statement.all(...params) };
+      return { rows: statement.all(...params.map(sqlValue)) };
     }),
   };
 });

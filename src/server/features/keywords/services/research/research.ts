@@ -11,7 +11,7 @@ import {
 import { KeywordResearchRepository } from "@/server/features/keywords/repositories/KeywordResearchRepository";
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { ResolvedResearchKeywordsInput } from "@/types/schemas/keywords";
-import { z } from "zod";
+import { cachedResultSchema } from "./cachedResearch";
 import { getKeywordDataProvider } from "@/shared/keyword-locations";
 import { type EnrichedKeyword, normalizeKeyword } from "./helpers";
 import { researchSuggestions } from "./project-suggestions";
@@ -49,60 +49,6 @@ type ResearchResult = {
 };
 
 type CachedResult = ResearchResult;
-
-const cachedKeywordRowSchema = z.object({
-  keyword: z.string(),
-  fromGoogleSuggest: z.boolean().optional(),
-  iranResearch: z.boolean().optional(),
-  fromGoogleAds: z.boolean().optional(),
-  searchVolume: z.number().nullable(),
-  trend: z.array(
-    z.object({
-      year: z.number(),
-      month: z.number(),
-      searchVolume: z.number(),
-    }),
-  ),
-  cpc: z.number().nullable(),
-  competition: z.number().nullable(),
-  keywordDifficulty: z.number().nullable(),
-  intent: z.enum([
-    "informational",
-    "commercial",
-    "transactional",
-    "navigational",
-    "unknown",
-  ]),
-});
-
-const sourceAttemptSchema = z.object({
-  source: z.enum([
-    "related",
-    "suggestions",
-    "ideas",
-    "google_ads",
-    "google_suggest",
-  ]),
-  rowCount: z.number(),
-  nonSeedCount: z.number(),
-});
-
-const cachedResultSchema = z.object({
-  rows: z.array(cachedKeywordRowSchema),
-  source: z.enum([
-    "related",
-    "suggestions",
-    "ideas",
-    "google_ads",
-    "google_suggest",
-  ]),
-  usedFallback: z.boolean(),
-  diagnostics: z.object({
-    requestedMode: z.enum(["auto", "related", "suggestions", "ideas"]),
-    threshold: z.number(),
-    sourceAttempts: z.array(sourceAttemptSchema),
-  }),
-});
 
 const CACHE_VERSION = 4;
 // Only Iran needs fresh rows after the Persian-language filter changed.
@@ -221,7 +167,7 @@ async function fetchGoogleAdsRows(
   if (ads.status === "rejected") {
     // Provider credit is separate from the workspace wallet. Keep authorization
     // and workspace credit checks intact even if Autocomplete succeeded.
-    const error = ads.reason;
+    const error: unknown = ads.reason;
     const providerFailure =
       error instanceof AppError
         ? [

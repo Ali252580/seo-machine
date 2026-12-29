@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { it, expect, vi } from "vitest";
 import { SearchAlerts } from "./SearchAlerts";
 
-const query = vi.hoisted(() => vi.fn());
+const query = vi.hoisted(() =>
+  vi.fn<(options: { queryKey: unknown[] }) => unknown>(),
+);
 vi.mock("@tanstack/react-query", () => ({ useQuery: query }));
 vi.mock("@/serverFunctions/searchMonitor", () => ({
   getSearchMonitor: vi.fn(),
@@ -23,9 +25,9 @@ function render(status: string, compact = false) {
         compared: 12,
         signals: [
           { kind: "clicks", query: null, before: 100, after: 60 },
-          ...["باغ بام", "تراس", "سوم", "چهارم"].map((query) => ({
+          ...["باغ بام", "تراس", "سوم", "چهارم"].map((phrase) => ({
             kind: "position",
-            query,
+            query: phrase,
             before: 4,
             after: 9,
           })),

@@ -111,9 +111,11 @@ describe("runScheduledRankChecks", () => {
     expect(mocks.beginVercelRankCheck).toHaveBeenCalledWith(
       expect.objectContaining({
         keywords: words,
-        deadline: expect.any(Number),
+        deadline: expect.any(Number) as unknown,
         projectId: "project_1",
-        billingCustomer: expect.objectContaining({ organizationId: "org_1" }),
+        billingCustomer: expect.objectContaining({
+          organizationId: "org_1",
+        }) as unknown,
       }),
     );
   });

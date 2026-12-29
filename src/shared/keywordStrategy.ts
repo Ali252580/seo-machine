@@ -39,7 +39,7 @@ export function formatFor(phrase: string): keyof typeof formats {
   if (/(?:خرید|فروش|سفارش|محصول|buy|shop)/u.test(key)) return "product";
   return "article";
 }
-export type PlanTerm = {
+type PlanTerm = {
   id: string;
   keyword: string;
   searchVolume?: number | null;

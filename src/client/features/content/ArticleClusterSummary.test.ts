@@ -1,3 +1,4 @@
+import { articleEvidence, wordpressPage } from "./articleEvidence.fixture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
@@ -7,16 +8,17 @@ it("explains the workflow before research and shows every discovered page after 
   expect(renderToStaticMarkup(createElement(ArticleClusterSummary))).toContain(
     "پس از",
   );
-  const evidence = {
+  const evidence = articleEvidence({
     wordpressChecked: true,
-    pages: Array.from({ length: 10 }, (_, id) => ({
-      id,
-      kind: "page",
-      status: id === 9 ? "draft" : "publish",
-      title: { rendered: `Page ${id}` },
-      link: `https://example.com/${id}`,
-    })),
-  } as Parameters<typeof ArticleClusterSummary>[0]["evidence"];
+    pages: Array.from({ length: 10 }, (_, id) =>
+      wordpressPage(
+        id,
+        "Page " + id,
+        "https://example.com/" + id,
+        id === 9 ? "draft" : "publish",
+      ),
+    ),
+  });
   const html = renderToStaticMarkup(
     createElement(ArticleClusterSummary, { evidence }),
   );

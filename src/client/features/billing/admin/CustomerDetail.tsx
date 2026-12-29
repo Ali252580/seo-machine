@@ -1,3 +1,4 @@
+import { GuestAccess } from "./GuestAccess";
 import { OrganizationTeam } from "./OrganizationTeam";
 import { HealthInfo, Stage } from "./CustomerHealth";
 import { Cases, Limits } from "./CustomerOps";
@@ -193,6 +194,13 @@ export function CustomerDetail({
                 <strong>{p.domain || p.name}</strong> ·{" "}
                 {names.get(p.organizationId)} {p.archivedAt && " · بایگانی"}
                 {p.health && <HealthInfo h={p.health} />}
+                {org && !p.archivedAt && p.domain?.trim() && (
+                  <GuestAccess
+                    data={data}
+                    project={p.id}
+                    refresh={refreshWallet}
+                  />
+                )}
                 <p>
                   {p.searchConsoleSite
                     ? "اتصال سرچ کنسول ثبت شده"

@@ -1,3 +1,5 @@
+import { storedField } from "../../storedFields";
+import { sitemapDocument } from "../../sitemapDocument";
 import { and, eq, like } from "drizzle-orm";
 import robotsParser from "robots-parser";
 import { XMLParser } from "fast-xml-parser";
@@ -61,7 +63,7 @@ export async function resolveNodeStartUrl(start: string): Promise<string> {
 }
 
 function addSitemap(xml: string, state: NodeCrawlState, origin: string) {
-  const parsed = sitemapParser.parse(xml);
+  const parsed = sitemapDocument.safeParse(sitemapParser.parse(xml)).data;
   for (const entry of parsed?.urlset?.url ?? []) {
     if (typeof entry.loc === "string")
       enqueueNodePage(state, entry.loc, origin, null, true);
@@ -172,7 +174,9 @@ export async function runNodeAudit(auditId: string, projectId: string) {
       return;
     const config = parseAuditConfig(audit.config);
     if (!config) return;
-    const state = nodeCrawlStateSchema.parse(JSON.parse(audit.config).crawl);
+    const state = nodeCrawlStateSchema.parse(
+      storedField(audit.config, "crawl"),
+    );
     state.leaseUntil = Date.now() + LEASE_MS;
     let stored = audit.config;
     const where = () =>

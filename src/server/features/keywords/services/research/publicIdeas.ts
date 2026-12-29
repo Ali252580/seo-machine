@@ -13,7 +13,7 @@ const item = z.object({
   topic: z.string().trim().min(1).max(65),
   title: z.string().trim().min(1).max(120),
 });
-export const publicModel = "kilo-auto/free";
+const publicModel = "kilo-auto/free";
 export async function analyzePublicTerms(input: string[]) {
   const terms = publicTerms.parse(input);
   const response = await fetch(

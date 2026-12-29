@@ -1,7 +1,17 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ query: vi.fn(), report: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  query:
+    vi.fn<
+      (options: {
+        enabled: boolean;
+        queryKey: unknown[];
+        queryFn: () => Promise<unknown>;
+      }) => unknown
+    >(),
+  report: vi.fn(),
+}));
 vi.mock("@tanstack/react-query", () => ({ useQuery: mocks.query }));
 vi.mock("@/serverFunctions/searchPerformance", () => ({
   getSearchPerformanceReport: mocks.report,

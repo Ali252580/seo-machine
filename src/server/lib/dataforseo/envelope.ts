@@ -115,7 +115,7 @@ export function buildTaskBilling(
 const INVALID_FIELD_MESSAGE_RE = /Invalid Field:\s*'([^']+)'/i;
 
 /** The request field a DataForSEO validation rejection names, if any. */
-export function invalidFieldName(message: string): string | null {
+function invalidFieldName(message: string): string | null {
   return message.match(INVALID_FIELD_MESSAGE_RE)?.[1] ?? null;
 }
 

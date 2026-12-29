@@ -21,8 +21,15 @@ import {
 describe("keyword locations", () => {
   it("labels the new Tehran default separately from saved national trackers", () => {
     expect(rankTargetLabel(DEFAULT_RANK_TARGET)).toBe("ایران، تهران");
-    expect(rankTargetLabel({ locationCode: 2364, locationName: null })).toBe("کل ایران");
-    expect(rankTargetLabel({ locationCode: 2840, locationName: "Enid,Oklahoma,United States" })).toBe("Enid, Oklahoma");
+    expect(rankTargetLabel({ locationCode: 2364, locationName: null })).toBe(
+      "کل ایران",
+    );
+    expect(
+      rankTargetLabel({
+        locationCode: 2840,
+        locationName: "Enid,Oklahoma,United States",
+      }),
+    ).toBe("Enid, Oklahoma");
   });
   it("defaults to Iran and Persian without changing explicit countries", () => {
     expect(DEFAULT_LOCATION_CODE).toBe(2364);

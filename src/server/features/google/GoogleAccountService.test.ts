@@ -10,28 +10,25 @@ import {
   it,
   vi,
 } from "vitest";
-import type { runBatch } from "@/db/runBatch";
+
 import type * as ServiceModule from "./GoogleAccountService";
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 let client: Client;
 let service: typeof ServiceModule.GoogleAccountService;
-type Build = Parameters<typeof runBatch>[0];
 
 beforeAll(async () => {
   client = createClient({ url: "file::memory:" });
   const testDb = drizzle(client);
   vi.doMock("@/db", () => ({ db: testDb }));
   vi.doMock("@/db/runBatch", () => ({
-    runBatch: async (build: Build) => {
+    runBatch: async (
+      build: (executor: typeof testDb) => readonly PromiseLike<unknown>[],
+    ) => {
       // Keep the transaction on the same in-memory connection.
       await client.execute("BEGIN");
       try {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test executor uses the same query builder surface
-        for (const statement of build(
-          testDb as unknown as Parameters<Build>[0],
-        ))
-          await statement;
+        for (const statement of build(testDb)) await statement;
         await client.execute("COMMIT");
       } catch (error) {
         await client.execute("ROLLBACK");
@@ -72,6 +69,9 @@ beforeAll(async () => {
     );
   }
   await client.execute("ALTER TABLE gsc_connections ADD gsc_account_id text");
+  await client.executeMultiple(
+    readFileSync("drizzle/0054_gsc_monitor.sql", "utf8"),
+  );
   ({ GoogleAccountService: service } = await import("./GoogleAccountService"));
 });
 

@@ -1,3 +1,4 @@
+import { listGuests } from "./project-guest";
 import { pendingTransfer } from "./team-admin";
 import { customerOps } from "./customer-ops";
 import type { AdminBillingOverview as Overview } from "./admin-overview";
@@ -248,6 +249,7 @@ export async function buildDirectory(data: Overview, input: Filters) {
   const latest = new Map(runs.map((r) => [r.projectId, r]));
   return {
     ...subset,
+    guests: detail && !userView && id ? await listGuests(id) : [],
     transfer: detail && !userView && id ? await pendingTransfer(id) : null,
     ops,
     agents: detail

@@ -17,7 +17,12 @@ import {
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { belongsTo, targetSchema, scope, type Run } from "@/shared/liveRank";
-import { connect, connection, prefix } from "@/server/features/liveRankQueue";
+import {
+  connect,
+  connection,
+  prefix,
+  parseStoredRun,
+} from "@/server/features/liveRankQueue";
 export const getLiveAccess = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .handler(({ context }) => liveAllowed(context.userId));
@@ -67,7 +72,7 @@ export const liveHistory = createServerFn({ method: "POST" })
       )
       .orderBy(desc(table.updatedAt));
     const runs = rows
-      .map(({ content }): Run => JSON.parse(content))
+      .map(({ content }): Run => parseStoredRun(content))
       .filter((r) => belongsTo(domain, r.target))
       .map((r) => ({ ...r, lease: undefined }));
     return {
@@ -146,7 +151,7 @@ export const changeLiveRun = createServerFn({ method: "POST" })
       .where(where)
       .limit(1);
     if (!row) throw new AppError("NOT_FOUND");
-    const run: Run = JSON.parse(row.content);
+    const run: Run = parseStoredRun(row.content);
     if (!belongsTo(domain, run.target)) throw new AppError("NOT_FOUND");
     if (action.kind === "start") {
       if (scope(run.target) !== scope(action.target))

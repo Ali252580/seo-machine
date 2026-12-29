@@ -92,7 +92,10 @@ describe("getSerpAnalysis cache depth", () => {
   it("keeps the first page related searches on the same Iran snapshot, including synonyms and no links", async () => {
     mocks.getCached.mockResolvedValueOnce(null);
     mocks.fetchSerpApiOrganicResults.mockImplementationOnce(
-      async (_key, search) => {
+      async (
+        _key: unknown,
+        search: { onRelated: (items: unknown[]) => void },
+      ) => {
         search.onRelated([
           { query: "بام سبز", link: "https://google.com" },
           { query: "روف‌گاردن چیست؟" },

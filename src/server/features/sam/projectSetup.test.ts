@@ -32,6 +32,10 @@ vi.mock("@/server/lib/scrape", () => ({
   discoverSiteUrls: async () => ({
     urls: ["https://site.test/", "https://site.test/a/"],
   }),
+  readSetupPage: async (url: string) => ({
+    page: { url, title: "example", text: "A".repeat(90) },
+    trace: { url, finalUrl: url, status: 200, ms: 1, reason: "ok" },
+  }),
   readPages: spy.read,
 }));
 vi.mock("ai", () => ({

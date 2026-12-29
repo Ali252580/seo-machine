@@ -54,8 +54,8 @@ export function buildDimensionColumns(
     dimensionHelper.accessor("key", {
       enableSorting: false,
       header: () => keyLabel,
-      cell: ({ getValue }) => {
-        const value = getValue();
+      cell: ({ row }) => {
+        const value = row.original.key;
         return /^https?:\/\//.test(value) ? (
           <ExternalUrlCell value={value} />
         ) : (
@@ -69,28 +69,28 @@ export function buildDimensionColumns(
       header: ({ column }) => (
         <SortableHeader column={column} label="کلیک‌ها" align="right" />
       ),
-      cell: ({ getValue }) => formatCount(getValue()),
+      cell: ({ row }) => formatCount(row.original.clicks),
       meta: rightAligned,
     }),
     dimensionHelper.accessor("impressions", {
       header: ({ column }) => (
         <SortableHeader column={column} label="نمایش‌ها" align="right" />
       ),
-      cell: ({ getValue }) => formatCount(getValue()),
+      cell: ({ row }) => formatCount(row.original.impressions),
       meta: rightAligned,
     }),
     dimensionHelper.accessor("ctr", {
       header: ({ column }) => (
         <SortableHeader column={column} label="نرخ کلیک" align="right" />
       ),
-      cell: ({ getValue }) => formatCtr(getValue()),
+      cell: ({ row }) => formatCtr(row.original.ctr),
       meta: rightAligned,
     }),
     dimensionHelper.accessor("position", {
       header: ({ column }) => (
         <SortableHeader column={column} label="رتبه" align="right" />
       ),
-      cell: ({ getValue }) => formatPosition(getValue()),
+      cell: ({ row }) => formatPosition(row.original.position),
       meta: rightAligned,
     }),
   ];
@@ -106,9 +106,9 @@ export function buildStrikingColumns(
     strikingHelper.accessor("query", {
       enableSorting: false,
       header: () => "عبارت",
-      cell: ({ getValue }) => (
-        <span className="block max-w-xs truncate" title={getValue()}>
-          {getValue()}
+      cell: ({ row }) => (
+        <span className="block max-w-xs truncate" title={row.original.query}>
+          {row.original.query}
         </span>
       ),
     }),
@@ -117,15 +117,15 @@ export function buildStrikingColumns(
       header: () => "صفحه",
       // GSC page keys are canonical http(s) URLs of the verified property;
       // the scheme check is defense-in-depth before rendering an href.
-      cell: ({ getValue }) =>
-        /^https?:\/\//.test(getValue()) ? (
+      cell: ({ row }) =>
+        /^https?:\/\//.test(row.original.page) ? (
           <ExternalUrlCell
-            value={getValue()}
+            value={row.original.page}
             className="link link-hover inline-flex items-center gap-1 max-w-sm"
           />
         ) : (
-          <span className="block max-w-sm truncate" title={getValue()}>
-            {getValue()}
+          <span className="block max-w-sm truncate" title={row.original.page}>
+            {row.original.page}
           </span>
         ),
     }),
@@ -133,21 +133,21 @@ export function buildStrikingColumns(
       header: ({ column }) => (
         <SortableHeader column={column} label="نمایش‌ها" align="right" />
       ),
-      cell: ({ getValue }) => formatCount(getValue()),
+      cell: ({ row }) => formatCount(row.original.impressions),
       meta: rightAligned,
     }),
     strikingHelper.accessor("clicks", {
       header: ({ column }) => (
         <SortableHeader column={column} label="کلیک‌ها" align="right" />
       ),
-      cell: ({ getValue }) => formatCount(getValue()),
+      cell: ({ row }) => formatCount(row.original.clicks),
       meta: rightAligned,
     }),
     strikingHelper.accessor("position", {
       header: ({ column }) => (
         <SortableHeader column={column} label="رتبه" align="right" />
       ),
-      cell: ({ getValue }) => formatPosition(getValue()),
+      cell: ({ row }) => formatPosition(row.original.position),
       meta: rightAligned,
     }),
   ];

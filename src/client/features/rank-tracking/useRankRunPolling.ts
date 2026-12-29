@@ -8,8 +8,8 @@ export function useRankRunPolling(projectId: string, configId: string) {
   const query = useQuery({
     queryKey: ["rankTrackingLatestRun", projectId, configId],
     queryFn: () => getLatestRankRun({ data: { projectId, configId } }),
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
+    refetchInterval: (poll) => {
+      const status = poll.state.data?.status;
       return status === "running" || status === "pending" ? 3000 : false;
     },
   });

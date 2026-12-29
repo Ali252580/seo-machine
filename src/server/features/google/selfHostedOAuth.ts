@@ -351,12 +351,17 @@ export async function handleSelfHostedGoogleOAuthCallback(input: {
   const redirectToCallback = (error?: string) => {
     const callback = new URL(state.callbackPath, input.publicOrigin);
     if (error) {
-      callback.searchParams.set("google_link_error", input.integration === GSC_INTEGRATION ? "gsc" : "ga4");
+      callback.searchParams.set(
+        "google_link_error",
+        input.integration === GSC_INTEGRATION ? "gsc" : "ga4",
+      );
       callback.searchParams.set("error", error);
     }
     return new Response(null, {
       status: 303,
-      headers: { Location: `${callback.pathname}${callback.search}${callback.hash}` },
+      headers: {
+        Location: `${callback.pathname}${callback.search}${callback.hash}`,
+      },
     });
   };
   if (url.searchParams.get("error")) return redirectToCallback("access_denied");

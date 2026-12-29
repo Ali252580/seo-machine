@@ -54,8 +54,9 @@ const MCP_REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
 // rolling 30-day refresh tokens already reap inactive clients' sessions.
 const MCP_CLIENT_REGISTRATION_TTL_SECONDS = 60 * 60 * 24 * 365;
 
-export type OpenSeoOAuthEnv = Env & {
-  OAUTH_KV: KVNamespace;
+import type { vercelOAuthKv } from "@/db/vercel-oauth-kv";
+export type OpenSeoOAuthEnv = {
+  OAUTH_KV: KVNamespace | typeof vercelOAuthKv;
   OAUTH_PROVIDER?: OAuthHelpers;
 };
 

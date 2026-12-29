@@ -16,7 +16,7 @@ const draft =
 const revised = "متن روشن و دقیق";
 function turns(after: typeof scores, text = revised) {
   return vi
-    .fn()
+    .fn<Parameters<typeof refineArticle>[2]>()
     .mockResolvedValueOnce(baseline)
     .mockResolvedValueOnce(
       JSON.stringify({
@@ -40,10 +40,9 @@ it("runs a blind second review with identical evidence and preserves links", asy
   ]);
   const [, system, prompt] = call.mock.calls[2];
   expect(system).toBe(call.mock.calls[0][1]);
-  const changes = JSON.parse(call.mock.calls[1][2]);
-  expect(changes.targets).toEqual([
-    expect.objectContaining({ id: "B1", next: "موضوع" }),
-  ]);
+  expect(JSON.parse(call.mock.calls[1][2])).toMatchObject({
+    targets: [expect.objectContaining({ id: "B1", next: "موضوع" })],
+  });
   expect(prompt).toContain("منبع");
   expect(prompt).toContain(revised);
   expect(prompt).not.toContain("scores");

@@ -1,3 +1,4 @@
+import { formText } from "@/client/lib/formText";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { pairRankWorker } from "@/serverFunctions/liveRank";
 import type { Data } from "./Domains";
@@ -96,9 +97,7 @@ export function WorkerPanel({
               onSubmit={(e) => {
                 e.preventDefault();
                 pair.mutate(
-                  String(
-                    new FormData(e.currentTarget).get("fingerprint"),
-                  ).trim(),
+                  formText(new FormData(e.currentTarget), "fingerprint").trim(),
                 );
               }}
             >

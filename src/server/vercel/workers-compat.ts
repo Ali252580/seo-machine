@@ -6,24 +6,22 @@ import { waitUntil } from "@vercel/functions";
 export const env = process.env;
 export { waitUntil };
 
-export class WorkflowEntrypoint {
-  constructor(..._args: unknown[]) {
-    throw new Error("Cloudflare Workflows require a Vercel implementation");
-  }
-}
-
-export class DurableObject {
+// These must be constructible base classes so modules that extend them can
+// load under Vercel. Fail only when the unsupported binding is instantiated.
+abstract class UnavailableBinding {
+  static readonly resource: string;
   constructor(..._args: unknown[]) {
     throw new Error(
-      "Cloudflare Durable Objects require a Vercel implementation",
+      `Cloudflare ${new.target.resource} require a Vercel implementation`,
     );
   }
 }
-
-export class WorkerEntrypoint {
-  constructor(..._args: unknown[]) {
-    throw new Error(
-      "Cloudflare Worker entrypoints require a Vercel implementation",
-    );
-  }
+export class WorkflowEntrypoint extends UnavailableBinding {
+  static override readonly resource = "Workflows";
+}
+export class DurableObject extends UnavailableBinding {
+  static override readonly resource = "Durable Objects";
+}
+export class WorkerEntrypoint extends UnavailableBinding {
+  static override readonly resource = "Worker entrypoints";
 }

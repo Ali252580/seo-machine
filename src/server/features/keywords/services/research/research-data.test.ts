@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/server/lib/dataforseo", () => ({
-  createDataforseoClient: vi.fn(),
-}));
+const createDataforseoClient = vi.hoisted(() => vi.fn());
+vi.mock("@/server/lib/dataforseo", () => ({ createDataforseoClient }));
+const customer: BillingCustomerContext = {
+  organizationId: "org",
+  userId: "u",
+  userEmail: "u@example.test",
+};
 
 import type { AdsKeywordIdeaItem } from "@/server/lib/dataforseo";
-import { createDataforseoClient } from "@/server/lib/dataforseo";
+
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import {
   fetchGoogleAdsResearchRows,
@@ -65,14 +69,14 @@ it("keeps Persian Ads ideas for an Iran search without changing other countries"
         { keyword: "Rooftop Bar Melbourne", search_volume: 900 },
       ]),
     },
-  } as unknown as ReturnType<typeof createDataforseoClient>);
+  });
   const input = {
     seedKeyword: "روف گاردن",
     locationCode: 2364,
     languageCode: "fa",
     resultLimit: 10,
   };
-  const billingCustomer = {} as BillingCustomerContext;
+  const billingCustomer = customer;
 
   const iran = await fetchGoogleAdsResearchRows(input, billingCustomer);
   expect(iran.map((row) => row.keyword)).toEqual(["اجرای روف گاردن"]);
@@ -108,7 +112,7 @@ it("rejects foreign metrics and missing monthly data without converting missing 
         },
       ]),
     },
-  } as unknown as ReturnType<typeof createDataforseoClient>);
+  });
   const rows = await fetchGoogleAdsResearchRows(
     {
       seedKeyword: "باغ",
@@ -116,7 +120,7 @@ it("rejects foreign metrics and missing monthly data without converting missing 
       languageCode: "fa",
       resultLimit: 150,
     },
-    {} as BillingCustomerContext,
+    customer,
   );
   expect(rows).toHaveLength(2);
   expect(rows[0]).toMatchObject({

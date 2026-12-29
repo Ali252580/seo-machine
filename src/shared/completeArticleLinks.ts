@@ -1,4 +1,5 @@
-import { DomUtils, parseDocument } from "htmlparser2";
+import { sort as sortCopy } from "remeda";
+import { ElementType, DomUtils, parseDocument } from "htmlparser2";
 import { inspectArticleDraft } from "./articleDraft";
 import {
   clusterLinkUrlKey,
@@ -8,7 +9,7 @@ import {
   editorialOverlap,
 } from "./contentClusters";
 
-export type ArticleLinkTarget = {
+type ArticleLinkTarget = {
   url: string;
   title: string;
   anchors?: string[];
@@ -84,6 +85,7 @@ export function completeArticleLinks(
   }
   for (const target of targets) {
     if (remaining <= 0) break;
+
     const key = clusterLinkUrlKey(target.url);
     if (
       !key ||
@@ -106,27 +108,22 @@ export function completeArticleLinks(
       );
       for (const [index, p] of paragraphs.entries()) {
         if (occupied.has(index)) continue;
-        for (const node of DomUtils.find(
-          (n) => n.type === "text",
-          p.children,
-          true,
-          Infinity,
-        )) {
-          if (node.type !== "text" || node.startIndex == null) continue;
-          const match = re.exec(node.data);
-          if (!match) continue;
-          const start = node.startIndex + match.index;
-          edits.push({ start, end: start + match[0].length, url });
-          labels.add(phrase);
-          used.add(key);
-          occupied.add(index);
-          remaining--;
-          break nextTarget;
-        }
+        const hit = findPhrase(p.children, re);
+        if (!hit) continue;
+        const { start, match } = hit;
+        edits.push({ start, end: start + match[0].length, url });
+        labels.add(phrase);
+        used.add(key);
+        occupied.add(index);
+        remaining--;
+        break nextTarget;
       }
     }
   }
-  for (const { start, end, url } of edits.sort((a, b) => b.start - a.start)) {
+  for (const { start, end, url } of sortCopy(
+    edits,
+    (a, b) => b.start - a.start,
+  )) {
     html =
       html.slice(0, start) +
       '<a href="' +
@@ -137,4 +134,20 @@ export function completeArticleLinks(
       html.slice(end);
   }
   return html;
+}
+
+function findPhrase(
+  children: Parameters<typeof DomUtils.find>[1],
+  pattern: RegExp,
+) {
+  for (const node of DomUtils.find(
+    (n) => n.type === ElementType.Text,
+    children,
+    true,
+    Infinity,
+  )) {
+    if (node.type !== ElementType.Text || node.startIndex == null) continue;
+    const match = pattern.exec(node.data);
+    if (match) return { start: node.startIndex + match.index, match };
+  }
 }

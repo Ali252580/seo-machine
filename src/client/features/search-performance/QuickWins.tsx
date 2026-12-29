@@ -304,7 +304,10 @@ export function QuickWins({ projectId }: { projectId: string }) {
               value={dateRange}
               aria-label="بازهٔ گزارش"
               onChange={(e) =>
-                setRange(e.target.value as SearchPerformanceDateRange)
+                setRange(
+                  ranges.find(([key]) => key === e.target.value)?.[0] ??
+                    dateRange,
+                )
               }
             >
               {ranges.map(([key, label]) => (

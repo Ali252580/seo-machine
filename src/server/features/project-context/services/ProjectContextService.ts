@@ -137,7 +137,10 @@ export async function initializeProjectContextFromSite(project: {
   languageCode: string;
 }): Promise<ProjectContext> {
   if (!project.domain) {
-    throw new AppError("VALIDATION_ERROR", "ابتدا دامنهٔ این پروژه را ثبت کنید.");
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "ابتدا دامنهٔ این پروژه را ثبت کنید.",
+    );
   }
   const existing = await ProjectContextRepository.listSections(project.id);
   if (

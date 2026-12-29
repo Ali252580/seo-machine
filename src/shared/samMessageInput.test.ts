@@ -1,3 +1,4 @@
+import { articleEvidence } from "@/client/features/content/articleEvidence.fixture";
 import { expect, it } from "vitest";
 import { samMessageInput } from "./samMessageInput";
 import { buildArticlePrompt } from "@/client/features/content/buildArticlePrompt";
@@ -7,7 +8,7 @@ const session = {
   sessionId: "123e4567-e89b-42d3-a456-426614174000",
 };
 it("accepts a researched article with long URLs and a full brief", () => {
-  const evidence = {
+  const evidence = articleEvidence({
     wordpressChecked: false,
     pages: [],
     existingPage: {
@@ -29,7 +30,7 @@ it("accepts a researched article with long URLs and a full brief", () => {
     discoveredPageCount: 1,
     articleDiscoveryUnavailable: false,
     linkRankingStatus: "not_connected",
-  } as Parameters<typeof buildArticlePrompt>[2];
+  });
   const text = buildArticlePrompt(
     "k".repeat(100),
     "t".repeat(180),

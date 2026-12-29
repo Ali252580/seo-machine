@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { it, expect, vi } from "vitest";
 import { GoogleRelatedSearches, KeywordSource } from "./GoogleRelatedSearches";
@@ -55,11 +55,15 @@ it("does not render a duplicate preview while waiting or after related results a
       createElement(GoogleRelatedSearches, {
         controller: {
           relatedSearches,
-          seedSnapshot: { isFetching: !relatedSearches },
+          seedSnapshot: {
+            isFetching: !relatedSearches,
+            isError: false,
+            isPending: !relatedSearches,
+            error: null,
+            refetch: vi.fn(),
+          },
           rows: [row(terms[1])],
-        } as unknown as Parameters<
-          typeof GoogleRelatedSearches
-        >[0]["controller"],
+        },
       }),
     );
     expect(html).toBe("");
@@ -70,12 +74,17 @@ it("reuses the source label for prefilling without bubbling to a paid row action
     stopPropagation = vi.fn();
   const link = KeywordSource({
     row: row("طراحی تراس سبز"),
-    controls: { setFieldValue } as unknown as Parameters<
-      typeof KeywordSource
-    >[0]["controls"],
+    controls: { setFieldValue },
   });
   vi.stubGlobal("document", { getElementById: () => null });
   try {
+    if (
+      !isValidElement<{
+        onClick: (e: { stopPropagation: () => void }) => void;
+      }>(link) ||
+      link.type !== "button"
+    )
+      throw Error("Expected source button");
     link.props.onClick({ stopPropagation });
   } finally {
     vi.unstubAllGlobals();

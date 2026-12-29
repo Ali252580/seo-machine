@@ -9,7 +9,7 @@ import {
 } from "./contentClusters";
 import { pageTypeOf, type PageType } from "./clusterPageType";
 
-export type ResearchReference = {
+type ResearchReference = {
   url: string;
   title: string;
   excerpt: string;
@@ -153,7 +153,7 @@ export function researchDigest(
     })
     .slice(0, 10);
 }
-export type ResearchTopics = ReturnType<typeof researchDigest>;
+type ResearchTopics = ReturnType<typeof researchDigest>;
 // Use the very same passages for the outline and writing steps. Keep the
 // source's opening evidence even if it has no section shared with other sites.
 export function writingSources<T extends ResearchReference>(

@@ -271,9 +271,12 @@ function RankTrackingConfigModalContent({
               if (newLocationCode === locationCode) return;
               setLocationCode(newLocationCode);
               setLanguageCode(getLanguageCode(newLocationCode));
-              const isIran = newLocationCode === DEFAULT_RANK_TARGET.locationCode;
+              const isIran =
+                newLocationCode === DEFAULT_RANK_TARGET.locationCode;
               setTargetingMode(isIran ? "local" : "national");
-              setLocationName(isIran ? DEFAULT_RANK_TARGET.locationName : undefined);
+              setLocationName(
+                isIran ? DEFAULT_RANK_TARGET.locationName : undefined,
+              );
             }}
           />
         </div>

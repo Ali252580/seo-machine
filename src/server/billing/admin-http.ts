@@ -29,7 +29,7 @@ export async function getAdminIdentity(headers: Headers) {
     return {
       userId: account.id,
       userEmail: account.email,
-      emailVerified: account.emailVerified === true,
+      emailVerified: account.emailVerified,
     };
   }
   return resolveUserContextFromHeaders(headers);

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
 import { sql } from "drizzle-orm";
@@ -23,10 +24,20 @@ export async function readNobitex(timeout = 8000) {
     },
   );
   if (!response.ok) throw new AppError("UPSTREAM_UNAVAILABLE");
-  const result = (await response.json()) as {
-    status?: string;
-    stats?: { "usdt-rls"?: { latest?: string; isClosed?: boolean } };
-  };
+  const result = z
+    .object({
+      status: z.string().optional(),
+      stats: z
+        .object({
+          "usdt-rls": z.object({
+            latest: z.union([z.string(), z.number()]),
+            isClosed: z.boolean(),
+          }),
+        })
+        .optional(),
+    })
+    .catch({})
+    .parse(await response.json());
   const market = result.stats?.["usdt-rls"];
   const rate = Number(market?.latest);
   if (result.status !== "ok" || market?.isClosed !== false || !valid(rate))
@@ -40,10 +51,21 @@ async function readWallex() {
     signal: AbortSignal.timeout(2200),
   });
   if (!response.ok) throw new Error("Market unavailable");
-  const body = (await response.json()) as {
-    success?: boolean;
-    result?: { symbols?: { USDTTMN?: { stats?: { lastPrice?: string } } } };
-  };
+  const body = z
+    .object({
+      success: z.boolean().optional(),
+      result: z
+        .object({
+          symbols: z.object({
+            USDTTMN: z.object({
+              stats: z.object({ lastPrice: z.union([z.string(), z.number()]) }),
+            }),
+          }),
+        })
+        .optional(),
+    })
+    .catch({})
+    .parse(await response.json());
   const rate = Math.round(
     Number(body.result?.symbols?.USDTTMN?.stats?.lastPrice) * 10,
   );

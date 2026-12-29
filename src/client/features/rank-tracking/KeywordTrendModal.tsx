@@ -156,8 +156,7 @@ export function KeywordTrendModal({
             {target.keyword}
           </h3>
           <p className="text-xs text-base-content/60">
-            {domain} &middot;{" "}
-            {rankTargetLabel({ locationCode, locationName })}{" "}
+            {domain} &middot; {rankTargetLabel({ locationCode, locationName })}{" "}
             &middot; تغییرات رتبه در زمان
           </p>
         </div>

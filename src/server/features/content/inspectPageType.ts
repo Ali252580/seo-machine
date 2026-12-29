@@ -1,3 +1,4 @@
+import { isRecord } from "../storedFields";
 import { portfolioArchive } from "@/shared/portfolioLinks";
 import { load } from "cheerio";
 import { isArchive, pathType, type PageType } from "@/shared/clusterPageType";
@@ -81,7 +82,8 @@ export function inspectPageType(
       for (const item of node) collect(item, depth + 1);
       return;
     }
-    const data = node as Record<string, unknown>;
+    if (!isRecord(node)) return;
+    const data = node;
     for (const name of [data["@type"]].flat())
       if (typeof name === "string") schema.add(name.split("/").pop()!);
     collect(data["@graph"], depth + 1);

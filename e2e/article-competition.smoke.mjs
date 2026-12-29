@@ -5,6 +5,7 @@ import path from "node:path";
 
 // Exercise the actual editor state machine without credentials, paid searches or CMS writes.
 const site = "https://garden.example";
+/** @type {Record<string, string>} */
 const fixtures = {
   "/app.tsx": `import React from "react"; import { createRoot } from "react-dom/client"; import {QueryClient,QueryClientProvider} from "@tanstack/react-query"; import {ProjectContentEditor} from "/src/client/features/content/ProjectContentEditor.tsx"; const target=new URLSearchParams(location.search).get("page") || undefined; createRoot(document.querySelector("#root")).render(<QueryClientProvider client={new QueryClient()}><ProjectContentEditor projectId="sample" targetPage={target} blog={!target} draftId="topic-garden" suggestedTitle="راهنمای آبیاری بام سبز" suggestedKeyword="بام سبز"/></QueryClientProvider>);`,
   "/link.tsx": `import React from "react"; export const Link=({children,search,...rest})=><a href={"?"+new URLSearchParams(search??{})}>{children}</a>;`,
@@ -13,9 +14,9 @@ const fixtures = {
   export const getWordPressStatus=async()=>({canManage:false,connection:null});export const saveWordPressDraft=async()=>{throw Error("unexpected CMS write")};
   export const researchContentTarget=async({data})=>({wordpressChecked:false,pages:[],existingPage:data.targetPage?{url:data.targetPage,title:"راهنمای بام",text:"PRIMARY EVIDENCE"}:null,searchConsole:{status:"not_connected"},analytics:{status:"not_connected"},rankTracking:{status:"not_tracked"},clusterPlan:null,internalLinks:[]});
   export const checkTopicCoverage=async()=>({checked:true,gscStatus:"not_connected",metrics:[],pages});
-  export const getSerpAnalysis=async()=>{window.searches=(window.searches||0)+1;return {items:[{url:base+"/new-result",title:"نتیجه تازه",description:""}]}};
-  export const readArticleReferences=async()=>({attempted:1,references:[{url:"https://garden.edu/guide",title:"Garden research",reason:"Academic",excerpt:"Reference excerpt for winter irrigation."}]}); export const readMergeSource=async({data})=>{window.merge=data;return {title:"محتوای دوم",text:"SECONDARY EVIDENCE"}};
-  export const createSamSession=async()=>({id:"test"});export const sendSamVercelMessage=async({data})=>{window.promptText=data.text;return {generation:{skills:["seo-content"]},assistantMessage:{content:"<h2>عنوان نمونه</h2><p>متن آزمایشی</p>"}}};`,
+  export const getSerpAnalysis=async()=>{document.body.dataset.searches=String(Number(document.body.dataset.searches||0)+1);return {items:[{url:base+"/new-result",title:"نتیجه تازه",description:""}]}};
+  export const readArticleReferences=async()=>({attempted:1,references:[{url:"https://garden.edu/guide",title:"Garden research",reason:"Academic",excerpt:"Reference excerpt for winter irrigation."}]}); export const readMergeSource=async({data})=>{document.body.dataset.primary=data.primary;document.body.dataset.source=data.source;return {title:"محتوای دوم",text:"SECONDARY EVIDENCE"}};
+  export const createSamSession=async()=>({id:"test"});export const sendSamVercelMessage=async({data})=>{document.body.dataset.promptText=data.text;return {generation:{skills:["seo-content"]},assistantMessage:{content:"<h2>عنوان نمونه</h2><p>متن آزمایشی</p>"}}};`,
   "/presentation.js": `export const ArticleResearchSummary=()=>null,ArticleClusterSummary=()=>null,WritingPagePicker=()=>null,ArticlePreview=()=>null,ArticleTextEditor=()=>null,ArticleMediaPanel=()=>null,ContentEditorHeader=()=>null;`,
 };
 const server = await createServer({
@@ -83,6 +84,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   const home = server.resolvedUrls.local[0];
+  /** @param {string} name */
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto(home);
   await button("بررسی موضوع").click();
@@ -95,16 +97,24 @@ try {
   await approve.click();
   await button("تولید پیش‌نویس با SAM").click();
   await page.getByRole("link", { name: "نتیجه تازه" }).waitFor();
-  assert.equal(await page.evaluate(() => window.promptText), undefined);
+  assert.equal(
+    await page.evaluate(() => document.body.dataset.promptText),
+    undefined,
+  );
   await approve.click();
   await button("تولید پیش‌نویس با SAM").click();
   await page.waitForFunction(() =>
-    window.promptText?.includes("آبیاری در زمستان"),
+    document.body.dataset.promptText?.includes("آبیاری در زمستان"),
   );
-  assert.equal(await page.evaluate(() => window.searches), 1);
+  assert.equal(
+    await page.evaluate(() => Number(document.body.dataset.searches)),
+    1,
+  );
   assert.ok(
     await page.evaluate(() =>
-      window.promptText.includes("Reference excerpt for winter irrigation."),
+      document.body.dataset.promptText?.includes(
+        "Reference excerpt for winter irrigation.",
+      ),
     ),
   );
   await page.getByText(/منابع خوانده‌شده برای این پیش‌نویس/).click();
@@ -116,13 +126,16 @@ try {
   await button("ساخت پیش‌نویس ادغام").click();
   await page.getByRole("heading", { name: "چک‌لیست انتشار ادغام" }).waitFor();
   const result = await page.evaluate(() => ({
-    prompt: window.promptText,
-    merge: window.merge,
+    prompt: document.body.dataset.promptText,
+    merge: {
+      primary: document.body.dataset.primary,
+      source: document.body.dataset.source,
+    },
   }));
   assert.equal(result.merge.source, site + "/service");
   assert.equal(result.merge.primary, site + "/guide");
   assert.ok(
-    result.prompt.includes("PRIMARY EVIDENCE") &&
+    result.prompt?.includes("PRIMARY EVIDENCE") &&
       result.prompt.includes("SECONDARY EVIDENCE"),
   );
   await page.reload();

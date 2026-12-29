@@ -1,5 +1,5 @@
 import { getDatabaseProvider } from "./provider";
-import { d1Db } from "./d1/client";
+import { getD1Db } from "./d1/client";
 import { pgDb } from "./pg/client";
 
 // Per-request Postgres client scope (no-op in D1 mode). Re-exported here so
@@ -16,4 +16,4 @@ export { withPgClient } from "./pg/client";
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
 export const db = (getDatabaseProvider() === "postgres"
   ? pgDb
-  : d1Db) as unknown as typeof d1Db;
+  : getD1Db()) as unknown as ReturnType<typeof getD1Db>;

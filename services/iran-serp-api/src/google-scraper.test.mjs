@@ -3,12 +3,15 @@ import { EventEmitter } from "node:events";
 import { test } from "node:test";
 import { createGoogleScraper } from "./google-scraper.mjs";
 
-test("closes failed contexts and relaunches after a Chromium disconnect", async () => {
+await test("closes failed contexts and relaunches after a Chromium disconnect", async () => {
+  /** @type {EventEmitter[]} */
   const browsers = [];
+  /** @type {import("@playwright/test").BrowserContextOptions[]} */
   const contextOptions = [];
   let closedContexts = 0;
   const scraper = createGoogleScraper(async () => {
     const browser = new EventEmitter();
+    /** @param {import("@playwright/test").BrowserContextOptions} options */
     browser.newContext = async (options) => {
       contextOptions.push(options);
       return {

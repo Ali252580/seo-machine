@@ -1,3 +1,4 @@
+import { isValidElement } from "react";
 import { it, expect, vi } from "vitest";
 import { KeywordBookmark } from "./KeywordBookmark";
 it.each([
@@ -13,6 +14,13 @@ it.each([
       bookmarks: { pending, has: () => saved, save },
       phrase: "عبارت",
     });
+    if (
+      !isValidElement<{
+        onClick: (e: { stopPropagation: () => void }) => void;
+      }>(button) ||
+      button.type !== "button"
+    )
+      throw Error("Expected bookmark button");
     button.props.onClick({ stopPropagation });
     expect(stopPropagation).toHaveBeenCalledOnce();
     expect(save).toHaveBeenCalledTimes(calls);

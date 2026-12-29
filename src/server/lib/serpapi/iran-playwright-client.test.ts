@@ -28,14 +28,12 @@ it.each([
 it("accepts explicitly completed empty results", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        Response.json({
-          search_metadata: { status: "Success" },
-          organic_results: [],
-        }),
-      ),
+    vi.fn().mockResolvedValue(
+      Response.json({
+        search_metadata: { status: "Success" },
+        organic_results: [],
+      }),
+    ),
   );
   expect(
     (

@@ -141,6 +141,13 @@ describe("previousPeriod", () => {
   });
 });
 
+const metric = (key: string, clicks: number, impressions: number) => ({
+  keys: [key],
+  clicks,
+  impressions,
+  ctr: clicks / impressions,
+  position: 4,
+});
 it("uses complete 7- and 28-day periods so weekday mixes are comparable", () => {
   const now = new Date("2026-07-01T12:00:00Z");
   expect(searchPerformancePeriods("last_7_days", now)).toEqual({
@@ -154,13 +161,6 @@ it("uses complete 7- and 28-day periods so weekday mixes are comparable", () => 
 });
 
 it("ranks losses by actual click change and preserves unreported rows as missing", () => {
-  const metric = (key: string, clicks: number, impressions: number) => ({
-    keys: [key],
-    clicks,
-    impressions,
-    ctr: clicks / impressions,
-    position: 4,
-  });
   const result = buildSearchChanges(
     [
       metric("/rate", 0, 100),

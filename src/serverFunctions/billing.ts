@@ -105,8 +105,3 @@ export type BillingUsageEvent = {
   value: number;
   properties: Record<string, z.infer<typeof billingUsagePropertySchema>>;
 };
-
-export const getBillingUsageEvents = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
-  .validator(z.object({ start: z.number(), end: z.number() }))
-  .handler(async (): Promise<BillingUsageEvent[]> => []);

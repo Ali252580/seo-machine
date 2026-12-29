@@ -7,6 +7,9 @@
     "cli-auth.ts",
     // Site-audit aux worker entry (wrangler.audit.jsonc)
     "src/audit-worker.ts",
+    "src/server.vercel.ts",
+    "e2e/*.smoke.mjs",
+    "services/iran-serp-api/src/{server,live-worker,*.test}.mjs",
     "src/start.ts",
     "src/router.tsx",
     "src/routes/**/*.ts",
@@ -29,6 +32,8 @@
     "**/*.{js,mjs,ts,tsx}",
     "!src/routeTree.gen.ts",
     "!web/**",
+    "!apps/web/.next/**",
+    "!packages/db/.prisma-client/**",
     // Alchemy state/bundle artifacts (gitignored)
     "!.alchemy/**",
     "!badseo/**",
@@ -37,6 +42,8 @@
   // Disable Drizzle plugin - it tries to load drizzle.config.ts which imports cloudflare:workers
   "drizzle": false,
   "ignoreDependencies": [
+    // Installed separately by services/iran-serp-api/package.json.
+    "playwright",
     // Tailwindcss used via @tailwindcss/vite plugin
     "tailwindcss",
     "daisyui",

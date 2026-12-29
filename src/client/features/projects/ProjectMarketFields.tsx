@@ -1,5 +1,8 @@
 import { LocationSelect } from "@/client/components/LocationSelect";
-import { getLanguageCode, SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
+import {
+  getLanguageCode,
+  SERP_LANGUAGE_OPTIONS,
+} from "@/shared/keyword-locations";
 import type { ProjectMarket } from "@/client/features/projects/types";
 
 /**
@@ -17,7 +20,6 @@ export function ProjectMarketFields({
   onChange: (market: ProjectMarket) => void;
   hideLanguageOnMobile?: boolean;
 }) {
-
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="flex flex-col gap-1.5 text-sm">

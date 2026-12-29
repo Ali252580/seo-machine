@@ -4,11 +4,8 @@ import {
 } from "@tanstack/react-start/server";
 import { waitUntil } from "@vercel/functions";
 import { withPgClient } from "@/db";
-import {
-  createOpenSeoOAuthProvider,
-  type OpenSeoOAuthEnv,
-} from "@/server/mcp/oauth-provider";
-import { vercelOAuthKv } from "@/server/mcp/vercel-oauth-kv";
+import { createOpenSeoOAuthProvider } from "@/server/mcp/oauth-provider";
+import { vercelOAuthKv } from "@/db/vercel-oauth-kv";
 
 const startHandler = createStartHandler(defaultStreamHandler);
 const oauthProvider = createOpenSeoOAuthProvider(startHandler);
@@ -33,8 +30,8 @@ export default {
         {
           ...process.env,
           // This adapter implements the KV operations used by the provider.
-          OAUTH_KV: vercelOAuthKv as unknown as KVNamespace,
-        } as OpenSeoOAuthEnv,
+          OAUTH_KV: vercelOAuthKv,
+        },
         createVercelContext(),
       );
       if (

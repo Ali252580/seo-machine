@@ -158,7 +158,7 @@ export function SearchFilters({ state }: { state: PerformanceState }) {
                     className="btn btn-outline btn-sm h-auto min-h-8 max-w-full"
                     aria-pressed={
                       pageRegex?.expression === expression &&
-                      pageRegex.operator === "includingRegex" &&
+                      pageRegex?.operator === "includingRegex" &&
                       !focusedPage
                     }
                     onClick={() =>

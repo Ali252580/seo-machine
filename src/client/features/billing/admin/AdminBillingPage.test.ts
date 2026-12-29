@@ -1,3 +1,6 @@
+vi.mock("@/serverFunctions/projectGuest", () => ({
+  editProjectGuest: vi.fn(),
+}));
 vi.mock("@/serverFunctions/teamAdmin", () => ({
   queueDirectoryExport: vi.fn(),
   fetchDirectoryExport: vi.fn(),

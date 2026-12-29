@@ -1,3 +1,4 @@
+import { sort as sortCopy } from "remeda";
 import { sameSitePage } from "./contentClusters";
 
 type Row = {
@@ -90,7 +91,7 @@ export function exactQueryMetrics(rows: Row[], domain: string, query: string) {
 export function suggestedPrimary(
   metrics: ReturnType<typeof exactQueryMetrics>,
 ) {
-  const sorted = [...metrics].sort((a, b) => b.clicks - a.clicks);
+  const sorted = sortCopy([...metrics], (a, b) => b.clicks - a.clicks);
   return sorted.length >= 2 && sorted[0].clicks > sorted[1].clicks
     ? sorted[0].url
     : null;
@@ -103,7 +104,9 @@ export function comparisonKey(
 ) {
   return JSON.stringify([
     topicKey,
-    [...new Set(urls.map(pageIdentity))].sort(),
-    [...new Set(drafts)].sort(),
+    sortCopy([...new Set(urls.map(pageIdentity))], (a, b) =>
+      a.localeCompare(b),
+    ),
+    sortCopy([...new Set(drafts)], (a, b) => a.localeCompare(b)),
   ]);
 }

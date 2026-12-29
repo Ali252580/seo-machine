@@ -1,6 +1,6 @@
 import { AppError } from "@/server/lib/errors";
 
-export type ArticleImageMime = "image/jpeg" | "image/png" | "image/webp";
+type ArticleImageMime = "image/jpeg" | "image/png" | "image/webp";
 
 export function isArticleImageMime(value: string): value is ArticleImageMime {
   return (

@@ -1,4 +1,4 @@
-import { parseDocument } from "htmlparser2";
+import { ElementType, parseDocument } from "htmlparser2";
 import { isArticleLinkTag } from "@/shared/articleLink";
 import { isSupportedArticleHtml } from "@/shared/articleDraft";
 
@@ -19,12 +19,12 @@ export const canEditArticleVisually = isSupportedArticleHtml;
 
 export function normalizeEditorHtml(html: string): string {
   function render(node: Node): string {
-    if (node.type === "text")
+    if (node.type === ElementType.Text)
       return node.data
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
-    if (node.type !== "tag") return "";
+    if (node.type !== ElementType.Tag) return "";
     if (node.name === "a") {
       const href = (node.attribs.href ?? "")
         .replace(/&/g, "&amp;")

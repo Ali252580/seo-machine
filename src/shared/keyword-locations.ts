@@ -26,7 +26,7 @@ export const DEFAULT_RANK_TARGET = {
   locationName: TEHRAN_LOCATION_NAME,
   languageCode: "fa",
 } as const;
-export const DEFAULT_LOCATION_CODE = IRAN_LOCATION_CODE;
+export const DEFAULT_LOCATION_CODE = DEFAULT_RANK_TARGET.locationCode;
 
 /**
  * Human-readable form of a canonical DataForSEO location_name, whose segments

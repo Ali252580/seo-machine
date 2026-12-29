@@ -92,25 +92,7 @@ export function articleDraftKey(
   return `openseo-${blog ? "blog" : "article"}-${projectId}${targetPage ? `:${targetPage}` : draftId ? `:draft:${draftId}` : ""}`;
 }
 
-/** Resolve a complete snapshot so missing drafts never inherit another page's fields. */
-export function loadArticleDraft(
-  storageKey: string,
-  targetPage?: string,
-  suggestedTitle?: string,
-  blog = false,
-  suggestedKeyword?: string,
-  suggestedBrief?: string,
-) {
-  let data: z.infer<typeof localDraft> | undefined;
-  let storageError = false;
-  try {
-    const saved = localDraft.safeParse(
-      JSON.parse(localStorage.getItem(storageKey) ?? "null"),
-    );
-    if (saved.success) data = saved.data;
-  } catch {
-    storageError = true;
-  }
+function draftPageSlug(targetPage?: string) {
   let pageSlug = "";
   if (targetPage) {
     try {
@@ -125,6 +107,29 @@ export function loadArticleDraft(
       /* Preserve literal percent characters. */
     }
   }
+  return pageSlug;
+}
+
+/** Resolve a complete snapshot so missing drafts never inherit another page's fields. */
+export function loadArticleDraft(
+  storageKey: string,
+  targetPage?: string,
+  suggestedTitle?: string,
+  blog = false,
+  ...suggestions: [suggestedKeyword?: string, suggestedBrief?: string]
+) {
+  const [suggestedKeyword, suggestedBrief] = suggestions;
+  let data: z.infer<typeof localDraft> | undefined;
+  let storageError = false;
+  try {
+    const saved = localDraft.safeParse(
+      JSON.parse(localStorage.getItem(storageKey) ?? "null"),
+    );
+    if (saved.success) data = saved.data;
+  } catch {
+    storageError = true;
+  }
+  const pageSlug = draftPageSlug(targetPage);
   const pageName = targetPage
     ? (recommendationPage(targetPage)?.title ?? "")
     : "";
@@ -163,15 +168,23 @@ export function persistArticleDraft(
 }
 
 /** Keeps article drafts isolated by project and target URL. */
-export function useArticleDraft(
-  projectId: string,
-  targetPage?: string,
-  suggestedTitle?: string,
+export function useArticleDraft({
+  projectId,
+  targetPage,
+  suggestedTitle,
   blog = false,
-  draftId?: string,
-  suggestedKeyword?: string,
-  suggestedBrief?: string,
-) {
+  draftId,
+  suggestedKeyword,
+  suggestedBrief,
+}: {
+  projectId: string;
+  targetPage?: string;
+  suggestedTitle?: string;
+  blog?: boolean;
+  draftId?: string;
+  suggestedKeyword?: string;
+  suggestedBrief?: string;
+}) {
   const [brief, setBrief] = useState("");
   const [referenceUrls, setReferenceUrls] = useState("");
   const [researchWeb, setResearchWeb] = useState(true);

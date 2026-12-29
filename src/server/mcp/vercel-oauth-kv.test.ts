@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const execute = vi.hoisted(() => vi.fn());
 vi.mock("@/db/pg/client", () => ({ pgDb: { execute } }));
 
-import { vercelOAuthKv } from "./vercel-oauth-kv";
+import { vercelOAuthKv } from "@/db/vercel-oauth-kv";
 
 beforeEach(() => execute.mockReset());
 

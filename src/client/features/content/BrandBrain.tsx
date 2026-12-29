@@ -1,3 +1,4 @@
+import { formText } from "@/client/lib/formText";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -117,7 +118,7 @@ export function BrandBrain({
                 const updates = keys
                   .map((section) => ({
                     section,
-                    content: String(form.get(section) ?? "").trim(),
+                    content: formText(form, section).trim(),
                   }))
                   .filter((u) => u.content !== value(u.section).trim());
                 if (updates.length)

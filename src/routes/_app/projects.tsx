@@ -1,3 +1,4 @@
+import { SharedProject } from "@/client/features/projects/SharedProject";
 import {
   WorkspaceTitle,
   headerAction,
@@ -69,6 +70,9 @@ function ProjectsPage() {
             پروژهٔ جدید
           </button>
         </WorkspaceTitle>
+        {isHostedClientAuthMode() && session?.user.id && (
+          <SharedProject uid={session.user.id} />
+        )}
         {projectsQuery.isLoading ? (
           <div className="flex justify-center py-10">
             <span className="loading loading-spinner loading-md" />

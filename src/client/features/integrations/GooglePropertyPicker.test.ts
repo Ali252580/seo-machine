@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -7,7 +8,7 @@ vi.mock("@/client/features/integrations/GoogleAccountRemovalDialog", () => ({
   GoogleAccountRemovalDialog: () => null,
 }));
 vi.mock("react", async (importOriginal) => {
-  const react = await importOriginal<typeof import("react")>();
+  const react = await importOriginal<typeof React>();
   return {
     ...react,
     // Open the picker while rendering on the server so its account list is testable.

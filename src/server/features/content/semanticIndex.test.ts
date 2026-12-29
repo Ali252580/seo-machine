@@ -10,7 +10,10 @@ import {
   type Index,
 } from "./semanticIndex";
 import { embedProject } from "./embedProject";
-const mocks = vi.hoisted(() => ({ balance: vi.fn(), charge: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  balance: vi.fn(),
+  charge: vi.fn<(input: { costUsd: number }) => Promise<unknown>>(),
+}));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: async () => "test",
 }));
@@ -21,6 +24,17 @@ vi.mock("@/server/billing/subscription", () => ({
 const vec = (n: number) =>
   Array.from({ length: dimensions }, (_, i) => (i === n ? 1 : 0));
 const domain = "one.ir";
+const baseIndex: Omit<Index, "docs"> = {
+  domain,
+  projectId: "p",
+  model: embeddingModel,
+  updated: new Date().toISOString(),
+  rules: "",
+  tokens: 0,
+  credits: 0,
+  costUsd: 0,
+  runs: 0,
+};
 const customer = {
   projectId: "one",
   organizationId: "org",
@@ -59,7 +73,7 @@ it("scopes pages, deduplicates URL variants and skips gallery, category and thin
   );
   expect(docs).toHaveLength(6);
   expect(
-    matches({ docs, rules: "" } as Index, "روف گاردن").map((r) => r.url),
+    matches({ ...baseIndex, docs, rules: "" }, "روف گاردن").map((r) => r.url),
   ).toEqual(["https://one.ir/a"]);
 });
 it("ranks a semantic match without word overlap and never labels title-only matching semantic", () => {
@@ -72,12 +86,14 @@ it("ranks a semantic match without word overlap and never labels title-only matc
     ["آبدهی قطره‌ای"],
   );
   docs.forEach((d, i) => (d.vector = compress(vec(i % 2))));
-  expect(matches({ docs, rules: "" } as Index, "آبدهی قطره‌ای")).toMatchObject([
-    { title: "آبیاری گیاهان", semantic: true },
-  ]);
   expect(
-    matches({ docs, rules: "آبیاری گیاهان = آب دادن" } as Index, "آب دادن")[0]
-      .semantic,
+    matches({ ...baseIndex, docs, rules: "" }, "آبدهی قطره‌ای"),
+  ).toMatchObject([{ title: "آبیاری گیاهان", semantic: true }]);
+  expect(
+    matches(
+      { ...baseIndex, docs, rules: "آبیاری گیاهان = آب دادن" },
+      "آب دادن",
+    )[0].semantic,
   ).toBe(false);
   expect(synonymsFor("بام سبز = روف گاردن", "طرح بام سبزه")).toEqual([]);
 });
@@ -96,8 +112,9 @@ it("bounds spend, reuses unchanged vectors, drops removed pages and indexes chan
     30000,
   );
   const old = {
+    ...baseIndex,
     docs: docs.slice(0, 3).map((d) => ({ ...d, vector: compress(vec(1)) })),
-  } as Index;
+  };
   expect(batch([docs[0], { ...docs[1], text: "تغییر" }], old).inputs).toEqual([
     "تغییر",
   ]);
@@ -105,16 +122,18 @@ it("bounds spend, reuses unchanged vectors, drops removed pages and indexes chan
 it("submits only text, pairs response indices with the right input and records actual usage once", async () => {
   mocks.balance.mockResolvedValue({ depleted: false, monthlyRemaining: 1 });
   mocks.charge.mockResolvedValue({ monthlyCredits: 1, topupCredits: 0 });
-  const fetcher = vi.fn().mockResolvedValue(
-    Response.json({
-      model: embeddingModel,
-      data: [
-        { index: 1, embedding: vec(2) },
-        { index: 0, embedding: vec(1) },
-      ],
-      usage: { total_tokens: 900 },
-    }),
-  );
+  const fetcher = vi
+    .fn<(url: string, request: { body: string }) => Promise<Response>>()
+    .mockResolvedValue(
+      Response.json({
+        model: embeddingModel,
+        data: [
+          { index: 1, embedding: vec(2) },
+          { index: 0, embedding: vec(1) },
+        ],
+        usage: { total_tokens: 900 },
+      }),
+    );
   vi.stubGlobal("fetch", fetcher);
   const result = await embedProject(["الف", "ب"], customer);
   expect(result.vectors.get("الف")).toBe(compress(vec(1)));
@@ -128,15 +147,13 @@ it("submits only text, pairs response indices with the right input and records a
   expect(mocks.charge.mock.calls[0][0].costUsd).toBeCloseTo(0.000018, 9);
 });
 it("refuses requests with an empty wallet and rejects incomplete responses without debiting", async () => {
-  const fetcher = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json({
-        model: embeddingModel,
-        data: [],
-        usage: { total_tokens: 1 },
-      }),
-    );
+  const fetcher = vi.fn().mockResolvedValue(
+    Response.json({
+      model: embeddingModel,
+      data: [],
+      usage: { total_tokens: 1 },
+    }),
+  );
   vi.stubGlobal("fetch", fetcher);
   mocks.balance
     .mockResolvedValueOnce({ depleted: true, monthlyRemaining: 0 })

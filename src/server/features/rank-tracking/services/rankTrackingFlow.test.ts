@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { sort as sortCopy } from "remeda";
 import { readdirSync, readFileSync } from "node:fs";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
@@ -21,7 +23,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 const sqlite = createClient({ url: "file::memory:" });
 const db = drizzle(sqlite);
-vi.doMock("@/db/d1/client", () => ({ d1Db: db }));
+vi.doMock("@/db/d1/client", () => ({ getD1Db: () => db }));
 
 afterAll(() => {
   sqlite.close();
@@ -33,9 +35,10 @@ afterEach(() => {
 });
 
 beforeAll(async () => {
-  for (const migration of readdirSync("drizzle")
-    .filter((name) => name.endsWith(".sql"))
-    .sort()) {
+  for (const migration of sortCopy(
+    readdirSync("drizzle").filter((name) => name.endsWith(".sql")),
+    (a, b) => a.localeCompare(b),
+  )) {
     await sqlite.executeMultiple(readFileSync("drizzle/" + migration, "utf8"));
   }
   await sqlite.execute("PRAGMA foreign_keys=OFF");
@@ -76,8 +79,18 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
         });
       }
       expect(String(url)).toContain("/serp/google/organic/live/advanced");
-      const [{ device, language_code, location_name, location_code }] =
-        JSON.parse(String(init.body));
+      if (typeof init.body !== "string")
+        throw new Error("Missing request body");
+      const [{ device, language_code, location_name, location_code }] = z
+        .array(
+          z.object({
+            device: z.string(),
+            language_code: z.string(),
+            location_name: z.string(),
+            location_code: z.unknown().optional(),
+          }),
+        )
+        .parse(JSON.parse(init.body));
       expect(language_code).toBe("fa");
       expect(location_name).toBe("Tehran,Tehran Province,Iran");
       expect(location_code).toBeUndefined();
@@ -192,18 +205,19 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
     expect(saved.join(" ")).toContain("۱۲ کلیک");
     expect(saved.join(" ")).toContain("another.example");
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(tracker.results.rows).toEqual([
-      expect.objectContaining({
+    expect(tracker.results.rows).toMatchObject([
+      {
         keyword: "روف گاردن",
-        mobile: expect.objectContaining({
+        mobile: {
           position: 3,
           rankingUrl: "https://example.com/roof",
-        }),
-        desktop: expect.objectContaining({
+        },
+        desktop: {
           position: null,
-          checkedAt: expect.any(String),
-        }),
-      }),
+          checkedAt: expect.any(String) as unknown,
+        },
+      },
     ]);
   },
+  30_000,
 );

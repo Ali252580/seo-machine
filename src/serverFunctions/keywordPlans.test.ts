@@ -3,9 +3,9 @@ import { advanceKeywordPlan, removeKeywordPlan } from "./keywordPlans";
 const mock = vi.hoisted(() => ({
   auth: vi.fn(),
   pages: vi.fn(),
-  read: vi.fn(),
-  write: vi.fn(),
-  commit: vi.fn(),
+  read: vi.fn<(conditions: unknown) => unknown>(),
+  write: vi.fn<(row: { content: string }) => unknown>(),
+  commit: vi.fn<(conditions: unknown) => unknown>(),
   delete: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({
@@ -59,7 +59,7 @@ vi.mock("@/db", () => ({
       }),
     }),
     update: () => ({
-      set: (doc: unknown) => {
+      set: (doc: { content: string }) => {
         mock.write(doc);
         return {
           where: (conditions: unknown) => ({

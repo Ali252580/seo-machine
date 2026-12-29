@@ -123,16 +123,16 @@ function buildPerformanceColumns({
   return [
     performanceColumnHelper.accessor("pagePath", {
       header: ({ column }) => <SortableHeader column={column} label="URL" />,
-      cell: ({ getValue }) => (
-        <span className="text-xs">{getValue() ?? "-"}</span>
+      cell: ({ row }) => (
+        <span className="text-xs">{row.original.pagePath ?? "-"}</span>
       ),
       sortingFn: nullableStringSort,
       meta: { cellClassName: "max-w-[180px] truncate" },
     }),
     performanceColumnHelper.accessor("strategy", {
       header: ({ column }) => <SortableHeader column={column} label="دستگاه" />,
-      cell: ({ getValue }) => (
-        <span className="capitalize text-xs">{getValue()}</span>
+      cell: ({ row }) => (
+        <span className="capitalize text-xs">{row.original.strategy}</span>
       ),
     }),
     performanceColumnHelper.display({
@@ -160,23 +160,27 @@ function buildPerformanceColumns({
     }),
     performanceColumnHelper.accessor("performanceScore", {
       header: ({ column }) => <SortableHeader column={column} label="عملکرد" />,
-      cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
+      cell: ({ row }) => (
+        <LighthouseScoreBadge score={row.original.performanceScore} />
+      ),
       sortingFn: nullableNumberSort,
     }),
     performanceColumnHelper.accessor("accessibilityScore", {
       header: ({ column }) => <SortableHeader column={column} label="A11y" />,
-      cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
+      cell: ({ row }) => (
+        <LighthouseScoreBadge score={row.original.accessibilityScore} />
+      ),
       sortingFn: nullableNumberSort,
     }),
     performanceColumnHelper.accessor("seoScore", {
       header: ({ column }) => <SortableHeader column={column} label="SEO" />,
-      cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
+      cell: ({ row }) => <LighthouseScoreBadge score={row.original.seoScore} />,
       sortingFn: nullableNumberSort,
     }),
     performanceColumnHelper.accessor("lcpMs", {
       header: ({ column }) => <SortableHeader column={column} label="LCP" />,
-      cell: ({ getValue }) => {
-        const value = getValue();
+      cell: ({ row }) => {
+        const value = row.original.lcpMs;
         return value ? (
           <span className="text-xs">{(value / 1000).toFixed(1)}s</span>
         ) : (
@@ -187,8 +191,8 @@ function buildPerformanceColumns({
     }),
     performanceColumnHelper.accessor("cls", {
       header: ({ column }) => <SortableHeader column={column} label="CLS" />,
-      cell: ({ getValue }) => {
-        const value = getValue();
+      cell: ({ row }) => {
+        const value = row.original.cls;
         return value != null ? (
           <span className="text-xs">{value.toFixed(3)}</span>
         ) : (
@@ -199,8 +203,8 @@ function buildPerformanceColumns({
     }),
     performanceColumnHelper.accessor("inpMs", {
       header: ({ column }) => <SortableHeader column={column} label="INP" />,
-      cell: ({ getValue }) => {
-        const value = getValue();
+      cell: ({ row }) => {
+        const value = row.original.inpMs;
         return value ? (
           <span className="text-xs">{Math.round(value)}ms</span>
         ) : (
@@ -211,8 +215,8 @@ function buildPerformanceColumns({
     }),
     performanceColumnHelper.accessor("ttfbMs", {
       header: ({ column }) => <SortableHeader column={column} label="TTFB" />,
-      cell: ({ getValue }) => {
-        const value = getValue();
+      cell: ({ row }) => {
+        const value = row.original.ttfbMs;
         return value ? (
           <span className="text-xs">{Math.round(value)}ms</span>
         ) : (

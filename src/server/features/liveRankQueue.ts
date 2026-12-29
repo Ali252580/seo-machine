@@ -3,8 +3,53 @@ import { liveAllowed } from "./liveRankAccess";
 import { db } from "@/db";
 import { projectContextSections as table, projects } from "@/db/schema";
 import { z } from "zod";
-import { belongsTo, measure, webUrl, type Run } from "@/shared/liveRank";
+import {
+  belongsTo,
+  targetSchema,
+  measure,
+  webUrl,
+  type Run,
+} from "@/shared/liveRank";
 
+const snapshotSchema = z.object({
+  state: z.enum(["FOUND", "NOT_IN_OBSERVED_RANGE", "PARTIAL"]),
+  rank: z.number().nullable(),
+  url: z.string().nullable(),
+  hits: z.array(z.object({ position: z.number(), url: z.string() })),
+  complete: z.boolean(),
+  count: z.number(),
+  observedAt: z.string(),
+  city: z.string(),
+  device: z.enum(["mobile", "desktop"]),
+  country: z.string(),
+  evidence: z.enum(["list", "found", "missing"]),
+  source: z.enum(["IRAN_VPS", "USER_CONFIRMED"]),
+  version: z.number(),
+  locationVerification: z.enum(["BROWSER_TARGET", "SELF_REPORTED"]),
+});
+const storedRun = z.object({
+  id: z.string(),
+  target: targetSchema,
+  created: z.string(),
+  finished: z.string().optional(),
+  started: z.string().optional(),
+  lease: z.string().optional(),
+  retryAt: z.number().optional(),
+  retried: z.boolean().optional(),
+  error: z
+    .enum([
+      "GOOGLE_RATE_LIMIT",
+      "GOOGLE_CHALLENGE",
+      "TIMEOUT",
+      "UNREADABLE",
+      "BROWSER_ERROR",
+    ])
+    .optional(),
+  snapshot: snapshotSchema.optional(),
+});
+export function parseStoredRun(content: string): Run {
+  return storedRun.parse(JSON.parse(content));
+}
 const tag = "system:live-rank:worker:";
 export function prefix(user: string) {
   return (
@@ -47,7 +92,7 @@ export async function connection(projectId: string, user: string) {
   };
 }
 const result = z.object({ id: z.string().uuid(), lease: z.string().uuid() });
-export const workerMessage = z.discriminatedUnion("kind", [
+const workerMessage = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("poll") }),
   result.extend({
     kind: z.literal("failed"),
@@ -141,7 +186,7 @@ async function claim(a: Auth) {
     )
     .orderBy(asc(table.updatedAt));
   const list = rows
-    .map(({ content }) => ({ content, run: JSON.parse(content) as Run }))
+    .map(({ content }) => ({ content, run: parseStoredRun(content) }))
     .filter(({ run }) => belongsTo(a.domain, run.target));
   const now = Date.now();
   for (const { run } of list) {
@@ -197,7 +242,7 @@ async function finish(a: Auth, m: Exclude<Input, { kind: "poll" }>) {
     .where(rowFor(a.projectId, a.namespace + m.id))
     .limit(1);
   if (!row) return;
-  const r: Run = JSON.parse(row.content);
+  const r = parseStoredRun(row.content);
   if (
     !belongsTo(a.domain, r.target) ||
     !r.started ||

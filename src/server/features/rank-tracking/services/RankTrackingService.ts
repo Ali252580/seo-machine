@@ -59,7 +59,8 @@ async function createConfig(input: {
   const normalizedDomain = normalizeDomain(input.domain);
 
   // An explicit country without a city is a national tracker.
-  const useDefaultTarget = input.locationCode === undefined && !input.locationName;
+  const useDefaultTarget =
+    input.locationCode === undefined && !input.locationName;
   const { locationCode, languageCode } = resolveMarket(
     input,
     useDefaultTarget ? DEFAULT_RANK_TARGET : input.projectMarket,

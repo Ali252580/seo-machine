@@ -1,22 +1,15 @@
+import { articleEvidence } from "./articleEvidence.fixture";
 import { expect, it } from "vitest";
 import { buildArticlePrompt } from "./buildArticlePrompt";
 import { fallbackOutline } from "./fallbackOutline";
 it("keeps unrelated comparisons out of suggested sections for a definition", () => {
-  const evidence = {
-    wordpressChecked: false,
-    pages: [],
-    existingPage: null,
-    searchConsole: { status: "not_connected" },
-    analytics: { status: "not_connected" },
-    rankTracking: { status: "not_tracked" },
-    clusterPlan: null,
-    internalLinks: [],
+  const evidence = articleEvidence({
     synonyms: ["روف گاردن", "بام سبز"],
     googleIdeas: [
       { phrase: "فرق روف گاردن و تراس سبز", action: "section" },
       { phrase: "اجزای روف گاردن", action: "section" },
     ],
-  } as unknown as Parameters<typeof buildArticlePrompt>[2];
+  });
   const prompt = buildArticlePrompt(
     "روف گاردن چیه",
     "روف گاردن چیست؟",

@@ -44,9 +44,7 @@ export function GoogleConnectedState({
             className="btn btn-outline btn-sm border-base-300"
             onClick={onChange}
           >
-            {canManage
-              ? "تغییر سایت یا حساب"
-              : "مدیریت حساب‌های گوگل"}
+            {canManage ? "تغییر سایت یا حساب" : "مدیریت حساب‌های گوگل"}
           </button>
           {canManage ? (
             <button

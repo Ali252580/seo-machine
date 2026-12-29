@@ -120,11 +120,9 @@ const iranPlaywrightResponseSchema = z
   })
   .passthrough();
 
-export type IranPlaywrightResponse = z.infer<
-  typeof iranPlaywrightResponseSchema
->;
+type IranPlaywrightResponse = z.infer<typeof iranPlaywrightResponseSchema>;
 
-export interface IranPlaywrightRequest {
+interface IranPlaywrightRequest {
   keyword: string;
   languageCode: string;
   locationName?: string;

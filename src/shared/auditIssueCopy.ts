@@ -119,8 +119,11 @@ const copy = {
   ],
 } as const satisfies Record<AuditIssueType, readonly [string, string]>;
 
+function isIssue(type: string): type is AuditIssueType {
+  return Object.hasOwn(copy, type);
+}
 export function auditIssueCopy(type: string): readonly [string, string] {
-  return Object.hasOwn(copy, type)
-    ? copy[type as AuditIssueType]
+  return isIssue(type)
+    ? copy[type]
     : ["مورد ثبت‌شده در ممیزی", "جزئیات صفحات درگیر را بررسی کنید."];
 }

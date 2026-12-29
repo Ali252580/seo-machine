@@ -1,3 +1,4 @@
+import { sort as sortCopy } from "remeda";
 import type { KeywordResearchRow } from "@/types/keywords";
 import { normalizeTopicText } from "@/shared/contentClusters";
 
@@ -9,8 +10,10 @@ export function autoTopicCandidates(
 ) {
   const base = normalizeTopicText(seed);
   const seen = new Set<string>();
-  return [...rows]
-    .sort((a, b) => (b.searchVolume ?? 0) - (a.searchVolume ?? 0))
+  return sortCopy(
+    [...rows],
+    (a, b) => (b.searchVolume ?? 0) - (a.searchVolume ?? 0),
+  )
     .filter((row) => {
       const key = normalizeTopicText(row.keyword);
       if (key.length < 2 || row.keyword.length > 100 || seen.has(key))

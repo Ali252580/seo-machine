@@ -64,7 +64,7 @@ function pageTerms(
 const band = (position: number) =>
   [1.5, 3.5, 5.5, 10.5, 20.5].findIndex((x) => position <= x);
 // Compare only with other pages on this property in a similar position range.
-export function ctrReference(key: string, pages: Map<string, Total>) {
+function ctrReference(key: string, pages: Map<string, Total>) {
   const page = pages.get(key);
   if (!page || page.impressions < 100 || band(page.position) < 0) return null;
   const peers = [...pages].filter(

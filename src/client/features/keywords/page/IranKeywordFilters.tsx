@@ -1,8 +1,5 @@
-import {
-  inIranGroup,
-  iranFilters,
-  type IranFilter,
-} from "@/shared/iranKeywordResearch";
+import { keys as typedKeys } from "remeda";
+import { inIranGroup, iranFilters } from "@/shared/iranKeywordResearch";
 import type { KeywordResearchControllerState } from "./types";
 const date = (day: string) =>
   new Date(day + "T12:00:00Z").toLocaleDateString("fa-IR", {
@@ -58,7 +55,7 @@ export function IranKeywordFilters({
         aria-label="گروه کلمات"
         className="flex flex-wrap gap-1.5"
       >
-        {(Object.keys(iranFilters) as IranFilter[]).map((key) => {
+        {typedKeys(iranFilters).map((key) => {
           const count =
             matches.filter((row) => inIranGroup(row, key)).length -
             (key === "all" && !controller.includeVariants && group === "all"

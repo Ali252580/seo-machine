@@ -22,7 +22,7 @@ export type Scope = Feature | "account";
 export function isFeature(s: string): s is Feature {
   return Object.hasOwn(featureLabels, s);
 }
-export function routeFeature(path: string) {
+function routeFeature(path: string) {
   const key = path.split("/").filter(Boolean);
   const slug = key[0] === "p" ? key[2] : key[0] === "ai" ? "ai" : undefined;
   return slug && isFeature(slug) ? slug : undefined;

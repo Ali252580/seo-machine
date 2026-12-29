@@ -5,6 +5,7 @@ import type * as ClusterStore from "./contentClusters";
 vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
 let client: Client;
 let store: typeof ClusterStore;
+let writeContentClusters: typeof ClusterStore.writeContentClusters;
 beforeAll(async () => {
   client = createClient({ url: "file::memory:" });
   vi.doMock("@/db", () => ({ db: drizzle(client) }));
@@ -12,6 +13,7 @@ beforeAll(async () => {
     `CREATE TABLE project_context_sections (project_id TEXT NOT NULL, key TEXT NOT NULL, title TEXT, content TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT NOT NULL, PRIMARY KEY(project_id, key))`,
   );
   store = await import("./contentClusters");
+  ({ writeContentClusters } = store);
 });
 afterAll(() => client.close());
 it("retains article identity and category membership after reopening", async () => {
@@ -53,10 +55,10 @@ it("persists maps independently per project and supports replacing and clearing 
     },
   ];
   expect(await store.readContentClusters("a")).toEqual([]);
-  await store.writeContentClusters("a", clusters);
+  await writeContentClusters("a", clusters);
   expect(await store.readContentClusters("a")).toEqual(clusters);
   expect(await store.readContentClusters("b")).toEqual([]);
-  await store.writeContentClusters("a", []);
+  await writeContentClusters("a", []);
   expect(await store.readContentClusters("a")).toEqual([]);
 });
 
@@ -73,8 +75,8 @@ it("removes just the confirmed group even with an unrelated legacy duplicate and
     pillar: { url: "https://site.test/hub", title: "گروه دیگر" },
     pages: [{ url: "https://www.site.test/hub/", title: "قدیمی" }],
   };
-  await store.writeContentClusters("tenant-1", [terrace, other]);
-  await store.writeContentClusters("tenant-2", [terrace]);
+  await writeContentClusters("tenant-1", [terrace, other]);
+  await writeContentClusters("tenant-2", [terrace]);
   expect((await store.removeCluster("tenant-1", terrace)).status).toBe("saved");
   expect(await store.readContentClusters("tenant-1")).toEqual([other]);
   expect(await store.readContentClusters("tenant-2")).toEqual([terrace]);
@@ -92,7 +94,7 @@ it("does not delete a group edited elsewhere or revive a deleted group from an o
     pillar: { ...group.pillar, title: "تغییر کرده" },
     pages: [],
   };
-  await store.writeContentClusters("race", [edited]);
+  await writeContentClusters("race", [edited]);
   expect((await store.removeCluster("race", group)).status).toBe("conflict");
   expect(await store.readContentClusters("race")).toEqual([edited]);
   await store.removeCluster("race", edited);

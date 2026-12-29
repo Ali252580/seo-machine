@@ -114,7 +114,7 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
       {data.total > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-3">
-            <span>{data.pages.toLocaleString("fa")} صفحه</span>
+            <span>{data.pageCount.toLocaleString("fa")} صفحه</span>
             <span>{data.keywords.toLocaleString("fa")} عبارت</span>
             <span>
               {data.indexed.toLocaleString("fa")} از{" "}

@@ -131,8 +131,8 @@ export function measure(t: Target, input: Observation) {
       : "PARTIAL";
   return {
     state,
-    rank: hits[0]?.position ?? null,
-    url: hits[0]?.url ?? null,
+    rank: hits.at(0)?.position ?? null,
+    url: hits.at(0)?.url ?? null,
     hits,
     complete,
     count: o.count,

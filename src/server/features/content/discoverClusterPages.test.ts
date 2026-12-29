@@ -4,7 +4,13 @@ const mocks = vi.hoisted(() => ({
   wp: vi.fn(),
   gsc: vi.fn(),
   discover: vi.fn(),
-  read: vi.fn(),
+  read: vi.fn<
+    (
+      urls: string[],
+      limit: number,
+      options: { inspectHtml: (html: string) => void },
+    ) => Promise<unknown>
+  >(),
   categories: vi.fn(),
   structure: vi.fn(),
 }));
@@ -46,7 +52,7 @@ it("skips template taxonomy pages before fetching titles or proposing links", as
   expect(mocks.read).toHaveBeenCalledWith(
     [real],
     1,
-    expect.objectContaining({ inspectHtml: expect.any(Function) }),
+    expect.objectContaining({ inspectHtml: expect.any(Function) as unknown }),
   );
 });
 it("finds site articles during writing without requiring prior manual discovery", async () => {

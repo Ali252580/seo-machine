@@ -37,7 +37,7 @@ it("keeps all terms once, separating facets within a shared Persian topic", () =
     "commercial",
     "unknown",
     "informational",
-    ...Array(7).fill("informational"),
+    ...Array.from({ length: 7 }, () => "informational"),
     "commercial",
     "unknown",
     "informational",

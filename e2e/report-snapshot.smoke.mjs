@@ -3,11 +3,23 @@ import { createServer } from "vite";
 import assert from "node:assert/strict";
 import path from "node:path";
 
+/**
+ * @param {Record<string,unknown>} mod
+ * @returns {mod is typeof import("../src/server/features/reports/searchSnapshot")}
+ */
+function isSnapshotModule(mod) {
+  return (
+    typeof mod.buildSearchSnapshot === "function" &&
+    typeof mod.snapshotPeriods === "function"
+  );
+}
+
 // Render the real saved document and exercise the real card with a local
 // transport. No project credentials, Google requests or report writes.
+/** @type {Record<string, string>} */
 const fixtures = {
   "/app.tsx": `import React from "react";import {createRoot} from "react-dom/client";import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {SearchSnapshotCard} from "/src/client/features/reports/SearchSnapshotCard.tsx";createRoot(document.querySelector("main")).render(<QueryClientProvider client={new QueryClient()}><SearchSnapshotCard projectId="demo"/></QueryClientProvider>);`,
-  "/reports.js": `export const reportsQueryKey=id=>["reports",id];export const createSearchSnapshot=async({data})=>{window.lastInput=data;return {state:window.state,reportId:"saved"};};`,
+  "/reports.js": `export const reportsQueryKey=id=>["reports",id];export const createSearchSnapshot=async({data})=>{document.body.dataset.lastInput=JSON.stringify(data);return {state:document.body.dataset.state,reportId:"saved"};};`,
   "/link.tsx": `import React from "react";export const Link=({to,params,children})=><a href={to.replace("$projectId",params.projectId).replace("$reportId",params.reportId??"")}>{children}</a>;`,
 };
 const server = await createServer({
@@ -56,9 +68,11 @@ const server = await createServer({
 let browser;
 try {
   await server.listen();
-  const { buildSearchSnapshot, snapshotPeriods } = await server.ssrLoadModule(
+  const snapshot = await server.ssrLoadModule(
     "/src/server/features/reports/searchSnapshot.ts",
   );
+  assert.ok(isSnapshotModule(snapshot));
+  const { buildSearchSnapshot, snapshotPeriods } = snapshot;
   const row = { clicks: 4, impressions: 32, ctr: 0.125, position: 9 };
   const report = buildSearchSnapshot({
     site: "sc-domain:example.org",
@@ -82,14 +96,17 @@ try {
     ["created", "گزارش ذخیره شد"],
     ["existing", "این بازه قبلاً ذخیره شده"],
   ]) {
-    await page.evaluate((s) => (window.state = s), state);
+    await page.evaluate((s) => (document.body.dataset.state = s), state);
     await page.getByRole("combobox").selectOption("7");
     await button.click();
     await page.getByText(target, { exact: false }).first().waitFor();
-    assert.deepEqual(await page.evaluate(() => window.lastInput), {
-      projectId: "demo",
-      days: 7,
-    });
+    assert.deepEqual(
+      JSON.parse(await page.evaluate(() => document.body.dataset.lastInput)),
+      {
+        projectId: "demo",
+        days: 7,
+      },
+    );
   }
   assert.equal(
     await page
@@ -97,6 +114,7 @@ try {
       .getAttribute("href"),
     "/p/demo/reports/saved",
   );
+  assert.ok(report);
   await page.setContent(report.html);
   assert.equal(await page.locator("tbody tr").count(), 4);
   assert.ok(

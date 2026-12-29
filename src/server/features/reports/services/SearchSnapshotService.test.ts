@@ -3,7 +3,7 @@ import { saveSearchSnapshot } from "./SearchSnapshotService";
 import { GscNotConnectedError } from "@/server/lib/gscErrors";
 
 const mocks = vi.hoisted(() => ({
-  getPerformance: vi.fn(),
+  getPerformance: vi.fn<(req: { filters: unknown[] }) => Promise<unknown>>(),
   findReportByTitle: vi.fn(),
   saveReport: vi.fn(),
   getReport: vi.fn(),
@@ -72,7 +72,9 @@ it("keeps the Iran report separate and applies its country to all three reads", 
     ]);
   }
   expect(mocks.saveReport).toHaveBeenCalledWith(
-    expect.objectContaining({ title: expect.stringContaining("در ایران") }),
+    expect.objectContaining({
+      title: expect.stringContaining("در ایران") as unknown,
+    }),
   );
 });
 it("never saves on missing data, a disconnected property or a failed read", async () => {

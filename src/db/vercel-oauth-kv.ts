@@ -4,7 +4,7 @@ import { pgDb } from "@/db/pg/client";
 // The OAuth provider uses only KV's get/put/delete/list methods. Keep its
 // grants and refresh tokens in the Vercel deployment's existing PostgreSQL.
 export const vercelOAuthKv = {
-  async get(key: string, options?: { type?: string }) {
+  async get(key: string, options?: { type?: string }): Promise<unknown> {
     const rows = await pgDb.execute<{ value: string }>(sql`
       SELECT "value" FROM mcp_oauth_kv
       WHERE "key" = ${key} AND ("expires_at" IS NULL OR "expires_at" > ${Date.now()})

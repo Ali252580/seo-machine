@@ -53,7 +53,8 @@ export function ExportToSheetsModal() {
       </div>
 
       <p className="text-sm text-base-content/75">
-        یک برگهٔ جدید در Google Sheets باز کنید و داده‌ها را در آن جای‌گذاری کنید.
+        یک برگهٔ جدید در Google Sheets باز کنید و داده‌ها را در آن جای‌گذاری
+        کنید.
       </p>
 
       <div className="flex justify-end">

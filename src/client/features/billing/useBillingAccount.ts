@@ -3,7 +3,7 @@ import { useSession } from "@/lib/auth-client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { getBillingAccount } from "@/serverFunctions/billing";
 
-export const billingAccountQueryOptions = (userId?: string) =>
+const billingAccountQueryOptions = (userId?: string) =>
   queryOptions({
     queryKey: ["billing-account", userId],
     enabled: !isHostedClientAuthMode() || !!userId,

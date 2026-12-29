@@ -86,7 +86,9 @@ export const checkAdminSeoSkillUpdates = createServerFn({ method: "POST" })
       },
     );
     if (!response.ok) throw new Error("دریافت نسخهٔ منبع از GitHub انجام نشد.");
-    const { sha } = (await response.json()) as { sha?: string };
+    const { sha } = z
+      .object({ sha: z.string().optional() })
+      .parse(await response.json());
     if (!sha || !/^[a-f0-9]{40}$/.test(sha))
       throw new Error("نسخهٔ منبع معتبر نیست.");
     return { sha, reference: "e3c5fbbd53ff1d45fd9e868025a78f23064383e3" };

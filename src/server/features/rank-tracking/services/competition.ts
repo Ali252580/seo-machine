@@ -1,4 +1,9 @@
-import { hostOf, readRankSnapshot } from "./competitionSnapshot";
+import { sort as sortCopy } from "remeda";
+import {
+  type OrganicHit,
+  hostOf,
+  readRankSnapshot,
+} from "./competitionSnapshot";
 import { rankTargetLabel } from "@/shared/keyword-locations";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 
@@ -65,6 +70,30 @@ export function queryKey(value: string) {
     .replace(/ك/g, "ک")
     .replace(/[\s\u200c]+/g, " ");
 }
+function rivalSignals(hit?: OrganicHit, old?: OrganicHit) {
+  const changedUrl = !!hit && !!old && hit.url !== old.url;
+  const changedTitle =
+    !!hit?.title && !!old?.title && !changedUrl && hit.title !== old.title;
+  const signals: string[] = [];
+  if (
+    !changedUrl &&
+    hit?.contentHash &&
+    old?.contentHash &&
+    hit.contentHash !== old.contentHash
+  )
+    signals.push(
+      "بخشی از متن قابل‌خواندن صفحهٔ رقیب تغییر کرده است. تغییر متن پویا هم ممکن است و اثر آن بر رتبه قطعی نیست.",
+    );
+  if (changedUrl)
+    signals.push(
+      "صفحهٔ رتبه‌گرفتهٔ رقیب عوض شده است. هدف دو صفحه را مقایسه کنید.",
+    );
+  if (changedTitle)
+    signals.push(
+      "عنوان نمایش‌داده‌شده در گوگل تغییر کرده است. گوگل گاهی عنوان را بازنویسی می‌کند.",
+    );
+  return signals;
+}
 export function compareCompetition(
   config: Config,
   domains: string[],
@@ -108,8 +137,8 @@ export function compareCompetition(
     }
     return { source: snap.source, winners };
   }
-  return [...groups.values()]
-    .flatMap(({ now, before }) => {
+  return sortCopy(
+    [...groups.values()].flatMap(({ now, before }) => {
       if (!now) return [];
       const current = parse(now);
       if (!current) return [];
@@ -124,30 +153,7 @@ export function compareCompetition(
         const ahead = !!hit && (own === null || hit.position < own);
         const overtook =
           ahead && !!old && priorOwn !== null && priorOwn < old.position;
-        const changedUrl = !!hit && !!old && hit.url !== old.url;
-        const changedTitle =
-          !!hit?.title &&
-          !!old?.title &&
-          !changedUrl &&
-          hit.title !== old.title;
-        const signals: string[] = [];
-        if (
-          !changedUrl &&
-          hit?.contentHash &&
-          old?.contentHash &&
-          hit.contentHash !== old.contentHash
-        )
-          signals.push(
-            "بخشی از متن قابل‌خواندن صفحهٔ رقیب تغییر کرده است. تغییر متن پویا هم ممکن است و اثر آن بر رتبه قطعی نیست.",
-          );
-        if (changedUrl)
-          signals.push(
-            "صفحهٔ رتبه‌گرفتهٔ رقیب عوض شده است. هدف دو صفحه را مقایسه کنید.",
-          );
-        if (changedTitle)
-          signals.push(
-            "عنوان نمایش‌داده‌شده در گوگل تغییر کرده است. گوگل گاهی عنوان را بازنویسی می‌کند.",
-          );
+        const signals = rivalSignals(hit, old);
         if (now.url && same && before?.url && now.url !== before.url)
           signals.push(
             "صفحهٔ خودتان تغییر کرده است. هم‌پوشانی صفحات را بررسی کنید.",
@@ -187,18 +193,17 @@ export function compareCompetition(
           },
         ];
       });
-    })
-    .sort(
-      (a, b) =>
-        Number(b.overtook) - Number(a.overtook) ||
-        Number(b.ahead) - Number(a.ahead) ||
-        (a.hit?.position ?? 999) - (b.hit?.position ?? 999),
-    );
+    }),
+    (a, b) =>
+      Number(b.overtook) - Number(a.overtook) ||
+      Number(b.ahead) - Number(a.ahead) ||
+      (a.hit?.position ?? 999) - (b.hit?.position ?? 999),
+  );
 }
 export type CompetitionRow = ReturnType<typeof compareCompetition>[number];
 
+const rank = (n?: number | null) => n?.toLocaleString("fa-IR") ?? "—";
 export function summarizeRival(row: CompetitionRow) {
-  const rank = (n?: number | null) => n?.toLocaleString("fa-IR") ?? "—";
   return [
     row.keyword,
     row.device === "mobile" ? "موبایل" : "دسکتاپ",

@@ -1,9 +1,9 @@
-import { chromium } from "playwright";
 import { config } from "./config.mjs";
-import { createGoogleScraper } from "./google-scraper.mjs";
+import { createGoogleScraper, loadChromium } from "./google-scraper.mjs";
 import { createSearchServer } from "./search-server.mjs";
 
-const { closeBrowser, scrapeGoogle } = createGoogleScraper(() =>
+const chromium = await loadChromium();
+const scraper = createGoogleScraper(() =>
   chromium.launch({
     headless: true,
     args: ["--disable-dev-shm-usage", "--no-sandbox"],
@@ -12,7 +12,9 @@ const { closeBrowser, scrapeGoogle } = createGoogleScraper(() =>
   }),
 );
 
-const server = createSearchServer(config.serviceSecret, scrapeGoogle);
+const server = createSearchServer(config.serviceSecret, (input) =>
+  scraper.scrapeGoogle(input),
+);
 server.listen(config.port, "0.0.0.0", () => {
   console.log(`Iran SERP API listening on ${config.port}`);
 });
@@ -20,7 +22,7 @@ server.listen(config.port, "0.0.0.0", () => {
 function shutdown() {
   if (!server.listening) return;
   server.close(() => {
-    void closeBrowser().catch((error) => {
+    void scraper.closeBrowser().catch((error) => {
       console.error("Could not close the search browser", error);
       process.exitCode = 1;
     });

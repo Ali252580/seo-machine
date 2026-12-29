@@ -1,4 +1,4 @@
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { Route } from "@/routes/_app/billing";
@@ -23,9 +23,9 @@ function render(overrides: Record<string, unknown> = {}) {
       ...overrides,
     },
   });
-  return renderToStaticMarkup(
-    createElement(Route.options.component as ComponentType),
-  );
+  const Page = Route.options.component;
+  if (!Page) throw new Error("Missing billing page");
+  return renderToStaticMarkup(createElement(Page));
 }
 it("shows only the rial wallet and manual help when payments are offline", () => {
   const view = render();

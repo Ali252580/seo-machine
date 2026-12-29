@@ -59,7 +59,9 @@ export function SearchConsoleConnectionCard({
   const sitesQuery = useQuery({
     queryKey: ["gscSites", projectId],
     queryFn: () => listGscSites({ data: { projectId } }),
-    enabled: Boolean(showPicker && !selfHostedNeedsSetup && !needsProjectDomain),
+    enabled: Boolean(
+      showPicker && !selfHostedNeedsSetup && !needsProjectDomain,
+    ),
   });
   const accounts = React.useMemo(
     () => sitesQuery.data?.accounts ?? [],
@@ -205,9 +207,7 @@ export function SearchConsoleConnectionCard({
         </div>
       ) : connectionQuery.isError && !connection ? (
         <div role="alert" className="space-y-3 text-sm">
-          <p className="text-error">
-            بررسی وضعیت اتصال این پروژه ناموفق بود.
-          </p>
+          <p className="text-error">بررسی وضعیت اتصال این پروژه ناموفق بود.</p>
           <button
             type="button"
             className="btn btn-ghost btn-sm"

@@ -1,3 +1,4 @@
+import { sort as sortCopy } from "remeda";
 const languageNames = new Intl.DisplayNames(["en"], {
   type: "language",
   fallback: "none",
@@ -48,8 +49,7 @@ export function pagePathSuggestions(rows: readonly { key: string }[]) {
   }
 
   // shortcut: first content directory from the sampled pages, plus its locale prefix when present.
-  return [...counts]
-    .sort((a, b) => b[1] - a[1])
+  return sortCopy([...counts], (a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([path]) => ({
       label: `/${path}/`,

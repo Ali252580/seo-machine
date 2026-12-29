@@ -107,7 +107,7 @@ function AdminWritingModel({ accountId }: { accountId?: string }) {
     </section>
   );
 }
-export function AdminApiBalances({
+function AdminApiBalances({
   accountId,
   costs,
 }: {

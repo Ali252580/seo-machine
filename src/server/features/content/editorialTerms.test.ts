@@ -72,12 +72,24 @@ it("uses owner terminology for the right site and leaves genuine comparisons ava
   expect(topicFocus("other.org", fake).rejects(fake)).toBe(false);
 });
 it("does not repeat an old unsuitable proposal from the scheduled report", () => {
-  const run = {
+  const run: SkillRun = {
+    status: "reviewed",
+    updatedAt: new Date().toISOString(),
+    tools: [],
     name: "keyword-research",
     report: bad,
-    topicMarket: { domain },
-    writingTopic: { status: "ready", keyword: query, title: query, angle: bad },
-  } as SkillRun;
+    topicMarket: { domain, locationCode: 2364, languageCode: "fa" },
+    writingTopic: {
+      status: "ready",
+      seed: query,
+      demand: { source: "google_suggest" },
+      results: [],
+      sources: { discovery: true, wordpress: false, searchConsole: false },
+      keyword: query,
+      title: query,
+      angle: bad,
+    },
+  };
   const safe = reviewStoredTopic(run);
   expect(safe.writingTopic?.status).toBe("off_topic");
   expect(safe.report).not.toContain("تراس");

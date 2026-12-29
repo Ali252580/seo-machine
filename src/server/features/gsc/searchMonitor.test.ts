@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
   completeWeeks,
   dayOffset,
@@ -9,7 +9,16 @@ import {
 } from "./searchSignals";
 import { monitorProject, monitorDueProjects } from "./searchMonitor";
 
-const service = vi.hoisted(() => vi.fn());
+const service = vi.hoisted(() =>
+  vi.fn<
+    (input: {
+      dimensions: string[];
+      endDate: string;
+      projectId: string;
+      dataState: string;
+    }) => Promise<unknown>
+  >(),
+);
 vi.mock("./services/GscService", () => ({
   GscService: { getPerformance: service },
   isExpectedGrantFailure: (error: Error) => error.message === "access",
@@ -18,7 +27,7 @@ let connection: DatabaseSync;
 vi.mock("@/db", async () => {
   const { drizzle } = await import("drizzle-orm/sqlite-proxy");
   return {
-    db: drizzle(async (statement, params) => {
+    db: drizzle(async (statement, params: SQLInputValue[]) => {
       const stmt = connection.prepare(statement);
       return { rows: stmt.all(...params).map((row) => Object.values(row)) };
     }),
@@ -63,15 +72,13 @@ beforeEach(() => {
  INSERT INTO projects VALUES('p','org','example.org');
  INSERT INTO gsc_connections VALUES('id','p','org','sc-domain:example.org','v1');`);
   connection.exec(readFileSync("drizzle/0054_gsc_monitor.sql", "utf8"));
-  service
-    .mockReset()
-    .mockImplementation(async ({ dimensions, endDate }) => ({
-      siteUrl,
-      rows:
-        dimensions[0] === "date"
-          ? daily
-          : [row("باغ بام", endDate === "2026-03-14" ? 7 : 4)],
-    }));
+  service.mockReset().mockImplementation(async ({ dimensions, endDate }) => ({
+    siteUrl,
+    rows:
+      dimensions[0] === "date"
+        ? daily
+        : [row("باغ بام", endDate === "2026-03-14" ? 7 : 4)],
+  }));
   return () => connection.close();
 });
 

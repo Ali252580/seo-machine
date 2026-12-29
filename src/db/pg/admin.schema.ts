@@ -1,3 +1,4 @@
+import { projects } from "./app.schema";
 import { pgTable, index, text, integer } from "drizzle-orm/pg-core";
 import { user, member, organization } from "./better-auth-schema";
 export const supportCases = pgTable("support_cases", {
@@ -91,3 +92,21 @@ export const inviteBudget = pgTable("invite_budget", {
   used: integer("used").notNull(),
   cap: integer("cap").notNull(),
 });
+
+export const projectGuests = pgTable(
+  "project_guests",
+  {
+    uid: identity("uid").primaryKey(),
+    id: text("id").notNull(),
+    org: text("org")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    project: text("project")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    domain: text("domain").notNull(),
+    email: text("email").notNull(),
+    expires: text("expires").notNull(),
+  },
+  (t) => [index("project_guests_org_idx").on(t.org, t.project)],
+);

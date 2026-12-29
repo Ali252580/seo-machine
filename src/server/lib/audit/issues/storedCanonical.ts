@@ -13,11 +13,15 @@ export function keepStoredIssue(row: {
   )
     return true;
   try {
-    const details = JSON.parse(row.detailsJson);
+    const details: unknown = JSON.parse(row.detailsJson);
+    if (!details || typeof details !== "object") return true;
     const [a, b] =
       row.issueType === "canonicalized-page"
-        ? [row.pageUrl, details.canonicalUrl]
-        : [details.htmlCanonical, details.headerCanonical];
+        ? [row.pageUrl, "canonicalUrl" in details ? details.canonicalUrl : null]
+        : [
+            "htmlCanonical" in details ? details.htmlCanonical : null,
+            "headerCanonical" in details ? details.headerCanonical : null,
+          ];
     return (
       typeof a !== "string" ||
       typeof b !== "string" ||

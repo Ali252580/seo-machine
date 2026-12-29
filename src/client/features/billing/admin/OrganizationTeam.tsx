@@ -1,3 +1,4 @@
+import { formText } from "@/client/lib/formText";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
@@ -59,7 +60,7 @@ export function OrganizationTeam({
           onSubmit={(e) => {
             e.preventDefault();
             const fields = new FormData(e.currentTarget);
-            const email = String(fields.get("email")).trim().toLowerCase();
+            const email = formText(fields, "email").trim().toLowerCase();
             const role = fields.get("role") === "admin" ? "admin" : "member";
             choose(
               { org, op: "invite", email, role, reason: "" },

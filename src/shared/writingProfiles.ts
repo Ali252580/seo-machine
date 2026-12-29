@@ -1,3 +1,4 @@
+import { keys } from "remeda";
 /** Editorial structures are separate from the CMS storage type. */
 export const writingProfiles = {
   guide: {
@@ -64,10 +65,7 @@ export const writingProfiles = {
   },
 } as const;
 export type WritingProfile = keyof typeof writingProfiles;
-export const writingProfileNames = Object.keys(writingProfiles) as [
-  WritingProfile,
-  ...WritingProfile[],
-];
+export const writingProfileNames = keys(writingProfiles);
 export const writingSkillLabels = {
   "keyword-research": "تحقیق کلمهٔ کلیدی",
   "keyword-clustering": "هدف جست‌وجو و خوشه‌بندی",

@@ -1,3 +1,4 @@
+import { storedField } from "../storedFields";
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import {
   getIssueDescriptor,
@@ -98,9 +99,11 @@ export async function runTechnicalReview(
       !group.affected.has(row.pageUrl)
     ) {
       try {
-        const amount = JSON.parse(row.detailsJson ?? "{}")?.imagesMissingAlt;
+        const amount = storedField(row.detailsJson, "imagesMissingAlt");
         group.images =
-          Number.isSafeInteger(amount) && amount > 0
+          typeof amount === "number" &&
+          Number.isSafeInteger(amount) &&
+          amount > 0
             ? group.images + Number(amount)
             : null;
       } catch {

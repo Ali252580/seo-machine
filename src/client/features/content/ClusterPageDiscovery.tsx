@@ -60,7 +60,9 @@ export function ClusterPageDiscovery({
           value={source}
           disabled={discover.isPending}
           onChange={(event) => {
-            setSource(event.target.value as typeof source);
+            const next = event.target.value;
+            if (next === "gsc" || next === "wordpress" || next === "sitemap")
+              setSource(next);
             discover.reset();
           }}
         >

@@ -22,11 +22,13 @@ export const getBrain = createServerFn({ method: "POST" })
         : brainSetupStatus(context.projectId, context.project.domain),
       readBrain(context.projectId, context.project.domain),
     ]);
+    const { pages: pageCount, ...summary } = overview(index);
     return {
       setup,
       domain: context.project.domain,
       canEdit: hasOrgPermission(context.role, { integration: ["manage"] }),
-      ...overview(index),
+      ...summary,
+      pageCount,
       ...brainEvidence(index, data.keyword),
     };
   });
@@ -43,11 +45,12 @@ export const saveBrain = createServerFn({ method: "POST" })
     requireOrgPermission(context, { integration: ["manage"] });
     const { projectId, userId, userEmail, organizationId, project } = context;
     if (!project.domain) throw new AppError("VALIDATION_ERROR");
-    return updateBrain(
+    const { pages: pageCount, ...summary } = await updateBrain(
       { projectId, userId, userEmail, organizationId },
       project.domain,
       data.rules,
       data.version,
       data.mode,
     );
+    return { ...summary, pageCount };
   });

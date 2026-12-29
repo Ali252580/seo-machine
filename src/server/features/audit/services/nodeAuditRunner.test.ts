@@ -17,6 +17,7 @@ vi.mock("@/db", () => ({
     update: () => ({
       set: (value: unknown) => {
         mocks.set(value);
+
         return { where: () => ({ returning: mocks.returning }) };
       },
     }),
@@ -87,9 +88,9 @@ describe("persistent Node crawler", () => {
     expect(mocks.getAudit).toHaveBeenCalledWith("audit", "project");
     expect(mocks.page).toHaveBeenCalledTimes(1);
     expect(mocks.insert).toHaveBeenCalledTimes(1);
-    expect(
-      mocks.set.mock.calls.filter(([value]) => value.status === "failed"),
-    ).toEqual([]);
+    expect(mocks.set).not.toHaveBeenCalledWith(
+      expect.objectContaining({ status: "failed" }),
+    );
     expect(mocks.complete).toHaveBeenCalledWith("audit", "node:audit", {
       pagesCrawled: 1,
       pagesTotal: 1,

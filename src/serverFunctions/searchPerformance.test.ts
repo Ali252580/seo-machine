@@ -12,7 +12,13 @@ import {
 } from "./searchPerformance";
 
 const mocks = vi.hoisted(() => ({
-  getPerformance: vi.fn(),
+  getPerformance: vi.fn<
+    (
+      input: Parameters<typeof buildSearchAnalyticsRequest>[0] & {
+        projectId: string;
+      },
+    ) => Promise<unknown>
+  >(),
   getOpportunities: vi.fn(),
 }));
 vi.mock("@/server/features/ga4/services/SearchOpportunityService", () => ({
@@ -76,7 +82,7 @@ it("applies the same page filter to both periods, tables, opportunities and expo
       expression: "MOBILE",
     });
     expect(filters?.some((filter) => filter.dimension === "country")).toBe(
-      input.dimensions[0] !== "country",
+      input.dimensions?.[0] !== "country",
     );
   }
 });
@@ -159,7 +165,7 @@ it("joins only this project and Google organic sessions with matching filters", 
       projectId: "authorized-project",
       domain: "example.ir",
       googleSearch: { device: "MOBILE", countryId: "IR" },
-      filters: expect.arrayContaining([
+      filters: arrayContaining([
         { dimension: "page", ...data.pageRegex },
         { dimension: "country", operator: "equals", expression: "irn" },
       ]),
@@ -167,9 +173,7 @@ it("joins only this project and Google organic sessions with matching filters", 
   );
   expect(result).toMatchObject({
     status: "ready",
-    pages: [
-      { sessions: 40, keyEvents: 5, action: expect.stringContaining("لینک") },
-    ],
+    pages: [{ sessions: 40, keyEvents: 5, action: stringContaining("لینک") }],
   });
   expect(
     await getSearchPagePriorities({ data: { ...data, country: "deu" } }),
@@ -202,7 +206,7 @@ it("filters long queries before paging without dropping market or page filters",
   expect(request.dimensionFilterGroups).toEqual([
     {
       groupType: "and",
-      filters: expect.arrayContaining([
+      filters: arrayContaining([
         {
           dimension: "query",
           operator: "includingRegex",
@@ -274,6 +278,7 @@ it("requests final project-scoped query/page data and preserves the actual prope
     ],
     next: null,
   });
+  if (!args.endDate || !args.startDate) throw Error("Missing range");
   expect(Date.parse(args.endDate) - Date.parse(args.startDate)).toBe(
     27 * 86400000,
   );
@@ -295,3 +300,11 @@ it("distinguishes no connection, empty results and upstream errors", async () =>
   mocks.getPerformance.mockRejectedValueOnce(new GscApiError(429, "limited"));
   await expect(run()).rejects.toThrow("limited");
 });
+
+function arrayContaining(value: unknown[]): unknown {
+  return expect.arrayContaining(value);
+}
+
+function stringContaining(value: string): unknown {
+  return expect.stringContaining(value);
+}

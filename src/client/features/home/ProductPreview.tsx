@@ -1,3 +1,4 @@
+import { keys as typedKeys } from "remeda";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -46,7 +47,7 @@ const previews = {
 export function ProductPreview() {
   const [active, setActive] = useState<keyof typeof previews>("research");
   const preview = previews[active];
-  const steps = Object.keys(previews) as Array<keyof typeof previews>;
+  const steps = typedKeys(previews);
   const step = steps.indexOf(active);
   const next = steps[(step + 1) % steps.length];
   return (
@@ -66,7 +67,7 @@ export function ProductPreview() {
         role="group"
         aria-label="انتخاب پیش‌نمایش ابزار"
       >
-        {(Object.keys(previews) as Array<keyof typeof previews>).map((key) => (
+        {steps.map((key) => (
           <button
             type="button"
             key={key}
