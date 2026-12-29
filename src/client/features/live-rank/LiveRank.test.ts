@@ -27,7 +27,12 @@ const run: Run = {
   },
 };
 it("keeps both project links adjacent", () => {
-  const links = getProjectNavGroups("demo")
+  expect(
+    getProjectNavGroups("demo")
+      .flatMap((g) => g.items)
+      .map((i) => i.to),
+  ).not.toContain("/p/$projectId/live-rank");
+  const links = getProjectNavGroups("demo", true)
     .flatMap((g) => g.items)
     .map((i) => i.to);
   expect(links[links.indexOf("/p/$projectId/rank-tracking") + 1]).toBe(

@@ -1,3 +1,4 @@
+import { LiveRankSwitch } from "./LiveRankSwitch";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { AdminBillingRows } from "./filterAdminBilling";
 import { AdminTable, EmptyRow } from "./AdminTable";
@@ -89,6 +90,7 @@ export function AdminDirectory({
           <tr>
             <th>نام</th>
             <th>ایمیل</th>
+            <th>ردیابی رتبه زنده</th>
             <th>فضاهای کاری</th>
             <th>تاریخ عضویت</th>
             <th>مصرف اعتبار</th>
@@ -97,12 +99,15 @@ export function AdminDirectory({
         </thead>
         <tbody>
           {visibleUsers.length === 0 && (
-            <EmptyRow columns={6}>کاربری پیدا نشد.</EmptyRow>
+            <EmptyRow columns={7}>کاربری پیدا نشد.</EmptyRow>
           )}
           {visibleUsers.map((row) => (
             <tr key={row.id}>
               <td>{row.name}</td>
               <td dir="ltr">{row.email}</td>
+              <td>
+                <LiveRankSwitch row={row} />
+              </td>
               <td>
                 {row.workspaces.length ? (
                   <ul className="space-y-1">

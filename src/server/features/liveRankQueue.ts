@@ -1,4 +1,5 @@
 import { and, eq, like, asc, isNull } from "drizzle-orm";
+import { liveAllowed } from "./liveRankAccess";
 import { db } from "@/db";
 import { projectContextSections as table, projects } from "@/db/schema";
 import { z } from "zod";
@@ -97,6 +98,12 @@ async function authenticate(projectId: string, secret: string) {
     .limit(2);
   if (found.length !== 1) return;
   const key = found[0].key;
+  const hex = key.slice(tag.length + "system:live-rank:".length, -1);
+  if (!/^(?:[0-9a-f]{2})+$/.test(hex)) return;
+  const id = new TextDecoder().decode(
+    Uint8Array.from(hex.match(/../g) ?? [], (v) => Number.parseInt(v, 16)),
+  );
+  if (ownerKey(id) !== key || !(await liveAllowed(id))) return;
   const [project] = await db
     .select({ domain: projects.domain })
     .from(projects)

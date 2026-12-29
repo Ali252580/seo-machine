@@ -1,5 +1,6 @@
+import { useLiveAccess } from "@/client/features/live-rank/useLiveAccess";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import type { LinkOptions } from "@tanstack/react-router";
+import { SidebarNavLink, navItemClass } from "./SidebarNavLink";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType } from "react";
 import {
@@ -38,51 +39,6 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-const navItemBaseClass =
-  "bits-nav-item relative flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-base-content/75 pointer-fine:min-h-9 pointer-fine:py-1.5 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
-
-const navItemClass = `${navItemBaseClass} transition-colors hover:bg-base-300/30 hover:text-base-content`;
-
-const navItemActiveProps = {
-  className:
-    "bg-primary/10 font-semibold text-primary hover:bg-primary/10 hover:text-primary",
-};
-
-function SidebarNavLink({
-  icon: Icon,
-  label,
-  onNavigate,
-  linkProps,
-}: {
-  icon: ComponentType<{ className?: string }>;
-  label: string;
-  onNavigate?: () => void;
-  linkProps: LinkOptions;
-}) {
-  return (
-    <Link
-      onClick={onNavigate}
-      activeOptions={{ exact: false, includeSearch: false }}
-      {...linkProps}
-      className={navItemClass}
-      activeProps={navItemActiveProps}
-    >
-      {({ isActive }: { isActive: boolean }) => (
-        <>
-          {isActive ? (
-            <div
-              className="absolute inset-y-2.5 start-0 w-0.5 rounded-full bg-primary"
-              aria-hidden="true"
-            />
-          ) : null}
-          <Icon className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 leading-6">{label}</span>
-        </>
-      )}
-    </Link>
-  );
-}
-
 export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   const { data: session } = useSession();
   const accountId = session?.user?.id;
@@ -96,8 +52,12 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
     networkMode: "always",
     retry: false,
   });
+  const liveAccess = useLiveAccess(!!projectId);
   const navGroups = projectId
-    ? getProjectNavGroups(projectId)
+    ? getProjectNavGroups(
+        projectId,
+        liveAccess.isSuccess && liveAccess.data === true,
+      )
     : [connectNavGroup];
   const navigate = useNavigate();
   const location = useLocation();

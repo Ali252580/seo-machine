@@ -1,9 +1,11 @@
+import { platformAdminCheck } from "@/server/features/liveRankAccess";
 import { openAIProjects } from "./openAIProjects";
 import { getWalletQuote } from "./wallet-exchange-rate";
 import { and, desc, eq, gte, lt, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
+  liveRankGrants,
   billingCustomerStatus,
   billingPayments,
   billingUsage,
@@ -107,6 +109,7 @@ export async function getAdminBillingOverview(
   // ponytail: in-memory joins are sufficient for the current small admin
   // dataset; add database pagination when this reaches thousands of rows.
   // Date-only boundaries cover both D1's space-separated and PG's ISO dates.
+  const adminCheck = await platformAdminCheck();
   const from = data.from;
   const to = new Date(Date.parse(data.to) + 86_400_000)
     .toISOString()
@@ -127,9 +130,12 @@ export async function getAdminBillingOverview(
         id: user.id,
         name: user.name,
         email: user.email,
+        emailVerified: user.emailVerified,
+        grant: liveRankGrants.userId,
         createdAt: user.createdAt,
       })
       .from(user)
+      .leftJoin(liveRankGrants, eq(liveRankGrants.userId, user.id))
       .orderBy(desc(user.createdAt)),
     db
       .select({
@@ -343,6 +349,11 @@ export async function getAdminBillingOverview(
         : null,
     })),
     users: users.map((row) => ({
+      liveRankEnabled: !!row.grant,
+      liveRankAdmin: adminCheck({
+        userEmail: row.email,
+        emailVerified: row.emailVerified,
+      }),
       id: row.id,
       name: row.name,
       email: row.email,

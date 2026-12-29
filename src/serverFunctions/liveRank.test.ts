@@ -1,14 +1,27 @@
 import { z } from "zod";
 import { expect, it, vi } from "vitest";
-import { liveHistory, changeLiveRun } from "./liveRank";
+import {
+  setLiveAccess,
+  getLiveAccess,
+  liveHistory,
+  changeLiveRun,
+} from "./liveRank";
 import type { Target } from "@/shared/liveRank";
 const c = vi.hoisted(() => ({
   userId: "u",
+  userEmail: "user@test.local",
+  emailVerified: true,
   projectId: "a",
   role: "owner",
   project: { domain: "example.ir", locationCode: 2364, languageCode: "fa" },
 }));
-vi.mock("./middleware", () => ({ requireProjectContext: [] }));
+vi.mock("./middleware", () => ({
+  requireProjectContext: [],
+  requireAuthenticatedContext: [],
+}));
+vi.mock("@/server/lib/runtime-env", () => ({
+  getOptionalEnvValue: async () => "admin@test.local",
+}));
 vi.mock("@/server/auth/org-gate", () => ({
   requireOrgPermission: () => {
     if (c.role !== "owner") throw Error("denied");
@@ -18,6 +31,7 @@ vi.mock("@/lib/org-permissions", () => ({ hasOrgPermission: () => true }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({
     middleware: () => ({
+      handler: (fn: (v: unknown) => unknown) => () => fn({ context: c }),
       validator: (schema: { parse: (v: unknown) => unknown }) => ({
         handler:
           (fn: (v: unknown) => unknown) =>
@@ -30,11 +44,21 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/db/schema", async () => ({
   ...(await import("@/db/project-context.schema")),
   ...(await import("@/db/app.schema")),
+  ...(await import("@/db/better-auth-schema")),
 }));
 vi.mock("@/db", async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const { drizzle } = await import("drizzle-orm/sqlite-proxy");
   const conn = new DatabaseSync(":memory:");
+  conn.exec(
+    "create table user (id text primary key,email text,email_verified integer);insert into user values ('u','user@test.local',1),('other','other@test.local',1),('admin','admin@test.local',1)",
+  );
+  conn.exec(
+    (await import("node:fs")).readFileSync(
+      "drizzle/0055_live_rank_access.sql",
+      "utf8",
+    ),
+  );
   conn.exec(
     "create table project_context_sections (project_id text,key text,title text, content text,updated_at text,updated_by text,primary key(project_id,key))",
   );
@@ -86,7 +110,31 @@ function send(body: unknown, token = secret, project = "a") {
     }),
   );
 }
+async function toggle(enabled: boolean) {
+  c.userId = "admin";
+  c.userEmail = "admin@test.local";
+  try {
+    expect(await getLiveAccess()).toBe(true);
+    await setLiveAccess({ data: { accountId: "u", enabled } });
+  } finally {
+    c.userId = "u";
+    c.userEmail = "user@test.local";
+  }
+}
+it("defaults off, blocks direct access and forbids self-approval", async () => {
+  expect(await getLiveAccess()).toBe(false);
+  await expect(history()).rejects.toThrow("FORBIDDEN");
+  await expect(start()).rejects.toThrow("FORBIDDEN");
+  await expect(
+    pairRankWorker({ data: { projectId: "a", fingerprint: "a".repeat(64) } }),
+  ).rejects.toThrow("FORBIDDEN");
+  await expect(
+    setLiveAccess({ data: { accountId: "u", enabled: true } }),
+  ).rejects.toThrow("FORBIDDEN");
+});
 it("queues automatic checks, isolates data, validates worker callbacks, handles captcha and revocation", async () => {
+  await toggle(true);
+  expect(await getLiveAccess()).toBe(true);
   await start();
   await start();
   expect(await history()).toHaveLength(1);
@@ -94,7 +142,7 @@ it("queues automatic checks, isolates data, validates worker callbacks, handles 
   expect(await history()).toEqual([]);
   c.projectId = "a";
   c.userId = "other";
-  expect(await history()).toEqual([]);
+  await expect(history()).rejects.toThrow("FORBIDDEN");
   c.userId = "u";
   c.role = "viewer";
   await expect(start()).rejects.toThrow("denied");
@@ -106,6 +154,10 @@ it("queues automatic checks, isolates data, validates worker callbacks, handles 
   });
   expect((await send(poll, "1".repeat(64))).status).toBe(403);
   expect((await send(poll, secret, "b")).status).toBe(403);
+  await toggle(false);
+  expect((await send(poll)).status).toBe(403);
+  await expect(history()).rejects.toThrow("FORBIDDEN");
+  await toggle(true);
   const jobSchema = z
     .object({ id: z.string(), lease: z.string(), query: z.string() })
     .passthrough();

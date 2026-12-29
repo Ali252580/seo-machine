@@ -4,11 +4,30 @@ import { and, eq, like, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { projectContextSections as table } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
-import { requireProjectContext } from "./middleware";
+import {
+  liveAllowed,
+  requireLive,
+  grantLive,
+} from "@/server/features/liveRankAccess";
+import {
+  requireAuthenticatedContext,
+  requireProjectContext,
+} from "./middleware";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { belongsTo, targetSchema, scope, type Run } from "@/shared/liveRank";
 import { connect, connection, prefix } from "@/server/features/liveRankQueue";
+export const getLiveAccess = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .handler(({ context }) => liveAllowed(context.userId));
+export const setLiveAccess = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    z.object({ accountId: z.string().min(1).max(255), enabled: z.boolean() }),
+  )
+  .handler(({ context, data }) =>
+    grantLive(context, data.accountId, data.enabled),
+  );
 const base = z.object({ projectId: z.string().min(1) });
 export const pairRankWorker = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -21,6 +40,7 @@ export const pairRankWorker = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ context: c, data }) => {
+    await requireLive(c.userId);
     requireOrgPermission(c, { integration: ["manage"] });
     await connect(c.projectId, c.userId, data.fingerprint);
     return { ok: true };
@@ -29,6 +49,7 @@ export const liveHistory = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(base)
   .handler(async ({ context: c }) => {
+    await requireLive(c.userId);
     const domain = c.project.domain ?? "";
     const rows = await db
       .select({ content: table.content })
@@ -74,6 +95,7 @@ export const changeLiveRun = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(request)
   .handler(async ({ context: c, data }): Promise<Run | null> => {
+    await requireLive(c.userId);
     requireOrgPermission(c, { integration: ["manage"] });
     const projectId = c.projectId,
       domain = c.project.domain ?? "",

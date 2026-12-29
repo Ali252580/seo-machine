@@ -1,0 +1,63 @@
+import { db } from "@/db";
+import { liveRankGrants, user } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { isVerifiedPlatformAdmin } from "@/server/billing/platform-admin";
+import { AppError } from "@/server/lib/errors";
+
+export async function platformAdminCheck() {
+  const [configured, designated] = await Promise.all([
+    getOptionalEnvValue("PLATFORM_ADMIN_EMAILS"),
+    getOptionalEnvValue("PLATFORM_ADMIN_ADDITIONAL_EMAILS"),
+  ]);
+  return (identity: Parameters<typeof isVerifiedPlatformAdmin>[0]) =>
+    isVerifiedPlatformAdmin(identity, configured, designated);
+}
+
+export async function liveAllowed(userId: string) {
+  const [account] = await db
+    .select({
+      userEmail: user.email,
+      emailVerified: user.emailVerified,
+      granted: liveRankGrants.userId,
+    })
+    .from(user)
+    .leftJoin(liveRankGrants, eq(liveRankGrants.userId, user.id))
+    .where(eq(user.id, userId))
+    .limit(1);
+  return (
+    !!account &&
+    (account.granted === userId || (await platformAdminCheck())(account))
+  );
+}
+
+export async function requireLive(userId: string) {
+  if (!(await liveAllowed(userId))) throw new AppError("FORBIDDEN");
+}
+
+export async function grantLive(
+  admin: { userId: string; userEmail: string; emailVerified: boolean },
+  id: string,
+  enabled: boolean,
+) {
+  const isAdmin = await platformAdminCheck();
+  if (!isAdmin(admin)) throw new AppError("FORBIDDEN");
+  const [account] = await db
+    .select({ userEmail: user.email, emailVerified: user.emailVerified })
+    .from(user)
+    .where(eq(user.id, id))
+    .limit(1);
+  if (!account) throw new AppError("NOT_FOUND");
+  if (isAdmin(account)) throw new AppError("VALIDATION_ERROR");
+  if (enabled)
+    await db
+      .insert(liveRankGrants)
+      .values({
+        userId: id,
+        grantedBy: admin.userId,
+        grantedAt: new Date().toISOString(),
+      })
+      .onConflictDoNothing();
+  else await db.delete(liveRankGrants).where(eq(liveRankGrants.userId, id));
+  return { enabled };
+}

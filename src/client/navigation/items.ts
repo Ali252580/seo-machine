@@ -137,7 +137,7 @@ const synonyms: Record<string, string> = {
   saved: "فهرست علاقه مندی ذخیره",
   clusters: "لینک داخلی پیلار کلاستر خوشه",
   "search-performance": "گوگل تحلیل سرچ کنسول GSC کلیک نمایش regex",
-  "live-rank": "جایگاه دستی رتبه زنده گوگل live rank",
+  "live-rank": "جایگاه خودکار رتبه زنده گوگل live rank",
   "rank-tracking": "افت جایگاه رتبه رقبا موبایل دسکتاپ serp",
   domain: "ترافیک سایت دامنه رقیب",
   audit:
@@ -152,7 +152,10 @@ const synonyms: Record<string, string> = {
 export function menuTerms(path: string) {
   return synonyms[path.split("/").pop() ?? ""] ?? "";
 }
-export function getProjectNavGroups(projectId: string) {
+export function getProjectNavGroups(
+  projectId: string,
+  liveRankEnabled = false,
+) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
     all.find((i) => i.to === path)!;
@@ -181,7 +184,7 @@ export function getProjectNavGroups(projectId: string) {
       items: [
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/rank-tracking"),
-        byPath("/p/$projectId/live-rank"),
+        ...(liveRankEnabled ? [byPath("/p/$projectId/live-rank")] : []),
         byPath("/p/$projectId/domain"),
       ],
     },

@@ -83,6 +83,7 @@ const schema = runtimeSchema as unknown as AppSchema;
 
 export const {
   userOnboardingAnswers,
+  liveRankGrants,
   projects,
   savedKeywords,
   savedKeywordTags,

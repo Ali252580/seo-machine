@@ -446,3 +446,11 @@ export const dashboardStepDismissals = sqliteTable(
     index("dashboard_step_dismissals_project_idx").on(table.projectId),
   ],
 );
+
+export const liveRankGrants = sqliteTable("live_rank_grants", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  grantedBy: text("granted_by").notNull(),
+  grantedAt: text("granted_at").notNull(),
+});
