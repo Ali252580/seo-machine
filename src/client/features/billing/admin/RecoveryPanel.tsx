@@ -18,24 +18,43 @@ export function Reconciliation({
 }) {
   return (
     <section className="rounded-xl border border-base-300 p-4 text-sm space-y-2">
-      <strong>تطبیق کیف پول · کل سوابق سازمان</strong>
+      <strong>تطبیق کیف پول · سوابق سازمان</strong>
       {l ? (
         <>
           <p>
-            شارژ ثبت‌شده {num(l.credits)} · مصرف {num(l.debits)} · ماندهٔ
-            محاسبه‌شده {num(l.expected)} اعتبار
+            شارژ ثبت‌شده {num(l.credits)} · مصرف ثبت‌شده {num(l.debits)} ·
+            موجودی فعلی {num(l.balance)} اعتبار
           </p>
-          <p className={l.difference ? "text-warning" : "text-success"}>
-            موجودی فعلی {num(l.balance)} ·{" "}
-            {l.difference
-              ? "اختلاف " + num(l.difference) + " اعتبار"
-              : "مطابق با سوابق"}
-          </p>
-          {!!l.difference && (
-            <p>
-              ماندهٔ اولیه یا سوابق ناقص می‌تواند باعث اختلاف شود. موجودی خودکار
-              تغییر نمی‌کند.
+          {l.opening === null ||
+          l.expected === null ||
+          l.difference === null ? (
+            <p className="text-warning">
+              برای تعیین ماندهٔ شروع، سابقهٔ قابل اتکا در دسترس نیست. تطبیق
+              انجام نشد.
             </p>
+          ) : (
+            <>
+              <p>
+                ماندهٔ شروع {num(l.opening)} اعتبار ·{" "}
+                {l.source === "recorded"
+                  ? "ثبت‌شده هنگام ایجاد کیف پول"
+                  : l.source === "debit" && l.firstDebit
+                    ? "برآورد از اولین برداشت در " +
+                      time(l.firstDebit) +
+                      " با کسر شارژهای قبلی"
+                    : "بر اساس تاریخچهٔ نخستین شارژ"}
+              </p>
+              <p className={l.difference ? "text-warning" : "text-success"}>
+                ماندهٔ محاسبه‌شده {num(l.expected)} اعتبار ·{" "}
+                {l.difference
+                  ? "اختلاف " + num(l.difference) + " اعتبار"
+                  : "مطابق با سوابق"}
+              </p>
+              {l.source === "debit" && (
+                <p>مصرف پیش از اولین برداشت ثبت‌شده قابل تفکیک نیست.</p>
+              )}
+              {!!l.difference && <p>موجودی خودکار تغییر نمی‌کند.</p>}
+            </>
           )}
         </>
       ) : (

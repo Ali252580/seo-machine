@@ -78,6 +78,7 @@ export async function grantAdminWalletCredit(args: {
         .values({
           organizationId,
           creditBalance: 0,
+          openingCredits: 0,
           customerJson: "{}",
           syncedAt: now,
         })

@@ -1,3 +1,4 @@
+import { standardOpening } from "./opening";
 import { available, lockWallet, remaining, clearHold } from "./spend-controls";
 export { hold, release } from "./spend-controls";
 import { recordDebit } from "./runCredits";
@@ -27,6 +28,7 @@ export async function getOrCreateOrganizationCustomer(
     .insert(billingCustomerStatus)
     .values({
       organizationId: context.organizationId,
+      ...standardOpening,
       customerJson: "{}",
       syncedAt: now,
     })

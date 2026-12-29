@@ -66,7 +66,7 @@ beforeEach(() => {
   state.sqlite!.exec(`DROP TABLE IF EXISTS billing_customer_status;
   CREATE TABLE billing_customer_status (
     organization_id TEXT PRIMARY KEY, is_paying INTEGER NOT NULL DEFAULT 0,
-    paid_plan_id TEXT, paid_plan_status TEXT, credit_balance INTEGER NOT NULL DEFAULT 1000,
+    paid_plan_id TEXT, paid_plan_status TEXT, opening_credits INTEGER,credit_balance INTEGER NOT NULL DEFAULT 1000,
     customer_json TEXT NOT NULL, synced_at TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );`);
@@ -80,6 +80,11 @@ it("creates one wallet and preserves spent credits when ensuring the same custom
   state.sqlite!.exec("UPDATE billing_customer_status SET credit_balance=25");
   await getOrCreateOrganizationCustomer(customer);
   expect(await getCreditBalance("first")).toBe(25);
+  expect(
+    state
+      .sqlite!.prepare("SELECT opening_credits FROM billing_customer_status")
+      .get()?.opening_credits,
+  ).toBe(1000);
   expect(
     state
       .sqlite!.prepare("SELECT COUNT(*) AS n FROM billing_customer_status")

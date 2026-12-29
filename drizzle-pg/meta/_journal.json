@@ -309,6 +309,13 @@
       "when": 1798620000000,
       "tag": "0043_access_windows",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798621000000,
+      "tag": "0044_wallet_opening",
+      "breakpoints": true
     }
   ]
 }

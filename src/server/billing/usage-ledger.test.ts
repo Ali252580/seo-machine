@@ -112,7 +112,7 @@ describe("atomic usage ledger", () => {
       DROP TABLE IF EXISTS billing_usage;
       DROP TABLE IF EXISTS billing_customer_status;
       DROP TABLE IF EXISTS billing_payments;
-      CREATE TABLE billing_customer_status (organization_id TEXT PRIMARY KEY, credit_balance INTEGER, updated_at TEXT, is_paying INTEGER,paid_plan_id TEXT,paid_plan_status TEXT,customer_json TEXT,synced_at TEXT,created_at TEXT);
+      CREATE TABLE billing_customer_status (organization_id TEXT PRIMARY KEY, opening_credits INTEGER,credit_balance INTEGER, updated_at TEXT, is_paying INTEGER,paid_plan_id TEXT,paid_plan_status TEXT,customer_json TEXT,synced_at TEXT,created_at TEXT);
       CREATE TABLE billing_payments (id TEXT PRIMARY KEY,organization_id TEXT,provider TEXT,status TEXT,amount_credits INTEGER,amount_irt INTEGER,amount_usdt_micros INTEGER,provider_ref TEXT,created_at TEXT,updated_at TEXT);
       CREATE TABLE billing_usage (id TEXT PRIMARY KEY, organization_id TEXT, user_id TEXT, project_id TEXT, feature TEXT, provider TEXT, raw_cost_micros INTEGER, charged_credits INTEGER, balance_after INTEGER, created_at TEXT);
       INSERT INTO billing_customer_status(organization_id,credit_balance,updated_at) VALUES ('o', 100, '2026-10-06');

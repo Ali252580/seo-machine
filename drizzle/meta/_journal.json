@@ -442,6 +442,13 @@
       "when": 1798620000000,
       "tag": "0062_access_windows",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "6",
+      "when": 1798621000000,
+      "tag": "0063_wallet_opening",
+      "breakpoints": true
     }
   ]
 }

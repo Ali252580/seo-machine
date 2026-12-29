@@ -16,6 +16,8 @@ export const billingCustomerStatus = sqliteTable("billing_customer_status", {
   paidPlanId: text("paid_plan_id"),
   paidPlanStatus: text("paid_plan_status"),
   creditBalance: integer("credit_balance").notNull().default(1000),
+  // NULL identifies wallets predating the opening snapshot.
+  openingCredits: integer("opening_credits"),
   // Full Autumn customer payload — escape hatch for any field we don't flatten,
   // queryable via json_extract so we never have to widen this table.
   customerJson: text("customer_json").notNull(),

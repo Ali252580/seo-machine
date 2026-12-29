@@ -172,6 +172,30 @@ export async function reconcile(org: string) {
   const [row] = await db
     .select({
       balance: wallet.creditBalance,
+      recorded: wallet.openingCredits,
+      // Legacy wallets predate the usage ledger. Reconstruct the carry-in
+      // independently of today's balance. Payments settle at updated_at, not
+      // necessarily when the payment intent was created. Ignore free admin use.
+      inferred: sql<
+        number | string | null
+      >`case when opening_credits is null then (
+      select u.balance_after + u.charged_credits - coalesce((
+        select sum(p.amount_credits) from billing_payments p
+        where p.organization_id=u.organization_id and p.status='credited'
+        and replace(p.updated_at,' ','T') < replace(u.created_at,' ','T')
+      ),0)
+      from billing_usage u where u.organization_id=${org} and u.charged_credits>0
+      order by u.created_at, u.balance_after + u.charged_credits desc, u.id limit 1
+    ) end`,
+      firstDebit: sql<
+        string | null
+      >`(select min(created_at) from billing_usage where organization_id=${org} and charged_credits>0)`,
+      // An audited first admin top-up also records the exact pre-credit balance.
+      beforeCredit: sql<
+        string | null
+      >`(select e.previous from billing_payments p
+      left join admin_events e on e.id=p.id and e.target=p.organization_id and e.action='credit'
+      where p.organization_id=${org} and p.status='credited' order by p.updated_at,p.id limit 1)`,
       credits:
         sql<number>`(select coalesce(sum(${billingPayments.amountCredits}),0) from ${billingPayments} where ${billingPayments.organizationId}=${org} and ${billingPayments.status}='credited')`.mapWith(
           Number,
@@ -184,6 +208,44 @@ export async function reconcile(org: string) {
     .from(wallet)
     .where(eq(wallet.organizationId, org));
   if (!row) return null;
-  const expected = row.credits - row.debits;
-  return { ...row, expected, difference: row.balance - expected };
+  const {
+    recorded,
+    inferred,
+    beforeCredit,
+    firstDebit,
+    balance,
+    credits,
+    debits,
+  } = row;
+  const legacy = inferred === null ? beforeCredit : inferred;
+  const opening = recorded ?? (legacy === null ? null : Number(legacy));
+  const source =
+    recorded !== null ? "recorded" : inferred !== null ? "debit" : "credit";
+  if (
+    opening === null ||
+    !Number.isSafeInteger(opening) ||
+    opening < 0 ||
+    opening > 1000
+  )
+    return {
+      balance,
+      credits,
+      debits,
+      opening: null,
+      expected: null,
+      difference: null,
+      firstDebit,
+      source,
+    };
+  const expected = opening + credits - debits;
+  return {
+    balance,
+    credits,
+    debits,
+    opening,
+    expected,
+    difference: balance - expected,
+    firstDebit,
+    source,
+  };
 }

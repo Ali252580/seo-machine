@@ -85,7 +85,7 @@ INSERT INTO member(id,organization_id,user_id,role,created_at) VALUES ('ma','a',
 INSERT INTO projects(id,name,organization_id) VALUES('p','example','a');
 UPDATE projects SET domain='example.org' WHERE id='p';
 INSERT INTO session(id,token,user_id,expires_at,created_at,updated_at) VALUES ('one','private1','alice',4102444800000,1234,1234),('two','private2','bob',4102444800000,1234,1234);
-INSERT INTO billing_customer_status (organization_id, credit_balance, customer_json, synced_at) VALUES ('a',5000,'{}','2026-12-03');
+INSERT INTO billing_customer_status (organization_id, opening_credits,credit_balance, customer_json, synced_at) VALUES ('a',0,5000,'{}','2026-12-03');
 INSERT INTO billing_payments (id, organization_id, provider, status, amount_credits, amount_irt, created_at) VALUES ('pay','a','nextpay','credited',10000,250000,'2026-12-03');`);
 });
 
@@ -132,6 +132,45 @@ describe("recovery", () => {
       balance: 5000,
       difference: -5000,
     });
-    expect(await reconcile("b")).toBeNull();
+    expect(await reconcile("missing")).toBeNull();
+  });
+  it("reconciles an independently observed carry-in and preserves real drift", async () => {
+    const conn = state.sqlite!;
+    conn.exec(`
+ INSERT INTO billing_customer_status(organization_id,credit_balance,customer_json,synced_at) VALUES ('b',4796,'{}','2026-10-01');
+ INSERT INTO billing_usage(id,organization_id,user_id,feature,provider,raw_cost_micros,charged_credits,balance_after,created_at) VALUES
+ ('free','b','bob','sam','test',1,0,999,'2026-10-06'),
+ ('first','b','bob','sam','test',1,6,951,'2026-10-07T07:26:00Z'),
+ ('later','b','bob','sam','test',1,6405,4796,'2026-12-27');
+ INSERT INTO billing_payments(id,organization_id,provider,status,amount_credits,updated_at) VALUES
+ ('paid','b','nextpay','credited',10250,'2026-12-01'),
+ ('unused','b','nextpay','pending',800,'2026-10-01');`);
+    expect(await reconcile("b")).toMatchObject({
+      opening: 957,
+      source: "debit",
+      credits: 10250,
+      debits: 6411,
+      expected: 4796,
+      difference: 0,
+    });
+    conn.exec(
+      "UPDATE billing_customer_status SET credit_balance=4791 WHERE organization_id='b'",
+    );
+    expect(await reconcile("b")).toMatchObject({
+      opening: 957,
+      difference: -5,
+    });
+    conn.exec(
+      "INSERT INTO billing_payments(id,organization_id,provider,status,amount_credits,updated_at) VALUES('prior','b','admin_credit','credited',200,'2026-10-07 06:00:00')",
+    );
+    expect(await reconcile("b")).toMatchObject({
+      opening: 757,
+      difference: -5,
+    });
+    conn.exec("DELETE FROM billing_usage WHERE organization_id='b'");
+    expect(await reconcile("b")).toMatchObject({
+      opening: null,
+      difference: null,
+    });
   });
 });

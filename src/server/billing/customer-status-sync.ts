@@ -1,3 +1,4 @@
+import { standardOpening } from "./opening";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { billingCustomerStatus } from "@/db/schema";
@@ -23,7 +24,7 @@ async function upsertBillingCustomerStatus(
 ) {
   await db
     .insert(billingCustomerStatus)
-    .values(snapshot)
+    .values({ ...snapshot, ...standardOpening })
     .onConflictDoUpdate({
       target: billingCustomerStatus.organizationId,
       set: {
