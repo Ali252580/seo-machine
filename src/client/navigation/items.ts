@@ -86,6 +86,11 @@ const projectNavItems = [
     icon: ClipboardCheck,
   },
   {
+    to: "/p/$projectId/ai-visibility" as const,
+    label: "معرفی سایت به هوش مصنوعی",
+    icon: Sparkles,
+  },
+  {
     to: "/p/$projectId/brand-lookup" as const,
     label: "بررسی برند",
     icon: Sparkles,
@@ -162,6 +167,7 @@ export function menuTerms(path: string) {
 export function getProjectNavGroups(
   projectId: string,
   liveRankEnabled = false,
+  visibility = false,
 ) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
@@ -201,6 +207,7 @@ export function getProjectNavGroups(
       items: [
         byPath("/p/$projectId/audit"),
         byPath("/p/$projectId/backlinks"),
+        ...(visibility ? [byPath("/p/$projectId/ai-visibility")] : []),
         byPath("/p/$projectId/brand-lookup"),
       ],
     },

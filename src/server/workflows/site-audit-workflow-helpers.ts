@@ -111,8 +111,17 @@ export async function crawlPage(
   crawlDepth: number | null,
   inSitemap: boolean,
   throttle: CrawlThrottle,
-  fetcher: (url: string, init?: RequestInit) => Promise<Response> = fetch,
+  source:
+    | ((url: string, init?: RequestInit) => Promise<Response>)
+    | {
+        fetcher: (url: string, init?: RequestInit) => Promise<Response>;
+        observe?: (html: string) => void;
+      } = fetch,
 ): Promise<CrawledPageResult | null> {
+  const { fetcher, observe } =
+    typeof source === "function"
+      ? { fetcher: source, observe: undefined }
+      : source;
   const startTime = Date.now();
 
   try {
@@ -178,6 +187,7 @@ export async function crawlPage(
     // not just when an audit actually crawls.
     const { analyzeHtml } = await import("@/server/lib/audit/page-analyzer");
     const analysis = analyzeHtml(body, url, statusCode, responseTimeMs);
+    observe?.(body);
     const robotsDirectives = [analysis.robotsMeta, xRobotsTag]
       .filter(Boolean)
       .join(",")

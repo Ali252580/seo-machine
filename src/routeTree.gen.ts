@@ -55,6 +55,7 @@ import { Route as AppAdminOrganizationsIdRouteImport } from './routes/_app/admin
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
 import { Route as AppAdminUsersIdRouteImport } from './routes/_app/admin/users.$id'
 import { Route as ProjectPProjectIdIndexRouteImport } from './routes/_project/p/$projectId/index'
+import { Route as ProjectPProjectIdAiVisibilityRouteImport } from './routes/_project/p/$projectId/ai-visibility'
 import { Route as ProjectPProjectIdAuditRouteImport } from './routes/_project/p/$projectId/audit'
 import { Route as ProjectPProjectIdBacklinksRouteImport } from './routes/_project/p/$projectId/backlinks'
 import { Route as ProjectPProjectIdBlogRouteImport } from './routes/_project/p/$projectId/blog'
@@ -317,6 +318,12 @@ const ProjectPProjectIdIndexRoute = ProjectPProjectIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProjectPProjectIdRouteRoute,
 } as any)
+const ProjectPProjectIdAiVisibilityRoute =
+  ProjectPProjectIdAiVisibilityRouteImport.update({
+    id: '/ai-visibility',
+    path: '/ai-visibility',
+    getParentRoute: () => ProjectPProjectIdRouteRoute,
+  } as any)
 const ProjectPProjectIdAuditRoute = ProjectPProjectIdAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
@@ -537,6 +544,7 @@ export interface FileRoutesByFullPath {
   '/s/$token/': typeof STokenIndexRoute
   '/admin/organizations/$id': typeof AppAdminOrganizationsIdRoute
   '/admin/users/$id': typeof AppAdminUsersIdRoute
+  '/p/$projectId/ai-visibility': typeof ProjectPProjectIdAiVisibilityRoute
   '/p/$projectId/audit': typeof ProjectPProjectIdAuditRouteWithChildren
   '/p/$projectId/backlinks': typeof ProjectPProjectIdBacklinksRoute
   '/p/$projectId/blog': typeof ProjectPProjectIdBlogRoute
@@ -610,6 +618,7 @@ export interface FileRoutesByTo {
   '/s/$token': typeof STokenIndexRoute
   '/admin/organizations/$id': typeof AppAdminOrganizationsIdRoute
   '/admin/users/$id': typeof AppAdminUsersIdRoute
+  '/p/$projectId/ai-visibility': typeof ProjectPProjectIdAiVisibilityRoute
   '/p/$projectId/backlinks': typeof ProjectPProjectIdBacklinksRoute
   '/p/$projectId/blog': typeof ProjectPProjectIdBlogRoute
   '/p/$projectId/brand-lookup': typeof ProjectPProjectIdBrandLookupRoute
@@ -687,6 +696,7 @@ export interface FileRoutesById {
   '/s/$token/': typeof STokenIndexRoute
   '/_app/admin/organizations/$id': typeof AppAdminOrganizationsIdRoute
   '/_app/admin/users/$id': typeof AppAdminUsersIdRoute
+  '/_project/p/$projectId/ai-visibility': typeof ProjectPProjectIdAiVisibilityRoute
   '/_project/p/$projectId/audit': typeof ProjectPProjectIdAuditRouteWithChildren
   '/_project/p/$projectId/backlinks': typeof ProjectPProjectIdBacklinksRoute
   '/_project/p/$projectId/blog': typeof ProjectPProjectIdBlogRoute
@@ -764,6 +774,7 @@ export interface FileRouteTypes {
     | '/s/$token/'
     | '/admin/organizations/$id'
     | '/admin/users/$id'
+    | '/p/$projectId/ai-visibility'
     | '/p/$projectId/audit'
     | '/p/$projectId/backlinks'
     | '/p/$projectId/blog'
@@ -837,6 +848,7 @@ export interface FileRouteTypes {
     | '/s/$token'
     | '/admin/organizations/$id'
     | '/admin/users/$id'
+    | '/p/$projectId/ai-visibility'
     | '/p/$projectId/backlinks'
     | '/p/$projectId/blog'
     | '/p/$projectId/brand-lookup'
@@ -913,6 +925,7 @@ export interface FileRouteTypes {
     | '/s/$token/'
     | '/_app/admin/organizations/$id'
     | '/_app/admin/users/$id'
+    | '/_project/p/$projectId/ai-visibility'
     | '/_project/p/$projectId/audit'
     | '/_project/p/$projectId/backlinks'
     | '/_project/p/$projectId/blog'
@@ -1302,6 +1315,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectPProjectIdIndexRouteImport
       parentRoute: typeof ProjectPProjectIdRouteRoute
     }
+    '/_project/p/$projectId/ai-visibility': {
+      id: '/_project/p/$projectId/ai-visibility'
+      path: '/ai-visibility'
+      fullPath: '/p/$projectId/ai-visibility'
+      preLoaderRoute: typeof ProjectPProjectIdAiVisibilityRouteImport
+      parentRoute: typeof ProjectPProjectIdRouteRoute
+    }
     '/_project/p/$projectId/audit': {
       id: '/_project/p/$projectId/audit'
       path: '/audit'
@@ -1630,6 +1650,7 @@ const ProjectPProjectIdSettingsRouteWithChildren =
   )
 
 interface ProjectPProjectIdRouteRouteChildren {
+  ProjectPProjectIdAiVisibilityRoute: typeof ProjectPProjectIdAiVisibilityRoute
   ProjectPProjectIdAuditRoute: typeof ProjectPProjectIdAuditRouteWithChildren
   ProjectPProjectIdBacklinksRoute: typeof ProjectPProjectIdBacklinksRoute
   ProjectPProjectIdBlogRoute: typeof ProjectPProjectIdBlogRoute
@@ -1656,6 +1677,7 @@ interface ProjectPProjectIdRouteRouteChildren {
 
 const ProjectPProjectIdRouteRouteChildren: ProjectPProjectIdRouteRouteChildren =
   {
+    ProjectPProjectIdAiVisibilityRoute: ProjectPProjectIdAiVisibilityRoute,
     ProjectPProjectIdAuditRoute: ProjectPProjectIdAuditRouteWithChildren,
     ProjectPProjectIdBacklinksRoute: ProjectPProjectIdBacklinksRoute,
     ProjectPProjectIdBlogRoute: ProjectPProjectIdBlogRoute,

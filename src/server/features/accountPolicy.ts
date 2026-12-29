@@ -1,6 +1,7 @@
 import type { Feature } from "@/shared/accountAccess";
 import { AppError } from "@/server/lib/errors";
 const modules: Record<string, Feature> = {
+  visibility: "ai-visibility",
   audit: "audit",
   lighthouse: "audit",
   backlinks: "backlinks",

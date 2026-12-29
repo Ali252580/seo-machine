@@ -1,9 +1,11 @@
+import { organization } from "./better-auth-schema";
 import {
   sqliteTable,
   text,
   integer,
   real,
   index,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { PAGE_FETCH_CLASSES } from "@/shared/audit-fetch-class";
@@ -178,5 +180,34 @@ export const auditLighthouseResults = sqliteTable(
   (table) => [
     index("audit_lighthouse_results_audit_id_idx").on(table.auditId),
     index("audit_lighthouse_results_page_id_idx").on(table.pageId),
+  ],
+);
+
+export const visibilityRecords = sqliteTable(
+  "visibility_records",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    host: text("host").notNull(),
+    kind: text("kind").notNull(),
+    key: text("key").notNull(),
+    version: integer("version").notNull(),
+    payload: text("payload").notNull(),
+    actor: text("actor").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("visibility_key").on(
+      t.projectId,
+      t.organizationId,
+      t.host,
+      t.key,
+    ),
+    index("visibility_history").on(t.projectId, t.kind, t.createdAt),
   ],
 );

@@ -1,3 +1,4 @@
+import { proof } from "@/shared/visibility/proof";
 import { storedField } from "../../storedFields";
 import { z } from "zod";
 import { normalizeUrl } from "@/server/lib/audit/url-utils";
@@ -7,7 +8,9 @@ export const NODE_AUDIT_MAX_PAGES = 100;
 export const NODE_AUDIT_PREFIX = "node:";
 export const nodeCrawlStateSchema = z.object({
   leaseUntil: z.number(),
+  visibility: z.record(z.string(), proof).optional(),
   robots: z.string().nullable(),
+  robotsStatus: z.number().optional(),
   pending: z.array(
     z.object({
       url: z.string(),

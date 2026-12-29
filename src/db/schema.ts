@@ -125,6 +125,7 @@ export const {
   reports,
   reportTemplates,
   audits,
+  visibilityRecords,
   auditPages,
   auditIssues,
   auditLighthouseResults,

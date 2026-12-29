@@ -1,3 +1,5 @@
+import { enabledForProject } from "../../visibility/flag";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { storedField } from "../../storedFields";
 import { sitemapDocument } from "../../sitemapDocument";
 import { and, eq, like } from "drizzle-orm";
@@ -216,6 +218,14 @@ export async function runNodeAudit(auditId: string, projectId: string) {
     let crawled = audit.pagesCrawled;
     const deadline = Date.now() + BATCH_MS;
     const origin = new URL(audit.startUrl).origin;
+    const observe = enabledForProject(
+      await getOptionalEnvValue("AI_VISIBILITY"),
+      projectId,
+    )
+      ? await import("../../visibility/collect")
+          .then((m) => m.observer(projectId, origin, audit.startedByUserId))
+          .catch(() => undefined)
+      : undefined;
     try {
       if (state.robots === null) {
         const response = await documentFetch(`${origin}/robots.txt`, origin);
@@ -223,6 +233,7 @@ export async function runNodeAudit(auditId: string, projectId: string) {
           throw new Error(
             `robots.txt unavailable (${response.status}); crawl stopped`,
           );
+        state.robotsStatus = response.status;
         state.robots = response.ok
           ? (await response.text()).slice(0, 500 * 1024)
           : "";
@@ -282,7 +293,19 @@ export async function runNodeAudit(auditId: string, projectId: string) {
           entry.depth,
           entry.sitemap,
           throttle,
-          nodeAuditFetch,
+          {
+            fetcher: nodeAuditFetch,
+            observe: observe
+              ? (html) => {
+                  try {
+                    const result = observe(entry.url, html);
+                    if (result) (state.visibility ??= {})[entry.url] = result;
+                  } catch {
+                    return;
+                  }
+                }
+              : undefined,
+          },
         );
         if (!page) break;
         page.id = await deterministicAuditRowId(auditId, page.url);

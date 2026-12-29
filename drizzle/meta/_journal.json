@@ -456,6 +456,13 @@
       "when": 1798623000000,
       "tag": "0064_wallet_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1798625000000,
+      "tag": "0065_ai_visibility",
+      "breakpoints": true
     }
   ]
 }

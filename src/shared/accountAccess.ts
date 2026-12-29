@@ -10,6 +10,7 @@ export const featureLabels = {
   domain: "نمای کلی دامنه",
   backlinks: "بک‌لینک‌ها",
   reports: "گزارش‌ها",
+  "ai-visibility": "معرفی سایت به هوش مصنوعی",
   "brand-lookup": "بررسی برند",
   "prompt-explorer": "کاوش پرامپت",
   sam: "دستیار سئو",

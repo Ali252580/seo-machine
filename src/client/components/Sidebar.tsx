@@ -1,3 +1,4 @@
+import { useVisibility } from "@/client/features/visibility/useVisibility";
 import { useRestrictions } from "@/client/features/auth/AccountGate";
 import { allowedPath } from "@/shared/accountAccess";
 import { useLiveAccess } from "@/client/features/live-rank/useLiveAccess";
@@ -57,8 +58,13 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   const blocked = useRestrictions();
   const samAllowed = !blocked.includes("sam");
   const liveAccess = useLiveAccess(!!projectId);
+  const av = useVisibility(projectId, accountId, blocked);
   const navGroups = projectId
-    ? getProjectNavGroups(projectId, liveAccess.isSuccess && liveAccess.data)
+    ? getProjectNavGroups(
+        projectId,
+        liveAccess.isSuccess && liveAccess.data,
+        av,
+      )
     : [connectNavGroup];
   const navigate = useNavigate();
   const location = useLocation();
