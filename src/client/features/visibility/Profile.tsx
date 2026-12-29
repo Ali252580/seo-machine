@@ -22,7 +22,7 @@ const fields = [
   ["market", "بازار هدف"],
   ["activity", "نوع فعالیت"],
   ["description", "توضیح مستند"],
-  ["about", "نشانی درباره ما"],
+  ["about", "نشانی درباره ما (اختیاری)"],
   ["contact", "نشانی تماس"],
   ["aliases", "نام‌های دیگر"],
   ["services", "خدمات"],
@@ -49,15 +49,20 @@ export function ProfileForm({
   onSaved: () => void;
 }) {
   const p = data.current?.profile;
-  const initial = {
-    ...p,
-    locale: p?.locale ?? "fa-IR",
-    market: p?.market ?? "ایران",
+  const base = p ?? data.initial;
+  const initial: Partial<
+    Record<(typeof fields)[number][0], string | string[]>
+  > = {
+    ...base,
+    locale: base?.locale ?? "fa-IR",
+    market: base?.market ?? "ایران",
     competitors: (p?.competitors ?? data.suggestions)
       .map((x) => (x.name ?? x.domain) + " | " + x.domain)
       .join("\n"),
-    pages: p?.pages
-      .map((x) => [x.url, x.topic, x.question, x.answer].join(" | "))
+    pages: base?.pages
+      .map((x) =>
+        [x.url, x.topic, x.question, "answer" in x ? x.answer : ""].join(" | "),
+      )
       .join("\n"),
   };
   const [draft, setDraft] = useState<Profile>();
@@ -79,6 +84,13 @@ export function ProfileForm({
           ? p.name + " · نسخهٔ " + data.current?.version
           : "تکمیل شناخت‌نامهٔ برند"}
       </summary>
+      {!p && data.initial && (
+        <p className="my-3 text-sm" role="status">
+          اطلاعات موجود از تنظیمات پروژه، آخرین ممیزی و صفحات کلیدی به‌صورت
+          خودکار وارد شد. موارد خالی شاهد کافی ندارند. قبل از ذخیره بازبینی
+          کنید.
+        </p>
+      )}
       <p className="my-3 text-sm">
         فقط اطلاعات عمومی و تأییدشده وارد کنید. برای فهرست‌ها هر مورد را در یک
         سطر بنویسید. سؤال و پاسخ اختیاری‌اند.

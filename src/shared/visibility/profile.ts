@@ -29,7 +29,7 @@ export const profileSchema = z.object({
     .min(1)
     .max(600)
     .regex(/^[^<>]+$/),
-  about: link,
+  about: link.or(z.literal("")),
   contact: link.or(z.literal("")),
   services: z.array(text).max(20),
   regions: z.array(text).max(20),

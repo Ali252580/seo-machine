@@ -186,7 +186,11 @@ export function evaluate(s: Snapshot, p: Profile, agent: string) {
       add(6, identity ? proof?.brand : "na", "نام تأییدشده در متن قابل مشاهده");
       add(
         7,
-        url === p.about || url === p.contact ? proof?.contact : "na",
+        url === p.about || url === p.contact
+          ? proof?.contact
+          : home && !p.about && !p.contact
+            ? null
+            : "na",
         "شماره یا ایمیل عمومی",
       );
       add(

@@ -284,14 +284,18 @@ describe("read-only project guests", () => {
       (await readGuest({ ...outsider, blocked: ["audit"] }))?.checks,
     ).toEqual([]);
     const report = await readGuest(outsider);
-    expect(report?.history).toEqual([
-      { at: "2026-01-02", measured: 2, top: 1 },
-    ]);
+    expect(report?.expires).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+    );
     expect(
       (await readGuest({ ...outsider, blocked: ["rank-tracking"] }))?.history,
     ).toEqual([]);
-    expect(report?.checks).toEqual([{ at: "2026-01-01", pages: 12 }]);
-    expect(JSON.stringify(report)).not.toMatch(/secret|other.test|alice|99/i);
+    expect(report).toStrictEqual({
+      domain: "example.test",
+      expires: report?.expires,
+      checks: [{ at: "2026-01-01", pages: 12 }],
+      history: [{ at: "2026-01-02", measured: 2, top: 1 }],
+    });
     expect(
       state
         .sqlite!.prepare("SELECT id FROM member WHERE user_id='outside'")

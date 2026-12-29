@@ -1,3 +1,4 @@
+import { prefill } from "@/server/features/visibility/prefill";
 import { filtersSchema } from "@/shared/visibility/filters";
 import { createServerFn } from "@tanstack/react-start";
 import { requireProjectContext } from "./middleware";
@@ -22,10 +23,12 @@ export const visibilityProfile = createServerFn({ method: "POST" })
   .validator(base)
   .handler(async ({ context }) => {
     const c = await resolve(context);
+    const saved = await current(c);
     return {
+      initial: saved ? null : await prefill(c),
       host: c.host,
       manage: c.manage,
-      current: await current(c),
+      current: saved,
       suggestions: await suggestions(c),
     };
   });
