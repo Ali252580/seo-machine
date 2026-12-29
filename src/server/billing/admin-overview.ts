@@ -1,10 +1,15 @@
+import { platformRole } from "./admin-actions";
+import { staffView } from "./staff-view";
+import { usageIdentity } from "@/shared/adminActions";
 import { platformAdminCheck } from "@/server/features/liveRankAccess";
 import { openAIProjects } from "./openAIProjects";
 import { getWalletQuote } from "./wallet-exchange-rate";
 import { and, desc, eq, gte, lt, max } from "drizzle-orm";
-import { z } from "zod";
+import type { z } from "zod";
 import { db } from "@/db";
 import {
+  adminStaff,
+  adminEvents,
   accountRestrictions,
   liveRankGrants,
   billingCustomerStatus,
@@ -19,65 +24,18 @@ import {
   user,
 } from "@/db/schema";
 import { asAppError } from "@/server/lib/errors";
-import {
-  getOptionalEnvValue,
-  isHostedServerAuthMode,
-} from "@/server/lib/runtime-env";
+
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD } from "@/shared/billing";
-import { requireHostedSession } from "@/middleware/ensure-user/hosted";
-import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
-import { isVerifiedPlatformAdmin } from "@/server/billing/platform-admin";
+
 import { summarizeBilling } from "@/server/billing/usage-report";
 
-const day = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine(
-    (value) =>
-      Number.isFinite(Date.parse(value)) &&
-      new Date(value).toISOString().slice(0, 10) === value,
-  );
-export const reportRange = z
-  .object({ from: day, to: day })
-  .refine(({ from, to }) => {
-    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
-    return days >= 0 && days <= 366;
-  }, "بازهٔ گزارش باید بین صفر تا ۳۶۶ روز باشد.");
-
-async function getAdminIdentity(headers: Headers) {
-  if (await isHostedServerAuthMode()) {
-    const { user: account } = await requireHostedSession(headers, {
-      query: { disableRefresh: true },
-    });
-    return {
-      userEmail: account.email,
-      emailVerified: account.emailVerified === true,
-    };
-  }
-  return resolveUserContextFromHeaders(headers);
-}
-
-function adminResponse(data: unknown, status = 200) {
-  return Response.json(data, {
-    status,
-    headers: { "Cache-Control": "private, no-store" },
-  });
-}
-
-export async function canAccessAdminBilling(
-  identity: Parameters<typeof isVerifiedPlatformAdmin>[0],
-) {
-  const [configured, designated] = await Promise.all([
-    getOptionalEnvValue("PLATFORM_ADMIN_EMAILS"),
-    getOptionalEnvValue("PLATFORM_ADMIN_ADDITIONAL_EMAILS"),
-  ]);
-  return isVerifiedPlatformAdmin(identity, configured, designated);
-}
-
+import { reportRange, adminResponse, getAdminIdentity } from "./admin-http";
+export { reportRange, canAccessAdminBilling } from "./admin-http";
 export async function handleAdminBillingRequest(request: Request) {
   try {
     const identity = await getAdminIdentity(request.headers);
-    const allowed = await canAccessAdminBilling(identity);
+    const role = await platformRole(identity);
+    const allowed = role !== "user";
     const search = new URL(request.url).searchParams;
     if (!search.has("from") && !search.has("to"))
       return adminResponse({ allowed });
@@ -90,7 +48,11 @@ export async function handleAdminBillingRequest(request: Request) {
     if (!range.success)
       return adminResponse({ error: "VALIDATION_ERROR" }, 400);
 
-    return adminResponse(await getAdminBillingOverview(range.data));
+    return adminResponse(
+      role === "owner"
+        ? await getAdminBillingOverview(range.data)
+        : await staffView(role, range.data),
+    );
   } catch (error) {
     if (asAppError(error)?.code === "UNAUTHENTICATED") {
       return adminResponse({ error: "UNAUTHENTICATED" }, 401);
@@ -106,6 +68,7 @@ export type AdminBillingOverview = Awaited<
 
 export async function getAdminBillingOverview(
   data: z.infer<typeof reportRange>,
+  fullUsage = false,
 ) {
   // ponytail: in-memory joins are sufficient for the current small admin
   // dataset; add database pagination when this reaches thousands of rows.
@@ -125,6 +88,7 @@ export async function getAdminBillingOverview(
     projectRows,
     rankRows,
     restrictions,
+    events,
     walletQuote,
   ] = await Promise.all([
     db
@@ -133,10 +97,12 @@ export async function getAdminBillingOverview(
         name: user.name,
         email: user.email,
         emailVerified: user.emailVerified,
+        staffRole: adminStaff.role,
         grant: liveRankGrants.userId,
         createdAt: user.createdAt,
       })
       .from(user)
+      .leftJoin(adminStaff, eq(adminStaff.userId, user.id))
       .leftJoin(liveRankGrants, eq(liveRankGrants.userId, user.id))
       .orderBy(desc(user.createdAt)),
     db
@@ -228,6 +194,14 @@ export async function getAdminBillingOverview(
         scope: accountRestrictions.scope,
       })
       .from(accountRestrictions),
+    db
+      .select()
+      .from(adminEvents)
+      .where(
+        and(gte(adminEvents.createdAt, from), lt(adminEvents.createdAt, to)),
+      )
+      .orderBy(desc(adminEvents.createdAt))
+      .limit(200),
     getWalletQuote(),
   ]);
 
@@ -329,6 +303,16 @@ export async function getAdminBillingOverview(
   const activeProjects = projectRows.filter((row) => !row.archivedAt);
 
   return {
+    events,
+    actorCounts: usage.reduce(
+      (counts, row) => {
+        counts[
+          usageIdentity(row.userId, userById.get(row.userId)?.email).actorType
+        ]++;
+        return counts;
+      },
+      { system: 0, user: 0, unknown: 0 },
+    ),
     walletRialsPerDollar: walletQuote.rials,
     walletQuote,
     canSetRate: process.env.VERCEL === "1",
@@ -364,9 +348,9 @@ export async function getAdminBillingOverview(
     // Return only a bounded detail feed. Totals above cover the full range.
     openAIProjects: openAIProjects(usage, projectRows),
     usageCount: usage.length,
-    usage: usage.slice(0, 500).map((row) => ({
+    usage: (fullUsage ? usage : usage.slice(0, 500)).map((row) => ({
       ...row,
-      userEmail: userById.get(row.userId)?.email ?? "کاربر حذف‌شده",
+      ...usageIdentity(row.userId, userById.get(row.userId)?.email),
       organizationName: organizationById.get(row.organizationId)?.name ?? "—",
       projectName: row.projectId
         ? (projectById.get(row.projectId)?.name ?? null)
@@ -377,6 +361,7 @@ export async function getAdminBillingOverview(
       lastUsageAt: latestUsage.get(row.id)?.createdAt ?? null,
       lastFeature: latestUsage.get(row.id)?.feature ?? null,
       blocked: blockedByUser.get(row.id) ?? [],
+      staffRole: row.staffRole ?? ("user" as const),
       liveRankEnabled: !!row.grant,
       liveRankAdmin: adminCheck({
         userEmail: row.email,

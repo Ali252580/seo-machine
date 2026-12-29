@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import { formatPersianDate } from "@/shared/format";
-import { billingUsageCsv } from "@/client/features/billing/admin-export";
+import { exportAdminUsage } from "@/serverFunctions/admin-billing";
 import { AdminTable, EmptyRow } from "./AdminTable";
 import { date, usd, featureLabel } from "./format";
 export function AdminLedger({
@@ -9,12 +9,16 @@ export function AdminLedger({
   usage,
   visiblePayments,
   usageCount,
+  search,
+  actorCounts,
   range,
 }: {
   section: "admin-usage" | "admin-payments";
   usage: AdminBillingOverview["usage"];
   visiblePayments: AdminBillingOverview["payments"];
   usageCount: number;
+  search: string;
+  actorCounts: AdminBillingOverview["actorCounts"];
   range: { from: string; to: string };
 }) {
   const [page, setPage] = useState(0);
@@ -47,32 +51,55 @@ export function AdminLedger({
       </button>
     </div>
   );
-  const exportUsage = () => {
-    const url = URL.createObjectURL(
-      new Blob(["\uFEFF", billingUsageCsv(usage)], {
-        type: "text/csv;charset=utf-8",
-      }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `usage-${range.from}-${range.to}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const [exportState, setExportState] = useState<"idle" | "pending" | "error">(
+    "idle",
+  );
+  const exportUsage = async () => {
+    setExportState("pending");
+    try {
+      const csv = await exportAdminUsage({ data: { range, search } });
+      const url = URL.createObjectURL(
+        new Blob(["\uFEFF", csv], {
+          type: "text/csv;charset=utf-8",
+        }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `usage-${range.from}-${range.to}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setExportState("idle");
+    } catch {
+      setExportState("error");
+    }
   };
   return section === "admin-usage" ? (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-base-content/60">
-          {usageCount.toLocaleString("fa-IR")} رکورد در این بازه. جست‌وجو و
-          خروجی به ۵۰۰ رکورد آخر محدود است.
+          {actorCounts && (
+            <span className="block">
+              شخصی {actorCounts.user.toLocaleString("fa-IR")} · سیستمی{" "}
+              {actorCounts.system.toLocaleString("fa-IR")} · نامشخص{" "}
+              {actorCounts.unknown.toLocaleString("fa-IR")}
+            </span>
+          )}
+          {usageCount.toLocaleString("fa-IR")} رکورد در این بازه. نمایش تا ۵۰۰
+          ردیف اخیر. خروجی شامل همهٔ موارد مطابق جست‌وجو در کل بازه است.
         </p>
         <button
           type="button"
           className="btn btn-outline btn-sm"
-          onClick={exportUsage}
+          disabled={exportState === "pending"}
+          onClick={() => void exportUsage()}
         >
           خروجی CSV مصرف
         </button>
+        {exportState === "error" && (
+          <span role="alert">
+            دریافت خروجی انجام نشد. بازه را کوتاه‌تر کنید و دوباره تلاش کنید.
+          </span>
+        )}
       </div>
       <AdminTable id="admin-usage" title="دفتر مصرف">
         <thead>

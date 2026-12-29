@@ -453,3 +453,29 @@ export const accountRestrictions = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.scope] })],
 );
+
+export const adminStaff = pgTable("admin_staff", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  role: text("role", { enum: ["support", "finance"] }).notNull(),
+});
+export const adminLocks = pgTable("admin_locks", {
+  target: text("target").primaryKey(),
+  stamp: text("stamp").notNull(),
+});
+export const adminEvents = pgTable(
+  "admin_events",
+  {
+    id: text("id").primaryKey(),
+    actor: text("actor").notNull(),
+    action: text("action").notNull(),
+    target: text("target").notNull(),
+    details: text("details"),
+    reason: text("reason").notNull(),
+    previous: text("previous").notNull(),
+    result: text("result").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("admin_events_created_idx").on(t.createdAt)],
+);

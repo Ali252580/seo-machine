@@ -1,3 +1,4 @@
+import { reasonSchema } from "@/shared/adminActions";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { updateAdminWalletRate } from "@/serverFunctions/admin-billing";
@@ -18,14 +19,16 @@ export function WalletRateSettings({
   enabled: boolean;
   onSaved: () => void;
 }) {
+  const [reason, setReason] = useState("");
   const [input, setInput] = useState("");
   const parsed = normalizeAmount(input);
   const valid =
     Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 1_000_000_000;
   const save = useMutation({
     mutationFn: (rials: number | null) =>
-      updateAdminWalletRate({ data: { rials } }),
+      updateAdminWalletRate({ data: { rials, reason } }),
     onSuccess: () => {
+      setReason("");
       setInput("");
       onSaved();
     },
@@ -59,9 +62,24 @@ export function WalletRateSettings({
             className="mt-3 flex flex-wrap items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (valid && !save.isPending) save.mutate(parsed);
+              if (
+                !!reasonSchema.safeParse(reason).success &&
+                valid &&
+                !save.isPending
+              )
+                save.mutate(parsed);
             }}
           >
+            <input
+              aria-label="دلیل تغییر"
+              className="input input-sm w-full"
+              placeholder="دلیل تغییر (حداقل ۳ حرف، بدون اطلاعات محرمانه)"
+              required
+              maxLength={240}
+              value={reason}
+              disabled={save.isPending}
+              onChange={(e) => setReason(e.target.value)}
+            />
             <label className="grid gap-1">
               ریال به ازای هر دلار
               <input
@@ -78,7 +96,11 @@ export function WalletRateSettings({
             </label>
             <button
               className="btn btn-primary btn-sm"
-              disabled={!valid || save.isPending}
+              disabled={
+                !valid ||
+                !reasonSchema.safeParse(reason).success ||
+                save.isPending
+              }
             >
               ذخیرهٔ نرخ دستی
             </button>
@@ -86,7 +108,9 @@ export function WalletRateSettings({
               <button
                 className="btn btn-outline btn-sm"
                 type="button"
-                disabled={save.isPending}
+                disabled={
+                  save.isPending || !reasonSchema.safeParse(reason).success
+                }
                 onClick={() => save.mutate(null)}
               >
                 بازگشت به نرخ سرور یا بازار

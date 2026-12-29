@@ -1,3 +1,4 @@
+import type { StaffView } from "@/server/billing/staff-view";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import {
   getPlatformAdminAccess as legacyAdminAccess,
@@ -24,7 +25,7 @@ export async function getPlatformAdminAccess(signal: AbortSignal) {
 export async function getAdminBillingOverview(
   range: { from: string; to: string },
   signal: AbortSignal,
-): Promise<AdminBillingOverview> {
+): Promise<AdminBillingOverview | StaffView> {
   const response = await fetch(
     `${ADMIN_BILLING_PATH}?${new URLSearchParams(range)}`,
     { signal },
@@ -35,6 +36,6 @@ export async function getAdminBillingOverview(
   if (response.status === 403) throw new Error("FORBIDDEN");
   if (response.status === 400) throw new Error("VALIDATION_ERROR");
   if (!response.ok) throw new Error("UPSTREAM_UNAVAILABLE");
-  const data: AdminBillingOverview = await response.json();
+  const data: AdminBillingOverview | StaffView = await response.json();
   return data;
 }

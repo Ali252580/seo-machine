@@ -50,10 +50,24 @@ vi.mock("@/db/schema", async () => ({
   ...(await import("@/db/app.schema")),
   ...(await import("@/db/better-auth-schema")),
 }));
+vi.mock("@/db/runBatch", async () => {
+  const { db } = await import("@/db");
+  return {
+    runBatch: async (build: (tx: typeof db) => Promise<unknown>[]) => {
+      for (const q of build(db)) await q;
+    },
+  };
+});
 vi.mock("@/db", async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const { drizzle } = await import("drizzle-orm/sqlite-proxy");
   const conn = new DatabaseSync(":memory:");
+  conn.exec(
+    (await import("node:fs")).readFileSync(
+      "drizzle/0057_admin_history.sql",
+      "utf8",
+    ),
+  );
   conn.exec(
     "create table user (id text primary key,email text,email_verified integer);insert into user values ('u','user@test.local',1),('other','other@test.local',1),('admin','admin@test.local',1)",
   );
@@ -93,26 +107,32 @@ const manager = {
 };
 it("isolates restrictions, protects admins and retains settings through suspension", async () => {
   expect(await readRestrictions("u")).toEqual([]);
-  await expect(changeAccess(c, "u", "account", false)).rejects.toThrow(
-    "FORBIDDEN",
-  );
   await expect(
-    changeAccess({ ...manager, emailVerified: false }, "u", "account", false),
+    changeAccess(c, "u", "account", false, "fixture"),
   ).rejects.toThrow("FORBIDDEN");
   await expect(
-    changeAccess(manager, "admin", "account", false),
+    changeAccess(
+      { ...manager, emailVerified: false },
+      "u",
+      "account",
+      false,
+      "fixture",
+    ),
   ).rejects.toThrow("FORBIDDEN");
-  await expect(changeAccess(manager, "absent", "audit", false)).rejects.toThrow(
-    "NOT_FOUND",
-  );
-  await changeAccess(manager, "u", "quick-wins", false);
-  await changeAccess(manager, "u", "quick-wins", false);
-  await changeAccess(manager, "u", "account", false);
+  await expect(
+    changeAccess(manager, "admin", "account", false, "fixture"),
+  ).rejects.toThrow("FORBIDDEN");
+  await expect(
+    changeAccess(manager, "absent", "audit", false, "fixture"),
+  ).rejects.toThrow("NOT_FOUND");
+  await changeAccess(manager, "u", "quick-wins", false, "fixture");
+  await changeAccess(manager, "u", "quick-wins", false, "fixture");
+  await changeAccess(manager, "u", "account", false, "fixture");
   expect(await readRestrictions("other")).toEqual([]);
   expect(await readRestrictions("u")).toHaveLength(2);
-  await changeAccess(manager, "u", "account", true);
+  await changeAccess(manager, "u", "account", true, "fixture");
   expect(await readRestrictions("u")).toEqual(["quick-wins"]);
-  await changeAccess(manager, "u", "quick-wins", true);
+  await changeAccess(manager, "u", "quick-wins", true, "fixture");
   expect(await readRestrictions("u")).toEqual([]);
 });
 const target: Target = {
@@ -154,7 +174,9 @@ async function toggle(enabled: boolean) {
   c.userEmail = "admin@test.local";
   try {
     expect(await getLiveAccess()).toBe(true);
-    await setLiveAccess({ data: { accountId: "u", enabled } });
+    await setLiveAccess({
+      data: { reason: "fixture", accountId: "u", enabled },
+    });
   } finally {
     c.userId = "u";
     c.userEmail = "user@test.local";
@@ -168,7 +190,9 @@ it("defaults off, blocks direct access and forbids self-approval", async () => {
     pairRankWorker({ data: { projectId: "a", fingerprint: "a".repeat(64) } }),
   ).rejects.toThrow("FORBIDDEN");
   await expect(
-    setLiveAccess({ data: { accountId: "u", enabled: true } }),
+    setLiveAccess({
+      data: { reason: "fixture", accountId: "u", enabled: true },
+    }),
   ).rejects.toThrow("FORBIDDEN");
 });
 it("queues automatic checks, isolates data, validates worker callbacks, handles captcha and revocation", async () => {
@@ -193,9 +217,9 @@ it("queues automatic checks, isolates data, validates worker callbacks, handles 
   });
   expect((await send(poll, "1".repeat(64))).status).toBe(403);
   expect((await send(poll, secret, "b")).status).toBe(403);
-  await changeAccess(manager, "u", "account", false);
+  await changeAccess(manager, "u", "account", false, "fixture");
   expect((await send(poll)).status).toBe(403);
-  await changeAccess(manager, "u", "account", true);
+  await changeAccess(manager, "u", "account", true, "fixture");
   expect(await getLiveAccess()).toBe(true);
   await toggle(false);
   expect((await send(poll)).status).toBe(403);
@@ -283,4 +307,53 @@ it("queues automatic checks, isolates data, validates worker callbacks, handles 
   }
   target.target = "other.ir";
   await expect(start()).rejects.toThrow("VALIDATION_ERROR");
+});
+
+it("limits delegation to verified admins and records role transitions", async () => {
+  const { assignRole, platformRole } =
+    await import("@/server/billing/admin-actions");
+  const { canCredit } = await import("@/shared/adminActions");
+  const { db } = await import("@/db");
+  const { adminEvents } = await import("@/db/schema");
+  const actor = {
+    userId: "other",
+    userEmail: "other@test.local",
+    emailVerified: true,
+  };
+  await expect(assignRole(actor, "u", "finance", "test")).rejects.toThrow();
+  await expect(
+    assignRole(manager, "admin", "support", "test"),
+  ).rejects.toThrow();
+  await expect(assignRole(manager, "other", "support", " ")).rejects.toThrow();
+  await assignRole(manager, "other", "support", "support test");
+  expect(await platformRole(actor)).toBe("support");
+  expect(canCredit(await platformRole(actor))).toBe(false);
+  await expect(
+    changeAccess(actor, "u", "account", false, "test"),
+  ).rejects.toThrow();
+  await assignRole(manager, "other", "finance", "finance test");
+  expect(canCredit(await platformRole(actor))).toBe(true);
+  expect(await platformRole({ ...actor, emailVerified: false })).toBe("user");
+  await changeAccess(manager, "other", "account", false, "suspend");
+  expect(await platformRole(actor)).toBe("user");
+  await changeAccess(manager, "other", "account", true, "restore");
+  await assignRole(manager, "other", "user", "remove");
+  expect(await platformRole(actor)).toBe("user");
+  expect(await db.select().from(adminEvents)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        actor: "admin",
+        target: "other",
+        previous: "support",
+        result: "finance",
+        reason: "finance test",
+      }),
+      expect.objectContaining({
+        action: "access:account",
+        previous: "off",
+        result: "on",
+        reason: "restore",
+      }),
+    ]),
+  );
 });

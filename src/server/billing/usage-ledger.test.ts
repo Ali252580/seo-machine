@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { withRunCredits, runCredits } from "./runCredits";
 import type { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -39,8 +40,16 @@ vi.mock("./wallet-exchange-rate", () => ({
 import { grantAdminWalletCredit, verifyNextPayTopup } from "./payments";
 vi.mock("@/db/runBatch", async () => {
   const { db } = await import("@/db");
+  // In-memory SQLite uses one connection and serializes writers.
+  let writer = Promise.resolve();
   return {
     runBatch: async (build: (tx: typeof db) => Promise<unknown>[]) => {
+      const previous = writer;
+      let release!: () => void;
+      writer = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await previous;
       state.sqlite!.exec("BEGIN");
       try {
         for (const query of build(db)) await query;
@@ -48,6 +57,8 @@ vi.mock("@/db/runBatch", async () => {
       } catch (error) {
         state.sqlite!.exec("ROLLBACK");
         throw error;
+      } finally {
+        release();
       }
     },
   };
@@ -75,6 +86,10 @@ const charge = () =>
   });
 describe("atomic usage ledger", () => {
   beforeEach(() => {
+    state.sqlite!.exec(
+      "DROP TABLE IF EXISTS admin_events;DROP TABLE IF EXISTS admin_staff;DROP TABLE IF EXISTS admin_locks;",
+    );
+    state.sqlite!.exec(readFileSync("drizzle/0057_admin_history.sql", "utf8"));
     state.failInsert = false;
     vi.mocked(captureServerEvent).mockResolvedValue(undefined);
     state.sqlite!.exec(`
@@ -121,6 +136,8 @@ describe("atomic usage ledger", () => {
   it("applies a manual top-up only once and refuses a changed exchange rate", async () => {
     const operation = {
       id: "operation",
+      reason: "fixture",
+      expectedBalance: 100,
       adminId: "admin",
       organizationId: "o",
       currency: "IRR" as const,
@@ -130,13 +147,54 @@ describe("atomic usage ledger", () => {
     await expect(
       grantAdminWalletCredit({ ...operation, expectedRate: 999999 }),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await Promise.all([
+      grantAdminWalletCredit(operation),
+      grantAdminWalletCredit(operation),
+    ]);
     await grantAdminWalletCredit(operation);
-    await grantAdminWalletCredit(operation);
+    await expect(
+      grantAdminWalletCredit({ ...operation, amount: 500000 }),
+    ).rejects.toThrow();
+    await expect(
+      grantAdminWalletCredit({ ...operation, id: "stale" }),
+    ).rejects.toThrow();
+    expect(
+      state
+        .sqlite!.prepare("select id,previous,result,reason from admin_events")
+        .all(),
+    ).toMatchObject([
+      { id: "operation", previous: "100", result: "350", reason: "fixture" },
+    ]);
+    expect(() => state.sqlite!.exec("delete from admin_events")).toThrow();
+    expect(() =>
+      state.sqlite!.exec("update admin_events set reason='x'"),
+    ).toThrow();
     expect(
       state
         .sqlite!.prepare("SELECT credit_balance FROM billing_customer_status")
         .get(),
     ).toMatchObject({ credit_balance: 350 });
+  });
+  it("rolls back both payment and credit on audit failure", async () => {
+    const conn = state.sqlite!;
+    conn.exec(
+      "CREATE TRIGGER reject_event BEFORE INSERT ON admin_events BEGIN SELECT RAISE(ABORT,'test'); END;",
+    );
+    await expect(
+      grantAdminWalletCredit({
+        id: "fail",
+        organizationId: "o",
+        adminId: "admin",
+        reason: "fixture",
+        expectedBalance: 100,
+        currency: "USD",
+        amount: 1,
+      }),
+    ).rejects.toThrow();
+    expect(conn.prepare("select * from billing_payments").all()).toEqual([]);
+    expect(
+      conn.prepare("select credit_balance from billing_customer_status").get(),
+    ).toMatchObject({ credit_balance: 100 });
   });
   it("resumes a verified callback once without requesting a second payment", async () => {
     state.sqlite!.exec(

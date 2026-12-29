@@ -1,3 +1,4 @@
+import { reasonSchema } from "@/shared/adminActions";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuthenticatedContext } from "./middleware";
@@ -14,11 +15,26 @@ export const setAccountAccess = createServerFn({ method: "POST" })
       accountId: z.string().min(1).max(255),
       scope: z.string(),
       enabled: z.boolean(),
+      reason: reasonSchema,
     }),
   )
   .handler(({ context, data }) => {
     const { accountId, scope, enabled } = data;
     if (scope !== "account" && !isFeature(scope))
       throw new Error("VALIDATION_ERROR");
-    return changeAccess(context, accountId, scope, enabled);
+    return changeAccess(context, accountId, scope, enabled, data.reason);
+  });
+
+export const setStaffRole = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    z.object({
+      accountId: z.string().min(1).max(255),
+      role: z.enum(["user", "support", "finance"]),
+      reason: reasonSchema,
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const { assignRole } = await import("@/server/billing/admin-actions");
+    await assignRole(context, data.accountId, data.role, data.reason);
   });

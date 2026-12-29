@@ -1,4 +1,3 @@
-import { creditAmount } from "@/shared/wallet";
 import {
   configuredRials,
   getWalletQuote,
@@ -109,66 +108,7 @@ async function creditVerifiedPayment(
   ]);
 }
 
-export async function grantAdminWalletCredit(args: {
-  id: string;
-  organizationId: string;
-  adminId: string;
-  amount: number;
-  currency: "USD" | "IRR";
-  expectedRate?: number;
-}) {
-  const rate = args.currency === "IRR" ? (await getWalletQuote()).rials : null;
-  if (args.currency === "IRR" && (!rate || args.expectedRate !== rate))
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "نرخ تغییر کرده یا در دسترس نیست. گزارش را تازه کنید.",
-    );
-  const amountCredits = creditAmount(args.amount, args.currency, rate);
-  if (!amountCredits)
-    throw new AppError("VALIDATION_ERROR", "مبلغ شارژ خارج از محدوده است.");
-  const providerRef = `${args.adminId}:${args.id}`;
-  await runBatch((tx) => [
-    tx
-      .insert(billingCustomerStatus)
-      .values({
-        organizationId: args.organizationId,
-        creditBalance: 0,
-        customerJson: "{}",
-        syncedAt: new Date().toISOString(),
-      })
-      .onConflictDoNothing(),
-    tx
-      .insert(billingPayments)
-      .values({
-        id: args.id,
-        organizationId: args.organizationId,
-        provider: "admin_credit",
-        providerRef,
-        status: "verified",
-        amountCredits,
-      })
-      .onConflictDoNothing(),
-  ]);
-  const [payment] = await db
-    .select()
-    .from(billingPayments)
-    .where(
-      and(
-        eq(billingPayments.id, args.id),
-        eq(billingPayments.organizationId, args.organizationId),
-        eq(billingPayments.provider, "admin_credit"),
-        eq(billingPayments.providerRef, providerRef),
-      ),
-    )
-    .limit(1);
-  if (!payment || payment.amountCredits !== amountCredits)
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "شناسهٔ شارژ قبلاً استفاده شده است.",
-    );
-  await creditVerifiedPayment(payment.id, args.organizationId);
-}
-
+export { grantAdminWalletCredit } from "./admin-credit";
 export async function createNextPayTopup(args: {
   organizationId: string;
   amountUsd: number;

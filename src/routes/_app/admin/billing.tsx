@@ -1,4 +1,8 @@
 import {
+  AdminHistory,
+  StaffPanel,
+} from "@/client/features/billing/admin/AdminHistory";
+import {
   WorkspaceTitle,
   headerAction,
 } from "@/client/components/WorkspaceTitle";
@@ -18,17 +22,11 @@ import {
 import { Link, useLocation, createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import {
-  getAdminBillingOverview,
-  getPlatformAdminAccess,
-} from "@/client/features/billing/admin-queries";
+import { getAdminBillingOverview } from "@/client/features/billing/admin-queries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import {
-  AdminServices,
-  AdminApiBalances,
-} from "@/client/features/billing/admin/AdminServices";
+import { AdminServices } from "@/client/features/billing/admin/AdminServices";
 import {
   AdminBillingSummary,
   AdminBillingBreakdown,
@@ -49,6 +47,7 @@ const tabs = [
   ["admin-usage", "مصرف", History],
   ["admin-report", "گزارش", ChartColumn],
   ["admin-api", "سرویس‌ها", Plug],
+  ["admin-history", "تاریخچهٔ مدیریت", History],
   ["admin-skills", "مهارت‌ها", BookOpen],
 ] as const;
 function adminSection(hash: string) {
@@ -135,7 +134,7 @@ function AdminBillingPage() {
   const active = adminSection(hash);
   const directory = isDirectory(active);
   const ledger = isLedger(active);
-  const report = active === "admin-report";
+  const report = active === "admin-report" || active === "admin-history";
   const { data: session, isPending: sessionPending } = useSession();
   const accountId = session?.user?.id;
   const client = useQueryClient();
@@ -147,16 +146,7 @@ function AdminBillingPage() {
   };
   const hosted = isHostedClientAuthMode();
   const hasSession = !hosted || Boolean(accountId);
-  const access = useQuery({
-    queryKey: ["platform-admin-access", accountId],
-    queryFn: ({ signal }) =>
-      getPlatformAdminAccess(
-        AbortSignal.any([signal, AbortSignal.timeout(12000)]),
-      ),
-    enabled: hosted && !!accountId,
-    networkMode: "always",
-    retry: false,
-  });
+
   const [range, setRange] = useState(() => ({
     from: new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10),
     to: new Date().toISOString().slice(0, 10),
@@ -200,9 +190,6 @@ function AdminBillingPage() {
     return (
       <div className="p-4 space-y-4 overflow-auto" dir="rtl">
         <p role="status">در حال دریافت گزارش مدیریتی…</p>
-        {active === "admin-api" && access.data === true && !access.isError && (
-          <AdminApiBalances accountId={accountId} costs={[]} />
-        )}
       </div>
     );
   }
@@ -234,14 +221,13 @@ function AdminBillingPage() {
         >
           بازگشت به بازهٔ ۳۰ روزه
         </button>
-        {access.data === true && !access.isError && (
-          <AdminApiBalances accountId={accountId} costs={[]} />
-        )}
       </div>
     );
   }
 
   const data = query.data!;
+  if ("staff" in data)
+    return <StaffPanel data={data} onSaved={refreshWallet} />;
   const searchLabel =
     active === "admin-usage"
       ? "جست‌وجوی کاربر، پروژه یا سرویس"
@@ -346,7 +332,18 @@ function AdminBillingPage() {
           onSaved={refreshWallet}
         />
       )}
-      {report && (
+      {active === "admin-history" && (
+        <AdminHistory
+          events={data.events ?? []}
+          names={
+            new Map([
+              ...data.users.map((u) => [u.id, u.email] as const),
+              ...data.workspaces.map((w) => [w.id, w.name] as const),
+            ])
+          }
+        />
+      )}
+      {active === "admin-report" && (
         <section id="admin-report" className="space-y-4">
           <AdminBillingSummary data={data} />
           <AdminBillingBreakdown report={data.report} />
@@ -361,7 +358,9 @@ function AdminBillingPage() {
           section={active}
           usage={rows.usage}
           visiblePayments={rows.visiblePayments}
+          search={search}
           usageCount={data.usageCount}
+          actorCounts={data.actorCounts}
           range={range}
         />
       )}

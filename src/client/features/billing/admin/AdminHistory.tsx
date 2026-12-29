@@ -1,0 +1,144 @@
+import { useState } from "react";
+import type { AdminBillingOverview } from "@/server/billing/admin-overview";
+import type { StaffView } from "@/server/billing/staff-view";
+import { staffRoles } from "@/shared/adminActions";
+import { featureLabels } from "@/shared/accountAccess";
+import { WalletCreditForm } from "./WalletCreditForm";
+const actions: Record<string, string> = {
+  ...featureLabels,
+  account: "حساب",
+  "live-rank": "ردیابی رتبه زنده",
+  role: "نقش پلتفرم",
+  credit: "شارژ دستی (اعتبار)",
+  rate: "نرخ ریال",
+  skill: "مهارت سئو",
+};
+const states: Record<string, string> = {
+  ...staffRoles,
+  on: "فعال",
+  off: "غیرفعال",
+};
+export function AdminHistory({
+  events,
+  names,
+}: {
+  events: AdminBillingOverview["events"];
+  names: Map<string, string>;
+}) {
+  const [search, setSearch] = useState("");
+  const rows = events
+    .map((e) => ({
+      ...e,
+      label: actions[e.action.replace(/^access:/, "")] ?? e.action,
+      by: names.get(e.actor) ?? e.actor,
+      subject: names.get(e.target) ?? e.target,
+    }))
+    .filter((e) =>
+      [e.id, e.by, e.subject, e.reason, e.label]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+    );
+  return (
+    <section id="admin-history" className="space-y-3" data-ph-mask="">
+      <h2 className="font-bold">تاریخچهٔ مدیریت</h2>
+      <p className="text-sm">حداکثر ۲۰۰ تغییر اخیر در بازهٔ انتخابی</p>
+      <input
+        className="input w-full"
+        placeholder="جست‌وجوی مدیر، مقصد، دلیل یا شناسه"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {!rows.length && <p>تغییری پیدا نشد.</p>}
+      {rows.map((e) => (
+        <article
+          key={e.id}
+          className="rounded-xl border border-base-300 p-4 grid md:grid-cols-2 gap-2 text-sm wrap-anywhere"
+        >
+          <strong>
+            {e.label} · <bdi>{e.subject}</bdi>
+          </strong>
+          <time>{new Date(e.createdAt).toLocaleString("fa-IR")}</time>
+          <div>
+            از <bdi>{states[e.previous] ?? e.previous}</bdi> به{" "}
+            <bdi>{states[e.result] ?? e.result}</bdi>
+          </div>
+          <div>
+            ثبت‌کننده <bdi>{e.by}</bdi>
+          </div>
+          <p>{e.reason}</p>
+          <code dir="ltr" className="text-xs">
+            {e.id}
+          </code>
+        </article>
+      ))}
+    </section>
+  );
+}
+export function StaffPanel({
+  data,
+  onSaved,
+}: {
+  data: StaffView;
+  onSaved: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const matches = (...fields: (string | null)[]) =>
+    fields.join(" ").toLowerCase().includes(search.trim().toLowerCase());
+  return (
+    <main dir="rtl" data-ph-mask="" className="overflow-auto p-5 space-y-4">
+      <h1 className="text-xl font-bold">{staffRoles[data.staff]}</h1>
+      <input
+        className="input"
+        placeholder="جست‌وجو"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {data.staff === "support" ? (
+        data.customers
+          .filter((c) => matches(c.email, c.name, c.workspace, c.domain))
+          .map((c, i) => (
+            <div className="border-b border-base-300 py-3" key={i}>
+              <strong>{c.name}</strong> · <bdi>{c.email}</bdi> ·{" "}
+              {c.verified ? "ایمیل تأییدشده" : "ایمیل تأییدنشده"}
+              <p>
+                {c.workspace} · <bdi>{c.domain}</bdi> ·{" "}
+                {c.connected ? "سرچ کنسول متصل" : "بدون اتصال"}
+              </p>
+            </div>
+          ))
+      ) : (
+        <>
+          <p>
+            مصرف از {data.range.from} تا {data.range.to} به اعتبار
+          </p>
+          {data.wallets
+            .filter((w) => matches(w.name, w.id))
+            .map((w) => (
+              <div
+                key={w.id}
+                className="rounded-xl border border-base-300 p-4 space-y-2"
+              >
+                <strong>{w.name}</strong> · <bdi>{w.id}</bdi>
+                <p>
+                  موجودی {(w.balance ?? 0).toLocaleString("fa-IR")} · مصرف{" "}
+                  {w.usage.toLocaleString("fa-IR")}
+                </p>
+                <WalletCreditForm
+                  organizationId={w.id}
+                  organizationName={w.name}
+                  rate={data.rate}
+                  expectedBalance={w.balance ?? 0}
+                  onSaved={onSaved}
+                />
+              </div>
+            ))}
+          <AdminHistory
+            events={data.events}
+            names={new Map(data.wallets.map((w) => [w.id, w.name]))}
+          />
+        </>
+      )}
+    </main>
+  );
+}

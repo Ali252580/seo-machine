@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { accountRestrictions, liveRankGrants, user } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { isVerifiedPlatformAdmin } from "@/server/billing/platform-admin";
 import { AppError } from "@/server/lib/errors";
@@ -48,6 +48,7 @@ export async function grantLive(
   admin: { userId: string; userEmail: string; emailVerified: boolean },
   id: string,
   enabled: boolean,
+  reason: string,
 ) {
   const isAdmin = await platformAdminCheck();
   if (!isAdmin(admin)) throw new AppError("FORBIDDEN");
@@ -58,15 +59,27 @@ export async function grantLive(
     .limit(1);
   if (!account) throw new AppError("NOT_FOUND");
   if (isAdmin(account)) throw new AppError("VALIDATION_ERROR");
-  if (enabled)
-    await db
-      .insert(liveRankGrants)
-      .values({
-        userId: id,
-        grantedBy: admin.userId,
-        grantedAt: new Date().toISOString(),
-      })
-      .onConflictDoNothing();
-  else await db.delete(liveRankGrants).where(eq(liveRankGrants.userId, id));
+  const { auditedChange } = await import("@/server/billing/admin-actions");
+  await auditedChange(
+    {
+      actor: admin.userId,
+      action: "access:live-rank",
+      target: id,
+      reason,
+      previous: sql`case when exists(select 1 from live_rank_grants where user_id=${id}) then 'on' else 'off' end`,
+      result: enabled ? "on" : "off",
+    },
+    (tx) =>
+      enabled
+        ? tx
+            .insert(liveRankGrants)
+            .values({
+              userId: id,
+              grantedBy: admin.userId,
+              grantedAt: new Date().toISOString(),
+            })
+            .onConflictDoNothing()
+        : tx.delete(liveRankGrants).where(eq(liveRankGrants.userId, id)),
+  );
   return { enabled };
 }

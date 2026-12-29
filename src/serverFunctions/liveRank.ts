@@ -1,3 +1,4 @@
+import { reasonSchema } from "@/shared/adminActions";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { and, eq, like, desc } from "drizzle-orm";
@@ -23,10 +24,14 @@ export const getLiveAccess = createServerFn({ method: "POST" })
 export const setLiveAccess = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(
-    z.object({ accountId: z.string().min(1).max(255), enabled: z.boolean() }),
+    z.object({
+      accountId: z.string().min(1).max(255),
+      enabled: z.boolean(),
+      reason: reasonSchema,
+    }),
   )
   .handler(({ context, data }) =>
-    grantLive(context, data.accountId, data.enabled),
+    grantLive(context, data.accountId, data.enabled, data.reason),
   );
 const base = z.object({ projectId: z.string().min(1) });
 export const pairRankWorker = createServerFn({ method: "POST" })

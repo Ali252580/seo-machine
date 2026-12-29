@@ -1,3 +1,4 @@
+import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/billing";
 import { Link } from "@tanstack/react-router";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { AdminBillingRows } from "./filterAdminBilling";
@@ -96,6 +97,9 @@ export function UserDetails({
                   )}
                   <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
                     <WalletCreditForm
+                      expectedBalance={Math.round(
+                        wallet.balanceUsd * creditsPerDollar,
+                      )}
                       organizationId={w.id}
                       organizationName={w.name}
                       rate={data.walletRialsPerDollar}

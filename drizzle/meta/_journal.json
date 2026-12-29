@@ -400,6 +400,13 @@
       "when": 1798600000000,
       "tag": "0056_account_restrictions",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1798601000000,
+      "tag": "0057_admin_history",
+      "breakpoints": true
     }
   ]
 }

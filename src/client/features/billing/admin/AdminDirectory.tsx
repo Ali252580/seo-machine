@@ -1,3 +1,4 @@
+import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/billing";
 import { AdminUsers } from "./AdminUsers";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { AdminBillingRows } from "./filterAdminBilling";
@@ -75,6 +76,9 @@ export function AdminDirectory({
                     </div>
                   ) : null}
                   <WalletCreditForm
+                    expectedBalance={Math.round(
+                      row.balanceUsd * creditsPerDollar,
+                    )}
                     organizationId={row.id}
                     organizationName={row.name}
                     rate={data.walletRialsPerDollar}

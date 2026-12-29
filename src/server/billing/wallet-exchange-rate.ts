@@ -54,7 +54,7 @@ async function readWallex() {
 let cached: Quote | undefined;
 let until = 0;
 let loading: Promise<Quote> | undefined;
-async function market(): Promise<Quote> {
+async function marketQuote(): Promise<Quote> {
   if (cached && until > Date.now()) return cached;
   if (loading) return loading;
   loading = (async () => {
@@ -92,13 +92,34 @@ export async function getWalletQuote(): Promise<Quote> {
   const fixed = configuredRials(
     await getOptionalEnvValue("BILLING_IRT_PER_USD"),
   );
-  return fixed ? { rials: fixed, source: "environment", asOf: null } : market();
+  return fixed
+    ? { rials: fixed, source: "environment", asOf: null }
+    : marketQuote();
 }
 
-export async function setWalletRate(rials: number | null, adminId: string) {
+export async function setWalletRate(
+  rials: number | null,
+  adminId: string,
+  reason: string,
+) {
   if (process.env.VERCEL !== "1" || (rials !== null && !valid(rials)))
     throw new AppError("VALIDATION_ERROR");
   const { pgDb } = await import("@/db/pg/client");
-  await pgDb.execute(sql`INSERT INTO wallet_rate(id,rials,updated_by) VALUES(1,${rials},${adminId})
+  const { adminEvents } = await import("@/db/pg/schema");
+  const { event } = await import("./admin-actions");
+  await pgDb.transaction(async (tx) => {
+    await tx.execute(sql`LOCK TABLE wallet_rate IN SHARE ROW EXCLUSIVE MODE`);
+    await tx.insert(adminEvents).values(
+      event({
+        action: "rate",
+        actor: adminId,
+        target: "IRR",
+        reason,
+        previous: sql`coalesce((select cast(rials as text) from wallet_rate where id=1),'auto')`,
+        result: String(rials ?? "auto"),
+      }),
+    );
+    await tx.execute(sql`INSERT INTO wallet_rate(id,rials,updated_by) VALUES(1,${rials},${adminId})
  ON CONFLICT(id) DO UPDATE SET rials=EXCLUDED.rials, updated_by=EXCLUDED.updated_by, updated_at=now()`);
+  });
 }

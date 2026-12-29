@@ -51,6 +51,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 
 import { AppError } from "@/server/lib/errors";
 import {
+  getAdminBillingOverview,
   handleAdminBillingRequest,
   type AdminBillingOverview,
 } from "./admin-overview";
@@ -133,4 +134,58 @@ describe("admin billing overview", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(state.select).not.toHaveBeenCalled();
   });
+});
+
+it("returns only role-specific data, excludes private activity and labels system usage", async () => {
+  const conn = state.sqlite!;
+  conn.exec(`INSERT INTO "user" (id,name,email,email_verified) VALUES ('staff','Agent','agent@example.com',1);
+INSERT INTO admin_staff VALUES ('staff','support');
+INSERT INTO billing_usage (id,organization_id,user_id,feature,provider,raw_cost_micros,charged_credits,balance_after,created_at) VALUES ('auto','o','system','audit','fixture',0,3,4997,'2026-12-02');`);
+  state.requireHostedSession.mockResolvedValue({
+    user: { id: "staff", email: "agent@example.com", emailVerified: true },
+  });
+  const support: object = await (
+    await handleAdminBillingRequest(overviewRequest)
+  ).json();
+  expect(new Set(Object.keys(support))).toEqual(
+    new Set(["customers", "staff"]),
+  );
+  expect(JSON.stringify(support)).not.toContain("balance");
+  conn.exec("update admin_staff set role='finance'");
+  const finance = await (
+    await handleAdminBillingRequest(overviewRequest)
+  ).json();
+  expect(finance).toMatchObject({
+    staff: "finance",
+    wallets: [{ balance: 5000, usage: 3 }],
+  });
+  expect(JSON.stringify(finance)).not.toContain("owner@example.com");
+  conn.exec("delete from admin_staff");
+  expect((await handleAdminBillingRequest(overviewRequest)).status).toBe(403);
+  state.requireHostedSession.mockResolvedValue({
+    user: { id: "admin", email: "admin@example.com", emailVerified: true },
+  });
+  const report: AdminBillingOverview = await (
+    await handleAdminBillingRequest(overviewRequest)
+  ).json();
+  expect(report.actorCounts.system).toBe(1);
+  expect(report.usage).toContainEqual(
+    expect.objectContaining({ actorType: "system" }),
+  );
+});
+
+it("exports filtered system usage beyond the visible page", async () => {
+  state.sqlite!.exec(
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<502) INSERT INTO billing_usage(id,organization_id,user_id,feature,provider,raw_cost_micros,charged_credits,balance_after,created_at) SELECT 'run'||i,'o','system','scheduled','fixture',0,1,100,'2026-12-09' FROM n;`,
+  );
+  const range = { from: "2026-12-09", to: "2026-12-09" };
+  const { billingUsageCsv, matchesUsage } = await import("@/shared/adminUsage");
+  expect((await getAdminBillingOverview(range)).usage).toHaveLength(500);
+  const full = await getAdminBillingOverview(range, true);
+  expect(full.actorCounts.system).toBe(full.usageCount);
+  expect(
+    billingUsageCsv(
+      full.usage.filter((row) => matchesUsage(row, "سیستم")),
+    ).split("\r\n"),
+  ).toHaveLength(503);
 });

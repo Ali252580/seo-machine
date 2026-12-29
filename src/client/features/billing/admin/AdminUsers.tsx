@@ -1,3 +1,4 @@
+import { staffRoles } from "@/shared/adminActions";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { sort } from "remeda";
@@ -24,7 +25,10 @@ export function AdminUsers(props: DirectoryProps) {
   const [filter, setFilter] = useState("all");
   const [order, setOrder] = useState("new");
   const available = rows.visibleUsers.filter(
-    (u) => filter === "all" || access(u) === filter,
+    (u) =>
+      filter === "all" ||
+      access(u) === filter ||
+      (!u.liveRankAdmin && u.staffRole === filter),
   );
   const projects = (u: Account) =>
     u.workspaces.reduce(
@@ -88,7 +92,9 @@ export function AdminUsers(props: DirectoryProps) {
           >
             <option value="all">همهٔ حساب‌ها</option>
             <option value="disabled">حساب غیرفعال</option>
-            <option value="enabled">حساب فعال عادی</option>
+            <option value="enabled">حساب فعال</option>
+            <option value="support">پشتیبان</option>
+            <option value="finance">مسئول مالی</option>
             <option value="admin">مدیر پلتفرم</option>
           </select>
           <select
@@ -150,7 +156,14 @@ export function AdminUsers(props: DirectoryProps) {
               </span>
               <span className="min-w-0">
                 <bdi className="block font-semibold wrap-anywhere">
-                  {u.name}
+                  {u.name}{" "}
+                  <span className="badge badge-sm">
+                    {
+                      staffRoles[
+                        u.liveRankAdmin ? "owner" : (u.staffRole ?? "user")
+                      ]
+                    }
+                  </span>
                 </bdi>
                 <span
                   dir="ltr"
@@ -186,7 +199,7 @@ export function AdminUsers(props: DirectoryProps) {
                 }
               >
                 {u.liveRankAdmin
-                  ? "مدیر"
+                  ? "فعال"
                   : u.blocked?.includes("account")
                     ? "غیرفعال"
                     : "فعال"}

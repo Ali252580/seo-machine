@@ -1,3 +1,4 @@
+import { reasonSchema } from "@/shared/adminActions";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { addAdminWalletCredit } from "@/serverFunctions/admin-billing";
@@ -6,16 +7,19 @@ import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/bi
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { usd } from "./format";
 export function WalletCreditForm({
+  expectedBalance,
   organizationId,
   organizationName,
   rate,
   onSaved,
 }: {
+  expectedBalance: number;
   organizationId: string;
   organizationName: string;
   rate?: number | null;
   onSaved: () => void;
 }) {
+  const [reason, setReason] = useState("");
   const [id, setId] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<"USD" | "IRR">(rate ? "IRR" : "USD");
@@ -26,6 +30,8 @@ export function WalletCreditForm({
       addAdminWalletCredit({
         data: {
           id: operationId,
+          reason,
+          expectedBalance,
           organizationId,
           amount: parsed,
           expectedRate: currency === "IRR" ? (rate ?? undefined) : undefined,
@@ -33,6 +39,7 @@ export function WalletCreditForm({
         },
       }),
     onSuccess: () => {
+      setReason("");
       setAmount("");
       setId("");
       onSaved();
@@ -45,7 +52,21 @@ export function WalletCreditForm({
         className="mt-2 grid gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (save.isPending || !credits) return;
+          if (
+            save.isPending ||
+            !credits ||
+            !reasonSchema.safeParse(reason).success ||
+            !window.confirm(
+              "افزایش موجودی " +
+                organizationName +
+                " از " +
+                expectedBalance +
+                " به " +
+                (expectedBalance + credits) +
+                " اعتبار؟",
+            )
+          )
+            return;
           const operationId = id || crypto.randomUUID();
           setId(operationId);
           save.mutate(operationId);
@@ -103,10 +124,34 @@ export function WalletCreditForm({
             )}
           </div>
         )}
+        <input
+          aria-label="دلیل تغییر"
+          className="input input-sm w-full"
+          placeholder="دلیل تغییر (حداقل ۳ حرف، بدون اطلاعات محرمانه)"
+          required
+          maxLength={240}
+          value={reason}
+          disabled={save.isPending}
+          onChange={(e) => {
+            setReason(e.target.value);
+            setId("");
+            save.reset();
+          }}
+        />
+        {credits ? (
+          <p>
+            موجودی پس از شارژ{" "}
+            {(expectedBalance + credits).toLocaleString("fa-IR")} اعتبار
+          </p>
+        ) : null}
         <button
           className="btn btn-primary btn-sm"
           type="submit"
-          disabled={save.isPending || !credits}
+          disabled={
+            save.isPending ||
+            !credits ||
+            !reasonSchema.safeParse(reason).success
+          }
         >
           ثبت افزایش اعتبار
         </button>

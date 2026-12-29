@@ -127,6 +127,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
     "projects",
     "usage",
     "payments",
+    "history",
     "skills",
   ]) {
     hash = "admin-" + id;

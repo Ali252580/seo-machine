@@ -1,3 +1,4 @@
+import { reasonSchema } from "@/shared/adminActions";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -17,6 +18,7 @@ export function AdminSeoSkills() {
     mutationFn: () => checkAdminSeoSkillUpdates(),
   });
   const comparison = updates.data;
+  const [reason, setReason] = useState("");
   const [draft, setDraft] = useState({ name: "", description: "", body: "" });
   const [sourceUrl, setSourceUrl] = useState("");
   const preview = useMutation({
@@ -26,8 +28,11 @@ export function AdminSeoSkills() {
   });
   const save = useMutation({
     mutationFn: (skill: { name: string; description: string; body: string }) =>
-      saveAdminSeoSkill({ data: skill }),
-    onSuccess: () => skills.refetch(),
+      saveAdminSeoSkill({ data: { ...skill, reason } }),
+    onSuccess: () => {
+      setReason("");
+      return skills.refetch();
+    },
   });
 
   return (
@@ -98,6 +103,7 @@ export function AdminSeoSkills() {
           onSubmit={(event) => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
+            if (!reasonSchema.safeParse(reason).success) return;
             save.mutate({
               name: String(fields.get("name") ?? "").trim(),
               description: String(fields.get("description") ?? ""),
@@ -159,10 +165,20 @@ export function AdminSeoSkills() {
               maxLength={8000}
             />
           </label>
+          <input
+            aria-label="دلیل تغییر"
+            className="input input-sm w-full"
+            placeholder="دلیل تغییر (حداقل ۳ حرف، بدون اطلاعات محرمانه)"
+            required
+            maxLength={240}
+            value={reason}
+            disabled={save.isPending}
+            onChange={(e) => setReason(e.target.value)}
+          />
           <button
             type="submit"
             className="btn btn-primary btn-sm"
-            disabled={save.isPending}
+            disabled={save.isPending || !reasonSchema.safeParse(reason).success}
           >
             {save.isPending ? "در حال ذخیره…" : "ذخیره و فعال‌سازی"}
           </button>

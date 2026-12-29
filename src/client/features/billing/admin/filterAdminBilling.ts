@@ -1,3 +1,4 @@
+import { matchesUsage } from "@/shared/adminUsage";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 export function filterAdminBilling(
   data: Pick<
@@ -51,15 +52,7 @@ export function filterAdminBilling(
   const visiblePayments = data.payments.filter((row) =>
     matchesWorkspace(row.organizationId),
   );
-  const usage = data.usage.filter((row) =>
-    matches(
-      row.userEmail,
-      row.organizationName,
-      row.projectName,
-      row.feature,
-      row.provider,
-    ),
-  );
+  const usage = data.usage.filter((row) => matchesUsage(row, search));
   return {
     workspaceById,
     matchesWorkspace,
