@@ -1,3 +1,4 @@
+vi.mock("@/serverFunctions/recovery", () => ({ changeRecovery: vi.fn() }));
 vi.mock("@/serverFunctions/projectGuest", () => ({
   editProjectGuest: vi.fn(),
 }));

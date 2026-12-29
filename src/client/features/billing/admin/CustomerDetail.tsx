@@ -1,3 +1,4 @@
+import { RecoveryPanel, Reconciliation } from "./RecoveryPanel";
 import { GuestAccess } from "./GuestAccess";
 import { OrganizationTeam } from "./OrganizationTeam";
 import { HealthInfo, Stage } from "./CustomerHealth";
@@ -27,6 +28,9 @@ const sections = [
 ] as const;
 const card =
   "rounded-xl border border-base-300 p-4 bg-base-100 space-y-2 text-sm wrap-anywhere";
+function selectTab(tabs: readonly (typeof sections)[number][], tab: string) {
+  return tabs.find(([k]) => k === tab)?.[0] ?? "summary";
+}
 export function CustomerDetail({
   data,
   back,
@@ -45,7 +49,7 @@ export function CustomerDetail({
   const u = org ? undefined : users[0];
   const subject = org ? workspaces[0] : u;
   const tabs = sections.filter(([k]) => !org || k !== "access");
-  const active = tabs.find(([k]) => k === tab)?.[0] ?? "summary";
+  const active = selectTab(tabs, tab);
   const names = new Map([
     ...data.actors.map((x) => [x.id, x.email] as const),
     ...workspaces.map((w) => [w.id, w.name] as const),
@@ -277,6 +281,7 @@ export function CustomerDetail({
       )}
       {active === "usage" && (
         <>
+          {org && <Reconciliation ledger={data.ledger} />}{" "}
           {data.ops && <Limits data={data} refresh={refreshWallet} />}
           {workspaces.map((w) => (
             <div key={w.id} className={card}>
@@ -349,7 +354,9 @@ function Support({
   const { projects } = data;
   return (
     <>
-      {" "}
+      {u && data.logins && (
+        <RecoveryPanel key={u.id} data={data} refresh={refreshWallet} />
+      )}
       {u && data.ops && (
         <Cases data={data} customer={u.id} refresh={refreshWallet} />
       )}

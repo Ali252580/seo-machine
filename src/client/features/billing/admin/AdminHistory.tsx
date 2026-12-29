@@ -9,6 +9,8 @@ import { featureLabels } from "@/shared/accountAccess";
 import { WalletCreditForm } from "./WalletCreditForm";
 const actions: Record<string, string> = {
   ...featureLabels,
+  "recovery:logout": "خروج از نشست‌های برنامه",
+  "recovery:reconnect": "درخواست اتصال مجدد",
   "team:share": "دسترسی مهمان پروژه",
   "team:revoke": "لغو دسترسی مهمان",
   ...Object.fromEntries(
@@ -27,6 +29,9 @@ const actions: Record<string, string> = {
 const states: Record<string, string> = {
   ...staffRoles,
   guest: "مهمان",
+  active: "نشست فعال",
+  signed_out: "خارج شد",
+  requested: "درخواست درون‌برنامه‌ای",
   revoked: "لغو شد",
   none: "بدون دسترسی",
   admin: "مدیر سازمان",
@@ -42,9 +47,23 @@ const states: Record<string, string> = {
   off: "غیرفعال",
 };
 function duration(action: string, details: string | null) {
-  if (!action.startsWith("access:") || !details) return null;
+  if (
+    !details ||
+    (!action.startsWith("access:") && !action.startsWith("recovery:"))
+  )
+    return null;
   try {
     const parsed: unknown = JSON.parse(details);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      action.startsWith("recovery:")
+    ) {
+      if ("domain" in parsed && typeof parsed.domain === "string")
+        return parsed.domain;
+      if ("count" in parsed && typeof parsed.count === "number")
+        return parsed.count.toLocaleString("fa-IR") + " نشست";
+    }
     if (
       parsed &&
       typeof parsed === "object" &&
@@ -166,6 +185,12 @@ export function StaffPanel({
             <div className="border-b border-base-300 py-3" key={i}>
               <strong>{c.name}</strong> · <bdi>{c.email}</bdi> ·{" "}
               {c.verified ? "ایمیل تأییدشده" : "ایمیل تأییدنشده"}
+              <p>
+                آخرین نشست ثبت‌شده{" "}
+                {c.lastSession
+                  ? new Date(c.lastSession).toLocaleString("fa-IR")
+                  : "نامشخص"}
+              </p>
               {c.cases.map((ticket, idx) => (
                 <div className="badge badge-soft" key={idx}>
                   {

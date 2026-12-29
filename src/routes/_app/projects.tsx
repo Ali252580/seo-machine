@@ -1,3 +1,4 @@
+import { connectionNotices } from "@/serverFunctions/recovery";
 import { SharedProject } from "@/client/features/projects/SharedProject";
 import {
   WorkspaceTitle,
@@ -31,6 +32,20 @@ function ProjectsPage() {
   const organizationQuery = useQuery({
     ...organizationContextQueryOptions(),
     enabled: isHostedClientAuthMode() && Boolean(email),
+  });
+  const notices = useQuery({
+    queryKey: [
+      "connection-notices",
+      session?.user.id,
+      organizationQuery.data?.organizationId,
+    ],
+    enabled:
+      isHostedClientAuthMode() &&
+      !!session?.user.id &&
+      !!organizationQuery.data?.organizationId,
+    queryFn: () => connectionNotices(),
+    gcTime: 0,
+    retry: false,
   });
   const organizationName = organizationQuery.data?.organizationName;
   // Read after mount to keep SSR/first render stable.
@@ -70,6 +85,19 @@ function ProjectsPage() {
             پروژهٔ جدید
           </button>
         </WorkspaceTitle>
+        {notices.data?.map((p) => (
+          <div key={p.id} className="alert" dir="rtl">
+            پشتیبانی درخواست کرده اتصال گوگل برای <bdi>{p.domain}</bdi> را بررسی
+            کنید. اگر قبلاً انجام داده‌اید، اقدام دیگری لازم نیست.
+            <Link
+              className="link"
+              to="/p/$projectId/settings/integrations"
+              params={{ projectId: p.id }}
+            >
+              بررسی اتصال‌ها
+            </Link>
+          </div>
+        ))}
         {isHostedClientAuthMode() && session?.user.id && (
           <SharedProject uid={session.user.id} />
         )}

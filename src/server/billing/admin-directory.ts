@@ -1,3 +1,4 @@
+import { activeSessions, reconcile } from "./recovery";
 import { listGuests } from "./project-guest";
 import { pendingTransfer } from "./team-admin";
 import { customerOps } from "./customer-ops";
@@ -160,95 +161,103 @@ export async function buildDirectory(data: Overview, input: Filters) {
     .toISOString()
     .slice(0, 10);
 
-  const [sessions, invites, runs, events, ops] = await Promise.all([
-    userView && uid.length
-      ? db
-          .select({ userId: session.userId, latest: max(session.createdAt) })
-          .from(session)
-          .where(inArray(session.userId, uid))
-          .groupBy(session.userId)
-      : [],
-    detail
-      ? db
-          .select({
-            id: invitation.id,
-            name: organization.name,
-            email: invitation.email,
-            role: invitation.role,
-            expires: invitation.expiresAt,
-          })
-          .from(invitation)
-          .innerJoin(
-            organization,
-            eq(organization.id, invitation.organizationId),
-          )
-          .where(
-            and(
-              eq(invitation.status, "pending"),
-              gt(invitation.expiresAt, new Date()),
-              subject
-                ? eq(invitation.email, subject.email)
-                : eq(invitation.organizationId, id),
-            ),
-          )
-      : [],
-    detail && orgIds.length
-      ? db
-          .select({
-            projectId: audits.projectId,
-            status: audits.status,
-            started: audits.startedAt,
-          })
-          .from(audits)
-          .where(
-            inArray(
-              audits.projectId,
-              subset.projects.map((p) => p.id),
-            ),
-          )
-          .orderBy(audits.startedAt)
-      : [],
-    detail
-      ? db
-          .select()
-          .from(adminEvents)
-          .where(
-            and(
-              gte(adminEvents.createdAt, data.range.from),
-              lt(adminEvents.createdAt, end),
-              or(
-                and(
-                  or(
-                    eq(adminEvents.action, "credit"),
-                    like(adminEvents.action, "team:%"),
-                    like(adminEvents.action, "limit:%"),
-                  ),
-                  inArray(adminEvents.target, orgIds),
-                ),
-                userView
-                  ? and(
-                      eq(adminEvents.target, id),
-                      or(
-                        eq(adminEvents.action, "role"),
-                        eq(adminEvents.action, "internal"),
-                        like(adminEvents.action, "export:%"),
-                        like(adminEvents.action, "case:%"),
-                        like(adminEvents.action, "access:%"),
-                      ),
-                    )
-                  : undefined,
+  const [sessions, invites, runs, events, ops, logins, ledger] =
+    await Promise.all([
+      userView && uid.length
+        ? db
+            .select({ userId: session.userId, latest: max(session.createdAt) })
+            .from(session)
+            .where(inArray(session.userId, uid))
+            .groupBy(session.userId)
+        : [],
+      detail
+        ? db
+            .select({
+              id: invitation.id,
+              name: organization.name,
+              email: invitation.email,
+              role: invitation.role,
+              expires: invitation.expiresAt,
+            })
+            .from(invitation)
+            .innerJoin(
+              organization,
+              eq(organization.id, invitation.organizationId),
+            )
+            .where(
+              and(
+                eq(invitation.status, "pending"),
+                gt(invitation.expiresAt, new Date()),
+                subject
+                  ? eq(invitation.email, subject.email)
+                  : eq(invitation.organizationId, id),
               ),
-            ),
-          )
-          .orderBy(desc(adminEvents.createdAt))
-          .limit(200)
-      : [],
-    detail ? customerOps(subject?.id, orgIds) : null,
-  ]);
+            )
+        : [],
+      detail && orgIds.length
+        ? db
+            .select({
+              projectId: audits.projectId,
+              status: audits.status,
+              started: audits.startedAt,
+            })
+            .from(audits)
+            .where(
+              inArray(
+                audits.projectId,
+                subset.projects.map((p) => p.id),
+              ),
+            )
+            .orderBy(audits.startedAt)
+        : [],
+      detail
+        ? db
+            .select()
+            .from(adminEvents)
+            .where(
+              and(
+                gte(adminEvents.createdAt, data.range.from),
+                lt(adminEvents.createdAt, end),
+                or(
+                  and(
+                    or(
+                      eq(adminEvents.action, "credit"),
+                      like(adminEvents.action, "team:%"),
+                      like(adminEvents.action, "limit:%"),
+                    ),
+                    inArray(adminEvents.target, orgIds),
+                  ),
+                  userView
+                    ? and(
+                        eq(adminEvents.target, id),
+                        or(
+                          eq(adminEvents.action, "role"),
+                          eq(adminEvents.action, "internal"),
+                          like(adminEvents.action, "export:%"),
+                          like(adminEvents.action, "case:%"),
+                          like(adminEvents.action, "access:%"),
+                          like(adminEvents.action, "recovery:%"),
+                        ),
+                      )
+                    : undefined,
+                ),
+              ),
+            )
+            .orderBy(desc(adminEvents.createdAt))
+            .limit(200)
+        : [],
+      detail ? customerOps(subject?.id, orgIds) : null,
+      detail && subject && !subject.liveRankAdmin
+        ? activeSessions(subject.id)
+        : null,
+      detail && !userView && id ? reconcile(id) : null,
+    ]);
   const actors = new Set(events.map((e) => e.actor));
   const latest = new Map(runs.map((r) => [r.projectId, r]));
   return {
     ...subset,
+    logins,
+    ledger,
     guests: detail && !userView && id ? await listGuests(id) : [],
     transfer: detail && !userView && id ? await pendingTransfer(id) : null,
     ops,

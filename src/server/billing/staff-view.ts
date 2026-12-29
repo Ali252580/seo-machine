@@ -1,7 +1,8 @@
 import { customerHealth } from "./customer-health";
-import { and, desc, eq, gte, lt, isNull, sql } from "drizzle-orm";
+import { max, and, desc, eq, gte, lt, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  session,
   supportCases,
   adminEvents,
   organization,
@@ -20,7 +21,14 @@ export async function staffView(
   viewer: string,
 ) {
   if (role === "support") {
-    const health = await customerHealth();
+    const [health, recent] = await Promise.all([
+      customerHealth(),
+      db
+        .select({ uid: session.userId, at: max(session.createdAt) })
+        .from(session)
+        .groupBy(session.userId),
+    ]);
+    const last = new Map(recent.map((row) => [row.uid, row.at?.toISOString()]));
     const assigned = await db
       .select({
         customer: supportCases.customer,
@@ -63,6 +71,7 @@ export async function staffView(
       staff: "support" as const,
       customers: customers.map(({ uid, ...r }) => ({
         ...r,
+        lastSession: last.get(uid) ?? null,
         cases: assigned
           .filter((c) => c.customer === uid)
           .map((c) => ({

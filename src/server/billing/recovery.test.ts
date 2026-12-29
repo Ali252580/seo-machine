@@ -1,0 +1,137 @@
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({
+  sqlite: null as DatabaseSync | null,
+  select: vi.fn(),
+  requireHostedSession: vi.fn(),
+  resolveOrgContext: vi.fn(),
+}));
+
+vi.mock("@/db", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { drizzle } = await import("drizzle-orm/sqlite-proxy");
+  const { readMigrationFiles } = await import("drizzle-orm/migrator");
+  const sqlite = new DatabaseSync(":memory:");
+  for (const migration of readMigrationFiles({ migrationsFolder: "drizzle" })) {
+    for (const statement of migration.sql) sqlite.exec(statement);
+  }
+  state.sqlite = sqlite;
+  return {
+    db: drizzle(async (query, params: SQLInputValue[]) => {
+      state.select();
+      const statement = sqlite.prepare(query);
+      statement.setReturnArrays(true);
+      return { rows: statement.all(...params) };
+    }),
+  };
+});
+
+vi.mock("@/db/runBatch", async () => {
+  const { db } = await import("@/db");
+  return {
+    runBatch: async (build: (tx: typeof db) => Promise<unknown>[]) => {
+      const conn = state.sqlite!;
+      conn.exec("BEGIN");
+      try {
+        for (const q of build(db)) await q;
+        conn.exec("COMMIT");
+      } catch (error) {
+        conn.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  };
+});
+vi.mock("@/db/schema", () => import("@/db/d1/schema"));
+vi.mock("@/middleware/ensure-user/resolve", () => ({
+  resolveUserContextFromHeaders: state.resolveOrgContext,
+}));
+vi.mock("@/middleware/ensure-user/hosted", () => ({
+  requireHostedSession: state.requireHostedSession,
+}));
+vi.mock("./wallet-exchange-rate", () => ({
+  getWalletQuote: async () => ({
+    rials: 1000000,
+    source: "manual",
+    asOf: null,
+  }),
+}));
+vi.mock("@/server/lib/runtime-env", () => ({
+  isHostedServerAuthMode: async () => true,
+  getOptionalEnvValue: (key: string) =>
+    key === "PLATFORM_ADMIN_ADDITIONAL_EMAILS"
+      ? "admin@example.com"
+      : "owner@example.com",
+}));
+
+import { activeSessions, recover, myNotices, reconcile } from "./recovery";
+const actor = {
+  userId: "root",
+  userEmail: "admin@example.com",
+  emailVerified: true,
+};
+const staff = {
+  userId: "bob",
+  userEmail: "bob@example.com",
+  emailVerified: true,
+  organizationId: "a",
+};
+beforeAll(() => {
+  state.sqlite!
+    .exec(`INSERT INTO "user"(id,name,email,email_verified) VALUES ('root','Root','admin@example.com',1),('alice','Alice','alice@example.com',1),('bob','Bob','bob@example.com',1);
+INSERT INTO organization(id,name,slug,created_at) VALUES ('a','Alpha','a',1764676800000),('b','Beta','b',1764676800000);
+INSERT INTO member(id,organization_id,user_id,role,created_at) VALUES ('ma','a','alice','owner',1764676800000),('mb','a','bob','member',1764676800000),('mc','b','bob','owner',1764676800000);
+INSERT INTO projects(id,name,organization_id) VALUES('p','example','a');
+UPDATE projects SET domain='example.org' WHERE id='p';
+INSERT INTO session(id,token,user_id,expires_at,created_at,updated_at) VALUES ('one','private1','alice',4102444800000,1234,1234),('two','private2','bob',4102444800000,1234,1234);
+INSERT INTO billing_customer_status (organization_id, credit_balance, customer_json, synced_at) VALUES ('a',5000,'{}','2026-12-03');
+INSERT INTO billing_payments (id, organization_id, provider, status, amount_credits, amount_irt, created_at) VALUES ('pay','a','nextpay','credited',10000,250000,'2026-12-03');`);
+});
+
+describe("recovery", () => {
+  const base = { target: "alice", reason: "private fixture reason" };
+  it("logs out only the selected account session", async () => {
+    const cmd = { ...base, kind: "logout" as const, ids: ["one"] };
+    await expect(recover(staff, cmd)).rejects.toThrow();
+    await expect(
+      recover(actor, { ...cmd, ids: ["one", "two"] }),
+    ).rejects.toThrow();
+    const sessions = await activeSessions("alice");
+    expect(sessions.rows).toHaveLength(1);
+    expect(JSON.stringify(sessions)).not.toContain("private1");
+    await recover(actor, cmd);
+    await expect(recover(actor, cmd)).rejects.toThrow();
+    expect((await activeSessions("alice")).rows).toHaveLength(0);
+    expect((await activeSessions("bob")).rows).toHaveLength(1);
+  });
+  it("only shows the selected project to the intended manager", async () => {
+    const cmd = {
+      ...base,
+      kind: "reconnect" as const,
+      project: "p",
+      org: "a",
+      domain: "example.org",
+    };
+    const ctx = {
+      ...staff,
+      userId: "alice",
+      userEmail: "alice@example.com",
+      role: "owner",
+    };
+    await expect(recover(actor, { ...cmd, target: "bob" })).rejects.toThrow();
+    await recover(actor, cmd);
+    await expect(recover(actor, cmd)).rejects.toThrow();
+    expect(await myNotices(ctx)).toEqual([{ id: "p", domain: "example.org" }]);
+    expect(await myNotices({ ...ctx, organizationId: "b" })).toEqual([]);
+    expect(await myNotices({ ...ctx, role: "member" })).toEqual([]);
+  });
+  it("reports discrepancies without updating the wallet", async () => {
+    expect(await reconcile("a")).toMatchObject({
+      expected: 10000,
+      balance: 5000,
+      difference: -5000,
+    });
+    expect(await reconcile("b")).toBeNull();
+  });
+});

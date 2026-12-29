@@ -49,7 +49,7 @@ export function event(change: Change, id: string = crypto.randomUUID()) {
 }
 export async function auditedChange(
   change: Change,
-  build: (tx: typeof db) => Promise<unknown>,
+  build?: (tx: typeof db) => Promise<unknown>,
   lock = change.target,
 ) {
   const { runBatch } = await import("@/db/runBatch");
@@ -64,7 +64,7 @@ export async function auditedChange(
         set: { stamp: record.id },
       }),
     tx.insert(adminEvents).values(record),
-    build(tx),
+    ...(build ? [build(tx)] : []),
   ]);
 }
 export async function assignRole(
