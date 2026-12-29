@@ -89,6 +89,10 @@ describe("admin billing overview", () => {
       totalBalanceUsd: 5,
       totalTopupsUsd: 10,
     });
+    expect(report.users[0]?.workspaces).toEqual([
+      { id: "o", name: "Workspace", role: "owner" },
+    ]);
+    expect(report.users[0]?.lastUsageAt).toBeNull();
     expect(report.workspaces[0]?.ownerEmail).toBe("owner@example.com");
     expect(report.projects[0]?.searchConsoleSite).toBe("sc-domain:example.com");
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");

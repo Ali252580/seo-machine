@@ -234,7 +234,13 @@ export async function getAdminBillingOverview(
   );
   const usageByUser = new Map(report.byUser.map((row) => [row.id, row]));
   const membersByOrganization = new Map<string, typeof memberships>();
-  const workspacesByUser = new Map<string, { id: string; name: string }[]>();
+  const latestUsage = new Map<string, (typeof usage)[number]>();
+  for (const entry of usage)
+    if (!latestUsage.has(entry.userId)) latestUsage.set(entry.userId, entry);
+  const workspacesByUser = new Map<
+    string,
+    { id: string; name: string; role: string }[]
+  >();
   for (const membership of memberships) {
     const rows = membersByOrganization.get(membership.organizationId) ?? [];
     rows.push(membership);
@@ -242,7 +248,11 @@ export async function getAdminBillingOverview(
     const workspace = organizationById.get(membership.organizationId);
     if (!workspace) continue;
     const userWorkspaces = workspacesByUser.get(membership.userId) ?? [];
-    userWorkspaces.push({ id: workspace.id, name: workspace.name });
+    userWorkspaces.push({
+      id: workspace.id,
+      name: workspace.name,
+      role: membership.role,
+    });
     workspacesByUser.set(membership.userId, userWorkspaces);
   }
   const statusByOrganization = new Map(
@@ -349,6 +359,9 @@ export async function getAdminBillingOverview(
         : null,
     })),
     users: users.map((row) => ({
+      emailVerified: row.emailVerified,
+      lastUsageAt: latestUsage.get(row.id)?.createdAt ?? null,
+      lastFeature: latestUsage.get(row.id)?.feature ?? null,
       liveRankEnabled: !!row.grant,
       liveRankAdmin: adminCheck({
         userEmail: row.email,

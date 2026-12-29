@@ -91,7 +91,7 @@ export function AdminDirectory({
       )}
 
       {section === "admin-users" && (
-        <AdminUsers rows={rows} rate={data.walletRialsPerDollar} />
+        <AdminUsers rows={rows} data={data} refreshWallet={refreshWallet} />
       )}
       {section === "admin-projects" && (
         <AdminTable id="admin-projects" title="پروژه‌ها و اتصال‌ها">

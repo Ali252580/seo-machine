@@ -86,7 +86,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
           name: "Team",
           ownerEmail: "admin@example.com",
           memberEmails: ["admin@example.com"],
-          memberCount: 1,
+          memberCount: 2,
           projectCount: 0,
           balanceUsd: 12,
           topupsUsd: 0,
@@ -99,7 +99,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
           id: "u1",
           email: "admin@example.com",
           name: "Admin",
-          workspaces: [{ id: "w1", name: "Team" }],
+          workspaces: [{ id: "w1", name: "Team", role: "owner" }],
           usageUsd: 0,
           calls: 0,
           createdAt: "2026-01-01T00:00:00Z",
@@ -110,7 +110,12 @@ it("renders the overview, workspace controls, and ledger under the original navi
   const html = render();
   expect(html).toContain('id="admin-users"');
   expect(html).not.toContain("دفتر مصرف");
-  expect(html).not.toContain("افزایش موجودی");
+  expect(html).toContain("افزایش موجودی");
+  expect(html).toContain("مشخصات و دسترسی");
+  expect(html).toContain("مدیریت کاربران");
+  expect(html).toContain("کیف پول مشترک");
+  expect(html).toContain("بدون پروژهٔ فعال");
+  expect(html).toContain("بیشترین مصرف");
   for (const id of [
     "report",
     "api",

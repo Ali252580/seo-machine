@@ -6,6 +6,7 @@ import { WalletRateSettings } from "@/client/features/billing/WalletRateSettings
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
 import {
   Users,
+  ChevronDown,
   Wallet,
   Globe,
   Receipt,
@@ -66,9 +67,9 @@ function AdminNavigation({
   return (
     <nav
       aria-label="بخش‌های پنل مدیریت"
-      className="grid grid-cols-4 xl:grid-cols-8 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5"
+      className="flex items-center gap-1 border-b border-base-300 text-sm"
     >
-      {tabs.map(([id, label, Icon]) => (
+      {tabs.slice(0, 3).map(([id, label, Icon]) => (
         <Link
           key={id}
           to="/admin/billing"
@@ -76,20 +77,49 @@ function AdminNavigation({
           hashScrollIntoView={false}
           aria-current={active === id ? "page" : undefined}
           className={
-            "flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-medium focus-visible:outline-primary " +
+            "inline-flex shrink-0 items-center justify-center gap-2 border-b-2 px-2 py-3 sm:px-5 " +
             (active === id
-              ? "bg-primary/10 font-bold text-primary ring-1 ring-inset ring-primary/25"
-              : "text-base-content/75 hover:bg-base-200")
+              ? "border-primary text-primary font-bold"
+              : "border-transparent text-base-content/70 hover:text-base-content")
           }
         >
-          <Icon aria-hidden="true" className="size-4" />
+          <Icon className="hidden size-4 sm:block" aria-hidden="true" />
           {label}
         </Link>
       ))}
+      <details key={active} className="relative ms-auto">
+        <summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg px-2 py-2 hover:bg-base-200">
+          {tabs.slice(3).find(([id]) => id === active)?.[1] ?? "بیشتر"}{" "}
+          <ChevronDown className="size-4" />
+        </summary>
+        <div className="absolute end-0 top-full z-30 grid w-48 gap-1 rounded-xl border border-base-300 bg-base-100 p-2 shadow-xl">
+          {tabs.slice(3).map(([id, label, Icon]) => (
+            <Link
+              key={id}
+              to="/admin/billing"
+              hash={id}
+              hashScrollIntoView={false}
+              aria-current={active === id ? "page" : undefined}
+              onClick={(e) =>
+                e.currentTarget.closest("details")?.removeAttribute("open")
+              }
+              className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-base-200 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+            >
+              <Icon className="size-4" />
+              {label}
+            </Link>
+          ))}
+        </div>
+      </details>
     </nav>
   );
 }
 
+function adminTitle(active: ReturnType<typeof adminSection>) {
+  return active === "admin-users"
+    ? "مدیریت کاربران"
+    : (tabs.find(([id]) => id === active)?.[1] ?? "پنل مدیریت");
+}
 function isDirectory(active: ReturnType<typeof adminSection>) {
   return (
     active === "admin-users" ||
@@ -222,7 +252,7 @@ function AdminBillingPage() {
       className="mx-auto h-full overflow-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6"
       dir="rtl"
     >
-      <WorkspaceTitle kind="admin" title="پنل مدیریت">
+      <WorkspaceTitle kind="admin" title={adminTitle(active)}>
         <button
           className={headerAction}
           disabled={query.isFetching}
