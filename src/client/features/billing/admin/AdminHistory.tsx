@@ -1,3 +1,5 @@
+import { statuses, categories } from "@/shared/customerOps";
+import { HealthInfo } from "./CustomerHealth";
 import { useState } from "react";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { StaffView } from "@/server/billing/staff-view";
@@ -29,7 +31,11 @@ export function AdminHistory({
   const rows = events
     .map((e) => ({
       ...e,
-      label: actions[e.action.replace(/^access:/, "")] ?? e.action,
+      label: e.action.startsWith("case:")
+        ? "پیگیری پشتیبانی"
+        : e.action.startsWith("limit:")
+          ? "سقف مصرف"
+          : (actions[e.action.replace(/^access:/, "")] ?? e.action),
       by: names.get(e.actor) ?? e.actor,
       subject: names.get(e.target) ?? e.target,
     }))
@@ -101,9 +107,24 @@ export function StaffPanel({
             <div className="border-b border-base-300 py-3" key={i}>
               <strong>{c.name}</strong> · <bdi>{c.email}</bdi> ·{" "}
               {c.verified ? "ایمیل تأییدشده" : "ایمیل تأییدنشده"}
+              {c.cases.map((ticket, idx) => (
+                <div className="badge badge-soft" key={idx}>
+                  {
+                    Object.entries(categories).find(
+                      ([k]) => k === ticket.category,
+                    )?.[1]
+                  }{" "}
+                  ·{" "}
+                  {
+                    Object.entries(statuses).find(
+                      ([k]) => k === ticket.status,
+                    )?.[1]
+                  }
+                </div>
+              ))}
               <p>
                 {c.workspace} · <bdi>{c.domain}</bdi> ·{" "}
-                {c.connected ? "سرچ کنسول متصل" : "بدون اتصال"}
+                {c.health ? <HealthInfo h={c.health} /> : "بدون پروژه"}
               </p>
             </div>
           ))

@@ -31,6 +31,10 @@ vi.mock("@/serverFunctions/accountAccess", () => ({
   setAccountAccess: vi.fn(),
 }));
 vi.mock("@/serverFunctions/liveRank", () => ({ setLiveAccess: vi.fn() }));
+vi.mock("@/serverFunctions/customerOps", () => ({
+  changeTicket: vi.fn(),
+  changeLimit: vi.fn(),
+}));
 vi.mock("@/serverFunctions/admin-billing", () => ({}));
 vi.mock("@/client/features/billing/admin-queries", () => ({}));
 vi.mock("@/client/features/billing/AdminSeoSkills", () => ({
@@ -98,6 +102,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
     ],
     users: [
       {
+        milestones: [],
         id: "u1",
         email: "admin@example.com",
         name: "Admin",
@@ -153,6 +158,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
   expect(html).toContain("بدون پروژهٔ فعال");
   expect(html).toContain("بیشترین مصرف");
   for (const id of [
+    "health",
     "report",
     "api",
     "accounts",

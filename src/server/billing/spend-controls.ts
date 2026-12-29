@@ -1,0 +1,92 @@
+import { and, eq, lt, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { runBatch } from "@/db/runBatch";
+import {
+  adminLocks,
+  billingCustomerStatus as wallets,
+  spendHolds,
+} from "@/db/schema";
+import { AppError } from "@/server/lib/errors";
+import type { BillingCustomerContext as Customer } from "./subscription";
+export function lockWallet(tx: typeof db, org: string) {
+  const stamp = crypto.randomUUID();
+  return tx
+    .insert(adminLocks)
+    .values({ target: "wallet:" + org, stamp })
+    .onConflictDoUpdate({ target: adminLocks.target, set: { stamp } });
+}
+// The statement following the lock gets a fresh PostgreSQL snapshot.
+export function remaining(c: Customer, now: string, except = "") {
+  const org = c.organizationId,
+    p = c.projectId ?? null;
+  const month = now.slice(0, 7) + "-01";
+  const next = new Date(
+    Date.UTC(Number(now.slice(0, 4)), Number(now.slice(5, 7)), 1),
+  )
+    .toISOString()
+    .slice(0, 10);
+  return sql<number>`(select min(available) from (
+select credit_balance - coalesce((select sum(amount) from spend_holds where org=${org} and expires>${now} and id<>${except}),0) as available from billing_customer_status where organization_id=${org}
+union all
+select cap.amount - coalesce((select sum(charged_credits) from billing_usage where organization_id=${org} and created_at>=${month} and created_at<${next} and (cap.scope='org' or cap.scope='user' and user_id=cap.subject or cap.scope='project' and project_id=cap.subject)),0)
+- coalesce((select sum(amount) from spend_holds where org=${org} and expires>${now} and id<>${except} and (cap.scope='org' or cap.scope='user' and actor=cap.subject or cap.scope='project' and project=cap.subject)),0)
+from spend_caps cap where cap.org=${org} and (cap.scope='org' or cap.scope='user' and cap.subject=${c.userId} or cap.scope='project' and cap.subject=${p})
+) as available_limits)`;
+}
+export async function available(c: Customer) {
+  const [row] = await db
+    .select({ amount: remaining(c, new Date().toISOString()).mapWith(Number) })
+    .from(wallets)
+    .where(eq(wallets.organizationId, c.organizationId));
+  return Math.max(0, row?.amount ?? 0);
+}
+export async function hold(c: Customer, amount: number, id: string) {
+  const org = c.organizationId,
+    now = new Date().toISOString();
+  const expires = new Date(Date.now() + 15 * 60000).toISOString();
+  await runBatch((tx) => [
+    lockWallet(tx, org),
+    tx
+      .delete(spendHolds)
+      .where(and(eq(spendHolds.org, org), lt(spendHolds.expires, now))),
+    tx.insert(spendHolds).select(
+      tx
+        .select({
+          id: sql<string>`${id}`.as("id"),
+          org: wallets.organizationId,
+          actor: sql<string>`${c.userId}`.as("actor"),
+          project: sql<string | null>`${c.projectId ?? null}`.as("project"),
+          amount: sql<number>`${amount}`.as("amount"),
+          expires: sql<string>`${expires}`.as("expires"),
+        })
+        .from(wallets)
+        .where(
+          and(
+            eq(wallets.organizationId, org),
+            sql`${remaining(c, now)}>=${amount} and not exists(select 1 from billing_usage where id=${id})`,
+          ),
+        ),
+    ),
+  ]);
+  const [row] = await db
+    .select({ id: spendHolds.id })
+    .from(spendHolds)
+    .where(eq(spendHolds.id, id));
+  if (!row) throw new AppError("INSUFFICIENT_CREDITS");
+  return id;
+}
+export async function release(id: string) {
+  await db.delete(spendHolds).where(eq(spendHolds.id, id));
+}
+export function clearHold(tx: typeof db, id: string, c: Customer) {
+  return tx
+    .delete(spendHolds)
+    .where(
+      and(
+        eq(spendHolds.id, id),
+        eq(spendHolds.actor, c.userId),
+        eq(spendHolds.org, c.organizationId),
+        sql`coalesce(project,'')=${c.projectId ?? ""}`,
+      ),
+    );
+}

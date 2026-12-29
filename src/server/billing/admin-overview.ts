@@ -1,3 +1,9 @@
+import { groupRestrictions } from "./admin-http";
+import {
+  projectStages,
+  customerHealth,
+  paidOrganizations,
+} from "./customer-health";
 import { platformRole } from "./admin-actions";
 import { staffView } from "./staff-view";
 import { usageIdentity } from "@/shared/adminActions";
@@ -64,7 +70,7 @@ export async function handleAdminBillingRequest(request: Request) {
     return adminResponse(
       role === "owner"
         ? await getAdminBillingOverview(range.data)
-        : await staffView(role, range.data),
+        : await staffView(role, range.data, identity.userId),
     );
   } catch (error) {
     if (asAppError(error)?.code === "UNAUTHENTICATED") {
@@ -103,6 +109,8 @@ export async function getAdminBillingOverview(
     restrictions,
     events,
     walletQuote,
+    health,
+    paid,
   ] = await Promise.all([
     db
       .select({
@@ -217,14 +225,11 @@ export async function getAdminBillingOverview(
       .orderBy(desc(adminEvents.createdAt))
       .limit(200),
     getWalletQuote(),
+    customerHealth(),
+    paidOrganizations(),
   ]);
 
-  const blockedByUser = new Map<string, string[]>();
-  for (const r of restrictions) {
-    const list = blockedByUser.get(r.userId) ?? [];
-    list.push(r.scope);
-    blockedByUser.set(r.userId, list);
-  }
+  const blockedByUser = groupRestrictions(restrictions);
   const userById = new Map(users.map((row) => [row.id, row]));
   const organizationById = new Map(organizations.map((row) => [row.id, row]));
   const trackingByProject = new Map(
@@ -267,13 +272,10 @@ export async function getAdminBillingOverview(
     paymentsByOrganization.set(payment.organizationId, rows);
   }
 
-  const projectCountByOrganization = new Map<string, number>();
-  for (const project of projectRows) {
-    if (project.archivedAt) continue;
-    const count = projectCountByOrganization.get(project.organizationId) ?? 0;
-    projectCountByOrganization.set(project.organizationId, count + 1);
-  }
-
+  const { stages, projectCountByOrganization } = projectStages(
+    projectRows,
+    health,
+  );
   const workspaces = organizations.map((row) => {
     const orgMembers = membersByOrganization.get(row.id) ?? [];
     const owner = orgMembers.find((item) =>
@@ -372,6 +374,10 @@ export async function getAdminBillingOverview(
         : null,
     })),
     users: users.map((row) => ({
+      milestones: (workspacesByUser.get(row.id) ?? []).flatMap((w) => [
+        ...Array.from(stages.get(w.id) ?? []),
+        ...(paid.has(w.id) ? ["paid"] : []),
+      ]),
       emailVerified: row.emailVerified,
       lastUsageAt: latestUsage.get(row.id)?.createdAt ?? null,
       lastFeature: latestUsage.get(row.id)?.feature ?? null,
@@ -393,6 +399,7 @@ export async function getAdminBillingOverview(
     workspaces,
     projects: projectRows.map((row) => ({
       ...row,
+      health: health.get(row.id),
       rankTracking: trackingByProject.get(row.id) ?? null,
     })),
     payments: payments.map((row) => ({

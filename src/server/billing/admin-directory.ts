@@ -1,3 +1,4 @@
+import { customerOps } from "./customer-ops";
 import type { AdminBillingOverview as Overview } from "./admin-overview";
 import {
   and,
@@ -24,7 +25,7 @@ export const directoryInput = z.object({
   view: z.enum(["users", "organizations"]),
   id: z.string().min(1).max(255).optional(),
   q: z.string().max(256).default(""),
-  group: z.enum(["all", "used", "unused", "empty"]).catch("all"),
+  group: z.enum(["all", "used", "unused", "empty", "setup"]).catch("all"),
   status: z.enum(["all", "enabled", "disabled", "pending"]).catch("all"),
   role: z.enum(["all", "user", "admin", "support", "finance"]).catch("all"),
   order: z.enum(["new", "cost", "name", "activity"]).catch("new"),
@@ -51,7 +52,7 @@ export function directoryPage(data: Overview, input: Filters) {
         if (matches(u.name, u.email, u.id))
           u.workspaces.forEach((w) => matched.add(w.id));
   }
-  const counts = { all: 0, used: 0, unused: 0, empty: 0 };
+  const counts = { all: 0, used: 0, unused: 0, empty: 0, setup: 0 };
   const users = orgView
     ? []
     : data.users.filter((u) => {
@@ -74,11 +75,16 @@ export function directoryPage(data: Overview, input: Filters) {
           return false;
         const usage = u.calls ? "used" : "unused";
         const empty = !u.workspaces.some((w) => orgMap.get(w.id)?.projectCount);
+        const setup = !u.milestones.includes("domain");
+        if (setup) counts.setup++;
         counts.all++;
         counts[usage]++;
         if (empty) counts.empty++;
         return (
-          group === "all" || group === usage || (group === "empty" && empty)
+          (group === "setup" && setup) ||
+          group === "all" ||
+          group === usage ||
+          (group === "empty" && empty)
         );
       });
   const orgs = orgView
@@ -159,7 +165,7 @@ export async function buildDirectory(data: Overview, input: Filters) {
     .toISOString()
     .slice(0, 10);
 
-  const [sessions, invites, runs, events] = await Promise.all([
+  const [sessions, invites, runs, events, ops] = await Promise.all([
     userView && uid.length
       ? db
           .select({ userId: session.userId, latest: max(session.createdAt) })
@@ -216,7 +222,10 @@ export async function buildDirectory(data: Overview, input: Filters) {
               lt(adminEvents.createdAt, end),
               or(
                 and(
-                  eq(adminEvents.action, "credit"),
+                  or(
+                    eq(adminEvents.action, "credit"),
+                    like(adminEvents.action, "limit:%"),
+                  ),
                   inArray(adminEvents.target, orgIds),
                 ),
                 userView
@@ -224,6 +233,7 @@ export async function buildDirectory(data: Overview, input: Filters) {
                       eq(adminEvents.target, id),
                       or(
                         eq(adminEvents.action, "role"),
+                        like(adminEvents.action, "case:%"),
                         like(adminEvents.action, "access:%"),
                       ),
                     )
@@ -234,11 +244,22 @@ export async function buildDirectory(data: Overview, input: Filters) {
           .orderBy(desc(adminEvents.createdAt))
           .limit(200)
       : [],
+    detail ? customerOps(subject?.id, orgIds) : null,
   ]);
   const actors = new Set(events.map((e) => e.actor));
   const latest = new Map(runs.map((r) => [r.projectId, r]));
   return {
     ...subset,
+    ops,
+    agents: detail
+      ? data.users
+          .filter(
+            (u) =>
+              (u.liveRankAdmin || u.staffRole === "support") &&
+              !u.blocked.includes("account"),
+          )
+          .map((u) => ({ id: u.id, name: u.name, email: u.email }))
+      : [],
     range: data.range,
     walletRialsPerDollar: data.walletRialsPerDollar,
     events,

@@ -1,3 +1,4 @@
+import { HealthInfo } from "./CustomerHealth";
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/billing";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { AdminBillingRows } from "./filterAdminBilling";
@@ -133,7 +134,15 @@ export function AdminDirectory({
                     </td>
                     <td>{workspace?.name ?? "—"}</td>
                     <td dir="ltr">{workspace?.ownerEmail ?? "—"}</td>
-                    <td>{row.archivedAt ? "بایگانی‌شده" : "فعال"}</td>
+                    <td>
+                      {row.archivedAt ? (
+                        "بایگانی‌شده"
+                      ) : row.health ? (
+                        <HealthInfo h={row.health} />
+                      ) : (
+                        "فعال"
+                      )}
+                    </td>
                     <td>
                       <ConnectionDetail value={row.searchConsoleSite} />
                     </td>

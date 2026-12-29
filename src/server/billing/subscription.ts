@@ -1,3 +1,5 @@
+import { available, lockWallet, remaining, clearHold } from "./spend-controls";
+export { hold, release } from "./spend-controls";
 import { recordDebit } from "./runCredits";
 import { isVerifiedPlatformAdmin } from "./platform-admin";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
@@ -88,7 +90,7 @@ export async function checkUsageCreditsDepleted(
 ): Promise<{ depleted: boolean; monthlyRemaining: number }> {
   if (await hasUnlimitedAdminWallet(customer))
     return { depleted: false, monthlyRemaining: Number.MAX_SAFE_INTEGER };
-  const balance = await getCreditBalance(customer.organizationId);
+  const balance = await available(customer);
   const depleted = balance <= 0;
   if (depleted) {
     await captureServerEvent({
@@ -116,7 +118,11 @@ export async function assertUsageCreditsAvailable(
     (await hasUnlimitedAdminWallet(customer))
   )
     return { monthlyRemaining: Number.MAX_SAFE_INTEGER };
-  const balance = await getCreditBalance(customerId);
+  if (customer && customer.organizationId !== customerId)
+    throw new AppError("FORBIDDEN");
+  const balance = await available(
+    customer ?? { organizationId: customerId, userId: "system", userEmail: "" },
+  );
   if (balance <= 0) throw new AppError("INSUFFICIENT_CREDITS");
   return { monthlyRemaining: balance };
 }
@@ -127,6 +133,7 @@ export async function trackUsageCreditSpend(args: {
   creditFeature: CreditFeature;
   costUsd: number;
   monthlyRemaining: number;
+  holdId?: string;
   properties?: Record<string, unknown>;
 }): Promise<{ monthlyCredits: number; topupCredits: number }> {
   if (args.customerId !== args.customer.organizationId)
@@ -135,7 +142,7 @@ export async function trackUsageCreditSpend(args: {
   const totalCostUsd = credits / AUTUMN_SEO_DATA_CREDITS_PER_USD;
   if (credits <= 0) return { monthlyCredits: 0, topupCredits: 0 };
 
-  const chargeId = crypto.randomUUID();
+  const chargeId = args.holdId ?? crypto.randomUUID();
   const now = new Date().toISOString();
   // Track base cost even when the actor has unlimited personal access.
   if (await hasUnlimitedAdminWallet(args.customer)) {
@@ -157,9 +164,10 @@ export async function trackUsageCreditSpend(args: {
     return { monthlyCredits: 0, topupCredits: 0 };
   }
   // A private marker links the conditional debit to its ledger insert. All
-  // three statements are one transaction; the marker is never committed.
+  // statements are one transaction; the marker is never committed.
   // PostgreSQL holds the wallet row lock; D1 serializes the atomic batch.
   await runBatch((tx) => [
+    lockWallet(tx, args.customerId),
     tx
       .update(billingCustomerStatus)
       .set({
@@ -170,6 +178,10 @@ export async function trackUsageCreditSpend(args: {
         and(
           eq(billingCustomerStatus.organizationId, args.customerId),
           gte(billingCustomerStatus.creditBalance, credits),
+          sql`${remaining(args.customer, now, chargeId)}>=${credits}`,
+          args.holdId
+            ? sql`exists(select 1 from spend_holds where id=${chargeId} and org=${args.customerId} and actor=${args.customer.userId} and coalesce(project,'')=${args.customer.projectId ?? ""} and amount>=${credits})`
+            : undefined,
         ),
       ),
     tx.insert(billingUsage).select(
@@ -208,11 +220,22 @@ export async function trackUsageCreditSpend(args: {
           eq(billingCustomerStatus.updatedAt, chargeId),
         ),
       ),
+    ...(args.holdId ? [clearHold(tx, chargeId, args.customer)] : []),
   ]);
   const charged = await db
     .select({ id: billingUsage.id })
     .from(billingUsage)
-    .where(eq(billingUsage.id, chargeId))
+    .where(
+      and(
+        eq(billingUsage.id, chargeId),
+        eq(billingUsage.organizationId, args.customerId),
+        eq(billingUsage.userId, args.customer.userId),
+        eq(billingUsage.chargedCredits, credits),
+        eq(billingUsage.rawCostMicros, rawCostMicros),
+        eq(billingUsage.feature, args.creditFeature),
+        sql`coalesce(project_id,'')=${args.customer.projectId ?? ""}`,
+      ),
+    )
     .limit(1);
   if (charged.length === 0) throw new AppError("INSUFFICIENT_CREDITS");
   recordDebit(credits);

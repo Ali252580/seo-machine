@@ -169,6 +169,7 @@ async function runVercelRankCheck(input: {
       const requests = batch.flatMap((keyword) =>
         devices.map(async (device) => {
           const result = await client.rankCheck({
+            runId: input.runId,
             keywordId: keyword.id,
             keyword: keyword.keyword,
             locationCode: input.config.locationCode,

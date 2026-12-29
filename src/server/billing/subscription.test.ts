@@ -8,6 +8,15 @@ vi.mock("@/db", async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const { drizzle } = await import("drizzle-orm/sqlite-proxy");
   const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(
+    (await import("node:fs")).readFileSync(
+      "drizzle/0058_customer_ops.sql",
+      "utf8",
+    ),
+  );
+  sqlite.exec(
+    "CREATE TABLE billing_usage(organization_id TEXT,user_id TEXT,project_id TEXT,charged_credits INTEGER,created_at TEXT)",
+  );
   state.sqlite = sqlite;
   return {
     db: drizzle(async (query, params, method) => {

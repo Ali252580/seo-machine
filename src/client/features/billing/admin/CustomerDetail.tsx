@@ -1,3 +1,5 @@
+import { HealthInfo, Stage } from "./CustomerHealth";
+import { Cases, Limits } from "./CustomerOps";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
 import { staffRoles } from "@/shared/adminActions";
 import { AccountControls } from "./AccountControls";
@@ -46,7 +48,7 @@ export function CustomerDetail({
     ...users.map((x) => [x.id, x.email] as const),
   ]);
   const session = data.sessions[0]?.at;
-  const issues = data.runs.filter((r) => r.status === "failed");
+
   const params = new URLSearchParams(back.split("?")[1]);
   const dated = new URLSearchParams(params);
   dated.set("from", range.from);
@@ -69,6 +71,7 @@ export function CustomerDetail({
         {backLink}
         <h2 className="text-xl font-bold">{subject.name}</h2>
         <p>{u?.email}</p>
+        {u && <Stage steps={u.milestones ?? []} />}
         <bdi className="text-xs text-base-content/65">{subject.id}</bdi>
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="بخش‌های پرونده">
@@ -187,6 +190,7 @@ export function CustomerDetail({
               <div key={p.id} className={card}>
                 <strong>{p.domain || p.name}</strong> ·{" "}
                 {names.get(p.organizationId)} {p.archivedAt && " · بایگانی"}
+                {p.health && <HealthInfo h={p.health} />}
                 <p>
                   {p.searchConsoleSite
                     ? "اتصال سرچ کنسول ثبت شده"
@@ -226,22 +230,7 @@ export function CustomerDetail({
       )}
       {active === "support" && (
         <section className={card}>
-          <strong>موارد نیازمند بررسی</strong>
-          {!issues.length && (
-            <p>در آخرین اجرای ممیزی پروژه‌ها خطای اجرا ثبت نشده است.</p>
-          )}
-          {issues.map((i) => (
-            <p key={i.projectId}>
-              {projects.find((p) => p.id === i.projectId)?.name} · ممیزی ناموفق
-              · {date(i.started)}
-            </p>
-          ))}
-          {projects
-            .filter((p) => !p.archivedAt && !p.searchConsoleSite)
-            .map((p) => (
-              <p key={p.id}>{p.domain || p.name} · بدون اتصال سرچ کنسول</p>
-            ))}
-          {u && !u.emailVerified && <p>ایمیل تأیید نشده است.</p>}
+          <Support data={data} refreshWallet={refreshWallet} />
         </section>
       )}
       {(active === "usage" || active === "history") && (
@@ -278,6 +267,7 @@ export function CustomerDetail({
       )}
       {active === "usage" && (
         <>
+          {data.ops && <Limits data={data} refresh={refreshWallet} />}
           {workspaces.map((w) => (
             <div key={w.id} className={card}>
               <strong>
@@ -287,6 +277,7 @@ export function CustomerDetail({
                 مصرف همهٔ اعضا <bdi>{usd(w.usageUsd)}</bdi> · شارژ در بازه{" "}
                 <bdi>{usd(w.topupsUsd)}</bdi>
               </p>
+              {org && <Attribution data={data} />}
               <WalletCreditForm
                 expectedBalance={Math.round(w.balanceUsd * credits)}
                 organizationId={w.id}
@@ -301,7 +292,8 @@ export function CustomerDetail({
             {!data.payments.length && <p>پرداختی در این بازه ثبت نشده است.</p>}
             {data.payments.map((p) => (
               <p key={p.id}>
-                {p.organizationName} · {date(p.createdAt)} · {p.provider} ·{" "}
+                {p.organizationName} · {date(p.createdAt)} ·{" "}
+                {p.provider === "admin_credit" ? "شارژ دستی" : p.provider} ·{" "}
                 {p.status} · <bdi>{usd(p.amountUsd)}</bdi>
               </p>
             ))}
@@ -321,5 +313,46 @@ export function CustomerDetail({
         </>
       )}
     </div>
+  );
+}
+
+function Attribution({ data }: { data: DirectoryResult }) {
+  const amounts = { user: 0, system: 0, unknown: 0 };
+  for (const r of data.usage) amounts[r.actorType] += r.chargedCredits;
+  return (
+    <p>
+      اعتبار مصرفی در بازه · کاربران {amounts.user} · سیستم {amounts.system} ·
+      نامشخص {amounts.unknown} · جمع{" "}
+      {amounts.user + amounts.system + amounts.unknown}
+    </p>
+  );
+}
+
+function Support({
+  data,
+  refreshWallet,
+}: {
+  data: DirectoryResult;
+  refreshWallet: () => void;
+}) {
+  const u = data.directory.view === "users" ? data.users[0] : undefined;
+  const { projects } = data;
+  return (
+    <>
+      {" "}
+      {u && data.ops && (
+        <Cases data={data} customer={u.id} refresh={refreshWallet} />
+      )}
+      <strong className="block">موارد نیازمند بررسی</strong>
+      {projects.map((p) =>
+        p.health && !p.archivedAt ? (
+          <div key={p.id}>
+            {p.domain || p.name}
+            <HealthInfo h={p.health} />
+          </div>
+        ) : null,
+      )}
+      {u && !u.emailVerified && <p>ایمیل تأیید نشده است.</p>}
+    </>
   );
 }

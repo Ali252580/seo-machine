@@ -1,4 +1,4 @@
-import { sqliteTable, text, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, integer, text, index } from "drizzle-orm/sqlite-core";
 import { user } from "./better-auth-schema";
 export const adminStaff = sqliteTable("admin_staff", {
   userId: text("user_id")
@@ -25,3 +25,31 @@ export const adminEvents = sqliteTable(
   },
   (t) => [index("admin_events_created_idx").on(t.createdAt)],
 );
+
+export const supportCases = sqliteTable("support_cases", {
+  id: text("id").primaryKey(),
+  customer: text("customer")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  category: text("category").notNull(),
+  status: text("status").notNull(),
+  assigned: text("assigned").notNull(),
+  reference: text("reference").notNull(),
+  updated: text("updated").notNull(),
+  version: integer("version").notNull(),
+});
+export const spendCaps = sqliteTable("spend_caps", {
+  id: text("id").primaryKey(),
+  org: text("org").notNull(),
+  scope: text("scope").notNull(),
+  subject: text("subject").notNull(),
+  amount: integer("amount").notNull(),
+});
+export const spendHolds = sqliteTable("spend_holds", {
+  id: text("id").primaryKey(),
+  org: text("org").notNull(),
+  actor: text("actor").notNull(),
+  project: text("project"),
+  amount: integer("amount").notNull(),
+  expires: text("expires").notNull(),
+});

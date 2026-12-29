@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/server/billing/subscription", () => ({
+  hold: vi.fn().mockResolvedValue(undefined),
+  release: vi.fn(),
   assertUsageCreditsAvailable: mocks.assertUsageCreditsAvailable,
   getOrCreateOrganizationCustomer: mocks.getOrCreateOrganizationCustomer,
   trackUsageCreditSpend: mocks.trackUsageCreditSpend,

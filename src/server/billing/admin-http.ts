@@ -51,3 +51,13 @@ export async function canAccessAdminBilling(
   ]);
   return isVerifiedPlatformAdmin(identity, configured, designated);
 }
+
+export function groupRestrictions(rows: { userId: string; scope: string }[]) {
+  const result = new Map<string, string[]>();
+  for (const r of rows) {
+    const list = result.get(r.userId) ?? [];
+    list.push(r.scope);
+    result.set(r.userId, list);
+  }
+  return result;
+}

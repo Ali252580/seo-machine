@@ -13,6 +13,7 @@ import {
 } from "./searchSignals";
 
 const cache = z.object({
+  successAt: z.string().optional(),
   checkedAt: z.string(),
   status: z.enum(["ok", "incomplete", "access", "failed"]),
   snapshot: z
@@ -111,6 +112,7 @@ export async function monitorProject(
   const result: State = {
     checkedAt,
     status: "failed",
+    successAt: old?.status === "ok" ? old.checkedAt : old?.successAt,
     snapshot: old?.snapshot ?? null,
   };
   try {
@@ -118,6 +120,7 @@ export async function monitorProject(
     if (next && (!result.snapshot || next.end >= result.snapshot.end)) {
       result.snapshot = next;
       result.status = "ok";
+      result.successAt = checkedAt;
     } else result.status = "incomplete";
   } catch (error) {
     result.status = isExpectedGrantFailure(error) ? "access" : "failed";

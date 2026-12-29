@@ -87,9 +87,10 @@ const charge = () =>
 describe("atomic usage ledger", () => {
   beforeEach(() => {
     state.sqlite!.exec(
-      "DROP TABLE IF EXISTS admin_events;DROP TABLE IF EXISTS admin_staff;DROP TABLE IF EXISTS admin_locks;",
+      "DROP TABLE IF EXISTS spend_caps;DROP TABLE IF EXISTS spend_holds;DROP TABLE IF EXISTS support_cases;DROP TABLE IF EXISTS admin_events;DROP TABLE IF EXISTS admin_staff;DROP TABLE IF EXISTS admin_locks;",
     );
     state.sqlite!.exec(readFileSync("drizzle/0057_admin_history.sql", "utf8"));
+    state.sqlite!.exec(readFileSync("drizzle/0058_customer_ops.sql", "utf8"));
     state.failInsert = false;
     vi.mocked(captureServerEvent).mockResolvedValue(undefined);
     state.sqlite!.exec(`
@@ -207,6 +208,54 @@ describe("atomic usage ledger", () => {
         .sqlite!.prepare("SELECT credit_balance FROM billing_customer_status")
         .get(),
     ).toMatchObject({ credit_balance: 400 });
+  });
+  it("serializes concurrent caps and reservations and consumes a hold once", async () => {
+    const { hold, release, available } = await import("./spend-controls");
+    const conn = state.sqlite!;
+    conn.exec(
+      "insert into spend_caps values ('a','o','user','u',50),('b','o','project','p',60),('c','o','org','o',80)",
+    );
+    expect(await available(customer)).toBe(50);
+    await hold(customer, 32, "r1");
+    expect(await available(customer)).toBe(18);
+    await expect(charge()).rejects.toMatchObject({
+      code: "INSUFFICIENT_CREDITS",
+    });
+    await release("r1");
+    await hold(customer, 32, "r2");
+    const settle = () =>
+      trackUsageCreditSpend({
+        customer,
+        customerId: "o",
+        creditFeature: "agent",
+        costUsd: 0.025,
+        monthlyRemaining: 100,
+        holdId: "r2",
+      });
+    await settle();
+    await settle();
+    await expect(
+      trackUsageCreditSpend({
+        customer: { ...customer, userId: "unrelated" },
+        customerId: "o",
+        creditFeature: "agent",
+        costUsd: 0.025,
+        monthlyRemaining: 100,
+        holdId: "r2",
+      }),
+    ).rejects.toThrow();
+    expect(await available(customer)).toBe(18);
+    expect(await available({ ...customer, userId: "system" })).toBe(28);
+    expect(
+      await available({ ...customer, userId: "system", projectId: "other" }),
+    ).toBe(48);
+    await expect(hold(customer, 10, "r2")).rejects.toThrow();
+    expect(conn.prepare("select * from billing_usage").all()).toHaveLength(1);
+  });
+  it("never spends beyond a shared cap in competing calls", async () => {
+    state.sqlite!.exec("insert into spend_caps values ('c','o','org','o',50)");
+    const settled = await Promise.allSettled([charge(), charge()]);
+    expect(settled.filter((s) => s.status === "fulfilled")).toHaveLength(1);
   });
   it("debits once and records the actor, provider and resulting balance", async () => {
     await expect(charge()).resolves.toEqual({

@@ -468,4 +468,11 @@ export const accountRestrictions = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.scope] })],
 );
 
-export { adminStaff, adminLocks, adminEvents } from "./admin.schema";
+export {
+  supportCases,
+  spendCaps,
+  spendHolds,
+  adminStaff,
+  adminLocks,
+  adminEvents,
+} from "./admin.schema";

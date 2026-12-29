@@ -1,6 +1,8 @@
+import { customerHealth } from "./customer-health";
 import { and, desc, eq, gte, lt, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  supportCases,
   adminEvents,
   organization,
   billingCustomerStatus,
@@ -15,15 +17,28 @@ export type StaffView = Awaited<ReturnType<typeof staffView>>;
 export async function staffView(
   role: "support" | "finance",
   range: { from: string; to: string },
+  viewer: string,
 ) {
   if (role === "support") {
+    const health = await customerHealth();
+    const assigned = await db
+      .select({
+        customer: supportCases.customer,
+        status: supportCases.status,
+        category: supportCases.category,
+        updated: supportCases.updated,
+      })
+      .from(supportCases)
+      .where(eq(supportCases.assigned, viewer));
     const customers = await db
       .select({
+        uid: user.id,
         name: user.name,
         email: user.email,
         verified: user.emailVerified,
         workspace: organization.name,
         domain: projects.domain,
+        projectId: projects.id,
         connected: gscConnections.projectId,
       })
       .from(user)
@@ -46,7 +61,18 @@ export async function staffView(
       .orderBy(desc(user.createdAt));
     return {
       staff: "support" as const,
-      customers: customers.map((r) => ({ ...r, connected: !!r.connected })),
+      customers: customers.map(({ uid, ...r }) => ({
+        ...r,
+        cases: assigned
+          .filter((c) => c.customer === uid)
+          .map((c) => ({
+            status: c.status,
+            category: c.category,
+            updated: c.updated,
+          })),
+        health: r.projectId ? health.get(r.projectId) : undefined,
+        connected: !!r.connected,
+      })),
     };
   }
   const to = new Date(Date.parse(range.to) + 86400000)

@@ -479,3 +479,5 @@ export const adminEvents = pgTable(
   },
   (t) => [index("admin_events_created_idx").on(t.createdAt)],
 );
+
+export { supportCases, spendCaps, spendHolds } from "./admin.schema";

@@ -37,6 +37,7 @@ type Change = {
   reason: string;
   previous: string | SQL;
   result: string | SQL;
+  details?: string;
 };
 export function event(change: Change, id: string = crypto.randomUUID()) {
   return {
@@ -49,6 +50,7 @@ export function event(change: Change, id: string = crypto.randomUUID()) {
 export async function auditedChange(
   change: Change,
   build: (tx: typeof db) => Promise<unknown>,
+  lock = change.target,
 ) {
   const { runBatch } = await import("@/db/runBatch");
   const record = event(change);
@@ -56,7 +58,7 @@ export async function auditedChange(
   await runBatch((tx) => [
     tx
       .insert(adminLocks)
-      .values({ target: change.target, stamp: record.id })
+      .values({ target: lock, stamp: record.id })
       .onConflictDoUpdate({
         target: adminLocks.target,
         set: { stamp: record.id },

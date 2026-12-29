@@ -1,3 +1,4 @@
+import { Stage } from "./CustomerHealth";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
 import { staffRoles } from "@/shared/adminActions";
 import { UserDetails } from "./UserDetails";
@@ -9,6 +10,7 @@ const groups = {
   used: "دارای مصرف",
   unused: "بدون مصرف",
   empty: "بدون پروژهٔ فعال",
+  setup: "بدون دامنه",
 };
 export function AdminUsers({
   data,
@@ -173,6 +175,7 @@ export function AdminUsers({
                       <p className="text-xs break-all mt-1">
                         <bdi>{u.email}</bdi>
                       </p>
+                      <Stage steps={u.milestones} />
                     </div>
                     <div className="text-xs space-y-1">
                       {!u.workspaces.length && "بدون سازمان"}

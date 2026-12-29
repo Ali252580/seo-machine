@@ -6,6 +6,8 @@ import { RANK_PROVIDER_PAYMENT_MESSAGE } from "@/shared/rank-tracking";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import {
+  hold,
+  release,
   assertUsageCreditsAvailable,
   getOrCreateOrganizationCustomer,
   trackUsageCreditSpend,
@@ -119,6 +121,7 @@ export interface RankCheckResult {
 }
 
 export interface RankCheckInput {
+  runId?: string;
   keyword: string;
   keywordId: string;
   locationCode: number;
@@ -819,6 +822,7 @@ export async function fetchIranPlaywrightRankCheck(
 }
 
 async function trackRankUsage(input: {
+  holdId?: string;
   customer: BillingCustomerContext;
   customerId: string;
   monthlyRemaining: number;
@@ -829,6 +833,7 @@ async function trackRankUsage(input: {
   await trackUsageCreditSpend({
     customer: input.customer,
     customerId: input.customerId,
+    ...(input.holdId ? { holdId: input.holdId } : {}),
     creditFeature: "rank_tracking",
     costUsd: input.searchesUsed * SERPAPI_SEARCH_COST_USD,
     monthlyRemaining: input.monthlyRemaining,
@@ -908,9 +913,26 @@ export function createSerpApiRankClient(customer: BillingCustomerContext) {
         customer,
       );
 
+      const { calculateUsageCharge } =
+        await import("@/server/billing/usage-cost");
+      const maxCost = calculateUsageCharge(
+        Math.max(1, Math.min(10, Math.ceil(input.depth / PAGE_SIZE))) *
+          SERPAPI_SEARCH_COST_USD,
+      ).credits;
+      const holdId =
+        monthlyRemaining === Number.MAX_SAFE_INTEGER
+          ? undefined
+          : await hold(
+              customer,
+              maxCost,
+              input.runId
+                ? JSON.stringify([input.runId, input.keywordId, input.device])
+                : crypto.randomUUID(),
+            );
       try {
         const result = await fetchRank();
         await trackRankUsage({
+          holdId,
           customer,
           customerId: billingCustomer.id,
           monthlyRemaining,
@@ -921,6 +943,7 @@ export function createSerpApiRankClient(customer: BillingCustomerContext) {
       } catch (error) {
         if (error instanceof RankProviderRequestError) {
           await trackRankUsage({
+            holdId,
             customer,
             customerId: billingCustomer.id,
             monthlyRemaining,
@@ -929,6 +952,11 @@ export function createSerpApiRankClient(customer: BillingCustomerContext) {
           });
         }
         throw error;
+      } finally {
+        if (holdId)
+          await release(holdId).catch(() =>
+            console.warn("Credit hold will expire automatically"),
+          );
       }
     },
   } as const;
