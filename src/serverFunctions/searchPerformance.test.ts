@@ -1,9 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { GscApiError } from "@/server/lib/gscErrors";
+import { GscApiError, GscNotConnectedError } from "@/server/lib/gscErrors";
 import { buildSearchAnalyticsRequest } from "@/server/features/gsc/searchAnalytics";
 import {
   exportSearchPerformanceTable,
   getQueryInsights,
+  getQuickWins,
   getSearchPagePriorities,
   getSearchPerformanceChanges,
   getSearchPerformanceReport,
@@ -229,4 +230,68 @@ it("requests unfiltered query/page pairs for the all segment", async () => {
   expect(mocks.getPerformance.mock.calls[0][0].filters).not.toContainEqual(
     expect.objectContaining({ dimension: "query" }),
   );
+});
+
+it("requests final project-scoped query/page data and preserves the actual property and range", async () => {
+  const row = {
+    keys: ["roof", "https://example.ir/"],
+    position: 5,
+    impressions: 400,
+    clicks: 21,
+  };
+  mocks.getPerformance.mockResolvedValueOnce({
+    rows: [row],
+    siteUrl: "sc-domain:example.ir",
+  });
+  const result = await getQuickWins({
+    data: {
+      projectId: "untrusted",
+      country: "irn",
+      dateRange: "last_28_days",
+      startRow: 1000,
+    },
+  });
+  const args = mocks.getPerformance.mock.calls[0][0];
+  expect(args).toMatchObject({
+    projectId: "authorized-project",
+    dimensions: ["query", "page"],
+    filters: [{ dimension: "country", operator: "equals", expression: "irn" }],
+    startRow: 1000,
+    dataState: "final",
+  });
+  expect(result).toMatchObject({
+    connected: true,
+    siteUrl: "sc-domain:example.ir",
+    range: { startDate: args.startDate, endDate: args.endDate },
+    entries: [
+      {
+        query: "roof",
+        page: row.keys[1],
+        position: 5,
+        clicks: 21,
+        impressions: 400,
+      },
+    ],
+    next: null,
+  });
+  expect(Date.parse(args.endDate) - Date.parse(args.startDate)).toBe(
+    27 * 86400000,
+  );
+});
+it("distinguishes no connection, empty results and upstream errors", async () => {
+  const run = () =>
+    getQuickWins({
+      data: {
+        projectId: "authorized-project",
+        dateRange: "last_7_days",
+        startRow: 0,
+      },
+    });
+  mocks.getPerformance.mockRejectedValueOnce(
+    new GscNotConnectedError("authorized-project"),
+  );
+  expect(await run()).toEqual({ connected: false });
+  expect(await run()).toMatchObject({ connected: true, entries: [] });
+  mocks.getPerformance.mockRejectedValueOnce(new GscApiError(429, "limited"));
+  await expect(run()).rejects.toThrow("limited");
 });

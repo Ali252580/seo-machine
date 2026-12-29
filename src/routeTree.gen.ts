@@ -62,6 +62,7 @@ import { Route as ProjectPProjectIdDomainRouteImport } from './routes/_project/p
 import { Route as ProjectPProjectIdKeywordsRouteImport } from './routes/_project/p/$projectId/keywords'
 import { Route as ProjectPProjectIdLiveRankRouteImport } from './routes/_project/p/$projectId/live-rank'
 import { Route as ProjectPProjectIdPromptExplorerRouteImport } from './routes/_project/p/$projectId/prompt-explorer'
+import { Route as ProjectPProjectIdQuickWinsRouteImport } from './routes/_project/p/$projectId/quick-wins'
 import { Route as ProjectPProjectIdRankTrackingRouteImport } from './routes/_project/p/$projectId/rank-tracking'
 import { Route as ProjectPProjectIdRecommendationsRouteImport } from './routes/_project/p/$projectId/recommendations'
 import { Route as ProjectPProjectIdSamRouteImport } from './routes/_project/p/$projectId/sam'
@@ -354,6 +355,12 @@ const ProjectPProjectIdPromptExplorerRoute =
     path: '/prompt-explorer',
     getParentRoute: () => ProjectPProjectIdRouteRoute,
   } as any)
+const ProjectPProjectIdQuickWinsRoute =
+  ProjectPProjectIdQuickWinsRouteImport.update({
+    id: '/quick-wins',
+    path: '/quick-wins',
+    getParentRoute: () => ProjectPProjectIdRouteRoute,
+  } as any)
 const ProjectPProjectIdRankTrackingRoute =
   ProjectPProjectIdRankTrackingRouteImport.update({
     id: '/rank-tracking',
@@ -514,6 +521,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/keywords': typeof ProjectPProjectIdKeywordsRoute
   '/p/$projectId/live-rank': typeof ProjectPProjectIdLiveRankRoute
   '/p/$projectId/prompt-explorer': typeof ProjectPProjectIdPromptExplorerRoute
+  '/p/$projectId/quick-wins': typeof ProjectPProjectIdQuickWinsRoute
   '/p/$projectId/rank-tracking': typeof ProjectPProjectIdRankTrackingRouteWithChildren
   '/p/$projectId/recommendations': typeof ProjectPProjectIdRecommendationsRoute
   '/p/$projectId/sam': typeof ProjectPProjectIdSamRoute
@@ -581,6 +589,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/keywords': typeof ProjectPProjectIdKeywordsRoute
   '/p/$projectId/live-rank': typeof ProjectPProjectIdLiveRankRoute
   '/p/$projectId/prompt-explorer': typeof ProjectPProjectIdPromptExplorerRoute
+  '/p/$projectId/quick-wins': typeof ProjectPProjectIdQuickWinsRoute
   '/p/$projectId/recommendations': typeof ProjectPProjectIdRecommendationsRoute
   '/p/$projectId/sam': typeof ProjectPProjectIdSamRoute
   '/p/$projectId/saved': typeof ProjectPProjectIdSavedRoute
@@ -654,6 +663,7 @@ export interface FileRoutesById {
   '/_project/p/$projectId/keywords': typeof ProjectPProjectIdKeywordsRoute
   '/_project/p/$projectId/live-rank': typeof ProjectPProjectIdLiveRankRoute
   '/_project/p/$projectId/prompt-explorer': typeof ProjectPProjectIdPromptExplorerRoute
+  '/_project/p/$projectId/quick-wins': typeof ProjectPProjectIdQuickWinsRoute
   '/_project/p/$projectId/rank-tracking': typeof ProjectPProjectIdRankTrackingRouteWithChildren
   '/_project/p/$projectId/recommendations': typeof ProjectPProjectIdRecommendationsRoute
   '/_project/p/$projectId/sam': typeof ProjectPProjectIdSamRoute
@@ -726,6 +736,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/keywords'
     | '/p/$projectId/live-rank'
     | '/p/$projectId/prompt-explorer'
+    | '/p/$projectId/quick-wins'
     | '/p/$projectId/rank-tracking'
     | '/p/$projectId/recommendations'
     | '/p/$projectId/sam'
@@ -793,6 +804,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/keywords'
     | '/p/$projectId/live-rank'
     | '/p/$projectId/prompt-explorer'
+    | '/p/$projectId/quick-wins'
     | '/p/$projectId/recommendations'
     | '/p/$projectId/sam'
     | '/p/$projectId/saved'
@@ -865,6 +877,7 @@ export interface FileRouteTypes {
     | '/_project/p/$projectId/keywords'
     | '/_project/p/$projectId/live-rank'
     | '/_project/p/$projectId/prompt-explorer'
+    | '/_project/p/$projectId/quick-wins'
     | '/_project/p/$projectId/rank-tracking'
     | '/_project/p/$projectId/recommendations'
     | '/_project/p/$projectId/sam'
@@ -1289,6 +1302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectPProjectIdPromptExplorerRouteImport
       parentRoute: typeof ProjectPProjectIdRouteRoute
     }
+    '/_project/p/$projectId/quick-wins': {
+      id: '/_project/p/$projectId/quick-wins'
+      path: '/quick-wins'
+      fullPath: '/p/$projectId/quick-wins'
+      preLoaderRoute: typeof ProjectPProjectIdQuickWinsRouteImport
+      parentRoute: typeof ProjectPProjectIdRouteRoute
+    }
     '/_project/p/$projectId/rank-tracking': {
       id: '/_project/p/$projectId/rank-tracking'
       path: '/rank-tracking'
@@ -1536,6 +1556,7 @@ interface ProjectPProjectIdRouteRouteChildren {
   ProjectPProjectIdKeywordsRoute: typeof ProjectPProjectIdKeywordsRoute
   ProjectPProjectIdLiveRankRoute: typeof ProjectPProjectIdLiveRankRoute
   ProjectPProjectIdPromptExplorerRoute: typeof ProjectPProjectIdPromptExplorerRoute
+  ProjectPProjectIdQuickWinsRoute: typeof ProjectPProjectIdQuickWinsRoute
   ProjectPProjectIdRankTrackingRoute: typeof ProjectPProjectIdRankTrackingRouteWithChildren
   ProjectPProjectIdRecommendationsRoute: typeof ProjectPProjectIdRecommendationsRoute
   ProjectPProjectIdSamRoute: typeof ProjectPProjectIdSamRoute
@@ -1561,6 +1582,7 @@ const ProjectPProjectIdRouteRouteChildren: ProjectPProjectIdRouteRouteChildren =
     ProjectPProjectIdKeywordsRoute: ProjectPProjectIdKeywordsRoute,
     ProjectPProjectIdLiveRankRoute: ProjectPProjectIdLiveRankRoute,
     ProjectPProjectIdPromptExplorerRoute: ProjectPProjectIdPromptExplorerRoute,
+    ProjectPProjectIdQuickWinsRoute: ProjectPProjectIdQuickWinsRoute,
     ProjectPProjectIdRankTrackingRoute:
       ProjectPProjectIdRankTrackingRouteWithChildren,
     ProjectPProjectIdRecommendationsRoute:

@@ -11,6 +11,7 @@ import {
   Search,
   Sparkles,
   TrendingUp,
+  Zap,
 } from "lucide-react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
@@ -58,6 +59,11 @@ const projectNavItems = [
     to: "/p/$projectId/live-rank" as const,
     label: "ردیابی رتبه زنده",
     icon: TrendingUp,
+  },
+  {
+    to: "/p/$projectId/quick-wins" as const,
+    label: "فرصت‌های رشد سریع",
+    icon: Zap,
   },
   {
     to: "/p/$projectId/search-performance" as const,
@@ -136,6 +142,7 @@ const synonyms: Record<string, string> = {
   keywords: "جستجو واژه تحقیق کلمه کلیدی",
   saved: "فهرست علاقه مندی ذخیره",
   clusters: "لینک داخلی پیلار کلاستر خوشه",
+  "quick-wins": "رشد سریع سرچ کنسول فرصت کلیک بهینه سازی GSC",
   "search-performance": "گوگل تحلیل سرچ کنسول GSC کلیک نمایش regex",
   "live-rank": "جایگاه خودکار رتبه زنده گوگل live rank",
   "rank-tracking": "افت جایگاه رتبه رقبا موبایل دسکتاپ serp",
@@ -183,6 +190,7 @@ export function getProjectNavGroups(
       label: "عملکرد و رقبا",
       items: [
         byPath("/p/$projectId/search-performance"),
+        byPath("/p/$projectId/quick-wins"),
         byPath("/p/$projectId/rank-tracking"),
         ...(liveRankEnabled ? [byPath("/p/$projectId/live-rank")] : []),
         byPath("/p/$projectId/domain"),

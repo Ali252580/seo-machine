@@ -14,6 +14,7 @@ it("keeps every project section reachable once and scoped to the selected projec
         "/p/$projectId/context",
         "/p/$projectId/recommendations",
         "/p/$projectId/rank-tracking",
+        "/p/$projectId/quick-wins",
       ]),
     );
     expect(items.some((item) => String(item.to).endsWith("/blog"))).toBe(false);
