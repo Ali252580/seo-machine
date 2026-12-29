@@ -1,0 +1,22 @@
+# Keep format checks identical on Windows and Linux.
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.mdx text eol=lf
+*.json text eol=lf
+*.jsonc text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.html text eol=lf
+*.sh text eol=lf
+# Preserve vendored skills, migrations and separately built website bytes.
+.agents/skills/** -text !eol
+plugins/openseo/skills/** -text !eol
+drizzle/** -text !eol
+drizzle-pg/** -text !eol
+web/** -text !eol
+worker-configuration.d.ts -text !eol
