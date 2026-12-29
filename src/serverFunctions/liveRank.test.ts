@@ -1,3 +1,7 @@
+import {
+  changeAccess,
+  readRestrictions,
+} from "@/server/features/accountAccess";
 import { z } from "zod";
 import { expect, it, vi } from "vitest";
 import {
@@ -60,6 +64,12 @@ vi.mock("@/db", async () => {
     ),
   );
   conn.exec(
+    (await import("node:fs")).readFileSync(
+      "drizzle/0056_account_restrictions.sql",
+      "utf8",
+    ),
+  );
+  conn.exec(
     "create table project_context_sections (project_id text,key text,title text, content text,updated_at text,updated_by text,primary key(project_id,key))",
   );
   conn.exec(
@@ -75,6 +85,35 @@ vi.mock("@/db", async () => {
       return { rows: stmt.all(...params).map((row) => Object.values(row)) };
     }),
   };
+});
+const manager = {
+  userId: "admin",
+  userEmail: "admin@test.local",
+  emailVerified: true,
+};
+it("isolates restrictions, protects admins and retains settings through suspension", async () => {
+  expect(await readRestrictions("u")).toEqual([]);
+  await expect(changeAccess(c, "u", "account", false)).rejects.toThrow(
+    "FORBIDDEN",
+  );
+  await expect(
+    changeAccess({ ...manager, emailVerified: false }, "u", "account", false),
+  ).rejects.toThrow("FORBIDDEN");
+  await expect(
+    changeAccess(manager, "admin", "account", false),
+  ).rejects.toThrow("FORBIDDEN");
+  await expect(changeAccess(manager, "absent", "audit", false)).rejects.toThrow(
+    "NOT_FOUND",
+  );
+  await changeAccess(manager, "u", "quick-wins", false);
+  await changeAccess(manager, "u", "quick-wins", false);
+  await changeAccess(manager, "u", "account", false);
+  expect(await readRestrictions("other")).toEqual([]);
+  expect(await readRestrictions("u")).toHaveLength(2);
+  await changeAccess(manager, "u", "account", true);
+  expect(await readRestrictions("u")).toEqual(["quick-wins"]);
+  await changeAccess(manager, "u", "quick-wins", true);
+  expect(await readRestrictions("u")).toEqual([]);
 });
 const target: Target = {
   country: "IR",
@@ -154,6 +193,10 @@ it("queues automatic checks, isolates data, validates worker callbacks, handles 
   });
   expect((await send(poll, "1".repeat(64))).status).toBe(403);
   expect((await send(poll, secret, "b")).status).toBe(403);
+  await changeAccess(manager, "u", "account", false);
+  expect((await send(poll)).status).toBe(403);
+  await changeAccess(manager, "u", "account", true);
+  expect(await getLiveAccess()).toBe(true);
   await toggle(false);
   expect((await send(poll)).status).toBe(403);
   await expect(history()).rejects.toThrow("FORBIDDEN");

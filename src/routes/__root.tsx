@@ -24,6 +24,7 @@ import {
 } from "@/client/lib/posthog";
 import { NotFound } from "@/client/components/NotFound";
 import appCss from "@/client/styles/app.css?url";
+import { AccountGate } from "@/client/features/auth/AccountGate";
 import { useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { Toaster } from "sonner";
@@ -85,7 +86,11 @@ export const Route = createRootRoute({
 });
 
 function AppLayout() {
-  return <Outlet />;
+  return (
+    <AccountGate>
+      <Outlet />
+    </AccountGate>
+  );
 }
 
 function PostHogBootstrap() {

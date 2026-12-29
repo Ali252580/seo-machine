@@ -28,10 +28,12 @@ async function handleReportRequest(
   let context;
   try {
     context = await resolveUserContextFromHeaders(request.headers);
+    if (context.blocked?.includes("reports")) return reportNotFound();
   } catch (error) {
     // Only a missing session is answered here, and only in hosted mode. A
     // config or session-store failure must not masquerade as "you are logged
     // out", and the self-hosted modes have no sign-in page to complete.
+    if (asAppError(error)?.code === "FORBIDDEN") return reportNotFound();
     if (asAppError(error)?.code !== "UNAUTHENTICATED") throw error;
     if (!isHostedAuthMode(env.AUTH_MODE)) {
       return textResponse("Sign in to read this report.", 401);

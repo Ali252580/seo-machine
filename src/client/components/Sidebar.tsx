@@ -1,3 +1,5 @@
+import { useRestrictions } from "@/client/features/auth/AccountGate";
+import { allowedPath } from "@/shared/accountAccess";
 import { useLiveAccess } from "@/client/features/live-rank/useLiveAccess";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { SidebarNavLink, navItemClass } from "./SidebarNavLink";
@@ -52,6 +54,8 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
     networkMode: "always",
     retry: false,
   });
+  const blocked = useRestrictions();
+  const samAllowed = !blocked.includes("sam");
   const liveAccess = useLiveAccess(!!projectId);
   const navGroups = projectId
     ? getProjectNavGroups(
@@ -67,8 +71,10 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   const visibleGroups = navGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) =>
-        matchesFilter(filter, item.label, group.label, menuTerms(item.to)),
+      items: group.items.filter(
+        (item) =>
+          allowedPath(item.to, blocked) &&
+          matchesFilter(filter, item.label, group.label, menuTerms(item.to)),
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -152,7 +158,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
         </nav>
       )}
 
-      {projectId ? (
+      {projectId && samAllowed ? (
         <div className="px-3 pb-1">
           <div
             role="group"
@@ -175,7 +181,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
         </div>
       ) : null}
 
-      {view === "chat" && projectId ? (
+      {samAllowed && view === "chat" && projectId ? (
         <SamSidebarPanel projectId={projectId} onNavigate={onNavigate} />
       ) : (
         <>

@@ -1,6 +1,6 @@
 import { db } from "@/db";
-import { liveRankGrants, user } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { accountRestrictions, liveRankGrants, user } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { isVerifiedPlatformAdmin } from "@/server/billing/platform-admin";
 import { AppError } from "@/server/lib/errors";
@@ -20,14 +20,23 @@ export async function liveAllowed(userId: string) {
       userEmail: user.email,
       emailVerified: user.emailVerified,
       granted: liveRankGrants.userId,
+      disabled: accountRestrictions.scope,
     })
     .from(user)
+    .leftJoin(
+      accountRestrictions,
+      and(
+        eq(accountRestrictions.userId, user.id),
+        eq(accountRestrictions.scope, "account"),
+      ),
+    )
     .leftJoin(liveRankGrants, eq(liveRankGrants.userId, user.id))
     .where(eq(user.id, userId))
     .limit(1);
   return (
     !!account &&
-    (account.granted === userId || (await platformAdminCheck())(account))
+    ((!account.disabled && account.granted === userId) ||
+      (await platformAdminCheck())(account))
   );
 }
 

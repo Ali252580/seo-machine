@@ -5,6 +5,7 @@ import { and, desc, eq, gte, lt, max } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
+  accountRestrictions,
   liveRankGrants,
   billingCustomerStatus,
   billingPayments,
@@ -123,6 +124,7 @@ export async function getAdminBillingOverview(
     usage,
     projectRows,
     rankRows,
+    restrictions,
     walletQuote,
   ] = await Promise.all([
     db
@@ -220,9 +222,21 @@ export async function getAdminBillingOverview(
       .from(rankTrackingConfigs)
       .where(eq(rankTrackingConfigs.isActive, true))
       .groupBy(rankTrackingConfigs.projectId),
+    db
+      .select({
+        userId: accountRestrictions.userId,
+        scope: accountRestrictions.scope,
+      })
+      .from(accountRestrictions),
     getWalletQuote(),
   ]);
 
+  const blockedByUser = new Map<string, string[]>();
+  for (const r of restrictions) {
+    const list = blockedByUser.get(r.userId) ?? [];
+    list.push(r.scope);
+    blockedByUser.set(r.userId, list);
+  }
   const userById = new Map(users.map((row) => [row.id, row]));
   const organizationById = new Map(organizations.map((row) => [row.id, row]));
   const trackingByProject = new Map(
@@ -362,6 +376,7 @@ export async function getAdminBillingOverview(
       emailVerified: row.emailVerified,
       lastUsageAt: latestUsage.get(row.id)?.createdAt ?? null,
       lastFeature: latestUsage.get(row.id)?.feature ?? null,
+      blocked: blockedByUser.get(row.id) ?? [],
       liveRankEnabled: !!row.grant,
       liveRankAdmin: adminCheck({
         userEmail: row.email,

@@ -1,3 +1,5 @@
+import { readRestrictions } from "@/server/features/accountAccess";
+import { checkScope } from "@/server/features/accountPolicy";
 import { getAuth, hasHostedAuthConfig } from "@/lib/auth";
 import { getActiveOrganizationId } from "@/lib/auth-session";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
@@ -29,6 +31,8 @@ export async function resolveHostedContext(
   headers: Headers,
 ): Promise<EnsuredUserContext> {
   const session = await requireHostedSession(headers);
+  const blocked = await readRestrictions(session.user.id);
+  checkScope(blocked);
   const activeOrganizationId = getActiveOrganizationId(session);
 
   if (activeOrganizationId) {
@@ -42,6 +46,7 @@ export async function resolveHostedContext(
 
     if (membership) {
       return {
+        blocked,
         userId: session.user.id,
         userEmail: session.user.email,
         emailVerified: session.user.emailVerified ?? false,
@@ -65,6 +70,7 @@ export async function resolveHostedContext(
   });
 
   return {
+    blocked,
     userId: session.user.id,
     userEmail: session.user.email,
     emailVerified: session.user.emailVerified ?? false,

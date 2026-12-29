@@ -87,6 +87,7 @@ export function instrumentMcpToolHandler<TArgs>(
   return async (args, context) => {
     const startedAt = performance.now();
     try {
+      await checkToolAccess(context, toolName);
       const result = await handler(args, context);
       // The SDK converts an output-schema mismatch into a client-visible
       // JSON-RPC error, so count it as a failed call, not a success.
@@ -198,4 +199,17 @@ export function instrumentMcpToolHandler<TArgs>(
       throw error;
     }
   };
+}
+
+async function checkToolAccess(context: ToolContext, toolName: string) {
+  if (context.auth.orgScope === "user") {
+    const { readRestrictions } =
+      await import("@/server/features/accountAccess");
+    const { checkScope, toolFeature } =
+      await import("@/server/features/accountPolicy");
+    checkScope(
+      await readRestrictions(context.auth.userId),
+      toolFeature(toolName),
+    );
+  }
 }

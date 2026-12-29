@@ -6,6 +6,7 @@ import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { ensureUserMiddleware } from "@/middleware/ensureUser";
 
 const ensuredUserContextSchema: z.ZodType<EnsuredUserContext> = z.object({
+  blocked: z.array(z.string()).optional(),
   userId: z.string(),
   userEmail: z.string(),
   emailVerified: z.boolean(),

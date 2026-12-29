@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { AdminBillingRows } from "./filterAdminBilling";
-import { LiveRankSwitch } from "./LiveRankSwitch";
+import { AccountControls } from "./AccountControls";
 import { WalletCreditForm } from "./WalletCreditForm";
 import { money, featureLabel, date } from "./format";
 export type Account = AdminBillingOverview["users"][number];
@@ -139,13 +139,7 @@ export function UserDetails({
             </dd>
           </div>
         </dl>
-        <div className="flex items-center flex-wrap justify-between gap-3 border-t border-base-200 pt-4">
-          <span>
-            ردیابی رتبه زنده{" "}
-            <span className="text-xs text-base-content/60">(آزمایشی)</span>
-          </span>
-          <LiveRankSwitch row={account} />
-        </div>
+        <AccountControls account={account} />
       </div>
     </div>
   );

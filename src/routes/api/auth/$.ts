@@ -1,3 +1,4 @@
+import { readRestrictions } from "@/server/features/accountAccess";
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth, hasHostedAuthConfig } from "@/lib/auth";
@@ -17,6 +18,15 @@ async function handleAuthRequest(request: Request) {
   }
 
   const auth = getAuth();
+  const path = new URL(request.url).pathname;
+  if (/\/(organization|api-key|admin)\//.test(path)) {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (
+      session &&
+      (await readRestrictions(session.user.id)).includes("account")
+    )
+      return new Response("Forbidden", { status: 403 });
+  }
   return auth.handler(request);
 }
 

@@ -5,6 +5,7 @@ export type EnsuredProject = NonNullable<
 >;
 
 export type EnsuredUserContext = {
+  blocked?: string[];
   userId: string;
   userEmail: string;
   // True when the user's email is verified (hosted) or auth is delegated

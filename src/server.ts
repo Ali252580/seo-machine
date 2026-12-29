@@ -78,6 +78,8 @@ async function authorizeSamChat(
   let context;
   try {
     context = await resolveUserContextFromHeaders(request.headers);
+    if (context.blocked?.includes("sam"))
+      return new Response("Forbidden", { status: 403 });
   } catch {
     return new Response("Unauthorized", { status: 401 });
   }

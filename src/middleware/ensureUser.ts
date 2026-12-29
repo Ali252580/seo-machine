@@ -1,3 +1,4 @@
+import { checkScope, serverFeature } from "@/server/features/accountPolicy";
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
@@ -18,9 +19,11 @@ function extractProjectId(data: unknown) {
 
 export const ensureUserMiddleware = createMiddleware({
   type: "function",
-}).server(async ({ next, data }) => {
+}).server(async ({ next, data, serverFnMeta }) => {
   const context = await resolveUserContextFromHeaders(getRequest().headers);
 
+  if (context.blocked?.length)
+    checkScope(context.blocked, serverFeature(serverFnMeta));
   const projectId = extractProjectId(data);
 
   let project: EnsuredProject | undefined;

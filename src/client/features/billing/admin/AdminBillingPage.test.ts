@@ -26,6 +26,9 @@ vi.mock("@/lib/auth-client", () => ({
   useSession: () => ({ data: { user: { id: "admin" } } }),
 }));
 vi.mock("@/lib/auth-mode", () => ({ isHostedClientAuthMode: () => true }));
+vi.mock("@/serverFunctions/accountAccess", () => ({
+  setAccountAccess: vi.fn(),
+}));
 vi.mock("@/serverFunctions/liveRank", () => ({ setLiveAccess: vi.fn() }));
 vi.mock("@/serverFunctions/admin-billing", () => ({}));
 vi.mock("@/client/features/billing/admin-queries", () => ({}));
@@ -136,8 +139,11 @@ it("renders the overview, workspace controls, and ledger under the original navi
   expect(render()).toContain("افزایش موجودی");
   hash = "admin-rate";
   expect(render()).toContain("افزایش موجودی");
-  expect(html).toContain("ردیابی رتبه زنده");
-  expect(html).toContain("خاموش");
+  expect(html.match(/aria-label="ردیابی رتبه زنده برای/g)).toHaveLength(1);
+  expect(html).not.toContain("ردیابی خاموش");
+  expect(html).toContain("غیرفعال‌کردن حساب");
+  expect(html).toContain("دسترسی قابلیت‌ها");
+  expect(html).toContain("فرصت‌های رشد سریع");
   hash = "admin-usage";
   expect(render()).toContain("خروجی CSV مصرف");
   hash = "";

@@ -11,7 +11,11 @@ const groups = [
   ["empty", "بدون پروژهٔ فعال"],
 ] as const;
 const access = (u: Account) =>
-  u.liveRankAdmin ? "admin" : u.liveRankEnabled ? "enabled" : "disabled";
+  u.liveRankAdmin
+    ? "admin"
+    : u.blocked?.includes("account")
+      ? "disabled"
+      : "enabled";
 const grid =
   "lg:grid lg:grid-cols-[minmax(0,1.6fr)_1fr_0.85fr_0.85fr_6rem] lg:items-center lg:gap-4";
 export function AdminUsers(props: DirectoryProps) {
@@ -78,13 +82,13 @@ export function AdminUsers(props: DirectoryProps) {
         <div className="flex flex-wrap gap-2">
           <select
             className="select select-sm w-auto"
-            aria-label="فیلتر دسترسی ردیابی رتبه زنده"
+            aria-label="فیلتر وضعیت حساب"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           >
-            <option value="all">همهٔ دسترسی‌ها</option>
-            <option value="disabled">ردیابی خاموش</option>
-            <option value="enabled">ردیابی روشن</option>
+            <option value="all">همهٔ حساب‌ها</option>
+            <option value="disabled">حساب غیرفعال</option>
+            <option value="enabled">حساب فعال عادی</option>
             <option value="admin">مدیر پلتفرم</option>
           </select>
           <select
@@ -117,7 +121,7 @@ export function AdminUsers(props: DirectoryProps) {
         <span>کاربر</span>
         <span>فضای کاری و پروژه</span>
         <span>مصرف شخصی</span>
-        <span>ردیابی زنده</span>
+        <span>وضعیت حساب</span>
         <span>عملیات</span>
       </div>
       {!users.length && (
@@ -170,22 +174,22 @@ export function AdminUsers(props: DirectoryProps) {
               </span>
             </span>
             <span className="flex gap-1 items-center">
-              <span className="text-xs lg:hidden">ردیابی زنده</span>
+              <span className="text-xs lg:hidden">حساب</span>
               <span
                 className={
-                  "badge badge-sm " +
+                  "badge badge-sm badge-soft " +
                   (u.liveRankAdmin
-                    ? "badge-primary badge-soft"
-                    : u.liveRankEnabled
-                      ? "badge-success badge-soft"
-                      : "badge-ghost")
+                    ? "badge-primary"
+                    : u.blocked?.includes("account")
+                      ? "badge-error"
+                      : "badge-success")
                 }
               >
                 {u.liveRankAdmin
                   ? "مدیر"
-                  : u.liveRankEnabled
-                    ? "روشن"
-                    : "خاموش"}
+                  : u.blocked?.includes("account")
+                    ? "غیرفعال"
+                    : "فعال"}
               </span>
             </span>
             <span className="inline-flex items-center gap-1 text-primary font-medium text-xs justify-self-end lg:justify-self-start">
