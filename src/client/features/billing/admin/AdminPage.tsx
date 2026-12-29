@@ -1,3 +1,5 @@
+import type { AdminBillingOverview } from "@/server/billing/admin-overview";
+import { Growth } from "./Growth";
 import { CustomerHealth } from "./CustomerHealth";
 import {
   AdminHistory,
@@ -28,6 +30,15 @@ import { filterAdminBilling } from "@/client/features/billing/admin/filterAdminB
 
 import { AdminUsers } from "./AdminUsers";
 
+function renderGrowth(
+  active: string,
+  account: string | undefined,
+  data: AdminBillingOverview,
+) {
+  return active === "admin-growth" ? (
+    <Growth account={account} data={data} />
+  ) : null;
+}
 function adminSection(hash: string) {
   const active =
     hash.startsWith("workspace-") || hash === "admin-rate"
@@ -85,9 +96,12 @@ export function AdminBillingPage() {
     useAdminSection();
   const directory = isDirectory(active);
   const ledger = isLedger(active);
-  const report = ["admin-health", "admin-report", "admin-history"].includes(
-    active,
-  );
+  const report = [
+    "admin-growth",
+    "admin-health",
+    "admin-report",
+    "admin-history",
+  ].includes(active);
   const { data: session, isPending: sessionPending } = useSession();
   const accountId = session?.user?.id;
   const client = useQueryClient();
@@ -204,6 +218,7 @@ export function AdminBillingPage() {
         </div>
         <AdminNavigation active={active} />
         <AdminUsers
+          account={accountId}
           key={directoryQuery}
           data={data}
           refreshWallet={refreshWallet}
@@ -218,6 +233,7 @@ export function AdminBillingPage() {
   const rows = filterAdminBilling(data, search);
   return (
     <main
+      data-ph-mask=""
       className="mx-auto h-full overflow-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6"
       dir="rtl"
     >
@@ -326,6 +342,7 @@ export function AdminBillingPage() {
           }
         />
       )}
+      {renderGrowth(active, accountId, data)}
       {active === "admin-health" && <CustomerHealth data={data} />}
       {active === "admin-report" && (
         <section id="admin-report" className="space-y-4">

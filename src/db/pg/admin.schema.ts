@@ -1,4 +1,4 @@
-import { pgTable, text, integer } from "drizzle-orm/pg-core";
+import { pgTable, index, text, integer } from "drizzle-orm/pg-core";
 import { user } from "./better-auth-schema";
 export const supportCases = pgTable("support_cases", {
   id: text("id").primaryKey(),
@@ -27,3 +27,27 @@ export const spendHolds = pgTable("spend_holds", {
   amount: integer("amount").notNull(),
   expires: text("expires").notNull(),
 });
+
+const identity = (key: string) =>
+  text(key)
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+export const productDays = pgTable("product_days", {
+  id: text("id").primaryKey(),
+  uid: identity("uid"),
+  kind: text("kind").notNull(),
+  at: text("at").notNull(),
+});
+export const growthExclusions = pgTable("growth_exclusions", {
+  uid: identity("uid").primaryKey(),
+});
+export const directoryViews = pgTable(
+  "directory_views",
+  {
+    id: text("id").primaryKey(),
+    owner: identity("owner"),
+    name: text("name").notNull(),
+    filters: text("filters").notNull(),
+  },
+  (t) => [index("directory_views_owner_idx").on(t.owner)],
+);

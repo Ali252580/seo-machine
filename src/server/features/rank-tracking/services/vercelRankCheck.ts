@@ -1,3 +1,4 @@
+import { observeDay } from "@/server/billing/product-days";
 import { waitUntil } from "@vercel/functions";
 import { encodeRankSnapshot } from "./competitionSnapshot";
 import { createPageSampler } from "./competitionPages";
@@ -199,18 +200,17 @@ async function runVercelRankCheck(input: {
         result.status === "fulfilled" ? [result.value] : [],
       );
       for (const result of settled) {
-        if (result.status === "rejected") {
-          const reason: unknown = result.reason;
-          if (reason instanceof IranGoogleChallengeError) {
-            blockedByGoogle = true;
-            firstError = reason.message;
-          } else {
-            firstError ??=
-              reason instanceof Error ? reason.message : "Rank check failed.";
-          }
+        if (result.status !== "rejected") continue;
+        const reason: unknown = result.reason;
+        if (reason instanceof IranGoogleChallengeError) {
+          blockedByGoogle = true;
+          firstError = reason.message;
+        } else {
+          firstError ??=
+            reason instanceof Error ? reason.message : "Rank check failed.";
         }
       }
-      if (snapshots.length) {
+      if (snapshots.length)
         await RankTrackingRepository.insertSnapshots(
           snapshots.map(
             ({
@@ -221,50 +221,49 @@ async function runVercelRankCheck(input: {
             }) => snapshot,
           ),
         );
-        const metricsByKeyword = new Map<
-          string,
-          {
-            id: string;
-            searchVolume: number;
-            keywordDifficulty: number;
-            cpc: number;
-            metricsFetchedAt: string;
-          }
-        >();
-        const metricsFetchedAt = new Date().toISOString();
-        for (const snapshot of snapshots) {
-          const {
-            estimatedSearchVolume: searchVolume,
-            estimatedKeywordDifficulty: keywordDifficulty,
-            estimatedCpc: cpc,
-          } = snapshot;
-          // A SERP layout is not a measurement of Iranian search demand or ad prices.
-          if (
-            input.isIran ||
-            searchVolume === undefined ||
-            keywordDifficulty === undefined ||
-            cpc === undefined
-          ) {
-            continue;
-          }
-          if (
-            !metricsByKeyword.has(snapshot.trackingKeywordId) ||
-            snapshot.device === "desktop"
-          ) {
-            metricsByKeyword.set(snapshot.trackingKeywordId, {
-              id: snapshot.trackingKeywordId,
-              searchVolume,
-              keywordDifficulty,
-              cpc,
-              metricsFetchedAt,
-            });
-          }
+      const metricsByKeyword = new Map<
+        string,
+        {
+          id: string;
+          searchVolume: number;
+          keywordDifficulty: number;
+          cpc: number;
+          metricsFetchedAt: string;
         }
-        if (metricsByKeyword.size > 0) {
-          await RankTrackingRepository.updateKeywordMetrics([
-            ...metricsByKeyword.values(),
-          ]);
+      >();
+      const metricsFetchedAt = new Date().toISOString();
+      for (const snapshot of snapshots) {
+        const {
+          estimatedSearchVolume: searchVolume,
+          estimatedKeywordDifficulty: keywordDifficulty,
+          estimatedCpc: cpc,
+        } = snapshot;
+        // A SERP layout is not a measurement of Iranian search demand or ad prices.
+        if (
+          input.isIran ||
+          searchVolume === undefined ||
+          keywordDifficulty === undefined ||
+          cpc === undefined
+        ) {
+          continue;
         }
+        if (
+          !metricsByKeyword.has(snapshot.trackingKeywordId) ||
+          snapshot.device === "desktop"
+        ) {
+          metricsByKeyword.set(snapshot.trackingKeywordId, {
+            id: snapshot.trackingKeywordId,
+            searchVolume,
+            keywordDifficulty,
+            cpc,
+            metricsFetchedAt,
+          });
+        }
+      }
+      if (metricsByKeyword.size > 0) {
+        await RankTrackingRepository.updateKeywordMetrics([
+          ...metricsByKeyword.values(),
+        ]);
       }
       checked += new Set(
         snapshots.map((snapshot) => snapshot.trackingKeywordId),
@@ -287,6 +286,10 @@ async function runVercelRankCheck(input: {
           ? (firstError ?? "Some keywords could not be checked.")
           : firstError,
     });
+    await observeDay(
+      input.billingCustomer.userId,
+      status === "completed" ? "report_completed" : "job_failed",
+    );
     if (status === "completed") {
       await RankTrackingRepository.updateConfig(
         input.config.id,

@@ -1,3 +1,4 @@
+import { SavedViews } from "./SavedViews";
 import { Stage } from "./CustomerHealth";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
 import { staffRoles } from "@/shared/adminActions";
@@ -16,10 +17,12 @@ export function AdminUsers({
   data,
   refreshWallet,
   tab,
+  account,
 }: {
   data: DirectoryResult;
   refreshWallet: () => void;
   tab: string;
+  account?: string;
 }) {
   const { directory: d } = data;
   const org = d.view === "organizations";
@@ -111,6 +114,7 @@ export function AdminUsers({
           پاک کردن
         </a>
       </form>
+      <SavedViews filters={d} account={account} />
       {!org && (
         <nav aria-label="وضعیت کاربران" className="flex flex-wrap gap-2">
           {Object.entries(d.counts).map(([k, n]) => (

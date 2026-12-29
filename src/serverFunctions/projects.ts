@@ -1,3 +1,4 @@
+import { observeDay } from "@/server/billing/product-days";
 import { startProjectBrain } from "@/server/features/content/startProjectBrain";
 import { createServerFn } from "@tanstack/react-start";
 import { requireOrgPermission } from "@/server/auth/org-gate";
@@ -49,6 +50,7 @@ export const createProject = createServerFn({ method: "POST" })
       context.organizationId,
       data,
     );
+    if (project.domain) await observeDay(context.userId, "domain_added");
     await startProjectBrain(project, context);
     return project;
   });
@@ -61,6 +63,8 @@ export const updateProject = createServerFn({ method: "POST" })
       context.organizationId,
       data,
     );
+    if (project.domain && !context.project.domain)
+      await observeDay(context.userId, "domain_added");
     await startProjectBrain(project, context, context.project.domain);
     return project;
   });
@@ -115,6 +119,8 @@ export const setProjectWebsite = createServerFn({ method: "POST" })
       context.organizationId,
       data,
     );
+    if (project.domain && !context.project.domain)
+      await observeDay(context.userId, "domain_added");
     await startProjectBrain(project, context, context.project.domain);
     return project;
   });

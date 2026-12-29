@@ -8,6 +8,7 @@ import { featureLabels } from "@/shared/accountAccess";
 import { WalletCreditForm } from "./WalletCreditForm";
 const actions: Record<string, string> = {
   ...featureLabels,
+  internal: "حساب داخلی یا تست",
   account: "حساب",
   "live-rank": "ردیابی رتبه زنده",
   role: "نقش پلتفرم",

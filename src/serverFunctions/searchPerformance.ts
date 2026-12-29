@@ -1,3 +1,4 @@
+import { observeDay } from "@/server/billing/product-days";
 import type { z } from "zod";
 import { queryPatterns } from "@/shared/queryInsights";
 import { searchPageAction } from "@/shared/searchPageAction";
@@ -288,6 +289,8 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
         }),
       ]);
 
+      if (current.rows.length)
+        await observeDay(context.userId, "report_completed");
       return {
         connected: true as const,
         range: {

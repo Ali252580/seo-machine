@@ -1,3 +1,4 @@
+import { observeDay } from "@/server/billing/product-days";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { account } from "@/db/schema";
@@ -186,7 +187,7 @@ async function setSite(input: {
   } catch {
     connectedAccountEmail = null;
   }
-  return GscConnectionRepository.upsert({
+  const saved = await GscConnectionRepository.upsert({
     projectId: input.projectId,
     organizationId: input.organizationId,
     siteUrl: input.siteUrl,
@@ -194,6 +195,8 @@ async function setSite(input: {
     gscAccountId: input.accountId,
     connectedAccountEmail,
   });
+  await observeDay(input.userId, "google_connected");
+  return saved;
 }
 
 async function disconnect(input: { projectId: string }): Promise<void> {

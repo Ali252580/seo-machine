@@ -53,3 +53,27 @@ export const spendHolds = sqliteTable("spend_holds", {
   amount: integer("amount").notNull(),
   expires: text("expires").notNull(),
 });
+
+const identity = (key: string) =>
+  text(key)
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+export const productDays = sqliteTable("product_days", {
+  id: text("id").primaryKey(),
+  uid: identity("uid"),
+  kind: text("kind").notNull(),
+  at: text("at").notNull(),
+});
+export const growthExclusions = sqliteTable("growth_exclusions", {
+  uid: identity("uid").primaryKey(),
+});
+export const directoryViews = sqliteTable(
+  "directory_views",
+  {
+    id: text("id").primaryKey(),
+    owner: identity("owner"),
+    name: text("name").notNull(),
+    filters: text("filters").notNull(),
+  },
+  (t) => [index("directory_views_owner_idx").on(t.owner)],
+);

@@ -20,17 +20,9 @@ import {
   adminEvents,
   audits,
 } from "@/db/schema";
-import { z } from "zod";
-export const directoryInput = z.object({
-  view: z.enum(["users", "organizations"]),
-  id: z.string().min(1).max(255).optional(),
-  q: z.string().max(256).default(""),
-  group: z.enum(["all", "used", "unused", "empty", "setup"]).catch("all"),
-  status: z.enum(["all", "enabled", "disabled", "pending"]).catch("all"),
-  role: z.enum(["all", "user", "admin", "support", "finance"]).catch("all"),
-  order: z.enum(["new", "cost", "name", "activity"]).catch("new"),
-  page: z.coerce.number().int().min(1).max(10000000).catch(1),
-});
+import type { z } from "zod";
+import { directoryInput } from "@/shared/growth";
+export { directoryInput };
 type Filters = z.infer<typeof directoryInput>;
 const normalize = (s: string) =>
   s.toLowerCase().replaceAll("ي", "ی").replaceAll("ك", "ک").trim();

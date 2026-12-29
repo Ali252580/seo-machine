@@ -306,8 +306,7 @@ it("separates setup, grants and actual successful reports", async () => {
   );
   expect(projectStages([], new Map()).stages.size).toBe(0);
 });
-it("persists support cases and caps atomically and prevents stale edits or cross-workspace limits", async () => {
-  const { saveTicket, saveCap, customerOps } = await import("./customer-ops");
+describe("customer operations and growth", () => {
   const admin = {
     userId: "agent1",
     userEmail: "admin@example.com",
@@ -318,49 +317,96 @@ it("persists support cases and caps atomically and prevents stale edits or cross
     userEmail: "reader@example.com",
     emailVerified: true,
   };
-  state.sqlite!.exec(
-    "INSERT INTO user(id,email,email_verified,name) VALUES ('agent1','admin@example.com',1,'Owner'),('agent2','reader@example.com',1,'Support');INSERT INTO admin_staff VALUES('agent2','support')",
-  );
-  const ticket = {
-    customer: "u",
-    id: crypto.randomUUID(),
-    version: 0,
-    assigned: "agent2",
-    reference: "run-1",
-    category: "rank" as const,
-    status: "open" as const,
-    reason: "private fixture",
-  };
-  await expect(saveTicket(support, ticket)).rejects.toThrow();
-  await saveTicket(admin, ticket);
-  const next = {
-    ...ticket,
-    version: 1,
-    status: "resolved" as const,
-    reason: "fixed fixture",
-  };
-  await saveTicket(admin, next);
-  await expect(saveTicket(admin, next)).rejects.toThrow();
-  const cap = {
-    org: "o",
-    scope: "project" as const,
-    subject: "p",
-    amount: 40,
-    reason: "fixture",
-  };
-  await expect(saveCap(support, cap)).rejects.toThrow();
-  await expect(saveCap(admin, { ...cap, subject: "p2" })).rejects.toThrow();
-  await saveCap(admin, cap);
-  const ops = await customerOps("u", ["o"]);
-  expect(ops.tickets).toMatchObject([{ version: 2, status: "resolved" }]);
-  expect(ops.notes).toHaveLength(2);
-  expect(ops.caps).toMatchObject([{ amount: 40 }]);
-  await saveCap(admin, { ...cap, amount: null });
-  expect((await customerOps("u", ["o"])).caps).toHaveLength(0);
-  state.requireHostedSession.mockResolvedValue({
-    user: { id: "agent2", email: "reader@example.com", emailVerified: true },
+  beforeAll(() => {
+    state.sqlite!.exec(
+      "INSERT INTO user(id,email,email_verified,name) VALUES ('agent1','admin@example.com',1,'Owner'),('agent2','reader@example.com',1,'Support');INSERT INTO admin_staff VALUES('agent2','support')",
+    );
   });
-  const response = await handleAdminBillingRequest(overviewRequest);
-  expect(response.status).toBe(200);
-  expect(await response.text()).not.toContain("private fixture");
+  it("persists support cases and caps atomically and prevents stale edits or cross-workspace limits", async () => {
+    const { saveTicket, saveCap, customerOps } = await import("./customer-ops");
+    const ticket = {
+      customer: "u",
+      id: crypto.randomUUID(),
+      version: 0,
+      assigned: "agent2",
+      reference: "run-1",
+      category: "rank" as const,
+      status: "open" as const,
+      reason: "private fixture",
+    };
+    await expect(saveTicket(support, ticket)).rejects.toThrow();
+    await saveTicket(admin, ticket);
+    const next = {
+      ...ticket,
+      version: 1,
+      status: "resolved" as const,
+      reason: "fixed fixture",
+    };
+    await saveTicket(admin, next);
+    await expect(saveTicket(admin, next)).rejects.toThrow();
+    const cap = {
+      org: "o",
+      scope: "project" as const,
+      subject: "p",
+      amount: 40,
+      reason: "fixture",
+    };
+    await expect(saveCap(support, cap)).rejects.toThrow();
+    await expect(saveCap(admin, { ...cap, subject: "p2" })).rejects.toThrow();
+    await saveCap(admin, cap);
+    const ops = await customerOps("u", ["o"]);
+    expect(ops.tickets).toMatchObject([{ version: 2, status: "resolved" }]);
+    expect(ops.notes).toHaveLength(2);
+    expect(ops.caps).toMatchObject([{ amount: 40 }]);
+    await saveCap(admin, { ...cap, amount: null });
+    expect((await customerOps("u", ["o"])).caps).toHaveLength(0);
+    state.requireHostedSession.mockResolvedValue({
+      user: { id: "agent2", email: "reader@example.com", emailVerified: true },
+    });
+    const response = await handleAdminBillingRequest(overviewRequest);
+    expect(response.status).toBe(200);
+    expect(await response.text()).not.toContain("private fixture");
+  });
+
+  it("isolates owner views and audits KPI exclusions without changing access", async () => {
+    const { modifyView, savedViews, excludeAccount, growthFacts } =
+      await import("./growth");
+    const { viewFilters } = await import("@/shared/growth");
+    const filters = viewFilters.parse({
+      view: "users",
+      group: "setup",
+      page: 5,
+      id: "u",
+      url: "https://example.com",
+    });
+    await expect(savedViews(support)).rejects.toThrow();
+    await expect(growthFacts(support)).rejects.toThrow();
+    await modifyView(admin, { op: "add", filters, name: "demo" });
+    const [view] = await savedViews(admin);
+    expect(view?.filters.group).toBe("setup");
+    expect(view?.filters).not.toHaveProperty("id");
+    expect(view?.filters).not.toHaveProperty("url");
+    const remove = { op: "remove" as const, id: view!.id };
+    await modifyView({ ...admin, userId: "u" }, remove);
+    expect(await savedViews(admin)).toHaveLength(1);
+    await modifyView(admin, remove);
+    expect(await savedViews(admin)).toHaveLength(0);
+    const change = { uid: "u", reason: "KPI test", exclude: true };
+    await expect(excludeAccount(support, change)).rejects.toThrow();
+    await excludeAccount(admin, change);
+    expect((await growthFacts(admin)).excluded).toContain("u");
+    await excludeAccount(admin, { ...change, exclude: false });
+    expect((await growthFacts(admin)).excluded).not.toContain("u");
+    const audit = "SELECT id FROM admin_events WHERE action='internal'";
+    expect(state.sqlite!.prepare(audit).all()).toHaveLength(2);
+  });
+  it("minimizes daily observations, deduplicates and skips system actors", async () => {
+    const { observeDay } = await import("./product-days");
+    await observeDay("u", "sign_in_success");
+    await observeDay("u", "sign_in_success");
+    await observeDay("system", "report_completed");
+    expect(
+      state.sqlite!.prepare("SELECT uid,kind FROM product_days").all(),
+    ).toEqual([{ uid: "u", kind: "sign_in_success" }]);
+  });
 });

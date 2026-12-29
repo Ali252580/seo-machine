@@ -1,3 +1,4 @@
+import { observeDay } from "@/server/billing/product-days";
 import { env } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
@@ -238,6 +239,9 @@ function createAuth() {
       },
       session: {
         create: {
+          after: async (session) => {
+            await observeDay(session.userId, "sign_in_success");
+          },
           before: async (session) => {
             // Runs on every sign-in (each sign-in mints a session row).
             // Resolution order: last-active org while still a member → most

@@ -19,7 +19,11 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: { queryKey: string[] }) =>
-    queryKey[0] === "platform-admin-billing" ? overview() : { isPending: true },
+    queryKey[2] === "views"
+      ? { data: [] }
+      : queryKey[0] === "platform-admin-billing"
+        ? overview()
+        : { isPending: true },
   useQueryClient: () => ({}),
   useMutation: () => ({}),
 }));
@@ -31,6 +35,12 @@ vi.mock("@/serverFunctions/accountAccess", () => ({
   setAccountAccess: vi.fn(),
 }));
 vi.mock("@/serverFunctions/liveRank", () => ({ setLiveAccess: vi.fn() }));
+vi.mock("@/serverFunctions/growth", () => ({
+  getViews: vi.fn(),
+  changeView: vi.fn(),
+  getGrowth: vi.fn(),
+  changeExclusion: vi.fn(),
+}));
 vi.mock("@/serverFunctions/customerOps", () => ({
   changeTicket: vi.fn(),
   changeLimit: vi.fn(),

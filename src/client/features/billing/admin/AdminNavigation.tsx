@@ -15,6 +15,7 @@ export const tabs = [
   ["admin-organizations", "سازمان‌ها", Building2],
   ["admin-accounts", "کیف پول", Wallet],
   ["admin-health", "سلامت مشتریان", ChartColumn],
+  ["admin-growth", "رشد کاربران", ChartColumn],
   ["admin-projects", "پروژه‌ها", Globe],
   ["admin-payments", "شارژها", Receipt],
   ["admin-usage", "مصرف", History],
