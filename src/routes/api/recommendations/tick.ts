@@ -27,6 +27,9 @@ export const Route = createFileRoute("/api/recommendations/tick")({
             }),
           );
         }
+        const { scheduledWalletCheck } =
+          await import("@/server/billing/daily-wallet");
+        await withPgClient(scheduledWalletCheck);
         const result = await withPgClient(async () => {
           const [recommendations, skills] = await Promise.all([
             runDuePeriodicRecommendations(),

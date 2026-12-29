@@ -198,6 +198,11 @@ export default {
     _ctx: ExecutionContext,
   ) {
     if (controller.cron === MCP_OAUTH_PURGE_CRON) {
+      if (isHostedAuthMode(getAuthMode(env.AUTH_MODE))) {
+        const { scheduledWalletCheck } =
+          await import("./server/billing/daily-wallet");
+        await withPgClient(scheduledWalletCheck);
+      }
       try {
         await withPgClient(() =>
           Promise.all([

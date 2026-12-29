@@ -14,3 +14,10 @@ export const connectionNotices = createServerFn({ method: "POST" })
     const { myNotices } = await import("@/server/billing/recovery");
     return myNotices(context);
   });
+
+export const fetchWalletAlerts = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async ({ context }) => {
+    const { walletAlerts } = await import("@/server/billing/daily-wallet");
+    return walletAlerts(context);
+  });

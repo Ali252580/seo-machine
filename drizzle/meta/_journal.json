@@ -449,6 +449,13 @@
       "when": 1798621000000,
       "tag": "0063_wallet_opening",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "6",
+      "when": 1798623000000,
+      "tag": "0064_wallet_checks",
+      "breakpoints": true
     }
   ]
 }

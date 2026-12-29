@@ -66,6 +66,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 
 import { handleAdminBillingRequest } from "./admin-overview";
+import { walletAlerts, checkWalletsOnce } from "./daily-wallet";
 import { walletReview } from "./wallet-review";
 import { activeSessions, recover, myNotices, reconcile } from "./recovery";
 const actor = {
@@ -92,6 +93,32 @@ INSERT INTO billing_payments (id, organization_id, provider, status, amount_cred
 });
 
 describe("recovery", () => {
+  it("keeps daily alerts private, retries safely and clears resolved discrepancies", async () => {
+    const day = new Date("2026-12-10T04:05:00Z");
+    await expect(walletAlerts(staff, day)).rejects.toThrow();
+    const initial = await walletAlerts(actor, day);
+    expect(initial.runs[0]?.issues).toEqual([
+      { id: "a", name: "Alpha", difference: -5000 },
+    ]);
+    await checkWalletsOnce("cron", day);
+    expect((await walletAlerts(actor, day)).runs).toEqual(initial.runs);
+    const next = new Date("2026-12-11T04:05:00Z");
+    const conn = state.sqlite!;
+    conn.exec(
+      "UPDATE billing_customer_status SET credit_balance=10000 WHERE organization_id='a'",
+    );
+    try {
+      await checkWalletsOnce("cron", next);
+      const result = await walletAlerts(actor, next);
+      expect(result.runs).toHaveLength(2);
+      expect(result.runs[0]).toMatchObject({ origin: "cron", issues: [] });
+      expect(result.runs[1]?.issues).toHaveLength(1);
+    } finally {
+      conn.exec(
+        "UPDATE billing_customer_status SET credit_balance=5000 WHERE organization_id='a'",
+      );
+    }
+  });
   it("restricts wallet review to verified platform owners", async () => {
     const request = new Request(
       "https://example.com/api/admin/billing?from=2026-12-01&to=2026-12-03&view=reconciliation",

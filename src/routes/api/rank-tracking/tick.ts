@@ -19,6 +19,9 @@ export const Route = createFileRoute("/api/rank-tracking/tick")({
           return new Response(null, { status: 404 });
         const { waitUntil } = await import("cloudflare:workers");
         waitUntil(scheduledSearchMonitor());
+        const { scheduledWalletCheck } =
+          await import("@/server/billing/daily-wallet");
+        await withPgClient(scheduledWalletCheck);
         const result = await withPgClient(() =>
           runScheduledRankChecks("vercel"),
         );

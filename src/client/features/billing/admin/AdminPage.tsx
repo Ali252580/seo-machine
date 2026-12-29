@@ -229,7 +229,7 @@ export function AdminBillingPage() {
             به‌روزرسانی
           </button>
         </div>
-        <AdminNavigation active={active} />
+        <AdminNavigation active={active} account={accountId} />
         {"reconciliation" in data ? (
           <WalletReviewPanel data={data} stale={query.isError} />
         ) : (
@@ -274,7 +274,7 @@ export function AdminBillingPage() {
           به‌روزرسانی انجام نشد. آخرین گزارش دریافتی را می‌بینید.
         </p>
       )}
-      <AdminNavigation active={active} />
+      <AdminNavigation active={active} account={accountId} />
       {(directory || ledger || report) && (
         <form
           className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3"

@@ -1,4 +1,7 @@
-vi.mock("@/serverFunctions/recovery", () => ({ changeRecovery: vi.fn() }));
+vi.mock("@/serverFunctions/recovery", () => ({
+  changeRecovery: vi.fn(),
+  fetchWalletAlerts: vi.fn(),
+}));
 vi.mock("@/serverFunctions/projectGuest", () => ({
   editProjectGuest: vi.fn(),
 }));
@@ -28,11 +31,13 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: { queryKey: string[] }) =>
-    queryKey[2] === "views"
-      ? { data: [] }
-      : queryKey[0] === "platform-admin-billing"
-        ? overview()
-        : { isPending: true },
+    queryKey[2] === "wallet-alerts"
+      ? { isPending: true }
+      : queryKey[2] === "views"
+        ? { data: [] }
+        : queryKey[0] === "platform-admin-billing"
+          ? overview()
+          : { isPending: true },
   useQueryClient: () => ({}),
   useMutation: () => ({}),
 }));

@@ -88,6 +88,7 @@ const schema = runtimeSchema as unknown as AppSchema;
 
 export const {
   userOnboardingAnswers,
+  walletChecks,
   adminEvents,
   adminLocks,
   supportCases,

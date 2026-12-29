@@ -110,3 +110,12 @@ export const projectGuests = pgTable(
   },
   (t) => [index("project_guests_org_idx").on(t.org, t.project)],
 );
+
+export const walletChecks = pgTable("wallet_checks", {
+  day: text("day").primaryKey().notNull(),
+  checkedAt: text("checked_at").notNull(),
+  origin: text("origin").notNull(),
+  total: integer("total").notNull(),
+  unknown: integer("unknown").notNull(),
+  issues: text("issues").notNull(),
+});
