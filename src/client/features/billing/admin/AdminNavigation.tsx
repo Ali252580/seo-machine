@@ -140,6 +140,7 @@ export function AdminWorkspace({
   onRefresh: () => void;
   children: ReactNode;
 }) {
+  // A section hash must land above the toolbar, including during native hash navigation.
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const target = window.location.hash.slice(1);
@@ -148,7 +149,13 @@ export function AdminWorkspace({
     } else root.current?.parentElement?.scrollTo({ top: 0 });
   }, [active]);
   return (
-    <main dir="rtl" ref={root} className="admin-layout" data-ph-mask="">
+    <main
+      id={active}
+      dir="rtl"
+      ref={root}
+      className="admin-layout"
+      data-ph-mask=""
+    >
       <AdminNavigation active={active} />
       <div className="admin-content min-w-0 space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-2">

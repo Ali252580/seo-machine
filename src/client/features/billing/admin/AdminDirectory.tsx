@@ -26,7 +26,6 @@ export function AdminDirectory({
     <>
       {section === "admin-accounts" && (
         <AdminTable
-          id="admin-accounts"
           title="فضاهای کاری و موجودی"
           columns={[
             "سازمان",
@@ -104,7 +103,6 @@ export function AdminDirectory({
 
       {section === "admin-projects" && (
         <AdminTable
-          id="admin-projects"
           title="پروژه‌ها و اتصال‌ها"
           columns={[
             "پروژه",

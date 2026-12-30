@@ -118,7 +118,7 @@ export function WalletReviewPanel({
   );
   const other = data.unassigned.filter(matches);
   return (
-    <section id="admin-reconciliation" className="space-y-4 min-w-0">
+    <section className="space-y-4 min-w-0">
       {stale && (
         <p role="alert" className="alert alert-warning">
           به‌روزرسانی انجام نشد. آخرین گزارش دریافتی را می‌بینید.

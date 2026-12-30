@@ -31,7 +31,7 @@ export function SavedViews({
   return (
     <details className="min-w-0 px-2 sm:px-3 open:pb-3 bg-base-100 rounded-xl border border-base-300 text-sm">
       <summary className="cursor-pointer font-medium">
-        نماهای خصوصی من ({list?.length.toLocaleString("fa-IR") ?? "…"})
+        نماهای من ({list?.length.toLocaleString("fa-IR") ?? "…"})
       </summary>
       <p className="text-xs mt-3">
         ابتدا فیلترها را اعمال کنید. نمای ذخیره‌شده هر بار نتایج به‌روز را از

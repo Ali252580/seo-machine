@@ -16,7 +16,7 @@ export function AdminServices({
   data: AdminBillingOverview;
 }) {
   return (
-    <section id="admin-api" className="space-y-4">
+    <section className="space-y-4">
       <AdminApiBalances accountId={accountId} costs={data.report.byProvider} />
       <OpenAIProjects
         rows={data.openAIProjects ?? []}

@@ -62,7 +62,7 @@ export function AdminUsers({
       />
     );
   return (
-    <section id={"admin-" + d.view} className="space-y-4">
+    <section className="space-y-4">
       <form method="get" action={base} className="admin-directory-form">
         <label className="admin-directory-search">
           جست‌وجوی {org ? "سازمان" : "کاربر"}
@@ -84,7 +84,7 @@ export function AdminUsers({
           onClick={() => setExpanded(!expanded)}
         >
           <SlidersHorizontal size={16} aria-hidden />
-          {expanded ? "بستن فیلترها" : "فیلترها"}
+          {expanded ? "بستن" : "فیلترها"}
           {applied > 0 ? " (" + num(applied) + ")" : ""}
         </button>
         <div id="directory-options" data-expanded={expanded}>

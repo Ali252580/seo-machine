@@ -308,6 +308,7 @@ export function AdminBillingPage() {
       )}
       {active === "admin-history" && (
         <AdminHistory
+          embedded={false}
           events={data.events ?? []}
           names={
             new Map([
@@ -320,7 +321,7 @@ export function AdminBillingPage() {
       {renderGrowth(active, accountId, data)}
       {active === "admin-health" && <CustomerHealth data={data} />}
       {active === "admin-report" && (
-        <section id="admin-report" className="space-y-4">
+        <section className="space-y-4">
           <AdminBillingSummary data={data} />
           <AdminBillingBreakdown report={data.report} />
         </section>
@@ -341,7 +342,7 @@ export function AdminBillingPage() {
         />
       )}
       {active === "admin-skills" && (
-        <section id="admin-skills">
+        <section>
           <AdminSeoSkills />
         </section>
       )}

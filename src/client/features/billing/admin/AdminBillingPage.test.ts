@@ -249,7 +249,8 @@ it("renders the overview, workspace controls, and ledger under the original navi
     hash = "admin-" + id;
     expect(html).toContain('href="#' + hash + '"');
     const section = render();
-    expect(section).toContain('id="' + hash + '"');
+    expect(section).toContain('<main id="' + hash + '"');
+    expect(section.split('id="' + hash + '"')).toHaveLength(2);
     expect(section).toContain('href="#' + hash + '" aria-current="page"');
     expect(section.match(/aria-current="page"/g)).toHaveLength(1);
     if (id === "accounts")

@@ -93,9 +93,11 @@ function teamSubject(action: string, details: string | null) {
   }
 }
 export function AdminHistory({
+  embedded = true,
   events,
   names,
 }: {
+  embedded?: boolean;
   events: AdminBillingOverview["events"];
   names: Map<string, string>;
 }) {
@@ -119,7 +121,11 @@ export function AdminHistory({
         .includes(search.trim().toLowerCase()),
     );
   return (
-    <section id="admin-history" className="space-y-3" data-ph-mask="">
+    <section
+      id={embedded ? "admin-history" : undefined}
+      className="space-y-3"
+      data-ph-mask=""
+    >
       <h2 className="font-bold text-base">تغییرات ثبت‌شده</h2>
       <p className="text-sm">حداکثر ۲۰۰ تغییر اخیر در بازهٔ انتخابی</p>
       <input

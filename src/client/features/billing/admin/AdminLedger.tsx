@@ -29,7 +29,7 @@ export function AdminLedger({
   const start = current * 25;
   function changePage(index: number) {
     setPage(index);
-    const table = document.getElementById(section);
+    const table = document.getElementById(section + "-table");
     if (table) {
       table.scrollIntoView({ block: "start" });
       table.querySelector("h2")?.focus({ preventScroll: true });
@@ -110,7 +110,7 @@ export function AdminLedger({
         )}
       </div>
       <AdminTable
-        id="admin-usage"
+        id={section + "-table"}
         title={"دفتر مصرف · " + total.toLocaleString("fa") + " نتیجه"}
         columns={[
           "کاربر",
@@ -158,7 +158,7 @@ export function AdminLedger({
   ) : (
     <>
       <AdminTable
-        id="admin-payments"
+        id={section + "-table"}
         title={"تاریخچه شارژها · " + total.toLocaleString("fa") + " نتیجه"}
         columns={[
           "سازمان",

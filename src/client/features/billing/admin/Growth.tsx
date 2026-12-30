@@ -187,7 +187,7 @@ export function Growth({
   ];
   const selected = keys.find((k) => k === segment);
   return (
-    <section id="admin-growth" className="space-y-4">
+    <section className="space-y-4">
       <div className="flex items-center flex-wrap gap-3 rounded-2xl border border-base-300 bg-base-100 p-3 max-sm:[&>.select]:w-full">
         <select
           className="select w-auto"

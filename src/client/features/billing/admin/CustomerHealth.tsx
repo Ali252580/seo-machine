@@ -92,7 +92,7 @@ export function CustomerHealth({ data }: { data: AdminBillingOverview }) {
         p.health.audit?.status === "failed"),
   );
   return (
-    <section id="admin-health" className="space-y-5" data-ph-mask="">
+    <section className="space-y-5" data-ph-mask="">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-bold">مسیر راه‌اندازی مشتری</h2>
         <label className="label">
