@@ -6,7 +6,7 @@ import {
 } from "@/serverFunctions/admin-billing";
 import { OpenAIProjects } from "@/client/features/billing/OpenAIProjects";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
-import { AdminTable, EmptyRow } from "./AdminTable";
+import { AdminRow, AdminGrid, AdminTable, EmptyRow } from "./AdminTable";
 import { usd } from "./format";
 export function AdminServices({
   accountId,
@@ -49,18 +49,14 @@ function AdminWritingModel({ accountId }: { accountId?: string }) {
       {models.isPending && <p role="status">در حال دریافت مدل‌ها…</p>}
       {models.isError && <p role="alert">فهرست مدل‌ها دریافت نشد.</p>}
       {models.data && (
-        <div className="overflow-x-auto">
-          <table className="table table-sm">
-            <thead>
-              <tr>
-                <th>سرویس</th>
-                <th>مدل</th>
-                <th>وضعیت</th>
-              </tr>
-            </thead>
+        <div className="admin-table">
+          <AdminGrid
+            title="وضعیت سرویس نگارش مقاله"
+            columns={["سرویس", "مدل", "وضعیت"]}
+          >
             <tbody>
               {models.data.map((row) => (
-                <tr key={row.provider}>
+                <AdminRow key={row.provider}>
                   <td>{row.provider}</td>
                   <td>
                     <bdi>{row.model}</bdi>
@@ -74,10 +70,10 @@ function AdminWritingModel({ accountId }: { accountId?: string }) {
                       "تنظیم نشده"
                     )}
                   </td>
-                </tr>
+                </AdminRow>
               ))}
             </tbody>
-          </table>
+          </AdminGrid>
         </div>
       )}
       <button
@@ -201,17 +197,17 @@ function AdminApiBalances({
         <summary className="cursor-pointer">
           جزئیات کلیدها، مصرف و هزینه‌ها
         </summary>
-        <AdminTable title="کلیدها، کاربرد و ماندهٔ سرویس‌ها">
-          <thead>
-            <tr>
-              <th>سرویس</th>
-              <th>تنظیمات سرور و محل مصرف</th>
-              <th>هزینهٔ ثبت‌شده در بازه</th>
-              <th>مصرف اعلامی سرویس</th>
-              <th>ماندهٔ سرویس</th>
-              <th>وضعیت</th>
-            </tr>
-          </thead>
+        <AdminTable
+          title="کلیدها، کاربرد و ماندهٔ سرویس‌ها"
+          columns={[
+            "سرویس",
+            "تنظیمات سرور و محل مصرف",
+            "هزینهٔ ثبت‌شده در بازه",
+            "مصرف اعلامی سرویس",
+            "ماندهٔ سرویس",
+            "وضعیت",
+          ]}
+        >
           <tbody>
             {query.isPending && (
               <EmptyRow columns={6}>در حال دریافت مانده…</EmptyRow>
@@ -233,9 +229,9 @@ function AdminApiBalances({
                     ? "—"
                     : `${value.toLocaleString("fa-IR", { maximumFractionDigits: 6 })} ${unitLabel[row.unit]}`;
                 return (
-                  <tr key={row.name}>
+                  <AdminRow key={row.name}>
                     <td className="font-medium">{row.name}</td>
-                    <td className="min-w-52">
+                    <td>
                       <p>{row.uses}</p>
                       <ul
                         className="mt-1 text-xs text-base-content/65"
@@ -295,7 +291,7 @@ function AdminApiBalances({
                         {row.scope}
                       </div>
                     </td>
-                  </tr>
+                  </AdminRow>
                 );
               })}
           </tbody>

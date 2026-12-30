@@ -1,3 +1,4 @@
+import { AdminRow, AdminGrid } from "./AdminTable";
 import { keys as typedKeys } from "remeda";
 import { formText } from "@/client/lib/formText";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -32,32 +33,28 @@ function newestMonths(rows: GrowthRow[]) {
 function Cohorts({ rows }: { rows: GrowthRow[] }) {
   const months = newestMonths(rows);
   return (
-    <section className="rounded-xl border border-base-300 p-4 bg-base-100 overflow-auto">
+    <section className="rounded-xl border border-base-300 p-3 sm:p-4 bg-base-100 min-w-0">
       <h2 className="font-bold">بازگشت به تفکیک ماه ثبت‌نام</h2>
       <p className="text-xs my-2">
         هفتهٔ اول روزهای ۷ تا ۱۳ پس از ثبت‌نام است. فقط دوره‌های کامل تا پایان
         بازه محاسبه می‌شوند. خط تیره یعنی هنوز دوره‌ای کامل نشده.
       </p>
-      <table className="table text-right">
-        <thead>
-          <tr>
-            {[
-              "ماه میلادی",
-              "عضویت",
-              "فعال‌سازی",
-              "هفتهٔ ۱",
-              "هفتهٔ ۲",
-              "هفتهٔ ۴",
-            ].map((k) => (
-              <th key={k}>{k}</th>
-            ))}
-          </tr>
-        </thead>
+      <AdminGrid
+        title="بازگشت به تفکیک ماه ثبت‌نام"
+        columns={[
+          "ماه میلادی",
+          "عضویت",
+          "فعال‌سازی",
+          "هفتهٔ ۱",
+          "هفتهٔ ۲",
+          "هفتهٔ ۴",
+        ]}
+      >
         <tbody>
           {months.map((m) => {
             const list = rows.filter((r) => r.month === m);
             return (
-              <tr key={m}>
+              <AdminRow key={m}>
                 <td dir="ltr">{m}</td>
                 <td>{n(list.length)}</td>
                 <td>
@@ -76,11 +73,11 @@ function Cohorts({ rows }: { rows: GrowthRow[] }) {
                     </td>
                   );
                 })}
-              </tr>
+              </AdminRow>
             );
           })}
         </tbody>
-      </table>
+      </AdminGrid>
       {!rows.length && <p>کاربری با این فیلترها پیدا نشد.</p>}
     </section>
   );
@@ -191,7 +188,7 @@ export function Growth({
   const selected = keys.find((k) => k === segment);
   return (
     <section id="admin-growth" className="space-y-4">
-      <div className="flex items-center flex-wrap gap-3">
+      <div className="flex items-center flex-wrap gap-3 rounded-2xl border border-base-300 bg-base-100 p-3 max-sm:[&>.select]:w-full">
         <select
           className="select w-auto"
           aria-label="ماه ثبت‌نام"
@@ -277,13 +274,13 @@ export function Growth({
           );
         })}
       </div>
-      <div className="divide-y divide-base-300">
+      <div className="divide-y divide-base-300 rounded-2xl border border-base-300 bg-base-100 px-3">
         {rows
           .filter((r) => !selected || r[selected])
           .map((r) => (
             <div
               key={r.id}
-              className="flex flex-wrap items-center gap-3 py-3 text-sm"
+              className="flex flex-wrap items-center gap-3 py-3 text-sm max-sm:[&>a]:w-full"
             >
               <a
                 className="link link-primary"

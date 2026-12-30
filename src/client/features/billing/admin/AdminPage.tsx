@@ -1,3 +1,4 @@
+import { AdminReportFilters } from "./AdminReportFilters";
 import { WalletReviewPanel } from "./WalletReviewPanel";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import { Growth } from "./Growth";
@@ -6,13 +7,9 @@ import {
   AdminHistory,
   StaffPanel,
 } from "@/client/features/billing/admin/AdminHistory";
-import {
-  WorkspaceTitle,
-  headerAction,
-} from "@/client/components/WorkspaceTitle";
 import { WalletRateSettings } from "@/client/features/billing/WalletRateSettings";
 import { AdminSeoSkills } from "@/client/features/billing/AdminSeoSkills";
-import { tabs, AdminNavigation } from "./AdminNavigation";
+import { tabs, AdminWorkspace } from "./AdminNavigation";
 import { useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -114,6 +111,15 @@ function updatedAtLabel(time: number) {
         })
     : undefined;
 }
+function initialRange(subject: string | undefined, requested: URLSearchParams) {
+  return {
+    from:
+      (subject && requested.get("from")) ||
+      new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10),
+    to:
+      (subject && requested.get("to")) || new Date().toISOString().slice(0, 10),
+  };
+}
 export function AdminBillingPage() {
   const { active, subject, requested, directoryQuery, tab } = useAdminSection();
   const directory = isDirectory(active);
@@ -136,15 +142,10 @@ export function AdminBillingPage() {
   const hosted = isHostedClientAuthMode();
   const hasSession = !hosted || Boolean(accountId);
 
-  const [range, setRange] = useState(() => ({
-    from:
-      (subject && requested.get("from")) ||
-      new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10),
-    to:
-      (subject && requested.get("to")) || new Date().toISOString().slice(0, 10),
-  }));
+  const [range, setRange] = useState(() => initialRange(subject, requested));
   const [draft, setDraft] = useState(range);
-  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState({ section: active, value: "" });
+  const search = filter.section === active ? filter.value : "";
   const query = useQuery({
     queryKey: ["platform-admin-billing", accountId, range, directoryQuery],
     queryFn: ({ signal }) =>
@@ -165,7 +166,11 @@ export function AdminBillingPage() {
     query.error?.message === "FORBIDDEN"
   ) {
     return (
-      <main className="m-6 space-y-3" dir="rtl">
+      <main
+        className="mx-auto mt-6 max-w-lg space-y-3 rounded-xl border border-base-300 bg-base-100 p-5 text-sm leading-7"
+        data-ph-mask=""
+        dir="rtl"
+      >
         <h1 className="text-xl font-semibold">
           دسترسی به پنل مدیریت برقرار نیست
         </h1>
@@ -184,14 +189,20 @@ export function AdminBillingPage() {
 
   if (query.isPending || (hosted && sessionPending)) {
     return (
-      <div className="p-4 space-y-4 overflow-auto" dir="rtl">
-        <p role="status">در حال دریافت گزارش مدیریتی…</p>
+      <div className="mx-auto max-w-7xl space-y-4 p-5 text-sm" dir="rtl">
+        <p className="flex items-center gap-3" role="status">
+          <span
+            className="loading loading-spinner loading-sm text-primary"
+            aria-hidden
+          />
+          در حال دریافت گزارش مدیریتی…
+        </p>
       </div>
     );
   }
   if (query.isError && !query.data) {
     return (
-      <div className="m-6 space-y-3 overflow-auto" dir="rtl">
+      <div className="mx-auto max-w-lg flex flex-wrap gap-3 p-4" dir="rtl">
         <div className="alert alert-error" role="alert">
           {query.error.name === "TimeoutError"
             ? "دریافت گزارش بیش از حد طول کشید. دوباره تلاش کنید."
@@ -203,12 +214,7 @@ export function AdminBillingPage() {
         <button
           className="btn btn-ghost"
           onClick={() => {
-            const reset = {
-              from: new Date(Date.now() - 29 * 86_400_000)
-                .toISOString()
-                .slice(0, 10),
-              to: new Date().toISOString().slice(0, 10),
-            };
+            const reset = initialRange(undefined, requested);
             setDraft(reset);
             if (reset.from === range.from && reset.to === range.to)
               void query.refetch();
@@ -224,27 +230,21 @@ export function AdminBillingPage() {
   const data = query.data;
   if ("staff" in data)
     return <StaffPanel data={data} onSaved={refreshWallet} />;
+  const heading = {
+    active,
+    account: accountId,
+    title: adminTitle(active),
+    updated: updatedAtLabel(query.dataUpdatedAt),
+    refreshing: query.isFetching,
+  };
   if ("directory" in data || "reconciliation" in data)
     return (
-      <main
-        dir="rtl"
-        className="mx-auto w-full max-w-7xl space-y-4 p-3 pb-24 md:p-6"
-        data-ph-mask=""
-      >
-        <WorkspaceTitle
-          kind="admin"
-          title={adminTitle(active)}
-          detail={updatedAtLabel(query.dataUpdatedAt)}
-        >
-          <button
-            className={headerAction}
-            disabled={query.isFetching}
-            onClick={refreshWallet}
-          >
-            به‌روزرسانی
-          </button>
-        </WorkspaceTitle>
-        <AdminNavigation active={active} account={accountId} />
+      <AdminWorkspace {...heading} onRefresh={refreshWallet}>
+        {query.isError && "directory" in data && (
+          <p className="alert alert-warning" role="alert">
+            به‌روزرسانی انجام نشد. آخرین اطلاعات دریافتی را می‌بینید.
+          </p>
+        )}
         {"reconciliation" in data ? (
           <WalletReviewPanel data={data} stale={query.isError} />
         ) : (
@@ -256,98 +256,40 @@ export function AdminBillingPage() {
             tab={tab}
           />
         )}
-      </main>
+      </AdminWorkspace>
     );
   const searchLabel = searchHint(active);
   const rows = filterAdminBilling(data, search);
   return (
-    <main
-      data-ph-mask=""
-      className="mx-auto h-full overflow-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6"
-      dir="rtl"
+    <AdminWorkspace
+      {...heading}
+      onRefresh={() => {
+        refreshWallet();
+        void client.invalidateQueries({
+          queryKey: ["admin-api-balances", accountId],
+        });
+        void client.invalidateQueries({
+          queryKey: ["admin-writing-models", accountId],
+        });
+      }}
     >
-      <WorkspaceTitle
-        kind="admin"
-        title={adminTitle(active)}
-        detail={updatedAtLabel(query.dataUpdatedAt)}
-      >
-        <button
-          className={headerAction}
-          disabled={query.isFetching}
-          onClick={() => {
-            refreshWallet();
-            void client.invalidateQueries({
-              queryKey: ["admin-api-balances", accountId],
-            });
-            void client.invalidateQueries({
-              queryKey: ["admin-writing-models", accountId],
-            });
-          }}
-        >
-          {query.isFetching ? "در حال دریافت…" : "به‌روزرسانی"}
-        </button>
-      </WorkspaceTitle>
-
       {query.isError && (
         <p role="alert" className="alert alert-warning">
           به‌روزرسانی انجام نشد. آخرین گزارش دریافتی را می‌بینید.
         </p>
       )}
-      <AdminNavigation active={active} account={accountId} />
+
       {(directory || ledger || report) && (
-        <form
-          className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3 rounded-2xl border border-base-300 bg-base-100 p-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setRange(draft);
-          }}
-        >
-          {(report || ledger) && (
-            <>
-              <label className="min-w-0 text-sm">
-                از تاریخ (UTC)
-                <input
-                  type="date"
-                  required
-                  className="input input-bordered mt-1 block w-full min-w-0"
-                  value={draft.from}
-                  max={draft.to}
-                  onChange={(event) =>
-                    setDraft({ ...draft, from: event.target.value })
-                  }
-                />
-              </label>
-              <label className="min-w-0 text-sm">
-                تا تاریخ (UTC)
-                <input
-                  type="date"
-                  required
-                  className="input input-bordered mt-1 block w-full min-w-0"
-                  value={draft.to}
-                  min={draft.from}
-                  onChange={(event) =>
-                    setDraft({ ...draft, to: event.target.value })
-                  }
-                />
-              </label>
-              <button className="btn btn-primary col-span-2" type="submit">
-                اعمال بازه
-              </button>
-            </>
-          )}
-          {!report && (
-            <label className="col-span-2 min-w-0 flex-1 text-sm">
-              <input
-                aria-label={searchLabel}
-                placeholder={searchLabel + "…"}
-                type="search"
-                className="input input-bordered block w-full min-w-0 rounded-xl"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
-          )}
-        </form>
+        <AdminReportFilters
+          showDates={report || ledger}
+          showSearch={!report}
+          draft={draft}
+          setDraft={setDraft}
+          setRange={setRange}
+          searchLabel={searchLabel}
+          search={search}
+          onSearch={(value) => setFilter({ section: active, value })}
+        />
       )}
       {directory && (
         <AdminDirectory
@@ -403,6 +345,6 @@ export function AdminBillingPage() {
           <AdminSeoSkills />
         </section>
       )}
-    </main>
+    </AdminWorkspace>
   );
 }

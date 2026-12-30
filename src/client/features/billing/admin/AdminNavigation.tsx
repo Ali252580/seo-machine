@@ -1,6 +1,11 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { WalletAlert } from "./WalletAlert";
 import {
+  ChartNoAxesCombined,
+  HeartPulse,
+  Menu,
+  ChevronDown,
+  RefreshCw,
   Users,
   Building2,
   Wallet,
@@ -18,8 +23,8 @@ export const tabs = [
   ["admin-organizations", "سازمان‌ها", Building2],
   ["admin-accounts", "کیف پول", Wallet],
   ["admin-reconciliation", "تطبیق کیف پول‌ها", Scale],
-  ["admin-health", "سلامت مشتریان", ChartColumn],
-  ["admin-growth", "رشد کاربران", ChartColumn],
+  ["admin-health", "سلامت مشتریان", HeartPulse],
+  ["admin-growth", "رشد کاربران", ChartNoAxesCombined],
   ["admin-projects", "پروژه‌ها", Globe],
   ["admin-payments", "شارژها", Receipt],
   ["admin-usage", "مصرف", History],
@@ -28,61 +33,157 @@ export const tabs = [
   ["admin-history", "تاریخچهٔ مدیریت", History],
   ["admin-skills", "مهارت‌ها", BookOpen],
 ] as const;
-export function AdminNavigation({
-  active,
-  account,
-}: {
-  active: string;
-  account?: string;
-}) {
+
+const groups = [
+  ["حساب‌ها", ["admin-users", "admin-organizations", "admin-projects"]],
+  [
+    "امور مالی",
+    [
+      "admin-accounts",
+      "admin-reconciliation",
+      "admin-payments",
+      "admin-usage",
+      "admin-report",
+    ],
+  ],
+  ["تحلیل مشتریان", ["admin-health", "admin-growth"]],
+  ["سامانه", ["admin-api", "admin-skills", "admin-history"]],
+] as const;
+type Section = (typeof tabs)[number][0];
+
+function AdminNavigation({ active }: { active: Section }) {
   const [expanded, setExpanded] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   return (
-    <>
+    <div
+      className="admin-navigation"
+      onKeyDown={(e) => {
+        if (expanded && e.key === "Escape") {
+          setExpanded(false);
+          toggle.current?.focus();
+        }
+      }}
+    >
       <button
         type="button"
-        className="btn bg-base-100 border-base-300 w-full justify-between min-h-11 md:hidden"
-        aria-controls="admin-sections"
+        ref={toggle}
         aria-expanded={expanded}
+        aria-controls="admin-sections"
+        className="admin-menu-toggle btn btn-sm w-full bg-base-100 border-base-300"
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded
-          ? "بستن فهرست مدیریت"
-          : (tabs.find(([id]) => id === active)?.[1] ?? "انتخاب بخش مدیریت")}
-        <span aria-hidden>{expanded ? "−" : "+"}</span>
+        <Menu size={17} aria-hidden />{" "}
+        {expanded ? "بستن فهرست مدیریت" : "بخش‌های مدیریت"}
+        <ChevronDown
+          size={16}
+          aria-hidden
+          className={"ms-auto " + (expanded ? "rotate-180" : "")}
+        />
       </button>
       <nav
-        aria-label="بخش‌های پنل مدیریت"
         id="admin-sections"
-        className={
-          (expanded ? "grid" : "hidden") +
-          " grid-cols-1 min-[390px]:grid-cols-2 md:flex flex-wrap gap-1 rounded-xl border border-base-300 bg-base-100 p-2 text-sm"
-        }
+        aria-label="بخش‌های پنل مدیریت"
+        data-expanded={expanded}
       >
-        {tabs.map(([id, label, Icon]) => (
-          <Link
-            key={id}
-            to={
-              id === "admin-users"
-                ? "/admin/users"
-                : id === "admin-organizations"
-                  ? "/admin/organizations"
-                  : "/admin/billing"
-            }
-            hash={id}
-            hashScrollIntoView={false}
-            aria-current={active === id ? "page" : undefined}
-            onClick={() => setExpanded(false)}
-            className="inline-flex items-center min-h-11 gap-2 min-w-0 wrap-anywhere rounded-lg px-2 py-2 hover:bg-base-200 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content"
-          >
-            <Icon className="size-4" />
-            {label}
-          </Link>
+        {groups.map(([group, items]) => (
+          <div key={group} className="admin-nav-group">
+            <h2>{group}</h2>
+            {items.map((key) => {
+              const tab = tabs.find(([id]) => id === key);
+              if (!tab) return null;
+              const [id, label, Icon] = tab;
+              return (
+                <Link
+                  key={id}
+                  to={
+                    id === "admin-users"
+                      ? "/admin/users"
+                      : id === "admin-organizations"
+                        ? "/admin/organizations"
+                        : "/admin/billing"
+                  }
+                  hash={id}
+                  hashScrollIntoView={false}
+                  activeOptions={{ includeHash: true }}
+                  aria-current={active === id ? "page" : undefined}
+                  onClick={() => {
+                    if (expanded) toggle.current?.focus();
+                    setExpanded(false);
+                  }}
+                >
+                  <Icon size={17} aria-hidden />
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
         ))}
       </nav>
-      <WalletAlert
-        account={account}
-        detail={active === "admin-reconciliation"}
-      />
-    </>
+    </div>
+  );
+}
+
+export function AdminWorkspace({
+  active,
+  account,
+  title,
+  updated,
+  refreshing,
+  onRefresh,
+  children,
+}: {
+  active: Section;
+  account?: string;
+  title: string;
+  updated?: string;
+  refreshing: boolean;
+  onRefresh: () => void;
+  children: ReactNode;
+}) {
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (target === "admin-rate" || target.startsWith("workspace-")) {
+      document.getElementById(target)?.scrollIntoView({ block: "start" });
+    } else root.current?.parentElement?.scrollTo({ top: 0 });
+  }, [active]);
+  return (
+    <main dir="rtl" ref={root} className="admin-layout" data-ph-mask="">
+      <AdminNavigation active={active} />
+      <div className="admin-content min-w-0 space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold sm:text-2xl">{title}</h1>
+            {updated && (
+              <p role="status" className="mt-1 text-xs text-base-content/70">
+                {updated}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="به‌روزرسانی"
+            title="به‌روزرسانی"
+            className="btn btn-sm btn-soft btn-primary"
+            disabled={refreshing}
+            onClick={onRefresh}
+          >
+            <RefreshCw
+              aria-hidden
+              size={17}
+              className={refreshing ? "motion-safe:animate-spin" : ""}
+            />
+            <span className="hidden sm:inline">
+              {refreshing ? "در حال دریافت…" : "به‌روزرسانی"}
+            </span>
+          </button>
+        </header>
+        <WalletAlert
+          account={account}
+          detail={active === "admin-reconciliation"}
+        />
+        {children}
+      </div>
+    </main>
   );
 }

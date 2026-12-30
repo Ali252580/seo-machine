@@ -23,10 +23,23 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({
     hash: target,
     children,
+    activeOptions,
+    "aria-current": current,
   }: {
+    activeOptions?: { includeHash?: boolean };
+    "aria-current"?: "page";
     hash: string;
     children: React.ReactNode;
-  }) => createElement("a", { href: "#" + target }, children),
+  }) =>
+    createElement(
+      "a",
+      {
+        href: "#" + target,
+        "aria-current": current,
+        "data-match-hash": activeOptions?.includeHash,
+      },
+      children,
+    ),
   createFileRoute: () => (options: unknown) => ({ options }),
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -98,6 +111,10 @@ it("shows both kinds of discrepancies before matching wallets", () => {
   hash = "";
   expect(html).toContain("کسری");
   expect(html).toContain("مازاد");
+  expect(html.match(/scope="col"/g)).toHaveLength(8);
+  expect(html.match(/class="admin-field-name"/g)).toHaveLength(24);
+  expect(html).toContain("ماندهٔ محاسبه‌شده");
+  expect(html).toContain('href="#admin-reconciliation" aria-current="page"');
   expect(html.indexOf("/short?tab=usage")).toBeLessThan(
     html.indexOf("/extra?tab=usage"),
   );
@@ -211,6 +228,9 @@ it("renders the overview, workspace controls, and ledger under the original navi
   expect(html).toContain("افزایش موجودی");
   expect(html).toContain("مشخصات و دسترسی");
   expect(html).toContain("مدیریت کاربران");
+  expect(html).toContain('aria-controls="directory-options"');
+  expect(html).toContain('id="admin-sections"');
+  expect(html.match(/data-match-hash="true"/g)).toHaveLength(13);
   expect(html).toContain("کیف پول مشترک");
   expect(html).toContain("بدون پروژهٔ فعال");
   expect(html).toContain("بیشترین مصرف");
@@ -228,7 +248,14 @@ it("renders the overview, workspace controls, and ledger under the original navi
   ]) {
     hash = "admin-" + id;
     expect(html).toContain('href="#' + hash + '"');
-    expect(render()).toContain('id="' + hash + '"');
+    const section = render();
+    expect(section).toContain('id="' + hash + '"');
+    expect(section).toContain('href="#' + hash + '" aria-current="page"');
+    expect(section.match(/aria-current="page"/g)).toHaveLength(1);
+    if (id === "accounts")
+      expect(section.match(/aria-label="مبلغ افزایش"/g)).toHaveLength(1);
+    if (id === "report")
+      expect(section).toContain("در این بازه مصرفی ثبت نشده است.");
   }
   expect(html).toContain('href="#workspace-w1"');
   expect(html).toContain("$12.00");

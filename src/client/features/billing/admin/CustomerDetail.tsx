@@ -62,7 +62,10 @@ export function CustomerDetail({
   dated.set("from", range.from);
   dated.set("to", range.to);
   const backLink = (
-    <a href={back} className="link link-primary">
+    <a
+      href={back}
+      className="inline-flex items-center min-h-11 text-primary font-medium hover:underline"
+    >
       بازگشت به فهرست {org ? "سازمان‌ها" : "کاربران"}
     </a>
   );
@@ -78,11 +81,15 @@ export function CustomerDetail({
       <div className={card}>
         {backLink}
         <h2 className="text-xl font-bold">{subject.name}</h2>
-        <p>{u?.email}</p>
+        {u && (
+          <p>
+            <bdi>{u.email}</bdi>
+          </p>
+        )}
         {u && <Stage steps={u.milestones ?? []} />}
         <bdi className="text-xs text-base-content/65">{subject.id}</bdi>
       </div>
-      <nav className="flex flex-wrap gap-2" aria-label="بخش‌های پرونده">
+      <nav className="admin-profile-tabs" aria-label="بخش‌های پرونده">
         {tabs.map(([k, label]) => (
           <a
             key={k}
@@ -248,28 +255,28 @@ export function CustomerDetail({
         </section>
       )}
       {(active === "usage" || active === "history") && (
-        <form className="flex flex-wrap items-end gap-3">
+        <form className="admin-report-filters">
           {Array.from(params.entries()).map(([k, v]) => (
             <input key={k} type="hidden" name={k} value={v} />
           ))}
           <input type="hidden" name="tab" value={active} />
           <label>
-            از{" "}
+            از تاریخ (UTC)
             <input
               required
               type="date"
               name="from"
-              className="input w-auto"
+              className="input block w-full"
               defaultValue={range.from}
             />
           </label>
           <label>
-            تا{" "}
+            تا تاریخ (UTC)
             <input
               required
               type="date"
               name="to"
-              className="input w-auto"
+              className="input block w-full"
               defaultValue={range.to}
             />
           </label>

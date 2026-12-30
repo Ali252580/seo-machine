@@ -1,3 +1,4 @@
+import { AdminRow, AdminGrid } from "./AdminTable";
 import { sort } from "remeda";
 import { useState } from "react";
 import type { WalletReview } from "@/server/billing/wallet-review";
@@ -35,8 +36,8 @@ function WalletRow({ row }: { row: Row }) {
   const state = status(row);
   const mismatch = state === "mismatch";
   return (
-    <tr className={mismatch ? "bg-error/5" : ""}>
-      <td className="min-w-52 whitespace-normal">
+    <AdminRow className={mismatch ? "bg-error/5" : ""}>
+      <td className="whitespace-normal">
         <a
           className="link link-primary font-bold"
           href={
@@ -81,7 +82,7 @@ function WalletRow({ row }: { row: Row }) {
       <td>{fmt(l?.opening)}</td>
       <td>{fmt(l?.credits)}</td>
       <td>{fmt(l?.debits)}</td>
-    </tr>
+    </AdminRow>
   );
 }
 export function WalletReviewPanel({
@@ -123,68 +124,68 @@ export function WalletReviewPanel({
           به‌روزرسانی انجام نشد. آخرین گزارش دریافتی را می‌بینید.
         </p>
       )}
-      <p className="text-sm">
-        هر کیف پول مشترک یک بار نمایش داده می‌شود. مبالغ به اعتبار و برای کل
-        سوابق سازمان هستند.
-      </p>
-      <input
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        aria-label="جست‌وجوی سازمان، کاربر یا ایمیل"
-        placeholder="جست‌وجوی سازمان، کاربر یا ایمیل"
-        className="input input-bordered w-full max-w-md"
-      />
-      <div
-        className="flex flex-wrap gap-2"
-        role="group"
-        aria-label="فیلتر وضعیت تطبیق"
-      >
-        {groups.map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === group}
-            onClick={() => setGroup(key)}
-            className={
-              "btn btn-sm " +
-              (key === "mismatch" && counts.mismatch
-                ? "btn-error "
-                : "btn-primary ") +
-              (key === group ? "" : "btn-outline")
-            }
-          >
-            {labels[key]} <span>{fmt(counts[key])}</span>
-          </button>
-        ))}
-      </div>
-      <div className="rounded-xl border border-base-300 overflow-x-auto bg-base-100">
-        <table
-          className="table text-right whitespace-nowrap tabular-nums"
-          aria-label="تطبیق کیف پول سازمان‌ها"
+      <div className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-3 sm:p-4">
+        <p className="text-sm leading-7">
+          هر کیف پول مشترک یک بار نمایش داده می‌شود. مبالغ به اعتبار و برای کل
+          سوابق سازمان هستند.
+        </p>
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="جست‌وجوی سازمان، کاربر یا ایمیل"
+          placeholder="جست‌وجوی سازمان، کاربر یا ایمیل"
+          className="input input-bordered w-full max-w-md"
+        />
+        <div
+          className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap max-sm:[&>button:first-child]:col-span-2"
+          role="group"
+          aria-label="فیلتر وضعیت تطبیق"
         >
-          <thead className="bg-base-200">
-            <tr>
-              {[
-                "سازمان و کاربران",
-                "وضعیت",
-                "اختلاف",
-                "موجودی فعلی",
-                "ماندهٔ محاسبه‌شده",
-                "ماندهٔ شروع",
-                "شارژ",
-                "مصرف",
-              ].map((h) => (
-                <th key={h}>{h}</th>
-              ))}
-            </tr>
-          </thead>
+          {groups.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={key === group}
+              onClick={() => setGroup(key)}
+              className={
+                "btn btn-sm " +
+                (key === "mismatch" && counts.mismatch
+                  ? "btn-error "
+                  : "btn-primary ") +
+                (key === group
+                  ? "btn-soft border-current"
+                  : "btn-ghost text-base-content/75")
+              }
+            >
+              {labels[key]} <span>{fmt(counts[key])}</span>
+            </button>
+          ))}
+        </div>
+        <p role="status" className="text-sm font-medium">
+          {fmt(visible.length)} سازمان از {fmt(rows.length)} نتیجه
+        </p>
+      </div>
+      <div className="admin-table">
+        <AdminGrid
+          title="تطبیق کیف پول سازمان‌ها"
+          columns={[
+            "سازمان و کاربران",
+            "وضعیت",
+            "اختلاف",
+            "موجودی فعلی",
+            "ماندهٔ محاسبه‌شده",
+            "ماندهٔ شروع",
+            "شارژ",
+            "مصرف",
+          ]}
+        >
           <tbody>
             {visible.map((row) => (
               <WalletRow key={row.id} row={row} />
             ))}
           </tbody>
-        </table>
+        </AdminGrid>
         {!visible.length && (
           <p role="status" className="p-5 text-center">
             سازمانی با این فیلتر پیدا نشد.

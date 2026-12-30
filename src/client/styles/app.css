@@ -1,6 +1,7 @@
 @import "../features/content/cluster-map.css";
 @import "tailwindcss";
 @import "./mobile.css";
+@import "./admin.css";
 
 @font-face {
   font-family: "IRANYekanWeb";

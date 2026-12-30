@@ -46,10 +46,12 @@ export function WalletCreditForm({
     },
   });
   return (
-    <details className="mt-1 min-w-44">
-      <summary className="link cursor-pointer">افزایش موجودی</summary>
+    <details className="mt-1 min-w-0">
+      <summary className="cursor-pointer text-primary font-medium">
+        افزایش موجودی
+      </summary>
       <form
-        className="mt-2 grid gap-2"
+        className="mt-2 grid gap-2 p-2 rounded-lg bg-base-200/60 text-start"
         onSubmit={(event) => {
           event.preventDefault();
           if (
@@ -73,42 +75,49 @@ export function WalletCreditForm({
         }}
       >
         <span className="text-xs">کیف پول {organizationName}</span>
-        <select
-          className="select select-sm"
-          aria-label="واحد مبلغ"
-          value={currency}
-          disabled={save.isPending}
-          onChange={(event) => {
-            setCurrency(event.target.value === "IRR" ? "IRR" : "USD");
-            setId("");
-            save.reset();
-          }}
-        >
-          <option value="USD">دلار</option>
-          <option value="IRR" disabled={!rate}>
-            ریال
-          </option>
-        </select>
+        <label className="grid gap-1">
+          واحد مبلغ
+          <select
+            className="select select-sm w-full"
+            aria-label="واحد مبلغ"
+            value={currency}
+            disabled={save.isPending}
+            onChange={(event) => {
+              setCurrency(event.target.value === "IRR" ? "IRR" : "USD");
+              setId("");
+              save.reset();
+            }}
+          >
+            <option value="USD">دلار</option>
+            <option value="IRR" disabled={!rate}>
+              ریال
+            </option>
+          </select>
+        </label>
         <p className="text-xs">
           {rate
             ? `هر دلار ${rate.toLocaleString("fa-IR")} ریال`
             : "نرخ ریال در دسترس نیست. از بخش «تنظیم نرخ ریال» نرخ دستی وارد کنید."}
         </p>
-        <input
-          className="input input-sm w-full"
-          aria-label="مبلغ افزایش"
-          type="text"
-          inputMode={currency === "IRR" ? "numeric" : "decimal"}
-          dir="ltr"
-          required
-          value={amount}
-          disabled={save.isPending}
-          onChange={(event) => {
-            setAmount(event.target.value);
-            setId("");
-            save.reset();
-          }}
-        />
+        <label className="grid gap-1">
+          مبلغ افزایش
+          <input
+            className="input input-sm w-full"
+            aria-label="مبلغ افزایش"
+            placeholder="مبلغ افزایش"
+            type="text"
+            inputMode={currency === "IRR" ? "numeric" : "decimal"}
+            dir="ltr"
+            required
+            value={amount}
+            disabled={save.isPending}
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setId("");
+              save.reset();
+            }}
+          />
+        </label>
         {amount && (
           <div className="text-xs leading-6">
             {credits ? (
@@ -124,20 +133,26 @@ export function WalletCreditForm({
             )}
           </div>
         )}
-        <input
-          aria-label="دلیل تغییر"
-          className="input input-sm w-full"
-          placeholder="دلیل تغییر (حداقل ۳ حرف، بدون اطلاعات محرمانه)"
-          required
-          maxLength={240}
-          value={reason}
-          disabled={save.isPending}
-          onChange={(e) => {
-            setReason(e.target.value);
-            setId("");
-            save.reset();
-          }}
-        />
+        <label className="grid gap-1">
+          دلیل تغییر
+          <input
+            aria-label="دلیل تغییر"
+            className="input input-sm w-full"
+            placeholder="حداقل ۳ حرف"
+            required
+            maxLength={240}
+            value={reason}
+            disabled={save.isPending}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setId("");
+              save.reset();
+            }}
+          />
+          <span className="text-xs text-base-content/75">
+            اطلاعات محرمانه وارد نکنید.
+          </span>
+        </label>
         {credits ? (
           <p>
             موجودی پس از شارژ{" "}

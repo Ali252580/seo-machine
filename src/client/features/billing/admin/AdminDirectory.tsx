@@ -2,7 +2,7 @@ import { HealthInfo } from "./CustomerHealth";
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/billing";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { AdminBillingRows } from "./filterAdminBilling";
-import { AdminTable, EmptyRow } from "./AdminTable";
+import { AdminRow, AdminTable, EmptyRow } from "./AdminTable";
 import { date, usd } from "./format";
 import { WalletCreditForm } from "./WalletCreditForm";
 export function AdminDirectory({
@@ -25,25 +25,26 @@ export function AdminDirectory({
   return (
     <>
       {section === "admin-accounts" && (
-        <AdminTable id="admin-accounts" title="فضاهای کاری و موجودی">
-          <thead>
-            <tr>
-              <th>سازمان</th>
-              <th>مالک</th>
-              <th>اعضا</th>
-              <th>پروژهٔ فعال</th>
-              <th>موجودی و شارژ دستی</th>
-              <th>شارژ در بازه</th>
-              <th>پرداخت موفق</th>
-              <th>مصرف در بازه</th>
-            </tr>
-          </thead>
+        <AdminTable
+          id="admin-accounts"
+          title="فضاهای کاری و موجودی"
+          columns={[
+            "سازمان",
+            "مالک",
+            "اعضا",
+            "پروژهٔ فعال",
+            "موجودی و شارژ دستی",
+            "شارژ در بازه",
+            "پرداخت موفق",
+            "مصرف در بازه",
+          ]}
+        >
           <tbody>
             {visibleWorkspaces.length === 0 && (
               <EmptyRow columns={8}>فضای کاری پیدا نشد.</EmptyRow>
             )}
             {visibleWorkspaces.map((row) => (
-              <tr
+              <AdminRow
                 key={row.id}
                 id={`workspace-${row.id}`}
                 className="scroll-mt-4 target:bg-primary/10"
@@ -95,25 +96,26 @@ export function AdminDirectory({
                 <td dir="ltr">{usd(row.topupsUsd)}</td>
                 <td>{row.successfulPayments.toLocaleString("fa-IR")}</td>
                 <td dir="ltr">{usd(row.usageUsd)}</td>
-              </tr>
+              </AdminRow>
             ))}
           </tbody>
         </AdminTable>
       )}
 
       {section === "admin-projects" && (
-        <AdminTable id="admin-projects" title="پروژه‌ها و اتصال‌ها">
-          <thead>
-            <tr>
-              <th>پروژه</th>
-              <th>فضای کاری</th>
-              <th>مالک</th>
-              <th>وضعیت پروژه</th>
-              <th>سرچ کنسول</th>
-              <th>گوگل آنالیتیکس</th>
-              <th>ردیابی رتبه</th>
-            </tr>
-          </thead>
+        <AdminTable
+          id="admin-projects"
+          title="پروژه‌ها و اتصال‌ها"
+          columns={[
+            "پروژه",
+            "فضای کاری",
+            "مالک",
+            "وضعیت پروژه",
+            "سرچ کنسول",
+            "گوگل آنالیتیکس",
+            "ردیابی رتبه",
+          ]}
+        >
           <tbody>
             {visibleProjects.length === 0 ? (
               <tr>
@@ -123,7 +125,7 @@ export function AdminDirectory({
               visibleProjects.map((row) => {
                 const workspace = workspaceById.get(row.organizationId);
                 return (
-                  <tr key={row.id}>
+                  <AdminRow key={row.id}>
                     <td>
                       <div className="font-medium">
                         {row.name === "Default" ? "پیش‌فرض" : row.name}
@@ -165,7 +167,7 @@ export function AdminDirectory({
                         "غیرفعال"
                       )}
                     </td>
-                  </tr>
+                  </AdminRow>
                 );
               })
             )}

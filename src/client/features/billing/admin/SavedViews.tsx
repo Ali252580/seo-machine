@@ -29,7 +29,7 @@ export function SavedViews({
   });
   const list = views.data?.filter((v) => v.filters.view === filters.view);
   return (
-    <details className="p-3 bg-base-100 rounded-xl border border-base-300 text-sm">
+    <details className="min-w-0 px-2 sm:px-3 open:pb-3 bg-base-100 rounded-xl border border-base-300 text-sm">
       <summary className="cursor-pointer font-medium">
         نماهای خصوصی من ({list?.length.toLocaleString("fa-IR") ?? "…"})
       </summary>

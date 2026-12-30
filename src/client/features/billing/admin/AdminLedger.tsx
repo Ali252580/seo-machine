@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import { formatPersianDate } from "@/shared/format";
 import { exportAdminUsage } from "@/serverFunctions/admin-billing";
-import { AdminTable, EmptyRow } from "./AdminTable";
+import { AdminRow, AdminTable, EmptyRow } from "./AdminTable";
 import { date, usd, featureLabel } from "./format";
 export function AdminLedger({
   section,
@@ -27,13 +27,21 @@ export function AdminLedger({
   const pages = Math.ceil(total / 25);
   const current = Math.max(0, Math.min(pages - 1, page));
   const start = current * 25;
+  function changePage(index: number) {
+    setPage(index);
+    const table = document.getElementById(section);
+    if (table) {
+      table.scrollIntoView({ block: "start" });
+      table.querySelector("h2")?.focus({ preventScroll: true });
+    }
+  }
   const pager = pages > 1 && (
-    <div className="flex items-center justify-center gap-4 text-sm">
+    <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
       <button
         type="button"
         className="btn btn-sm"
         disabled={!current}
-        onClick={() => setPage(current - 1)}
+        onClick={() => changePage(current - 1)}
       >
         قبلی
       </button>
@@ -45,7 +53,7 @@ export function AdminLedger({
         type="button"
         className="btn btn-sm"
         disabled={current === pages - 1}
-        onClick={() => setPage(current + 1)}
+        onClick={() => changePage(current + 1)}
       >
         بعدی
       </button>
@@ -101,20 +109,21 @@ export function AdminLedger({
           </span>
         )}
       </div>
-      <AdminTable id="admin-usage" title="دفتر مصرف">
-        <thead>
-          <tr>
-            <th>کاربر</th>
-            <th>حساب</th>
-            <th>پروژه</th>
-            <th>ابزار</th>
-            <th>ارائه‌دهنده</th>
-            <th>هزینهٔ پایه</th>
-            <th>اعتبار کسرشده</th>
-            <th>موجودی پس از مصرف</th>
-            <th>تاریخ</th>
-          </tr>
-        </thead>
+      <AdminTable
+        id="admin-usage"
+        title={"دفتر مصرف · " + total.toLocaleString("fa") + " نتیجه"}
+        columns={[
+          "کاربر",
+          "حساب",
+          "پروژه",
+          "ابزار",
+          "ارائه‌دهنده",
+          "هزینهٔ پایه",
+          "اعتبار کسرشده",
+          "موجودی پس از مصرف",
+          "تاریخ",
+        ]}
+      >
         <tbody>
           {usage.length === 0 ? (
             <tr>
@@ -122,7 +131,7 @@ export function AdminLedger({
             </tr>
           ) : (
             usage.slice(start, start + 25).map((row) => (
-              <tr key={row.id}>
+              <AdminRow key={row.id}>
                 <td dir="ltr">{row.userEmail}</td>
                 <td>{row.organizationName}</td>
                 <td>
@@ -139,7 +148,7 @@ export function AdminLedger({
                     timeStyle: "short",
                   })}
                 </td>
-              </tr>
+              </AdminRow>
             ))
           )}
         </tbody>
@@ -148,17 +157,18 @@ export function AdminLedger({
     </>
   ) : (
     <>
-      <AdminTable id="admin-payments" title="تاریخچه شارژها">
-        <thead>
-          <tr>
-            <th>سازمان</th>
-            <th>روش</th>
-            <th>وضعیت</th>
-            <th>اعتبار کیف پول</th>
-            <th>مبلغ پرداختی</th>
-            <th>تاریخ</th>
-          </tr>
-        </thead>
+      <AdminTable
+        id="admin-payments"
+        title={"تاریخچه شارژها · " + total.toLocaleString("fa") + " نتیجه"}
+        columns={[
+          "سازمان",
+          "روش",
+          "وضعیت",
+          "اعتبار کیف پول",
+          "مبلغ پرداختی",
+          "تاریخ",
+        ]}
+      >
         <tbody>
           {visiblePayments.length === 0 && (
             <EmptyRow columns={6}>
@@ -166,7 +176,7 @@ export function AdminLedger({
             </EmptyRow>
           )}
           {visiblePayments.slice(start, start + 25).map((row) => (
-            <tr key={row.id}>
+            <AdminRow key={row.id}>
               <td>{row.organizationName}</td>
               <td>
                 {
@@ -188,7 +198,7 @@ export function AdminLedger({
                     : "—"}
               </td>
               <td>{date(row.createdAt)}</td>
-            </tr>
+            </AdminRow>
           ))}
         </tbody>
       </AdminTable>

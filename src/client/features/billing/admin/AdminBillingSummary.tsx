@@ -1,5 +1,5 @@
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
-import { AdminTable } from "./AdminTable";
+import { AdminRow, AdminTable, EmptyRow } from "./AdminTable";
 import { usd, money, featureLabel } from "./format";
 export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
   return (
@@ -15,7 +15,8 @@ export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
         </p>
       </details>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <h2 className="text-base font-bold">کاربران و پروژه‌ها</h2>
+      <div className="grid gap-2 grid-cols-2 xl:grid-cols-4">
         <Stat
           label="کاربران"
           value={data.summary.users.toLocaleString("fa-IR")}
@@ -34,7 +35,8 @@ export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <h2 className="text-base font-bold">فروش و موجودی</h2>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="موجودی کل فضاهای کاری"
           value={money(data.summary.totalBalanceUsd, data.walletRialsPerDollar)}
@@ -56,7 +58,8 @@ export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <h2 className="text-base font-bold">هزینه و مصرف</h2>
+      <div className="grid gap-2 grid-cols-2 xl:grid-cols-5 max-xl:[&>div:last-child]:col-span-2">
         <Stat
           label="هزینهٔ پایهٔ سرویس‌ها"
           value={usd(data.report.rawCostUsd)}
@@ -79,9 +82,9 @@ export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-base-300 bg-base-100 p-4">
-      <div className="text-sm text-base-content/60">{label}</div>
+      <div className="text-sm text-base-content/75">{label}</div>
       <div
-        className="mt-1 break-words text-lg font-bold tabular-nums"
+        className="mt-1 wrap-anywhere text-base sm:text-lg font-bold tabular-nums"
         dir="auto"
       >
         {value}
@@ -96,43 +99,47 @@ export function AdminBillingBreakdown({
 }) {
   return (
     <>
-      <AdminTable title="فروش بسته‌های شارژ">
-        <thead>
-          <tr>
-            <th>بسته</th>
-            <th>تعداد فروش موفق</th>
-            <th>اعتبار فروخته‌شده</th>
-          </tr>
-        </thead>
+      <AdminTable
+        title="فروش بسته‌های شارژ"
+        columns={["بسته", "تعداد فروش موفق", "اعتبار فروخته‌شده"]}
+      >
         <tbody>
+          {report.packages.length === 0 && (
+            <EmptyRow columns={3}>
+              در این بازه فروش بسته‌ای ثبت نشده است.
+            </EmptyRow>
+          )}
           {report.packages.map((row) => (
-            <tr key={row.amountUsd}>
+            <AdminRow key={row.amountUsd}>
               <td dir="ltr">{usd(row.amountUsd)}</td>
               <td>{row.count.toLocaleString("fa-IR")}</td>
               <td>{row.soldCredits.toLocaleString("fa-IR")}</td>
-            </tr>
+            </AdminRow>
           ))}
         </tbody>
       </AdminTable>
-      <AdminTable title="مصرف به تفکیک ابزار و ارائه‌دهنده">
-        <thead>
-          <tr>
-            <th>ابزار / ارائه‌دهنده</th>
-            <th>تعداد ثبت</th>
-            <th>هزینهٔ پایه</th>
-            <th>مصرف اعتبار</th>
-            <th>حاشیهٔ مصرف</th>
-          </tr>
-        </thead>
+      <AdminTable
+        title="مصرف به تفکیک ابزار و ارائه‌دهنده"
+        columns={[
+          "ابزار / ارائه‌دهنده",
+          "تعداد ثبت",
+          "هزینهٔ پایه",
+          "مصرف اعتبار",
+          "حاشیهٔ مصرف",
+        ]}
+      >
         <tbody>
+          {!report.byFeature.length && !report.byProvider.length && (
+            <EmptyRow columns={5}>در این بازه مصرفی ثبت نشده است.</EmptyRow>
+          )}
           {[...report.byFeature, ...report.byProvider].map((row, index) => (
-            <tr key={`${index}-${row.id}`}>
+            <AdminRow key={`${index}-${row.id}`}>
               <td>{featureLabel(row.id)}</td>
               <td>{row.calls.toLocaleString("fa-IR")}</td>
               <td dir="ltr">{usd(row.rawCostUsd)}</td>
               <td dir="ltr">{usd(row.chargedUsd)}</td>
               <td dir="ltr">{usd(row.marginUsd)}</td>
-            </tr>
+            </AdminRow>
           ))}
         </tbody>
       </AdminTable>

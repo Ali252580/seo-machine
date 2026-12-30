@@ -120,9 +120,11 @@ export function AdminHistory({
     );
   return (
     <section id="admin-history" className="space-y-3" data-ph-mask="">
-      <h2 className="font-bold">تاریخچهٔ مدیریت</h2>
+      <h2 className="font-bold text-base">تغییرات ثبت‌شده</h2>
       <p className="text-sm">حداکثر ۲۰۰ تغییر اخیر در بازهٔ انتخابی</p>
       <input
+        aria-label="جست‌وجو در تغییرات"
+        type="search"
         className="input w-full"
         placeholder="جست‌وجوی مدیر، مقصد، دلیل یا شناسه"
         value={search}
@@ -132,7 +134,7 @@ export function AdminHistory({
       {rows.map((e) => (
         <article
           key={e.id}
-          className="rounded-xl border border-base-300 p-4 grid md:grid-cols-2 gap-2 text-sm wrap-anywhere"
+          className="rounded-xl border border-base-300 bg-base-100 p-4 grid md:grid-cols-2 gap-2 text-sm leading-7 wrap-anywhere"
         >
           <strong>
             {e.label} · <bdi>{e.subject}</bdi>
@@ -152,9 +154,12 @@ export function AdminHistory({
             </div>
           )}
           <p>{e.reason}</p>
-          <code dir="ltr" className="text-xs">
-            {e.id}
-          </code>
+          <details className="md:col-span-2 text-sm text-base-content/75">
+            <summary className="text-primary w-fit">شناسهٔ تغییر</summary>
+            <code dir="ltr" className="text-xs">
+              {e.id}
+            </code>
+          </details>
         </article>
       ))}
     </section>
@@ -174,11 +179,13 @@ export function StaffPanel({
     <main
       dir="rtl"
       data-ph-mask=""
-      className="overflow-auto px-3 py-4 pb-24 md:p-5 space-y-4 wrap-anywhere"
+      className="py-4 pb-20 md:p-5 space-y-4 text-sm leading-7 wrap-anywhere"
     >
       <WorkspaceTitle kind="admin" title={staffRoles[data.staff]} />
       <input
-        className="input"
+        className="input w-full max-w-xl"
+        type="search"
+        aria-label="جست‌وجو"
         placeholder="جست‌وجو"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
@@ -187,7 +194,10 @@ export function StaffPanel({
         data.customers
           .filter((c) => matches(c.email, c.name, c.workspace, c.domain))
           .map((c, i) => (
-            <div className="border-b border-base-300 py-3" key={i}>
+            <div
+              className="rounded-xl border border-base-300 bg-base-100 p-4 space-y-2"
+              key={i}
+            >
               <strong>{c.name}</strong> · <bdi>{c.email}</bdi> ·{" "}
               {c.verified ? "ایمیل تأییدشده" : "ایمیل تأییدنشده"}
               <p>
@@ -227,7 +237,7 @@ export function StaffPanel({
             .map((w) => (
               <div
                 key={w.id}
-                className="rounded-xl border border-base-300 p-4 space-y-2"
+                className="rounded-xl border border-base-300 bg-base-100 p-4 space-y-2"
               >
                 <strong>{w.name}</strong> · <bdi>{w.id}</bdi>
                 <p>

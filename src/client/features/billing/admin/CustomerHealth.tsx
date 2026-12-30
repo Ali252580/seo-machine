@@ -19,7 +19,7 @@ const number = (n: number) => n.toLocaleString("fa-IR");
 export function HealthInfo({ h }: { h: Health }) {
   const { gsc: g, tracking: t, audit: a } = h;
   return (
-    <span className="block text-xs leading-6 whitespace-normal min-w-44">
+    <span className="block text-xs leading-6 whitespace-normal min-w-0">
       {!h.domain && (
         <strong className="block text-warning">
           راه‌اندازی ناقص · بدون دامنه

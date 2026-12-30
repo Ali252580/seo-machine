@@ -44,7 +44,7 @@ export function DirectoryExport({ data }: { data: DirectoryResult }) {
     (!!id &&
       (job.isPending || (job.data?.status === "queued" && !job.isError)));
   return (
-    <details className="p-3 bg-base-100 rounded-xl border border-base-300 text-sm">
+    <details className="min-w-0 px-2 sm:px-3 open:pb-3 bg-base-100 rounded-xl border border-base-300 text-sm">
       <summary className="cursor-pointer font-medium">خروجی آماری CSV</summary>
       <p className="my-3 text-xs">
         همهٔ نتایج فیلتر فعلی در تمام صفحات، بدون نام، ایمیل، دامنه و شناسه.

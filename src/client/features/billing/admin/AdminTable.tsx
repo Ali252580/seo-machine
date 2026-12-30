@@ -1,34 +1,76 @@
-export function AdminTable({
-  id,
-  title,
-  children,
-}: {
-  id?: string;
-  title: string;
-  children: React.ReactNode;
-}) {
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+
+type Props = { columns: readonly string[]; title: string; children: ReactNode };
+const Headers = createContext<readonly string[]>([]);
+
+export function AdminGrid({ columns, title, children }: Props) {
   return (
-    <section
-      id={id}
-      className="scroll-mt-4 overflow-hidden rounded-xl border border-base-300 bg-base-100"
-      data-ph-mask
-    >
-      <h2 className="border-b border-base-300 px-4 py-3 font-semibold">
-        {title}
-      </h2>
-      <div
-        role="region"
-        aria-label={title}
-        tabIndex={0}
-        className="overflow-x-auto focus-visible:outline-primary focus-visible:-outline-offset-2 max-md:[&_tr>:first-child:not([colspan])]:sticky max-md:[&_tr>:first-child:not([colspan])]:start-0 max-md:[&_tr>:first-child:not([colspan])]:bg-base-100 max-md:[&_tr>:first-child:not([colspan])]:max-w-[35vw] max-md:[&_tr>:first-child:not([colspan])]:wrap-anywhere max-md:[&_th:first-child]:whitespace-normal"
-      >
-        <table className="table table-sm [&_thead]:bg-base-200/60 [&_th]:whitespace-nowrap [&_th]:py-3 [&_td]:py-3 [&_tbody_tr:hover]:bg-base-200/30">
+    <Headers.Provider value={columns}>
+      <div className="admin-grid">
+        <table aria-label={title} role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              {columns.map((label) => (
+                <th scope="col" role="columnheader" key={label}>
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
           {children}
         </table>
       </div>
+    </Headers.Provider>
+  );
+}
+
+// Keep one copy of the fields and controls when a table turns into labelled rows.
+export function AdminRow({ children, ...props }: ComponentProps<"tr">) {
+  const columns = useContext(Headers);
+  return (
+    <tr {...props} role="row">
+      {Children.toArray(children).map((cell, i) => {
+        if (!isValidElement<ComponentProps<"td">>(cell) || cell.type !== "td")
+          return cell;
+        const { children: content, dir, ...attributes } = cell.props;
+        return (
+          <td {...attributes} role="cell" key={cell.key ?? i}>
+            <span className="admin-field-name" aria-hidden="true">
+              {columns[i]}
+            </span>
+            <div className="admin-value" dir={dir}>
+              {content}
+            </div>
+          </td>
+        );
+      })}
+    </tr>
+  );
+}
+
+export function AdminTable({
+  id,
+  title,
+  columns,
+  children,
+}: Props & { id?: string }) {
+  return (
+    <section id={id} className="admin-table" data-ph-mask="">
+      <h2 tabIndex={-1}>{title}</h2>
+      <AdminGrid title={title} columns={columns}>
+        {children}
+      </AdminGrid>
     </section>
   );
 }
+
 export function EmptyRow({
   columns,
   children,

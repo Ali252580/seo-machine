@@ -37,7 +37,7 @@ export function AdminSeoSkills() {
   });
 
   return (
-    <details className="rounded-xl border border-base-300 p-4">
+    <details open className="rounded-xl border border-base-300 p-4 bg-base-100">
       <summary className="cursor-pointer font-semibold">
         مهارت‌های سئو و نسخهٔ منابع
       </summary>
@@ -82,7 +82,7 @@ export function AdminSeoSkills() {
             <input
               type="file"
               accept=".md,text/markdown"
-              className="file-input"
+              className="file-input max-w-full"
               disabled={preview.isPending}
               onChange={(event) => {
                 const file = event.target.files?.[0];
