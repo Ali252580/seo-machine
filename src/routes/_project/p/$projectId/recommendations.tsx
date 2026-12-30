@@ -1,3 +1,4 @@
+import { AutomationOverview } from "@/client/features/projects/AutomationOverview";
 import { SeoFixes } from "@/client/features/projects/SeoFixes";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { KeywordQueue } from "@/client/features/content/KeywordQueue";
@@ -36,7 +37,10 @@ function RecommendationsPage() {
         ? "architecture-queue"
         : (tabs.find(([id]) => id === hash)?.[0] ?? "seo-skill-results");
   return (
-    <main className="h-full overflow-auto px-3 py-4 pb-24 md:px-6" dir="rtl">
+    <main
+      className="h-full min-w-0 max-w-full overflow-auto [overflow-wrap:anywhere] px-3 py-4 pb-24 md:px-6"
+      dir="rtl"
+    >
       <div className="mx-auto max-w-7xl space-y-4">
         <WorkspaceTitle
           kind="automation"
@@ -45,7 +49,7 @@ function RecommendationsPage() {
         />
         <nav
           aria-label="بخش‌های خودکارسازی"
-          className="grid grid-cols-2 min-[380px]:grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 shadow-sm lg:grid-cols-6"
+          className="sticky top-0 z-10 grid grid-cols-2 min-[380px]:grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 shadow-sm lg:grid-cols-6"
         >
           {tabs.map(([id, label, Icon]) => (
             <Link
@@ -74,7 +78,10 @@ function RecommendationsPage() {
         <div key={projectId}>
           <div id="seo-skill-results" hidden={active !== "seo-skill-results"}>
             {active === "seo-skill-results" && (
-              <SeoFixes projectId={projectId} />
+              <>
+                <AutomationOverview projectId={projectId} />
+                <SeoFixes projectId={projectId} />
+              </>
             )}
             <AutomaticSkillReports projectId={projectId} />
           </div>

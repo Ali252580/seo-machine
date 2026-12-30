@@ -1,3 +1,4 @@
+import { ReportTools } from "./ReportTools";
 import { ReviewAdditions } from "./ReviewAdditions";
 import { ReadDiagnostics } from "./ReadDiagnostics";
 import { formatPersianDate } from "@/shared/format";
@@ -48,6 +49,7 @@ export function ReportBody({
               (current.chargedCredits / current.qualified).toLocaleString("fa")}
         </p>
       )}
+      <ReportTools run={current} />
       <ReadDiagnostics current={current} />
       <div className="flex flex-wrap gap-2">
         {current.name === "seo-audit" && (

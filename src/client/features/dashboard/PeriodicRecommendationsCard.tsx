@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { filters, groupFor } from "../projects/reportDownload";
 import { DecisionActions } from "../projects/DecisionActions";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { sort } from "remeda";
@@ -89,6 +91,7 @@ export function PeriodicRecommendationsCard({
     },
   });
   const data = query.data;
+  const [filter, setFilter] = useState<keyof typeof filters>("all");
   const items = sort(data?.items ?? [], (a, b) => {
     if (Boolean(a.auditId) !== Boolean(b.auditId)) return a.auditId ? -1 : 1;
     const first = a.plan?.planning?.priority;
@@ -97,6 +100,9 @@ export function PeriodicRecommendationsCard({
       (first ? priorityOrder[first] : 3) - (second ? priorityOrder[second] : 3)
     );
   });
+  const shown = items.filter(
+    (i) => filter === "all" || groupFor(i, data?.updatedAt) === filter,
+  );
   return (
     <section
       id="seo-proposals"
@@ -110,7 +116,7 @@ export function PeriodicRecommendationsCard({
             {data && (
               <span className="badge badge-soft badge-primary">
                 {items
-                  .filter((i) => !i.validity || i.validity === "valid")
+                  .filter((i) => groupFor(i, data.updatedAt) === "review")
                   .length.toLocaleString("fa")}
               </span>
             )}
@@ -129,7 +135,14 @@ export function PeriodicRecommendationsCard({
           className="btn btn-primary min-h-11"
           type="button"
           disabled={refresh.isPending || data?.status === "running"}
-          onClick={() => refresh.mutate()}
+          onClick={() => {
+            if (
+              window.confirm(
+                "بررسی تازه ممکن است از اعتبار سازمان کم کند. ادامه می‌دهید؟",
+              )
+            )
+              refresh.mutate();
+          }}
         >
           {refresh.isPending || data?.status === "running"
             ? "در حال بررسی…"
@@ -189,6 +202,27 @@ export function PeriodicRecommendationsCard({
                 {data.workflow.message}
               </p>
             )}
+          {items.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex flex-wrap items-center gap-2 text-sm">
+                وضعیت پیشنهاد
+                <select
+                  className="select w-auto max-w-full min-h-11"
+                  value={filter}
+                  onChange={(e) =>
+                    setFilter(e.target.value as keyof typeof filters)
+                  }
+                >
+                  {Object.entries(filters).map(([option, label]) => (
+                    <option key={option} value={option}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {!shown.length && <p>پیشنهادی با این وضعیت ثبت نشده است.</p>}
+            </div>
+          )}
           {items.length === 0 ? (
             data.status === "no_data" && (
               <div className="rounded-box border border-dashed border-base-300 p-4 text-sm leading-7">
@@ -206,7 +240,7 @@ export function PeriodicRecommendationsCard({
             )
           ) : (
             <ol className="space-y-4">
-              {items.map((item) => {
+              {shown.map((item) => {
                 const page = recommendationPage(item.page, item.pageTitle);
                 return (
                   <li
@@ -215,6 +249,7 @@ export function PeriodicRecommendationsCard({
                   >
                     <div className="border-b border-base-200 px-4 py-4 sm:px-6">
                       <div className="flex items-center gap-2 text-xs text-primary">
+                        <span>{filters[groupFor(item, data.updatedAt)]}</span>
                         <Sparkles
                           className="size-4 shrink-0"
                           aria-hidden="true"
@@ -257,7 +292,8 @@ export function PeriodicRecommendationsCard({
                       )}
                       {page &&
                         item.snapshot &&
-                        (!item.validity || item.validity === "valid") &&
+                        data.status === "ready" &&
+                        groupFor(item, data.updatedAt) !== "archive" &&
                         item.plan?.decision !== "keep" && (
                           <DecisionActions
                             projectId={projectId}

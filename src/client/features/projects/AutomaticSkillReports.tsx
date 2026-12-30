@@ -47,6 +47,9 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
       await Promise.all([
         query.refetch(),
         queryClient.invalidateQueries({
+          queryKey: ["automationHistory", projectId],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ["contentClusters", projectId],
         }),
         settings.refetch(),
@@ -95,15 +98,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
       : null;
   function start(name: AutomaticSkill, primary = false, analyst = false) {
     if (!manage) return null;
-    const label = analyst
-      ? "تحلیل تکمیلی با اعتبار"
-      : name === "keyword-clustering"
-        ? "اجرا و پیش‌نمایش نقشه"
-        : name === "seo-project-setup"
-          ? "اجرا و پیش‌نمایش صفحات"
-          : find(name)
-            ? "اجرای دوباره"
-            : "اجرا";
+    const label = executionLabel(name, analyst, !!find(name));
     return (
       <button
         className={
@@ -366,4 +361,21 @@ function reportButton(show: (name: AutomaticSkill) => void) {
       </button>
     );
   };
+}
+
+function executionLabel(
+  name: AutomaticSkill,
+  analyst: boolean,
+  hasRun: boolean,
+) {
+  const label = analyst
+    ? "تحلیل تکمیلی با اعتبار"
+    : name === "keyword-clustering"
+      ? "اجرا و پیش‌نمایش نقشه"
+      : name === "seo-project-setup"
+        ? "اجرا و پیش‌نمایش صفحات"
+        : hasRun
+          ? "اجرای دوباره"
+          : "اجرا";
+  return label;
 }
