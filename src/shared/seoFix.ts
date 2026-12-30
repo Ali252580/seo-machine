@@ -39,7 +39,7 @@ export const fixSchema = z.object({
   ),
 });
 export type Fix = z.infer<typeof fixSchema>;
-export type Source = {
+type Source = {
   titles?: string[];
   url: string;
   title: string | null;

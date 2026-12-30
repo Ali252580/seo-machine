@@ -61,7 +61,7 @@ export function parseWorkflowPlans(
   });
 }
 
-export function sameAddress(a: string, b: string) {
+function sameAddress(a: string, b: string) {
   if (a === b) return true;
   try {
     return new URL(a).href === new URL(b).href;
