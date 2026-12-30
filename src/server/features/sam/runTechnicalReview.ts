@@ -14,7 +14,10 @@ import { sort } from "remeda";
 
 const count = (n: number) => n.toLocaleString("fa");
 const labels = { critical: "بحرانی", warning: "هشدار", info: "نکته" };
-type Report = Pick<SkillRun, "status" | "report" | "auditId" | "diagnostics">;
+type Report = Pick<
+  SkillRun,
+  "status" | "report" | "auditId" | "diagnostics" | "observedAt"
+>;
 
 async function sample(urls: string[], domain: string) {
   const { analyzeHtml } = await import("@/server/lib/audit/page-analyzer");
@@ -219,6 +222,7 @@ export async function runTechnicalReview(
     .slice(0, 12000);
   return {
     auditId,
+    observedAt: audit.startedAt,
     diagnostics,
     report,
     status: incomplete.length ? "partial" : "reviewed",

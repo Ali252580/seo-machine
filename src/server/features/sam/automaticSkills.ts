@@ -172,6 +172,12 @@ async function executeSkill(
   }
   const run: SkillRun = {
     ...report,
+    runId: crypto.randomUUID(),
+    durationMs: Date.now() - Date.parse(now),
+    lastSuccess:
+      report.status === "reviewed"
+        ? new Date().toISOString()
+        : previous.find((r) => r.name === name)?.lastSuccess,
     chargedCredits: runCredits(),
     name,
     updatedAt: new Date().toISOString(),

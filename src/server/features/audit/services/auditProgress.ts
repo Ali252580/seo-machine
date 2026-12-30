@@ -9,7 +9,12 @@ type Page = {
   wordCount: number;
   isIndexable?: boolean;
 };
-type Issue = { pageUrl: string; issueType: string; detailsJson: string | null };
+type Issue = {
+  id?: string;
+  pageUrl: string;
+  issueType: string;
+  detailsJson: string | null;
+};
 export type AuditSnapshot = {
   id: string;
   startUrl: string;
@@ -19,6 +24,8 @@ export type AuditSnapshot = {
 };
 
 type Finding = {
+  issueId?: string;
+  detailsJson?: string | null;
   type: AuditIssueType;
   url: string;
   title: string | null;
@@ -134,6 +141,9 @@ function indexSnapshot(snapshot: AuditSnapshot) {
     const type = issue.issueType;
     const key = JSON.stringify([page.url, type, target]);
     findings.set(key, {
+      ...(issue.id
+        ? { issueId: issue.id, detailsJson: issue.detailsJson }
+        : {}),
       type,
       url: page.url,
       title: page.title,

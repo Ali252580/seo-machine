@@ -1,3 +1,4 @@
+import { originSchema } from "./auditValidity";
 import { z } from "zod";
 import { actionPlanSchema, workflowSchema } from "./seoWorkflow";
 const snapshotSchema = z.object({
@@ -20,6 +21,10 @@ const snapshotSchema = z.object({
       evidence: z.string(),
       page: z.string().nullable(),
       auditId: z.string().optional(),
+      auditType: z.string().optional(),
+      origin: originSchema.optional(),
+      validity: z.enum(["valid", "obsolete", "needs_recheck"]).optional(),
+      lastValidatedAt: z.string().optional(),
       pageTitle: z.string().nullable().optional(),
       plan: actionPlanSchema.optional(),
     }),

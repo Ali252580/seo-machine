@@ -1,3 +1,4 @@
+import { evidenceFor } from "./auditValidity";
 import { sort } from "remeda";
 import { auditIssueCopy } from "@/shared/auditIssueCopy";
 import { findingPriority } from "../audit/services/auditProgress";
@@ -95,6 +96,16 @@ export function technicalActions(
       id: "audit:" + run.id + ":" + tasks.length,
       auditId: run.id,
       auditType: item.type,
+      ...(item.issueId
+        ? {
+            origin: evidenceFor(run.id, {
+              id: item.issueId,
+              pageUrl: item.url,
+              issueType: item.type,
+              detailsJson: item.detailsJson ?? null,
+            }),
+          }
+        : {}),
       skill: "seo-audit",
       page: item.url,
       title,

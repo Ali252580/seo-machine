@@ -1,3 +1,4 @@
+import { evaluateRun } from "@/shared/automationHealth";
 import { ReportBody } from "./SkillReportBody";
 import { ClusteringPreview } from "./ClusteringPreview";
 import { formatPersianDate } from "@/shared/format";
@@ -13,14 +14,10 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 import { useState, useRef } from "react";
-import { runMessage, guide, groups, statuses, tasks } from "./automationGuide";
+import { runMessage, guide, groups, tasks } from "./automationGuide";
 export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
-  const settings = useQuery({
-    queryKey: ["projectAutomation", projectId],
-    queryFn: () => getProjectAutomation({ data: { projectId } }),
-    refetchInterval: 60000,
-  });
+  const settings = useSettings(projectId);
   const query = useQuery({
     queryKey: ["automaticSkillRuns", projectId],
     queryFn: () => getProjectSkillRuns({ data: { projectId } }),
@@ -80,7 +77,9 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
       </div>
     );
   const runs = query.data ?? [];
-  const { next, latest, complete } = guide(runs);
+  const { next: incomplete, latest } = guide(runs);
+  const usable = runs.filter((r) => evaluateRun(r).usable).length;
+  const next = incomplete ?? runs.find((r) => !evaluateRun(r).usable)?.name;
   const find = (name?: AutomaticSkill) => runs.find((r) => r.name === name);
   const current = find(selected);
   const previous = find(next);
@@ -145,15 +144,16 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
     <section className="space-y-4">
       <div className="rounded-2xl bg-primary/5 border border-primary/20 p-4 space-y-3">
         <progress
-          aria-label="پیشرفت بررسی‌های خودکار"
+          aria-label="گزارش‌های تازه و قابل استفاده"
           max={automaticSkills.length}
-          value={complete}
+          value={usable}
           className="progress progress-primary w-full"
         />
         <div className="flex flex-wrap items-center gap-2 justify-between text-sm">
           <span>
-            {complete.toLocaleString("fa")} از{" "}
-            {automaticSkills.length.toLocaleString("fa")} بررسی کامل شده
+            {runs.length.toLocaleString("fa")} از{" "}
+            {automaticSkills.length.toLocaleString("fa")} بررسی سابقه دارند ·{" "}
+            {usable.toLocaleString("fa")} گزارش تازه و قابل استفاده
           </span>
           <Link
             className="btn btn-ghost min-h-11 text-xs"
@@ -169,12 +169,12 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
             <h2 className="font-bold text-lg">
               {next
                 ? "قدم بعدی · " + tasks[next][0]
-                : "همهٔ بررسی‌ها کامل شده‌اند"}
+                : "گزارش‌ها در بازهٔ اعتبارند"}
             </h2>
             {next && (
               <p className="text-sm leading-6 mt-1">
                 {previous
-                  ? statuses[previous.status] +
+                  ? evaluateRun(previous).label +
                     ". برای دیدن علت، گزارش را باز کنید."
                   : tasks[next][1]}
               </p>
@@ -196,7 +196,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
             className="text-start text-xs leading-6 underline underline-offset-4"
             onClick={() => show(latest.name)}
           >
-            آخرین اجرا · {tasks[latest.name][0]} · {statuses[latest.status]} ·{" "}
+            آخرین اجرا · {tasks[latest.name][0]} · {evaluateRun(latest).label} ·{" "}
             {formatPersianDate(latest.updatedAt, {
               dateStyle: "medium",
               timeStyle: "short",
@@ -272,7 +272,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
                                 : "font-semibold text-base-content")
                           }
                         >
-                          {run ? statuses[run.status] : "اجرا نشده"}
+                          {run ? evaluateRun(run).label : "اجرا نشده"}
                         </span>
                         {run && (
                           <span className="text-xs text-base-content/65">
@@ -332,3 +332,5 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
     </section>
   );
 }
+
+function useSettings(projectId:string){return useQuery({queryKey:["projectAutomation",projectId],queryFn:()=>getProjectAutomation({data:{projectId}}),refetchInterval:60000})}

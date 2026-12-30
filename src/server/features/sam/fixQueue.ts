@@ -47,6 +47,11 @@ export async function queueFixes(
   return storeFixes(
     projectId,
     items.flatMap((item) => {
+      if (
+        item.auditId &&
+        (!item.origin || (item.validity && item.validity !== "valid"))
+      )
+        return [];
       const fix = propose(item, new Date().toISOString(), crypto.randomUUID());
       return fix ? [fix] : [];
     }),

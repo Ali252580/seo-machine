@@ -1,3 +1,4 @@
+import type {Origin} from "./auditValidity";
 import { technicalActions, type AuditRun } from "./auditActions";
 import { searchPageAction } from "@/shared/searchPageAction";
 import { GscService } from "@/server/features/gsc/services/GscService";
@@ -21,6 +22,7 @@ export type RecommendationCandidate = {
   id: string;
   auditId?: string;
   auditType?: string;
+  origin?: Origin;
   skill: "keyword-research" | "seo-audit" | "seo-coach";
   title: string;
   action: string;

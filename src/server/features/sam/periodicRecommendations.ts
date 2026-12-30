@@ -1,3 +1,4 @@
+import { validateSnapshot } from "./auditGuard";
 import { sameSitePage } from "@/shared/contentClusters";
 import { canReviewPage } from "./auditActions";
 import { queueFixes, scanPriorityPage } from "./fixQueue";
@@ -74,7 +75,7 @@ export async function getPeriodicRecommendations(projectId: string) {
     .limit(1);
   const snapshot = parseSnapshot(row?.content);
   const urls = snapshot.items.flatMap((item) => (item.page ? [item.page] : []));
-  if (!urls.length) return snapshot;
+  if (!urls.length) return validateSnapshot(projectId, snapshot);
   // Prefer titles already collected by this project's site audits.
   const pages = await db
     .select({ url: auditPages.url, title: auditPages.title })
@@ -125,20 +126,7 @@ export async function getPeriodicRecommendations(projectId: string) {
         null,
     })),
   };
-  // Cache the result, including failures, to avoid fetching pages on every dashboard visit.
-  if (missing.length && row?.content) {
-    await db
-      .update(projectContextSections)
-      .set({ content: JSON.stringify(enriched) })
-      .where(
-        and(
-          eq(projectContextSections.projectId, projectId),
-          eq(projectContextSections.key, SECTION_KEY),
-          eq(projectContextSections.content, row.content),
-        ),
-      );
-  }
-  return enriched;
+  return validateSnapshot(projectId, enriched);
 }
 
 // Claim with a conditional write so overlapping cron calls cannot bill twice.
@@ -362,9 +350,10 @@ export async function refreshPeriodicRecommendations(
       workflow,
     });
     if (saved.length)
-      await queueFixes(projectId, items).catch((error) =>
-        console.error("[seo-fix] queue failed", error),
-      );
+      await queueFixes(
+        projectId,
+        items.filter((i) => !i.auditId || !!i.origin),
+      ).catch((error) => console.error("[seo-fix] queue failed", error));
   } catch (error) {
     console.error("[recommendations] refresh failed", error);
     await finish(projectId, claimedAt, { ...previous, status: "error" });

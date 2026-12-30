@@ -108,7 +108,9 @@ export function PeriodicRecommendationsCard({
             پیشنهادهای بهبود{" "}
             {data && (
               <span className="badge badge-soft badge-primary">
-                {items.length.toLocaleString("fa")}
+                {items
+                  .filter((i) => !i.validity || i.validity === "valid")
+                  .length.toLocaleString("fa")}
               </span>
             )}
           </h2>
@@ -226,7 +228,11 @@ export function PeriodicRecommendationsCard({
                         {item.title}
                       </h3>
                       <p className="mt-2 max-w-3xl text-sm leading-7 text-base-content/75">
-                        {item.action}
+                        {item.validity === "obsolete"
+                          ? "بایگانی · این شاهد دیگر در ممیزی مبنا معتبر نیست. رفع مشکل تأیید نشده است."
+                          : item.validity === "needs_recheck"
+                            ? "نیازمند بازآزمایی · شواهد فعلی برای اقدام کافی نیست. پیشنهاد قبلی فقط برای مطالعه است."
+                            : item.action}
                       </p>
                       {page && (
                         <div className="mt-4">

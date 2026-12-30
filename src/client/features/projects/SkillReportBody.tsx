@@ -3,7 +3,7 @@ import { formatPersianDate } from "@/shared/format";
 import { Link } from "@tanstack/react-router";
 import type { SkillRun } from "@/shared/automaticSkills";
 import { Markdown } from "@/client/components/Markdown";
-import { statuses } from "./automationGuide";
+import { evaluateRun } from "@/shared/automationHealth";
 import { MarketCheckPanel } from "./MarketCheckPanel";
 export function ReportBody({
   current,
@@ -17,7 +17,7 @@ export function ReportBody({
   return (
     <div className="space-y-4 p-4">
       <p className="text-xs">
-        {statuses[current.status]} ·{" "}
+        {evaluateRun(current).label} ·{" "}
         {formatPersianDate(current.updatedAt, {
           dateStyle: "medium",
           timeStyle: "short",

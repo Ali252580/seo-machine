@@ -33,6 +33,11 @@ const marketCheckSchema = z.object({
 });
 export type MarketCheck = z.infer<typeof marketCheckSchema>;
 export const skillRunSchema = skillReportSchema.extend({
+  observedAt: z.string().datetime().optional(),
+  qualified: z.number().optional(),
+  runId: z.string().optional(),
+  durationMs: z.number().optional(),
+  lastSuccess: z.string().optional(),
   marketCheck: marketCheckSchema.optional(),
   name: z.enum(automaticSkills.map((skill) => skill.name)),
   status: z.enum(["reviewed", "partial", "needs_input", "error"]),

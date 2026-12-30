@@ -40,6 +40,7 @@ export async function completedSnapshot(
       .where(eq(auditPages.auditId, run.id)),
     db
       .select({
+        id: auditIssues.id,
         pageUrl: auditIssues.pageUrl,
         issueType: auditIssues.issueType,
         detailsJson: auditIssues.detailsJson,
