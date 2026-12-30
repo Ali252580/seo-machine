@@ -54,7 +54,14 @@ export function DecisionActions({
   const button = (act: Parameters<typeof action.mutate>[0], label: string) => (
     <button
       type="button"
-      className="btn btn-sm btn-outline min-h-11"
+      className={
+        "btn btn-sm min-h-11 " +
+        (act === "approve"
+          ? "btn-primary btn-soft w-full sm:w-auto"
+          : act === "reject" || act === "cancel"
+            ? "btn-ghost text-error"
+            : "btn-outline")
+      }
       disabled={action.isPending}
       onClick={() => action.mutate(act)}
     >
@@ -62,7 +69,14 @@ export function DecisionActions({
     </button>
   );
   return (
-    <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
+    <div
+      className={
+        "flex flex-wrap items-center gap-2 text-sm max-sm:[&>.btn]:grow " +
+        (source === "proposal"
+          ? "mt-4 border-t border-base-200 pt-3"
+          : "w-full sm:w-auto")
+      }
+    >
       {current && <span>{labels[current]}</span>}
       {current === "approved" && (
         <Link

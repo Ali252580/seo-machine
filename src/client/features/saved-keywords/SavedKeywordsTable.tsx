@@ -1,3 +1,4 @@
+import { SavedKeywordCards, useCompactKeywords } from "./SavedKeywordCards";
 import { SavedTarget } from "../content/TopicTarget";
 import { ClickCost } from "@/client/components/ClickCost";
 import {
@@ -48,6 +49,7 @@ export function SavedKeywordsTable({
   onRowSelectionChange: OnChangeFn<RowSelectionState>;
   onSortingChange: OnChangeFn<SortingState>;
 }) {
+  const compact = useCompactKeywords();
   const selectAnchorRef = useSelectionAnchor();
   const columns = useMemo<TableOptions<SavedKeywordRow>["columns"]>(
     () => [
@@ -185,6 +187,8 @@ export function SavedKeywordsTable({
     manualSorting: true,
   });
 
+  if (compact && !isLoading && rows.length)
+    return <SavedKeywordCards table={table} />;
   return (
     <AppDataTable
       table={table}

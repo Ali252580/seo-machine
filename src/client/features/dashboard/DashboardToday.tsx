@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { getDashboardRecommendations } from "@/serverFunctions/dashboard";
 import { groupFor } from "../projects/reportDownload";
-import { ExternalUrlCell } from "@/client/components/table/url";
+import { TodayAction } from "../projects/RecommendationEvidence";
 export function DashboardToday({ projectId }: { projectId: string }) {
   const { data, isError, isPending } = useQuery({
     queryKey: ["dashboardRecommendations", projectId],
@@ -37,18 +37,7 @@ export function DashboardToday({ projectId }: { projectId: string }) {
       </div>
       {actions.length ? (
         actions.map((i) => (
-          <details
-            key={i.id}
-            className="mt-2 min-w-0 border-t border-base-200 pt-2 text-sm leading-7 [overflow-wrap:anywhere]"
-          >
-            <summary className="cursor-pointer font-medium">
-              {i.title}
-              {i.pageTitle && " · " + i.pageTitle}
-            </summary>
-            <p>{i.evidence}</p>
-            <p>{i.action}</p>
-            {i.page && <ExternalUrlCell value={i.page} />}
-          </details>
+          <TodayAction key={i.id} item={i} projectId={projectId} />
         ))
       ) : (
         <p className="text-sm text-base-content/70">

@@ -1,3 +1,4 @@
+import { ReportHeading, panel, disclosure } from "./AutomationUI";
 import { AutomationCalendar } from "./AutomationCalendar";
 import { AutomationPolicyForm } from "./AutomationPolicyForm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,124 +45,126 @@ export function ProjectAutomationSettings({
   });
   const disabled = !settings.data?.canManage || settings.isFetching;
   return (
-    <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">تنظیمات بررسی خودکار</h2>
-        {settings.data && (
-          <span
-            role="status"
-            className={`badge ${settings.data.enabled ? "badge-success" : "badge-neutral"}`}
-          >
-            {settings.data.enabled
-              ? "بررسی هفتگی فعال است"
-              : "بررسی هفتگی خاموش است"}
+    <section className={panel}>
+      <ReportHeading
+        title="تنظیمات بررسی خودکار"
+        detail="تغییرها از نوبت بعد اعمال می‌شوند. اجرای فعلی ممکن است کامل شود."
+      >
+        {settings.data?.creditBalance != null && (
+          <span className="rounded-lg bg-base-200/70 px-3 py-1">
+            موجودی سازمان{" "}
+            <strong className="ms-1">
+              {settings.data.creditBalance.toLocaleString("fa")} اعتبار
+            </strong>
           </span>
         )}
+      </ReportHeading>
+      <div className="border-s-2 border-primary/40 ps-3 text-sm text-base-content/80">
+        تحقیق کلمات، بررسی رقبا، سئوی محلی و تحلیل هوش مصنوعی اعتبار مصرف
+        می‌کنند. سقف مصرف به سیاست پروژه و موجودی کیف پول بستگی دارد. محتوا
+        منتشر و پیامی ارسال نمی‌شود.
       </div>
-      <p className="text-sm text-base-content/70">
-        از نوبت بعد، سرچ کنسول، آنالیتیکس و رتبه‌ها هفتگی بررسی می‌شوند. تحلیل
-        هوش مصنوعی اعتبار مصرف می‌کند. بدون اعتبار، فقط پیشنهادهای مبتنی بر داده
-        آماده می‌شوند. محتوا منتشر نمی‌شود.
-      </p>
-      <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          className="toggle toggle-primary"
-          checked={settings.data?.enabled ?? false}
-          disabled={disabled || save.isPending}
-          onChange={(event) => save.mutate(event.target.checked)}
-        />
-        بررسی خودکار هفتگی این سایت
-      </label>
-      {settings.isPending && <p role="status">در حال دریافت تنظیمات…</p>}
-      <div
-        id="seo-skills"
-        className="scroll-mt-4 space-y-3 border-t border-base-300 pt-4"
-      >
-        <label className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            className="toggle toggle-primary"
-            checked={settings.data?.skillsEnabled ?? false}
-            disabled={disabled || saveSkills.isPending}
-            onChange={(event) => saveSkills.mutate(event.target.checked)}
-          />
-          بررسی روزانهٔ سایت، رقبا و محتوا (هر روز حداکثر یک مورد)
-        </label>
-        <label className="flex items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="toggle toggle-sm toggle-primary"
-            checked={settings.data?.autoPages ?? false}
-            disabled={
-              disabled || !settings.data?.skillsEnabled || pages.isPending
-            }
-            onChange={(event) => pages.mutate(event.target.checked)}
-          />
-          افزودن صفحات کلیدی جدید در اجرای زمان‌بندی‌شدهٔ شناخت پروژه
-        </label>
-        {pages.error && (
-          <p role="alert">{getStandardErrorMessage(pages.error)}</p>
-        )}
-        <label className="flex items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="toggle toggle-sm toggle-primary"
-            checked={settings.data?.autoClusters ?? false}
-            disabled={
-              disabled || !settings.data?.skillsEnabled || clusters.isPending
-            }
-            onChange={(event) => clusters.mutate(event.target.checked)}
-          />
-          ثبت گروه‌های جدید در نقشهٔ پیلار و کلاستر در اجرای زمان‌بندی‌شده
-        </label>
-        {clusters.error && (
-          <p role="alert">{getStandardErrorMessage(clusters.error)}</p>
-        )}
-        <p className="text-sm leading-7">
-          موضوع پیشنهادی تحقیق کلمات و صفحات مشابه را در{" "}
-          <Link
-            className="link link-primary"
-            to="/p/$projectId/content"
-            params={{ projectId }}
-            search={{ mode: "article" }}
-            hash="topic-research"
-          >
-            مقالات و صفحات خدمات
-          </Link>{" "}
-          ببینید.
-        </p>
-        <p className="text-sm leading-7">
-          {settings.data?.creditBalance != null && (
-            <>
-              موجودی سازمان · {settings.data.creditBalance.toLocaleString("fa")}{" "}
-              اعتبار.{" "}
-            </>
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <div className="rounded-xl border border-base-300 p-3 sm:p-4">
+          <label className="flex min-h-11 items-center gap-3 font-bold text-base cursor-pointer">
+            <input
+              type="checkbox"
+              className="toggle toggle-primary"
+              checked={settings.data?.enabled ?? false}
+              disabled={disabled || save.isPending}
+              onChange={(event) => save.mutate(event.target.checked)}
+            />
+            بررسی هفتگی
+          </label>
+          <p className="text-base-content/75 mt-1">
+            سرچ کنسول، آنالیتیکس و رتبه‌ها هر هفته بررسی می‌شوند. بدون اعتبار،
+            فقط پیشنهادهای مبتنی بر داده آماده می‌شوند.
+          </p>
+          {settings.data && (
+            <span
+              role="status"
+              className={
+                "badge badge-soft mt-3 " +
+                (settings.data.enabled ? "badge-success" : "badge-neutral")
+              }
+            >
+              {settings.data.enabled
+                ? "بررسی هفتگی فعال است"
+                : "بررسی هفتگی خاموش است"}
+            </span>
           )}
-          تحقیق کلمات، بررسی رقبا، سئوی محلی و تحلیل هوش مصنوعی اعتبار مصرف
-          می‌کنند. سقف مصرف تابع سیاست مصوب و محدودیت کیف پول است. محتوا منتشر و
-          پیامی ارسال نمی‌شود.
-        </p>
-        <details className="text-xs leading-6 text-base-content/75">
-          <summary className="cursor-pointer font-medium">
-            زمان‌بندی و محدودیت هر اجرا
-          </summary>
-          <p>
-            در هر نوبت روزانه حداکثر یک مهارت با بودجهٔ محدود درخواست‌ها اجرا
-            می‌شود. دور اول حداقل ۹ نوبت زمان می‌برد. بررسی مجدد گزارش‌ها زودتر
-            از ۳۰ روز و موارد ناقص یا ناموفق زودتر از ۷ روز انجام نمی‌شود.
-            هدف‌ها و رقبای پیشنهادی را در زمینهٔ پروژه ثبت کنید.
+          {settings.isPending && <p role="status">در حال دریافت تنظیمات…</p>}
+        </div>
+        <div
+          id="seo-skills"
+          className="scroll-mt-4 rounded-xl border border-base-300 p-3 sm:p-4"
+        >
+          <label className="flex items-center gap-3 font-bold text-base min-h-11 cursor-pointer">
+            <input
+              type="checkbox"
+              className="toggle toggle-primary"
+              checked={settings.data?.skillsEnabled ?? false}
+              disabled={disabled || saveSkills.isPending}
+              onChange={(event) => saveSkills.mutate(event.target.checked)}
+            />
+            بررسی روزانه
+          </label>
+          <p className="mt-1 text-base-content/75">
+            هر روز حداکثر یک بررسی برای سایت، رقبا یا محتوا اجرا می‌شود.
           </p>
-        </details>
-        {saveSkills.isPending && (
-          <p role="status">در حال ذخیرهٔ تنظیم مهارت‌ها…</p>
-        )}
-        {saveSkills.error && (
-          <p role="alert" className="text-error">
-            {getStandardErrorMessage(saveSkills.error)}
-          </p>
-        )}
+          <div className="mt-3 border-t border-base-300 pt-2 space-y-2">
+            <label className="flex items-center gap-3 text-sm leading-6 min-h-11 cursor-pointer has-[:disabled]:cursor-default has-[:disabled]:text-base-content/60">
+              <input
+                type="checkbox"
+                className="toggle toggle-primary shrink-0"
+                checked={settings.data?.autoPages ?? false}
+                disabled={
+                  disabled || !settings.data?.skillsEnabled || pages.isPending
+                }
+                onChange={(event) => pages.mutate(event.target.checked)}
+              />
+              افزودن صفحات کلیدی جدید هنگام شناخت سایت
+            </label>
+            {pages.error && (
+              <p role="alert">{getStandardErrorMessage(pages.error)}</p>
+            )}
+            <label className="flex items-center gap-3 text-sm leading-6 min-h-11 cursor-pointer has-[:disabled]:cursor-default has-[:disabled]:text-base-content/60">
+              <input
+                type="checkbox"
+                className="toggle toggle-primary shrink-0"
+                checked={settings.data?.autoClusters ?? false}
+                disabled={
+                  disabled ||
+                  !settings.data?.skillsEnabled ||
+                  clusters.isPending
+                }
+                onChange={(event) => clusters.mutate(event.target.checked)}
+              />
+              ثبت خودکار گروه‌های جدید در نقشهٔ پیلار و کلاستر
+            </label>
+            {clusters.error && (
+              <p role="alert">{getStandardErrorMessage(clusters.error)}</p>
+            )}
+          </div>
+          {saveSkills.isPending && (
+            <p role="status">در حال ذخیرهٔ تنظیم مهارت‌ها…</p>
+          )}
+          {saveSkills.error && (
+            <p role="alert" className="text-error">
+              {getStandardErrorMessage(saveSkills.error)}
+            </p>
+          )}
+        </div>
       </div>
+      <h3 className="font-bold text-base">تقویم و محدودیت‌ها</h3>
+      <details className={disclosure}>
+        <summary>زمان‌بندی و محدودیت هر اجرا</summary>
+        <p>
+          دور اول حداقل ۹ نوبت زمان می‌برد. فاصلهٔ پیش‌فرض بررسی دوباره برای
+          گزارش‌های کامل ۳۰ روز و برای موارد ناقص یا ناموفق ۷ روز است. برای
+          تغییر فاصله، تنظیمات سقف مصرف و تناوب را ببینید.
+        </p>
+      </details>
       {settings.data?.policy && (
         <>
           <AutomationCalendar
@@ -193,17 +196,25 @@ export function ProjectAutomationSettings({
           تلاش مجدد
         </button>
       )}
-      <Link
-        className="link text-sm"
-        to="/p/$projectId/recommendations"
-        params={{ projectId }}
-        hash="seo-proposals"
-      >
-        مشاهدهٔ نتیجه و پیشنهادها
-      </Link>
-      <p className="text-xs text-base-content/60">
-        خاموش کردن، نوبت‌های بعدی را متوقف می‌کند. اجرای فعلی ممکن است کامل شود.
-      </p>
+      <div className="flex flex-wrap gap-2 border-t border-base-300 pt-4">
+        <Link
+          className="btn btn-primary btn-soft min-h-11 w-full sm:w-auto"
+          to="/p/$projectId/recommendations"
+          params={{ projectId }}
+          hash="seo-proposals"
+        >
+          مشاهدهٔ نتیجه و پیشنهادها
+        </Link>
+        <Link
+          className="btn btn-outline min-h-11 w-full sm:w-auto"
+          to="/p/$projectId/content"
+          params={{ projectId }}
+          search={{ mode: "article" }}
+          hash="topic-research"
+        >
+          موضوع پیشنهادی و صفحات مشابه
+        </Link>
+      </div>
     </section>
   );
 }

@@ -1,3 +1,13 @@
+import {
+  ReportHeading,
+  panel,
+  disclosure,
+  ReportEmpty,
+} from "../projects/AutomationUI";
+import {
+  RecommendationEvidence,
+  suggestionTitle,
+} from "../projects/RecommendationEvidence";
 import { useState } from "react";
 import { filters, groupFor } from "../projects/reportDownload";
 import { DecisionActions } from "../projects/DecisionActions";
@@ -104,124 +114,132 @@ export function PeriodicRecommendationsCard({
     (i) => filter === "all" || groupFor(i, data?.updatedAt) === filter,
   );
   return (
-    <section
-      id="seo-proposals"
-      className="min-w-0 scroll-mt-6 space-y-6"
-      dir="rtl"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold">
-            پیشنهادهای بهبود{" "}
-            {data && (
-              <span className="badge badge-soft badge-primary">
-                {items
-                  .filter((i) => groupFor(i, data.updatedAt) === "review")
-                  .length.toLocaleString("fa")}
-              </span>
-            )}
-          </h2>
-          {data?.updatedAt && (
-            <p className="mt-1 text-xs text-base-content/70">
-              آخرین نتیجهٔ ثبت‌شده ·{" "}
-              {formatPersianDate(data.updatedAt, {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
-            </p>
-          )}
-        </div>
-        <button
-          className="btn btn-primary min-h-11"
-          type="button"
-          disabled={refresh.isPending || data?.status === "running"}
-          onClick={() => {
-            if (
-              window.confirm(
-                "بررسی تازه ممکن است از اعتبار سازمان کم کند. ادامه می‌دهید؟",
-              )
-            )
-              refresh.mutate();
-          }}
+    <section id="seo-proposals" className="min-w-0 space-y-4" dir="rtl">
+      <div className={panel}>
+        <ReportHeading
+          title="پیشنهادهای بهبود"
+          detail={
+            data?.updatedAt ? (
+              <>
+                آخرین نتیجه ·{" "}
+                {formatPersianDate(data.updatedAt, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </>
+            ) : undefined
+          }
         >
-          {refresh.isPending || data?.status === "running"
-            ? "در حال بررسی…"
-            : "بررسی اکنون"}
-        </button>
-      </div>
-      {query.isPending && <div className="skeleton mt-4 h-20" />}
-      {refresh.data?.started === false &&
-        !refresh.isPending &&
-        data?.status !== "running" && (
-          <p
-            role="status"
-            className="rounded-lg bg-base-200 p-3 text-sm leading-7"
-          >
-            بررسی تازه شروع نشد. بین دو بررسی یک ساعت فاصله لازم است.
-          </p>
-        )}
-      {(query.isError || refresh.isError) && (
-        <div
-          role="alert"
-          className="mt-4 flex flex-wrap items-center gap-3 text-sm text-error"
-        >
-          <p>
-            {query.isError
-              ? "دریافت پیشنهادها انجام نشد."
-              : "پاسخ بررسی دریافت نشد؛ ابتدا وضعیت نتیجه را دوباره دریافت کنید."}
-          </p>
           <button
+            className="btn btn-primary min-h-11 w-full sm:w-auto"
             type="button"
-            className="btn btn-outline btn-sm"
-            disabled={query.isFetching}
-            onClick={async () => {
-              const result = await query.refetch();
-              if (!result.isError) refresh.reset();
+            disabled={refresh.isPending || data?.status === "running"}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "بررسی تازه ممکن است از اعتبار سازمان کم کند. ادامه می‌دهید؟",
+                )
+              )
+                refresh.mutate();
             }}
           >
-            {query.isFetching ? "در حال دریافت…" : "دریافت دوبارهٔ نتیجه"}
+            {refresh.isPending || data?.status === "running"
+              ? "در حال بررسی…"
+              : "بررسی اکنون"}
           </button>
-        </div>
-      )}
-      {data && (
-        <>
-          <RecommendationSources data={data} projectId={projectId} />
-          {data.status === "error" && (
-            <p role="alert" className="alert alert-warning text-sm">
-              بررسی کامل نشد. ممکن است پیشنهادهای قبلی را ببینید.
+        </ReportHeading>
+        {query.isPending && <div className="skeleton mt-4 h-20" />}
+        {refresh.data?.started === false &&
+          !refresh.isPending &&
+          data?.status !== "running" && (
+            <p
+              role="status"
+              className="rounded-lg bg-base-200 p-3 text-sm leading-7"
+            >
+              بررسی تازه شروع نشد. بین دو بررسی یک ساعت فاصله لازم است.
             </p>
           )}
-          {data.status === "running" && (
-            <p role="status" className="text-sm">
-              بررسی پروژه در حال انجام است.
+        {(query.isError || refresh.isError) && (
+          <div
+            role="alert"
+            className="mt-4 flex flex-wrap items-center gap-3 text-sm text-error"
+          >
+            <p>
+              {query.isError
+                ? "دریافت پیشنهادها انجام نشد."
+                : "پاسخ بررسی دریافت نشد؛ ابتدا وضعیت نتیجه را دوباره دریافت کنید."}
             </p>
-          )}
-          {data.status === "ready" &&
-            data.workflow?.analysis === "unavailable" && (
-              <p className="text-sm leading-7 text-base-content/75">
-                {data.workflow.message}
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={query.isFetching}
+              onClick={async () => {
+                const result = await query.refetch();
+                if (!result.isError) refresh.reset();
+              }}
+            >
+              {query.isFetching ? "در حال دریافت…" : "دریافت دوبارهٔ نتیجه"}
+            </button>
+          </div>
+        )}
+        {data && (
+          <>
+            <RecommendationSources data={data} projectId={projectId} />
+            {data.status === "error" && (
+              <p role="alert" className="alert alert-warning text-sm">
+                بررسی کامل نشد. ممکن است پیشنهادهای قبلی را ببینید.
               </p>
             )}
-          {items.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex flex-wrap items-center gap-2 text-sm">
-                وضعیت پیشنهاد
-                <select
-                  className="select w-auto max-w-full min-h-11"
-                  value={filter}
-                  onChange={(e) =>
-                    setFilter(e.target.value as keyof typeof filters)
-                  }
-                >
-                  {Object.entries(filters).map(([option, label]) => (
-                    <option key={option} value={option}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {!shown.length && <p>پیشنهادی با این وضعیت ثبت نشده است.</p>}
-            </div>
+            {data.status === "running" && (
+              <p role="status" className="text-sm">
+                بررسی پروژه در حال انجام است.
+              </p>
+            )}
+            {data.status === "ready" &&
+              data.workflow?.analysis === "unavailable" && (
+                <p className="text-sm leading-7 text-base-content/75">
+                  {data.workflow.message}
+                </p>
+              )}
+            {items.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="flex flex-wrap items-center gap-2 text-sm w-full sm:w-auto">
+                  وضعیت پیشنهاد
+                  <select
+                    className="select w-full sm:w-auto min-h-11"
+                    value={filter}
+                    onChange={(e) =>
+                      setFilter(e.target.value as keyof typeof filters)
+                    }
+                  >
+                    {Object.entries(filters).map(([option, label]) => (
+                      <option key={option} value={option}>
+                        {label} (
+                        {items
+                          .filter(
+                            (i) =>
+                              option === "all" ||
+                              groupFor(i, data.updatedAt) === option,
+                          )
+                          .length.toLocaleString("fa")}
+                        )
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span className="text-sm text-base-content/75" role="status">
+                  {shown.length.toLocaleString("fa")} از{" "}
+                  {items.length.toLocaleString("fa")} پیشنهاد
+                </span>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      {data && (
+        <>
+          {items.length > 0 && !shown.length && (
+            <ReportEmpty>پیشنهادی با این وضعیت ثبت نشده است.</ReportEmpty>
           )}
           {items.length === 0 ? (
             data.status === "no_data" && (
@@ -245,11 +263,13 @@ export function PeriodicRecommendationsCard({
                 return (
                   <li
                     key={item.id}
-                    className="min-w-0 overflow-hidden rounded-xl border border-base-300 bg-base-100"
+                    className="min-w-0 rounded-2xl border border-base-300 bg-base-100"
                   >
-                    <div className="border-b border-base-200 px-4 py-4 sm:px-6">
-                      <div className="flex items-center gap-2 text-xs text-primary">
-                        <span>{filters[groupFor(item, data.updatedAt)]}</span>
+                    <div className="border-b border-base-200 p-3 sm:p-5">
+                      <div className="flex flex-wrap items-center gap-2 text-sm text-base-content/75">
+                        <span className="badge badge-soft badge-primary">
+                          {filters[groupFor(item, data.updatedAt)]}
+                        </span>
                         <Sparkles
                           className="size-4 shrink-0"
                           aria-hidden="true"
@@ -260,8 +280,8 @@ export function PeriodicRecommendationsCard({
                             ? "تحقیق کلمات کلیدی"
                             : "راهنمای سئو"}
                       </div>
-                      <h3 className="mt-2 text-lg font-semibold leading-8">
-                        {item.title}
+                      <h3 className="mt-2 text-base sm:text-lg font-bold leading-8">
+                        {suggestionTitle(item).primary}
                       </h3>
                       <p className="mt-2 max-w-3xl text-sm leading-7 text-base-content/75">
                         {item.validity === "obsolete"
@@ -275,7 +295,7 @@ export function PeriodicRecommendationsCard({
                           <ExternalUrlCell
                             wrap
                             value={page.href}
-                            label={item.pageTitle}
+                            label={suggestionTitle(item).pageTitle}
                             className="inline-flex items-center gap-1.5 text-sm font-medium leading-7 text-primary hover:underline"
                           />
                         </div>
@@ -305,7 +325,7 @@ export function PeriodicRecommendationsCard({
                           />
                         )}
                     </div>
-                    <div className="space-y-4 px-4 py-4 sm:px-6">
+                    <div className="space-y-3 p-3 sm:p-5">
                       {item.plan && (
                         <div className="space-y-3 rounded-lg border border-primary/20 p-4">
                           <h3 className="font-semibold">
@@ -355,15 +375,13 @@ export function PeriodicRecommendationsCard({
                           </details>
                         </div>
                       )}
-                      <details className="rounded-lg bg-base-200/60 p-4">
+                      <details className={disclosure}>
                         <summary className="cursor-pointer text-sm font-medium">
                           چرا این پیشنهاد؟
                         </summary>
-                        <ul className="mt-2 space-y-2 text-sm leading-7 text-base-content/70">
-                          {item.evidence.split("؛").map((part, index) => (
-                            <li key={index}>{part.trim()}</li>
-                          ))}
-                        </ul>
+                        <div className="mt-2">
+                          <RecommendationEvidence text={item.evidence} />
+                        </div>
                       </details>
                     </div>
                   </li>

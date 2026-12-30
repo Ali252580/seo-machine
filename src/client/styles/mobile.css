@@ -1,0 +1,182 @@
+/* Mobile app layout. Leave report canvases, graphs and data grids independently pannable. */
+@media (max-width: 767px) {
+  .app-shell {
+    min-inline-size: 0;
+    padding-inline: env(safe-area-inset-right, 0px)
+      env(safe-area-inset-left, 0px);
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+  }
+  .mobile-app-bar {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  #app-content {
+    scroll-padding-block: 12px max(1rem, env(safe-area-inset-bottom));
+    overflow-wrap: anywhere;
+  }
+  #app-content > :where(main, div, section) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #project-navigation .project-drawer-panel {
+    width: min(88vw, 21rem);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-inline-start: env(safe-area-inset-right, 0px);
+  }
+  #project-navigation .bits-nav-item {
+    font-size: 0.9375rem;
+    min-height: 44px;
+  }
+  :where(.app-shell, dialog, .public-page)
+    :is(input, select, textarea):not(
+      [type="checkbox"],
+      [type="range"],
+      [type="radio"],
+      [type="hidden"],
+      [type="color"]
+    ) {
+    font-size: max(1rem, 16px);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .app-shell :where(.input, .select, .file-input):not(.input-xs) {
+    min-height: 44px;
+    max-width: 100%;
+  }
+  .app-shell :where(.select) {
+    text-overflow: ellipsis;
+    padding-inline-end: 2.25rem;
+  }
+  :where(.app-shell, dialog, .public-page) .btn:not(.btn-xs) {
+    min-block-size: 44px;
+  }
+  #app-content
+    :where(.btn):not(.btn-square, .btn-circle, .btn-xs, table *, .join-item) {
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+    padding-block: 0.5rem;
+  }
+  #app-content :where(.btn) > svg {
+    flex-shrink: 0;
+  }
+  .app-shell :where(summary) {
+    min-block-size: 44px;
+    align-content: center;
+    text-align: start;
+    line-height: 1.7;
+  }
+  :where(.app-shell, dialog) summary::marker {
+    color: var(--color-primary);
+  }
+  .app-shell :where(.btn-square, .btn-circle):not(.btn-xs) {
+    min-width: 44px;
+  }
+  :where(.app-shell, dialog) :where(.btn, summary, a, select, input) {
+    scroll-margin-block: 0.75rem;
+  }
+  :where(.app-shell, dialog) :where(.btn, summary, a):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  dialog.modal .modal-box {
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(
+      100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  .app-data-table :where(td, th) {
+    padding-block: 0.65rem;
+  }
+  .app-data-table :where(.checkbox),
+  .saved-compact-list .checkbox {
+    width: 1.375rem;
+    height: 1.375rem;
+    flex: none;
+  }
+  .app-shell :where(.overflow-x-auto) {
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+  .app-shell :where(.btn-sm, .tab, .bits-nav-item) {
+    font-size: 0.875rem;
+  }
+  #app-content :where(.text-xs):not(table *, .badge) {
+    font-size: 0.8125rem;
+  }
+}
+@media (max-height: 520px) and (max-width: 767px) {
+  /* A short landscape screen needs one continuous menu, not a 40px scroll slot. */
+  #project-navigation .project-drawer-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #project-navigation .project-drawer-panel > * {
+    flex-shrink: 0;
+  }
+  #project-navigation .project-drawer-panel > nav[aria-label="بخش‌های پروژه"] {
+    overflow-y: visible;
+    flex: none;
+  }
+}
+@media (pointer: coarse) {
+  :where(.app-shell, dialog) :is(button, summary, a) {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 639px) {
+  .account-keys thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .account-keys,
+  .account-keys tbody {
+    display: block;
+    width: 100%;
+  }
+  .account-keys tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 0.75rem;
+    gap: 0.35rem;
+  }
+  .account-keys td {
+    padding: 0;
+    min-width: 0;
+  }
+  .account-keys td:first-child {
+    font-size: 0.9375rem;
+    max-width: 100%;
+  }
+  .account-keys td:nth-child(2) {
+    grid-row: 2;
+    text-align: end;
+  }
+  .account-keys td:nth-child(3),
+  .account-keys td:nth-child(4) {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    line-height: 1.6rem;
+  }
+  .account-keys td:nth-child(3)::before {
+    content: "تاریخ ساخت";
+  }
+  .account-keys td:nth-child(4)::before {
+    content: "آخرین استفاده";
+  }
+  .account-keys td:last-child {
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+}

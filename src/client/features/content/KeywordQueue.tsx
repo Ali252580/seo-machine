@@ -1,3 +1,10 @@
+import {
+  panel,
+  ReportHeading,
+  ReportEmpty,
+  SummaryNumbers,
+  disclosure,
+} from "../projects/AutomationUI";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,20 +46,23 @@ export function KeywordQueue({ projectId }: { projectId: string }) {
   );
   const domain = site.data?.domain ?? "";
   return (
-    <section
-      id="architecture-queue"
-      className="scroll-mt-6 space-y-3 rounded-xl border border-primary/30 bg-base-100 p-4"
-    >
-      <div className="flex flex-wrap gap-2 justify-between items-center">
-        <h2 className="font-bold">صف اجرای برنامه‌های تأییدشده</h2>
+    <section id="architecture-queue" className={panel}>
+      <ReportHeading
+        title="صف اجرای برنامه‌های تأییدشده"
+        detail={
+          query.data && queued.length > 0
+            ? count(queued.length) + " برنامه"
+            : undefined
+        }
+      >
         <Link
           to="/p/$projectId/clusters"
           params={{ projectId }}
-          className="btn btn-sm btn-outline"
+          className="btn btn-sm btn-soft btn-primary min-h-11 w-full sm:w-auto"
         >
           مدیریت نقشه
         </Link>
-      </div>
+      </ReportHeading>
       {query.isError || site.isError ? (
         <button
           className="btn btn-sm"
@@ -63,12 +73,15 @@ export function KeywordQueue({ projectId }: { projectId: string }) {
       ) : query.isPending || (queued.length && site.isPending) ? (
         <p role="status">بررسی برنامه‌ها…</p>
       ) : !queued.length ? (
-        <p className="text-sm">برنامه‌ای برای اجرا تأیید نشده است.</p>
+        <ReportEmpty>
+          <p className="font-bold">صف محتوا خالی است</p>برنامه‌ای برای اجرا
+          تأیید نشده است. از «مدیریت نقشه» برنامهٔ محتوا را بررسی کنید.
+        </ReportEmpty>
       ) : !domain ? (
         <p>دامنهٔ پروژه را در تنظیمات ثبت کنید.</p>
       ) : (
         <>
-          <p className="text-xs leading-6">
+          <p className="text-sm leading-7 text-base-content/75">
             ابتدا پیلار و سپس هر صفحه با تأیید شما بررسی می‌شود. نگارش و ارسال
             به وردپرس تأیید جدا می‌خواهند.
           </p>
@@ -116,27 +129,33 @@ function PlanQueue({
     >
       <div className="flex flex-wrap justify-between gap-2">
         <h3 className="font-bold break-words">{plan.pages[0].keyword}</h3>
-        <span>
-          {goals[plan.goal]} · {count(accepted)} تأیید شده ·{" "}
-          {count(index - accepted)} رد شده · {count(plan.pages.length - index)}{" "}
-          باقی‌مانده
+        <span className="badge badge-soft badge-primary">
+          {goals[plan.goal]}
         </span>
       </div>
+      <SummaryNumbers
+        items={[
+          ["تأیید شده", count(accepted)],
+          ["رد شده", count(index - accepted)],
+          ["باقی‌مانده", count(plan.pages.length - index)],
+        ]}
+      />
       <progress
         aria-label="تعداد صفحات تعیین تکلیف شده"
         className="progress progress-primary w-full"
         value={index}
         max={plan.pages.length}
       />
-      <details>
-        <summary className="cursor-pointer text-primary min-h-11 content-center">
-          ترتیب صفحه‌ها و وضعیت اجرا
-        </summary>
+      <details className={disclosure}>
+        <summary>ترتیب صفحه‌ها و وضعیت اجرا</summary>
         <ol className="space-y-1 py-2">
           {plan.pages.map((page, i) => {
             const previous = run?.history[i];
             return (
-              <li key={page.keyword} className="text-xs leading-6">
+              <li
+                key={page.keyword}
+                className="text-sm leading-7 border-b border-base-300 py-1 last:border-none"
+              >
                 {count(i + 1)}. {page.keyword} ·{" "}
                 {previous
                   ? previous.status === "accepted"

@@ -144,18 +144,20 @@ export function ClusterWorkspace({
           {active && (
             <div className="lg:hidden px-3 pb-3">
               <select
-                className="select min-h-11 w-full min-w-0 truncate"
+                className="select min-h-11 w-full min-w-0 truncate pe-10"
                 aria-label="انتخاب گروه"
                 value={active.pillar.url}
                 onChange={(event) => setSelected(event.target.value)}
               >
                 {filtered.map((group) => (
                   <option key={group.pillar.url} value={group.pillar.url}>
-                    {group.pillar.title} ·{" "}
-                    {group.pages.length.toLocaleString("fa")} پشتیبان
+                    {group.pillar.title}
                   </option>
                 ))}
               </select>
+              <p className="text-sm mt-2 leading-6 text-base-content/75">
+                {active.pages.length.toLocaleString("fa")} صفحهٔ پشتیبان
+              </p>
             </div>
           )}
           <nav

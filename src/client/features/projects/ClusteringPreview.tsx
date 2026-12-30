@@ -11,7 +11,7 @@ export function ClusteringPreview({ projectId }: { projectId: string }) {
   return (
     <div className="mb-3 text-sm leading-7">
       <button
-        className="btn btn-sm btn-outline"
+        className="btn btn-sm btn-outline h-auto min-h-11 whitespace-normal py-2 max-w-full"
         disabled={preview.isPending}
         onClick={() => preview.mutate()}
       >

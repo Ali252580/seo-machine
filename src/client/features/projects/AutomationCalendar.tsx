@@ -1,3 +1,4 @@
+import { disclosure } from "./AutomationUI";
 import { useQuery } from "@tanstack/react-query";
 import { readSources } from "@/serverFunctions/automationSources";
 import { calendar, type Policy } from "@/shared/automationPolicy";
@@ -28,7 +29,7 @@ export function AutomationCalendar({
   if (!runs) return null;
   const rows = calendar(runs, policy);
   return (
-    <details className="rounded-xl border border-base-300 p-4 text-sm leading-7">
+    <details className={disclosure}>
       <summary className="cursor-pointer font-bold">
         تقویم مهارت‌ها ·{" "}
         {enabled
@@ -49,18 +50,22 @@ export function AutomationCalendar({
         زمان‌های تخمینی بر اساس یک مهارت در روز از ساعت ۴ به وقت جهانی است. فعال
         بودن برنامه، بودجه و صف سازمان روی زمان واقعی اثر دارند.
       </p>
-      <ul>
+      <ul className="mt-3">
         {rows.map((r) => (
           <li
             key={r.name}
-            className="flex flex-wrap justify-between gap-2 border-t border-base-300 py-2"
+            className="grid grid-cols-1 items-center gap-1 sm:grid-cols-[1fr_1fr_1fr] border-t border-base-300 py-3"
           >
             <strong>
               {automaticSkills.find((t) => t.name === r.name)?.title}
             </strong>
+            <span>هر {r.days.toLocaleString("fa")} روز</span>
             <span>
-              هر {r.days.toLocaleString("fa")} روز ·{" "}
-              {r.late ? "گذشته از مهلت · " : ""}
+              {enabled && r.late && (
+                <span className="badge badge-soft badge-warning me-2">
+                  گذشته از مهلت
+                </span>
+              )}
               {enabled
                 ? formatPersianDate(new Date(r.eta).toISOString(), {
                     dateStyle: "medium",

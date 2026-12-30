@@ -1,3 +1,4 @@
+import { disclosure } from "../projects/AutomationUI";
 import { Link } from "@tanstack/react-router";
 import type { PeriodicRecommendations } from "@/server/features/sam/periodicRecommendations";
 const sourceLabels: Record<string, string> = {
@@ -19,7 +20,7 @@ export function RecommendationSources({
   data: PeriodicRecommendations;
 }) {
   return (
-    <details className="rounded-lg border border-base-300 p-3">
+    <details className={disclosure}>
       <summary className="cursor-pointer text-sm font-medium">
         وضعیت منابع داده
       </summary>

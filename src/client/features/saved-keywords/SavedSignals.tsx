@@ -84,7 +84,10 @@ export function SignalNote({ rows }: { rows: SavedKeywordRow[] }) {
     .map(([, label]) => label);
   const matches = rows.filter((r) => r.siteStats).length;
   return (
-    <div className="space-y-1 text-xs leading-6 text-base-content/75">
+    <details className="space-y-1 text-xs leading-6 text-base-content/75">
+      <summary className="cursor-pointer font-medium text-primary">
+        منبع آمار و داده‌های موجود
+      </summary>
       {rows.some((r) => savedIntent(r).estimated) && (
         <p>
           هدف احتمالی را از روی عبارت جست‌وجو تشخیص می‌دهیم. اگر عبارت مبهم
@@ -105,6 +108,6 @@ export function SignalNote({ rows }: { rows: SavedKeywordRow[] }) {
             : "برای این عبارت‌ها در گزارش ۲۸ روزهٔ سرچ کنسول ایران آماری در دسترس نیست."}
         </p>
       )}
-    </div>
+    </details>
   );
 }

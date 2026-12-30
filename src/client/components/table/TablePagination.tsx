@@ -41,7 +41,7 @@ export function TablePagination({
   const canGoNext = totalPages != null ? page < totalPages : hasNextPage;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 flex-wrap lg:flex-row lg:items-center lg:justify-between">
       <div className="flex items-center gap-2 text-sm text-base-content/70 tabular-nums">
         <span role="status" aria-live="polite">
           {formatRange(page, pageSize, totalCount)}
@@ -55,11 +55,11 @@ export function TablePagination({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <label className="flex items-center gap-2 text-sm text-base-content/70">
           <span className="whitespace-nowrap">ردیف در صفحه</span>
           <select
-            className="select select-bordered select-sm min-h-11 w-20"
+            className="select select-bordered select-sm min-h-11 w-24"
             value={pageSize}
             disabled={isLoading}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
@@ -72,7 +72,7 @@ export function TablePagination({
           </select>
         </label>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center flex-wrap justify-between gap-2 max-sm:w-full">
           <span className="whitespace-nowrap text-sm tabular-nums text-base-content/70">
             صفحهٔ {page.toLocaleString("fa-IR")}
             {totalPages != null

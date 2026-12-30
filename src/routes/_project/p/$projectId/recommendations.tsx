@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { AutomationOverview } from "@/client/features/projects/AutomationOverview";
 import { SeoFixes } from "@/client/features/projects/SeoFixes";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
@@ -36,20 +37,22 @@ function RecommendationsPage() {
       : hash.startsWith("plan-")
         ? "architecture-queue"
         : (tabs.find(([id]) => id === hash)?.[0] ?? "seo-skill-results");
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (hash !== "seo-skills" && !hash.startsWith("plan-"))
+      main.current?.scrollTo({ top: 0 });
+  }, [hash, projectId]);
   return (
     <main
-      className="h-full min-w-0 max-w-full overflow-auto [overflow-wrap:anywhere] px-3 py-4 pb-24 md:px-6"
+      ref={main}
+      className="h-full min-w-0 max-w-full overflow-auto [overflow-wrap:anywhere] px-3 py-3 pb-safe md:px-6 md:pb-8"
       dir="rtl"
     >
-      <div className="mx-auto max-w-7xl space-y-4">
-        <WorkspaceTitle
-          kind="automation"
-          title="خودکارسازی سئو"
-          detail={tabs.find(([id]) => id === active)?.[1]}
-        />
+      <div className="@container mx-auto max-w-7xl space-y-3 sm:space-y-4">
+        <WorkspaceTitle kind="automation" title="خودکارسازی سئو" />
         <nav
           aria-label="بخش‌های خودکارسازی"
-          className="sticky top-0 z-10 grid grid-cols-2 min-[380px]:grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 shadow-sm lg:grid-cols-6"
+          className="grid grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 @[42rem]:grid-cols-6"
         >
           {tabs.map(([id, label, Icon]) => (
             <Link
@@ -59,8 +62,9 @@ function RecommendationsPage() {
               hash={id}
               hashScrollIntoView={false}
               aria-current={active === id ? "page" : undefined}
+              activeOptions={{ includeHash: true }}
               className={
-                "flex flex-row min-[380px]:flex-col xl:flex-row items-center justify-center gap-1 lg:gap-2 rounded-xl py-2 min-h-12 text-xs xl:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
+                "flex flex-col @[23rem]:flex-row @[42rem]:flex-col @[50rem]:flex-row items-center justify-center gap-1 @[50rem]:gap-2 rounded-xl py-1.5 min-h-11 text-center text-xs @[28rem]:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
                 (active === id
                   ? "bg-primary text-primary-content font-bold"
                   : "text-base-content/75 hover:bg-base-200 hover:text-base-content")
@@ -75,7 +79,10 @@ function RecommendationsPage() {
             </Link>
           ))}
         </nav>
-        <div key={projectId}>
+        <div
+          key={projectId}
+          className="min-w-0 [&>div[id]]:scroll-mt-60 [&>section[id]]:scroll-mt-60"
+        >
           <div id="seo-skill-results" hidden={active !== "seo-skill-results"}>
             {active === "seo-skill-results" && (
               <>

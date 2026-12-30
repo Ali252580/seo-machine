@@ -2,7 +2,7 @@ import { Link, type LinkOptions } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 
 const navItemBaseClass =
-  "bits-nav-item relative flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-base-content/75 pointer-fine:min-h-9 pointer-fine:py-1.5 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+  "bits-nav-item relative flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-base-content/75 md:pointer-fine:min-h-9 md:pointer-fine:py-1.5 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 export const navItemClass = `${navItemBaseClass} transition-colors hover:bg-base-300/30 hover:text-base-content`;
 

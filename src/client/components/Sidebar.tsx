@@ -117,7 +117,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   };
 
   return (
-    <div className="flex h-full w-60 flex-col bg-base-200">
+    <div className="project-drawer-panel flex h-full w-60 flex-col bg-base-200">
       <div className="flex min-h-16 items-center justify-between px-4">
         <Link
           to="/"
@@ -135,7 +135,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
           <button
             type="button"
             onClick={onClose}
-            className="btn btn-ghost btn-sm btn-circle"
+            className="btn btn-ghost btn-circle min-h-11 min-w-11"
             aria-label="بستن منو"
           >
             <X className="h-5 w-5" />
@@ -215,7 +215,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
               <div key={group.label} className="mb-1">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between px-3 py-2 text-xs font-semibold text-base-content/70"
+                  className="flex w-full max-md:min-h-11 items-center justify-between px-3 py-2 text-xs font-semibold text-base-content/70"
                   disabled={!!filter.trim()}
                   aria-expanded={
                     !!filter.trim() || !collapsed.includes(group.label)

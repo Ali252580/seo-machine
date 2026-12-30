@@ -21,7 +21,7 @@ export function SortableHeader({
   const content = (
     <button
       type="button"
-      className="inline-flex items-center gap-1 font-medium transition-colors hover:text-base-content"
+      className="inline-flex items-center max-md:min-h-11 gap-1 font-medium transition-colors hover:text-base-content"
       onClick={column.getToggleSortingHandler()}
       aria-label={`مرتب‌سازی بر اساس ${label}`}
       aria-pressed={!!sorted}

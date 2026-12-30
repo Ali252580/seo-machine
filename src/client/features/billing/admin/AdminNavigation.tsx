@@ -55,7 +55,7 @@ export function AdminNavigation({
         id="admin-sections"
         className={
           (expanded ? "grid" : "hidden") +
-          " grid-cols-2 md:flex flex-wrap gap-1 rounded-xl border border-base-300 bg-base-100 p-2 text-sm"
+          " grid-cols-1 min-[390px]:grid-cols-2 md:flex flex-wrap gap-1 rounded-xl border border-base-300 bg-base-100 p-2 text-sm"
         }
       >
         {tabs.map(([id, label, Icon]) => (
@@ -72,7 +72,7 @@ export function AdminNavigation({
             hashScrollIntoView={false}
             aria-current={active === id ? "page" : undefined}
             onClick={() => setExpanded(false)}
-            className="inline-flex items-center min-h-11 gap-2 rounded-lg px-2 py-2 hover:bg-base-200 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content"
+            className="inline-flex items-center min-h-11 gap-2 min-w-0 wrap-anywhere rounded-lg px-2 py-2 hover:bg-base-200 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content"
           >
             <Icon className="size-4" />
             {label}

@@ -1,3 +1,4 @@
+import { disclosure } from "./AutomationUI";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { saveRunPolicy } from "@/serverFunctions/automation";
@@ -35,7 +36,7 @@ export function AutomationPolicyForm({
     },
   });
   return (
-    <details className="rounded-xl border border-base-300 p-3 text-sm leading-7">
+    <details className={disclosure}>
       <summary className="cursor-pointer font-semibold">
         سقف مصرف و تناوب · نسخهٔ {policy.revision.toLocaleString("fa")} ·{" "}
         {policy.mode === "shadow" ? "فقط مشاهده" : "محدودیت فعال"}
@@ -58,13 +59,16 @@ export function AutomationPolicyForm({
           />
           محدودیت را برای نوبت‌های بعدی اعمال کن
         </label>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
           {fields.map(([name, label]) => (
-            <label key={name}>
+            <label
+              key={name}
+              className="flex flex-col gap-1 justify-between min-w-0 font-medium"
+            >
               {label}
               <input
                 type="number"
-                className="input w-full"
+                className="input w-full min-h-11 bg-base-100"
                 min={0}
                 value={next[name]}
                 onChange={(e) =>
@@ -80,10 +84,13 @@ export function AutomationPolicyForm({
           </summary>
           <div className="grid gap-3 sm:grid-cols-3">
             {automaticSkills.map(({ name }) => (
-              <label key={name}>
+              <label
+                key={name}
+                className="flex flex-col gap-1 justify-between min-w-0 font-medium"
+              >
                 {tasks[name][0]}
                 <input
-                  className="input w-full"
+                  className="input w-full min-h-11 bg-base-100"
                   type="number"
                   min={1}
                   max={365}
@@ -107,7 +114,7 @@ export function AutomationPolicyForm({
           <label>
             زودترین تاریخ اجرا{" "}
             <input
-              className="input"
+              className="input w-full bg-base-100 sm:max-w-xs"
               type="date"
               value={next.notBefore?.slice(0, 10) ?? ""}
               onChange={(e) =>

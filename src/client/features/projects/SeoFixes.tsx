@@ -235,19 +235,22 @@ export function SeoFixes({ projectId }: { projectId: string }) {
       dir="rtl"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">اصلاحات و نتیجه‌ها</h2>
+        <h2 className="text-base sm:text-lg font-bold">اصلاحات و نتیجه‌ها</h2>
         <Link
           to="/p/$projectId/recommendations"
           params={{ projectId }}
           hash="seo-schedule"
-          className="link link-primary"
+          className="btn btn-sm btn-soft min-h-11 text-sm"
         >
           تحلیل هفتگی {data.enabled ? "فعال" : "خاموش"}
         </Link>
       </header>
-      <div className="grid grid-cols-3 gap-1 text-center">
+      <div className="grid grid-cols-3 gap-1.5 text-center">
         {(["review", "draft", "tracking"] as const).map((state) => (
-          <div key={state} className="rounded-lg bg-base-200 py-2 text-xs">
+          <div
+            key={state}
+            className="rounded-xl bg-base-200/80 px-1 py-2.5 leading-5 text-xs"
+          >
             <b className="block text-lg">
               {num(open.filter((x) => x.state === state).length)}
             </b>
@@ -257,7 +260,7 @@ export function SeoFixes({ projectId }: { projectId: string }) {
       </div>
       {data.canManage && (
         <details>
-          <summary className="cursor-pointer font-bold">
+          <summary className="cursor-pointer border-y border-base-300 py-2.5 font-medium">
             بررسی چند عنوان در یک صفحه
           </summary>
           <form
@@ -310,7 +313,7 @@ export function SeoFixes({ projectId }: { projectId: string }) {
           {change.isSuccess && ["synced", "empty"].includes(change.data)
             ? "در گزارش فعلی اصلاح قابل اجرا پیدا نشد."
             : "فعلاً اصلاحی در صف نیست."}{" "}
-          برای بررسی مشکلات فنی و فرصت‌ها، گزارش پیشنهادها را ببینید.
+          گزارش پیشنهادها را برای انتخاب اقدام بعدی ببینید.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
@@ -318,7 +321,7 @@ export function SeoFixes({ projectId }: { projectId: string }) {
           to="/p/$projectId/recommendations"
           params={{ projectId }}
           hash="seo-proposals"
-          className="link link-primary"
+          className="btn btn-soft btn-primary min-h-11 max-sm:w-full"
         >
           تحلیل و پیشنهادها
         </Link>

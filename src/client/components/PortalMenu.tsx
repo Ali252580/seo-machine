@@ -12,7 +12,7 @@ import { MoreHorizontal } from "lucide-react";
 export function PortalMenu({
   ariaLabel,
   disabled = false,
-  triggerClassName = "btn btn-ghost btn-xs btn-square",
+  triggerClassName = "btn btn-ghost btn-xs btn-square max-md:min-h-11 max-md:min-w-11",
   triggerContent = <MoreHorizontal className="size-3.5" />,
   menuClassName = "w-40",
   children,

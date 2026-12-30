@@ -119,7 +119,7 @@ export function AuthenticatedAppLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col md:pe-3 md:py-3 group-has-[[data-full-screen]]/app-shell:p-0">
           <div className="bits-workspace flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-box md:border md:border-base-300 group-has-[[data-full-screen]]/app-shell:rounded-none group-has-[[data-full-screen]]/app-shell:border-0">
-            <div className="flex shrink-0 items-center gap-1 border-b border-base-300/75 bg-base-100 px-2 md:contents">
+            <div className="mobile-app-bar flex shrink-0 items-center gap-1 border-b border-base-300/75 bg-base-100 px-2 md:contents">
               <MobileTopBar
                 projectName={activeProject?.name}
                 projectDomain={activeProject?.domain ?? undefined}

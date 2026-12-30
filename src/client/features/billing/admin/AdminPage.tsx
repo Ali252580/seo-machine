@@ -172,7 +172,10 @@ export function AdminBillingPage() {
         <p>برای ورود به پنل، با ایمیل تأییدشدهٔ مدیر وارد شوید.</p>
         {session?.user?.email ? (
           <p>
-            ایمیل حساب فعلی: <span dir="ltr">{session.user.email}</span>
+            ایمیل حساب فعلی:{" "}
+            <span dir="ltr" className="wrap-anywhere">
+              {session.user.email}
+            </span>
           </p>
         ) : null}
       </main>

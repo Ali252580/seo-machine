@@ -69,7 +69,7 @@ export function ApiKeySettings() {
     },
     onSuccess: () => {
       captureClientEvent("mcp:api_key_revoked");
-      toast.success("API key revoked");
+      toast.success("کلید لغو شد");
       void queryClient.invalidateQueries({ queryKey: ["apiKeys"] });
     },
     onError: (error) => {
@@ -87,15 +87,12 @@ export function ApiKeySettings() {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-medium text-base-content/50">API keys</h2>
-      <div className="flex items-start justify-between gap-6">
+      <h2 className="text-sm font-medium text-base-content/50">کلیدهای API</h2>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm">
-            Authenticate MCP clients when OAuth doesn't work
-          </p>
+          <p className="text-sm">اتصال ابزارهای MCP با کلید API</p>
           <p className="mt-1 text-sm text-base-content/60">
-            Use this for remote agents like Hermes where the normal login flow
-            doesn't work.
+            برای ابزارهایی که ورود با OAuth ندارند، یک کلید اختصاصی بسازید.
           </p>
           <p className="mt-1 text-sm">
             <a
@@ -104,7 +101,7 @@ export function ApiKeySettings() {
               target="_blank"
               rel="noreferrer"
             >
-              Setup guide
+              راهنمای اتصال
             </a>
           </p>
         </div>
@@ -113,21 +110,21 @@ export function ApiKeySettings() {
           className="btn btn-primary btn-sm"
           onClick={() => setIsCreateOpen(true)}
         >
-          Create API key
+          ساخت کلید API
         </button>
       </div>
 
       {apiKeysQuery.isError ? (
-        <p className="text-sm text-error">We couldn't load your API keys.</p>
+        <p className="text-sm text-error">دریافت کلیدهای API ممکن نشد.</p>
       ) : apiKeys.length > 0 ? (
         <div className="overflow-x-auto rounded-lg border border-base-300">
-          <table className="table table-sm">
+          <table className="account-keys table table-sm">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Key</th>
-                <th>Created</th>
-                <th>Last used</th>
+                <th>نام</th>
+                <th>کلید</th>
+                <th>تاریخ ساخت</th>
+                <th>آخرین استفاده</th>
                 <th className="w-10"></th>
               </tr>
             </thead>
@@ -135,9 +132,10 @@ export function ApiKeySettings() {
               {apiKeys.map((key) => (
                 <tr key={key.id} className="hover">
                   <td className="max-w-[220px] truncate font-medium">
-                    {key.name || "Unnamed key"}
+                    {key.name || "کلید بدون نام"}
                   </td>
                   <td
+                    dir="ltr"
                     className="font-mono text-xs text-base-content/70"
                     data-ph-mask
                   >
@@ -149,12 +147,10 @@ export function ApiKeySettings() {
                   <td className="text-xs text-base-content/70">
                     {key.lastRequest
                       ? formatPersianDate(key.lastRequest)
-                      : "Never"}
+                      : "استفاده نشده"}
                   </td>
                   <td>
-                    <PortalMenu
-                      ariaLabel={`Actions for ${key.name || "API key"}`}
-                    >
+                    <PortalMenu ariaLabel={`عملیات ${key.name || "کلید API"}`}>
                       {(close) => (
                         <li>
                           <button
@@ -167,7 +163,7 @@ export function ApiKeySettings() {
                               close();
                               if (
                                 window.confirm(
-                                  `Revoke "${key.name || "Unnamed key"}"? Clients using it will stop working.`,
+                                  `کلید «${key.name || "کلید بدون نام"}» لغو شود؟ اتصال ابزارهایی که از این کلید استفاده می‌کنند قطع خواهد شد.`,
                                 )
                               ) {
                                 revokeMutation.mutate(key.id);
@@ -175,7 +171,7 @@ export function ApiKeySettings() {
                             }}
                           >
                             <Trash2 className="size-3.5" />
-                            Revoke key
+                            لغو کلید
                           </button>
                         </li>
                       )}
@@ -202,12 +198,13 @@ export function ApiKeySettings() {
           {createdKey ? (
             <>
               <h3 id="api-key-title" className="text-lg font-bold">
-                Copy your new API key
+                کلید جدید را کپی کنید
               </h3>
               <p className="mt-2 text-sm text-base-content/60">
-                It won't be shown again. Send it as{" "}
+                این کلید فقط یک بار نمایش داده می‌شود. برای اتصال با هدر{" "}
                 <span className="font-mono text-xs">Authorization: Bearer</span>{" "}
-                to <span className="font-mono text-xs">{mcpUrl}</span>.
+                از نشانی <bdi className="font-mono text-xs">{mcpUrl}</bdi>{" "}
+                استفاده کنید.
               </p>
               <div className="mt-4 flex items-center gap-2">
                 <code
@@ -218,7 +215,7 @@ export function ApiKeySettings() {
                 </code>
                 <CopyButton
                   value={createdKey}
-                  successMessage="API key copied"
+                  successMessage="کلید کپی شد"
                   iconOnly
                 />
               </div>
@@ -228,7 +225,7 @@ export function ApiKeySettings() {
                   className="btn btn-primary btn-sm"
                   onClick={closeCreateModal}
                 >
-                  Done
+                  تمام
                 </button>
               </div>
             </>
@@ -240,11 +237,11 @@ export function ApiKeySettings() {
               }}
             >
               <h3 id="api-key-title" className="text-lg font-bold">
-                Create API key
+                ساخت کلید API
               </h3>
               <label className="form-control mt-4 w-full">
                 <span className="label-text pb-1 text-xs text-base-content/60">
-                  Name
+                  نام کلید
                 </span>
                 <input
                   className="input input-sm input-bordered w-full"
@@ -262,14 +259,14 @@ export function ApiKeySettings() {
                   className="btn btn-ghost btn-sm"
                   onClick={closeCreateModal}
                 >
-                  Cancel
+                  انصراف
                 </button>
                 <button
                   type="submit"
                   className="btn btn-primary btn-sm"
                   disabled={createMutation.isPending || !name.trim()}
                 >
-                  {createMutation.isPending ? "Creating…" : "Create"}
+                  {createMutation.isPending ? "در حال ساخت…" : "ساخت کلید"}
                 </button>
               </div>
             </form>

@@ -29,16 +29,16 @@ export function KeywordResearchPagination({
   const end = Math.min(totalCount, page * pageSize);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 flex-wrap lg:flex-row lg:items-center lg:justify-between">
       <div className="text-sm tabular-nums text-base-content/70">
         {start.toLocaleString("fa-IR")} تا {end.toLocaleString("fa-IR")} از{" "}
         {totalCount.toLocaleString("fa-IR")}
       </div>
-      <div className="flex items-center gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <label className="flex items-center gap-2 text-sm text-base-content/70">
-          <span className="whitespace-nowrap">تعداد ردیف در صفحه</span>
+          <span className="whitespace-nowrap">ردیف در صفحه</span>
           <select
-            className="select select-bordered select-sm w-20"
+            className="select select-bordered select-sm min-h-11 w-24"
             value={pageSize}
             onChange={(event) =>
               onPageSizeChange(parseKeywordResearchPageSize(event.target.value))
@@ -51,7 +51,7 @@ export function KeywordResearchPagination({
             ))}
           </select>
         </label>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center flex-wrap justify-between gap-2 max-sm:w-full">
           <span className="whitespace-nowrap text-sm tabular-nums text-base-content/70">
             صفحهٔ {page.toLocaleString("fa-IR")} از{" "}
             {totalPages.toLocaleString("fa-IR")}
@@ -59,7 +59,7 @@ export function KeywordResearchPagination({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              className="btn btn-ghost btn-sm btn-square"
+              className="btn btn-ghost btn-sm btn-square min-h-11 min-w-11"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
               aria-label="صفحه قبل"
@@ -68,7 +68,7 @@ export function KeywordResearchPagination({
             </button>
             <button
               type="button"
-              className="btn btn-ghost btn-sm btn-square"
+              className="btn btn-ghost btn-sm btn-square min-h-11 min-w-11"
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
               aria-label="صفحه بعد"

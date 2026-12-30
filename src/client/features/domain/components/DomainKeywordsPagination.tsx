@@ -42,7 +42,7 @@ export function DomainKeywordsPagination({
   const canGoNext = totalPages != null ? page < totalPages : hasNextPage;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 flex-wrap lg:flex-row lg:items-center lg:justify-between">
       <div className="flex items-center gap-2 text-sm text-base-content/70 tabular-nums">
         <span>{formatRange(page, pageSize, totalCount)}</span>
         {isLoading ? (
@@ -50,11 +50,11 @@ export function DomainKeywordsPagination({
         ) : null}
       </div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <label className="flex items-center gap-2 text-sm text-base-content/70">
-          <span className="whitespace-nowrap">تعداد ردیف در صفحه</span>
+          <span className="whitespace-nowrap">ردیف در صفحه</span>
           <select
-            className="select select-bordered select-sm w-20"
+            className="select select-bordered select-sm min-h-11 w-24"
             value={pageSize}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
           >
@@ -66,7 +66,7 @@ export function DomainKeywordsPagination({
           </select>
         </label>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center flex-wrap justify-between gap-2 max-sm:w-full">
           <span className="whitespace-nowrap text-sm tabular-nums text-base-content/70">
             صفحهٔ {page.toLocaleString("fa-IR")}
             {totalPages != null
@@ -120,7 +120,7 @@ function PageLink({
       })}
       aria-label={label}
       aria-disabled={disabled}
-      className={`btn btn-ghost btn-sm btn-square ${disabled ? "btn-disabled" : ""}`}
+      className={`btn btn-ghost btn-sm btn-square min-h-11 min-w-11 ${disabled ? "btn-disabled" : ""}`}
       onClick={(event) => {
         if (disabled) {
           event.preventDefault();

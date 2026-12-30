@@ -1,5 +1,6 @@
 @import "../features/content/cluster-map.css";
 @import "tailwindcss";
+@import "./mobile.css";
 
 @font-face {
   font-family: "IRANYekanWeb";
@@ -239,15 +240,7 @@ select:focus-visible,
   padding-bottom: 0;
 }
 
-/* Touch device optimizations */
-@media (pointer: coarse) {
-  html {
-    touch-action: none;
-  }
-  body {
-    touch-action: pan-x pan-y;
-  }
-}
+/* Native scrolling and pinch zoom stay available. Isolated drag surfaces opt out locally. */
 
 /* Dark mode: neutral interactive surfaces should lift above the panel, not
    sink below it. DaisyUI derives default buttons and the tabs-box well from
@@ -553,9 +546,8 @@ html[data-theme="openseo-dark"] .alert-error {
 
 @media (max-width: 767px) {
   .activity-toast {
-    bottom: calc(4.75rem + env(safe-area-inset-bottom));
-    left: 0.875rem;
-    padding: 0.5rem 0.875rem;
+    /* Announce background reads without hiding the controls under a floating pill. */
+    @apply sr-only;
   }
 }
 
