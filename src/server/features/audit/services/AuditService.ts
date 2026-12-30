@@ -1,3 +1,4 @@
+import { prepareCrawl, type CrawlScope } from "./crawlScope";
 import { storedField } from "../../storedFields";
 import { env, waitUntil } from "cloudflare:workers";
 import {
@@ -30,7 +31,6 @@ import { reconcileRunningAudit } from "@/server/features/audit/services/auditRec
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 
 import {
-  initialNodeCrawlState,
   nodeCrawlStateSchema,
   NODE_AUDIT_MAX_PAGES,
   NODE_AUDIT_PREFIX,
@@ -72,6 +72,8 @@ async function startAudit(input: {
   billingCustomer: BillingCustomerContext;
   projectId: string;
   startUrl: string;
+  scope?: CrawlScope;
+  urls?: string[];
   maxPages?: number;
   lighthouseStrategy?: LighthouseStrategy;
   limitTier: AuditLimitTier;
@@ -83,6 +85,8 @@ async function startAudit(input: {
   }
 
   const nodeRunner = usesNodeAuditRunner();
+  if (!nodeRunner && input.scope && input.scope !== "full")
+    throw new AppError("VALIDATION_ERROR");
   if (nodeRunner && maxPages > NODE_AUDIT_MAX_PAGES)
     throw new AppError(
       "VALIDATION_ERROR",
@@ -126,7 +130,16 @@ async function startAudit(input: {
   const config: AuditConfig = {
     maxPages,
     lighthouseStrategy,
-    ...(nodeRunner ? { crawl: initialNodeCrawlState(startUrl) } : {}),
+    ...(nodeRunner
+      ? {
+          crawl: await prepareCrawl(
+            input.projectId,
+            startUrl,
+            input.scope,
+            input.urls,
+          ),
+        }
+      : {}),
   };
   const workflowInstanceId = nodeRunner
     ? `${NODE_AUDIT_PREFIX}${auditId}`

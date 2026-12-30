@@ -173,6 +173,12 @@ export function Ga4Card({
                 )}
               />
             </div>
+            {report.totals.keyEvents === 0 && (
+              <p className="text-xs leading-6">
+                رویداد کلیدی ثبت نشده است. پیش از نتیجه‌گیری دربارهٔ تعداد
+                سرنخ‌ها، تنظیمات ثبت رویداد را بررسی کنید.
+              </p>
+            )}
             <div className="h-24">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart

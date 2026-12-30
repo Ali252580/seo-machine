@@ -1,4 +1,4 @@
-import { population } from "../audit/services/auditCoverage";
+import { population, savedCrawl } from "../audit/services/auditCoverage";
 import { completedSnapshot } from "../audit/repositories/completedSnapshot";
 import { auditProgress } from "../audit/services/auditProgress";
 import { and, eq, desc } from "drizzle-orm";
@@ -103,7 +103,14 @@ export async function sources(projectId: string) {
     ].slice(0, 200),
     issueCount: issues.length,
     affected: distinct(issues).size,
-    inventory: distinct([...pages, ...inventory, ...curated]).size,
+    inventory: distinct([
+      ...pages,
+      ...inventory,
+      ...curated,
+      ...(latest ? (savedCrawl(latest.config)?.seen ?? []) : []).map((url) => ({
+        url,
+      })),
+    ]).size,
     curated: curated.length,
     wordpress: inventory.filter((p) => p.sources?.includes("wordpress")).length,
     sitemap: inventory.filter((p) => p.sources?.includes("sitemap")).length,

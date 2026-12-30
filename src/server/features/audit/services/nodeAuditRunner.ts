@@ -238,18 +238,19 @@ export async function runNodeAudit(auditId: string, projectId: string) {
           ? (await response.text()).slice(0, 500 * 1024)
           : "";
         const robots = robotsParser(`${origin}/robots.txt`, state.robots);
-        state.sitemaps.push(
-          ...robots
-            .getSitemaps()
-            .filter((url) => {
-              try {
-                return new URL(url).origin === origin;
-              } catch {
-                return false;
-              }
-            })
-            .slice(0, 20),
-        );
+        if (!state.scope || state.scope === "sitemap")
+          state.sitemaps.push(
+            ...robots
+              .getSitemaps()
+              .filter((url) => {
+                try {
+                  return new URL(url).origin === origin;
+                } catch {
+                  return false;
+                }
+              })
+              .slice(0, 20),
+          );
         await checkpoint(crawled, "discovery");
       }
       const robots = robotsParser(`${origin}/robots.txt`, state.robots);
@@ -322,15 +323,16 @@ export async function runNodeAudit(auditId: string, projectId: string) {
           anchor: link.anchor?.slice(0, 100) ?? null,
           nofollow: link.isNofollow,
         }));
-        for (const target of state.edges[page.url])
-          enqueueNodePage(
-            state,
-            target,
-            origin,
-            entry.depth === null ? null : entry.depth + 1,
-            false,
-          );
-        if (page.redirectUrl)
+        if (!state.scope)
+          for (const target of state.edges[page.url])
+            enqueueNodePage(
+              state,
+              target,
+              origin,
+              entry.depth === null ? null : entry.depth + 1,
+              false,
+            );
+        if (!state.scope && page.redirectUrl)
           enqueueNodePage(state, page.redirectUrl, origin, entry.depth, false);
         state.pending.shift();
         crawled++;

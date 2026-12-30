@@ -12,12 +12,16 @@ export function getMaxPagesLimit(isFreePlan: boolean) {
 }
 
 export type LaunchFormValues = {
+  scope: "full" | "sitemap" | "key" | "resume" | "list";
+  urls: string;
   url: string;
   maxPagesInput: string;
   runLighthouse: boolean;
 };
 
 export const DEFAULT_LAUNCH_FORM_VALUES: LaunchFormValues = {
+  scope: "full",
+  urls: "",
   url: "",
   maxPagesInput: String(DEFAULT_AUDIT_PAGES),
   runLighthouse: false,

@@ -67,6 +67,10 @@ export function DeviceRankCell({
   return (
     <div className="flex flex-col items-start gap-1">
       <RankValue result={result} />
+      {result.checkedAt &&
+        Date.now() - Date.parse(result.checkedAt) > 30 * 86400000 && (
+          <span className="text-xs text-base-content/75">نمونهٔ قدیمی</span>
+        )}
       <details className="text-xs font-normal">
         <summary className="cursor-pointer text-base-content/70 py-1">
           {obs.actualListings == null

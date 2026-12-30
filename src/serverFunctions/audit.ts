@@ -28,6 +28,8 @@ export const startAudit = createServerFn({ method: "POST" })
       projectId: context.projectId,
       startUrl: data.startUrl,
       maxPages: data.maxPages,
+      scope: data.scope,
+      urls: data.urls,
       lighthouseStrategy: data.lighthouseStrategy,
       limitTier,
     });

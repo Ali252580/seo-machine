@@ -279,7 +279,7 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
                   <p>ممیزی کامل ثبت نشده است.</p>
                 )}
                 <p>
-                  نشانی‌های شناخته‌شده · {fa(s.inventory)} · صفحات کلیدی{" "}
+                  نشانی‌های کشف‌شده و ثبت‌شده · {fa(s.inventory)} · صفحات کلیدی{" "}
                   {fa(s.curated)}
                 </p>
                 <p>

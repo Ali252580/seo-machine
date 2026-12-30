@@ -10,6 +10,8 @@ import {
 export const startAuditSchema = z.object({
   projectId: z.string().min(1),
   startUrl: z.string().min(1, "URL is required").max(2048),
+  scope: z.enum(["full", "sitemap", "key", "list", "resume"]).optional(),
+  urls: z.array(z.string().trim().max(2048)).max(100).optional(),
   maxPages: z
     .number()
     .int()

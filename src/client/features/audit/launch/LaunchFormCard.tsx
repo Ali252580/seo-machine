@@ -74,7 +74,7 @@ export function LaunchFormCard({
 
           <details className="lg:col-span-12 min-w-0">
             <summary className="cursor-pointer text-sm font-medium">
-              محدودیت صفحات و تنظیمات بررسی سرعت
+              انتخاب صفحات، سقف خزش و بررسی سرعت
             </summary>
             <div className="mt-3 grid w-full grid-cols-1 gap-4 md:grid-cols-2 lg:items-start">
               <LaunchOptions
@@ -90,6 +90,59 @@ export function LaunchFormCard({
                   className="rounded-lg bg-base-200/40 p-3 text-sm leading-7"
                   dir="rtl"
                 >
+                  <launchForm.Field name="scope">
+                    {(field) => (
+                      <>
+                        <label className="block mb-2">
+                          انتخاب صفحات
+                          <select
+                            className="select min-h-11 w-full"
+                            value={field.state.value}
+                            onChange={(e) =>
+                              field.handleChange(
+                                e.target.value as typeof field.state.value,
+                              )
+                            }
+                          >
+                            <option value="full">
+                              کشف خودکار از صفحهٔ شروع و نقشه
+                            </option>
+                            <option value="sitemap">فقط نقشهٔ سایت</option>
+                            <option value="key">فقط صفحات کلیدی پروژه</option>
+                            <option value="resume">
+                              ادامهٔ صف آخرین ممیزی در گزارشی تازه
+                            </option>
+                            <option value="list">فهرست دستی</option>
+                          </select>
+                        </label>
+                        {field.state.value === "list" && (
+                          <launchForm.Field name="urls">
+                            {(list) => (
+                              <label>
+                                هر خط یک نشانی کامل از همین سایت، بدون پارامتر و
+                                حداکثر ۱۰۰ نشانی
+                                <textarea
+                                  dir="ltr"
+                                  className="textarea w-full"
+                                  rows={4}
+                                  value={list.state.value}
+                                  onChange={(e) =>
+                                    list.handleChange(e.target.value)
+                                  }
+                                />
+                              </label>
+                            )}
+                          </launchForm.Field>
+                        )}
+                        {field.state.value !== "full" && (
+                          <p>
+                            بررسی تا سقف انتخاب‌شده انجام می‌شود. لینک‌های دیگر
+                            دنبال نمی‌شوند.
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </launchForm.Field>
                   فقط HTML بررسی می‌شود. ممیزی نیمه‌تمام با باز کردن گزارش یا در
                   نوبت بعد ادامه می‌یابد.
                 </div>
@@ -113,15 +166,16 @@ function LaunchOptions({
 
   return (
     <div className="rounded-lg border border-base-300 bg-base-200/20 p-3 space-y-2">
-      <label className="text-xs font-medium uppercase tracking-wide text-base-content/60">
+      <span className="text-xs font-medium text-base-content/75">
         محدودهٔ بررسی
-      </label>
+      </span>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-base-content/70">حداکثر صفحه‌ها</span>
         <launchForm.Field name="maxPagesInput">
           {(field) => (
             <input
               type="number"
+              aria-label="حداکثر صفحه‌ها"
               min={MIN_PAGES}
               max={maxPagesLimit}
               className="input input-bordered input-sm w-28"

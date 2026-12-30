@@ -207,7 +207,13 @@ export function KeywordResearchPage(input: Props) {
                   : undefined
           }
         />
-
+        <Link
+          className="btn btn-outline min-h-11 whitespace-normal self-start"
+          to="/p/$projectId/quick-wins"
+          params={{ projectId }}
+        >
+          تحقیق از دادهٔ سرچ کنسول بدون خرید دوبارهٔ داده
+        </Link>
         <KeywordResearchSearchBar controller={controller} />
         {controller.hasSearched ? (
           <div className="flex flex-col gap-2">

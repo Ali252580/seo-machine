@@ -7,6 +7,7 @@ import { isCrawlableUrl } from "@/server/lib/audit/url-policy";
 export const NODE_AUDIT_MAX_PAGES = 100;
 export const NODE_AUDIT_PREFIX = "node:";
 export const nodeCrawlStateSchema = z.object({
+  scope: z.enum(["sitemap", "resume", "key", "list"]).optional(),
   leaseUntil: z.number(),
   visibility: z.record(z.string(), proof).optional(),
   robots: z.string().nullable(),

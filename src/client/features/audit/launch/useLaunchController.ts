@@ -35,7 +35,7 @@ function getLaunchValidationErrors(
 
   return createFormValidationErrors({
     fields: {
-      url: "Please enter a URL.",
+      url: "نشانی سایت را وارد کنید.",
     },
   });
 }
@@ -85,7 +85,7 @@ export function useLaunchController({
 
       if (effectiveMaxPages > 500) {
         const confirmed = window.confirm(
-          `You are about to crawl ${effectiveMaxPages.toLocaleString()} pages. This is okay, but it may take a while. Continue?`,
+          `بررسی ${effectiveMaxPages.toLocaleString("fa")} صفحه زمان می‌برد. ادامه می‌دهید؟`,
         );
         if (!confirmed) {
           return;
@@ -97,6 +97,14 @@ export function useLaunchController({
           projectId,
           startUrl: value.url,
           maxPages: effectiveMaxPages,
+          scope: value.scope,
+          urls:
+            value.scope === "list"
+              ? value.urls
+                  .split(/\r?\n/)
+                  .map((u) => u.trim())
+                  .filter(Boolean)
+              : undefined,
           lighthouseStrategy:
             lighthouseAvailable && value.runLighthouse ? "auto" : "none",
         });
@@ -139,6 +147,8 @@ function useLaunchMutations({
     mutationFn: (data: {
       projectId: string;
       startUrl: string;
+      scope: LaunchFormValues["scope"];
+      urls?: string[];
       maxPages: number;
       lighthouseStrategy: "auto" | "none";
     }) => startAudit({ data }),
