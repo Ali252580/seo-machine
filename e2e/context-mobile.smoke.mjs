@@ -5,14 +5,14 @@ import assert from "node:assert/strict";
 const serve = await renderWorkspace(
   {
     "/app.tsx": `import {createRoot} from "react-dom/client";import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {ProjectContextPage} from "@/client/features/projects/project-context/ProjectContextPage";import "@/client/styles/app.css";createRoot(document.querySelector("#root")).render(<QueryClientProvider client={new QueryClient()}><div dir="rtl" className="bg-base-200/60 h-screen overflow-auto p-3"><div className="mx-auto max-w-6xl"><ProjectContextPage projectId="demo"/></div></div></QueryClientProvider>)`,
-    "/rpc.js": `const context={sections:[{key:"business_overview",content:"طراحی و اجرای بام سبز و تراس",updatedBy:"user",updatedAt:"1"},{key:"positioning",content:"بازدید اولیه رایگان است",updatedBy:"user",updatedAt:"1"}],profile:{updated:Date.now(),pages:[],fields:[{key:"positioning",conflict:true,version:"1",summary:"بازدید فقط در تهران رایگان است",sources:[{url:"https://example.com",title:"معرفی خدمات",quote:"بازدید در تهران"}],question:"بازدید رایگان شامل کدام شهرهاست؟",choices:["تهران","همهٔ شهرها"]},{key:"current_goal",summary:"افزایش درخواست مشاوره",sources:[],choices:[]}]},keyPages:[],competitors:[],customSections:[],researchLog:[]};
-export const getProjectContext=async()=>context,getBrain=async()=>({domain:"example.com",total:0}), getImportantPages=async()=>({connected:false}),Link=({children})=>children;
+    "/rpc.tsx": `const context={sections:[{key:"business_overview",content:"طراحی و اجرای بام سبز و تراس",updatedBy:"user",updatedAt:"1"},{key:"positioning",content:"بازدید اولیه رایگان است",updatedBy:"user",updatedAt:"1"}],profile:{updated:Date.now(),pages:[],fields:[{key:"positioning",conflict:true,version:"1",summary:"بازدید فقط در تهران رایگان است",sources:[{url:"https://example.com",title:"معرفی خدمات",quote:"بازدید در تهران"}],question:"بازدید رایگان شامل کدام شهرهاست؟",choices:["تهران","همهٔ شهرها"]},{key:"current_goal",summary:"افزایش درخواست مشاوره",sources:[],choices:[]}]},keyPages:[],competitors:[],customSections:[],researchLog:[]};
+export const getProjectContext=async()=>context,getBrain=async()=>({domain:"example.com",total:0}), getImportantPages=async()=>({connected:false}),Link=({children,className})=><a href="#" className={className}>{children}</a>;
 export async function updateProjectContext({data}){let u=data.updates[0];context.sections.push({key:u.section,content:u.content,updatedBy:"user",updatedAt:"2"});return {...context}} `,
     "/stub.js": "export const RevisionReview=()=>null,revisionInput=()=>null",
   },
   [
-    { find: /^@\/serverFunctions\/.+$/, replacement: "/rpc.js" },
-    { find: "@tanstack/react-router", replacement: "/rpc.js" },
+    { find: /^@\/serverFunctions\/.+$/, replacement: "/rpc.tsx" },
+    { find: "@tanstack/react-router", replacement: "/rpc.tsx" },
     { find: "../../content/RevisionReview", replacement: "/stub.js" },
     { find: "@", replacement: path.resolve("src") },
   ],

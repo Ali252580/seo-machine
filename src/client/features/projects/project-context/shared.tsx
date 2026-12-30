@@ -74,10 +74,12 @@ export function SectionHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between max-sm:[&>.btn]:min-h-11 max-sm:[&>.btn]:w-full max-sm:[&>.btn]:bg-base-200 max-sm:[&>.btn]:text-sm">
       <div className="space-y-0.5">
-        <h2 className="text-sm font-medium text-base-content/50">{title}</h2>
-        {hint ? <p className="text-xs text-base-content/50">{hint}</p> : null}
+        <h2 className="text-base font-bold text-base-content">{title}</h2>
+        {hint ? (
+          <p className="text-xs text-base-content/75 leading-6">{hint}</p>
+        ) : null}
       </div>
       {action}
     </div>
@@ -87,7 +89,7 @@ export function SectionHeader({
 /** Muted panel used when a list has nothing in it yet. */
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-lg border border-dashed border-base-300 px-4 py-3 text-sm text-base-content/60">
+    <p className="rounded-lg border border-dashed border-base-300 px-4 py-3 text-sm leading-6 text-base-content/75">
       {children}
     </p>
   );

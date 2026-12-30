@@ -26,7 +26,7 @@ export function CustomSections({
     <section className="space-y-3">
       <SectionHeader
         title="بخش‌های تکمیلی"
-        hint="اطلاعات پایداری که در بخش‌های بالا جای نمی‌گیرند."
+        hint="نکات دیگری که دستیار باید دربارهٔ این پروژه بداند."
       />
 
       {customSections.length === 0 ? (
@@ -151,7 +151,7 @@ export function ResearchLog({
     <section className="space-y-3">
       <SectionHeader
         title="سابقهٔ پژوهش"
-        hint="پژوهش‌های ثبت‌شده برای جلوگیری از خرید دوبارهٔ همان داده."
+        hint="نتایج قبلی را پیش از سفارش پژوهش جدید بررسی کنید."
       />
 
       {researchLog.length === 0 ? (

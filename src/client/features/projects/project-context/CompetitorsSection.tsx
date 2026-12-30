@@ -80,7 +80,7 @@ export function CompetitorsSection({
 
       {competitors.length === 0 ? (
         adding ? null : (
-          <EmptyState>رقیب اضافه کنید یا از SAM پیشنهاد بگیرید.</EmptyState>
+          <EmptyState>هنوز رقیبی ثبت نکرده‌اید.</EmptyState>
         )
       ) : (
         <ul className={listClass}>

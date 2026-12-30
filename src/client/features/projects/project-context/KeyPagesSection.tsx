@@ -70,8 +70,8 @@ export function KeyPagesSection({
   return (
     <section className="space-y-4" dir="rtl">
       <SectionHeader
-        title={`صفحات مرجع برای SAM (${keyPages.length})`}
-        hint="SAM از توضیحات این صفحات در پیشنهادها و نگارش استفاده می‌کند."
+        title={`صفحات مرجع (${keyPages.length.toLocaleString("fa")})`}
+        hint="دستیار سئو برای نگارش از این صفحات استفاده می‌کند."
         action={
           <button
             type="button"
@@ -84,13 +84,9 @@ export function KeyPagesSection({
         }
       />
 
-      <div className="rounded-xl bg-primary/5 p-4 text-sm leading-7">
-        <p className="font-medium">این فهرست چه کمکی می‌کند؟</p>
-
-        <p className="mt-2 text-xs text-base-content/60">
-          تغییرات فقط در این پروژه ذخیره می‌شوند. صفحات سایت تغییر نمی‌کنند.
-        </p>
-      </div>
+      <p className="text-xs leading-6 text-base-content/75">
+        این فهرست فقط در پروژه ذخیره می‌شود و صفحات سایت را تغییر نمی‌دهد.
+      </p>
 
       {adding ? (
         <div className={listClass}>
@@ -165,7 +161,7 @@ export function KeyPagesSection({
                   </div>
                   <div>
                     <dt className="text-xs text-base-content/60">
-                      راهنمای SAM برای این صفحه
+                      راهنمای دستیار برای این صفحه
                     </dt>
                     <dd className="mt-1 whitespace-pre-wrap break-words text-base-content/75">
                       {page.notes ||
@@ -290,7 +286,7 @@ function KeyPageForm({
         </label>
       </div>
       <label className="block space-y-1 text-sm">
-        <span>راهنمای SAM برای استفاده از این صفحه</span>
+        <span>راهنمای دستیار برای استفاده از این صفحه</span>
         <textarea
           rows={3}
           value={draft.notes}
