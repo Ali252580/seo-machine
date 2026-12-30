@@ -1,3 +1,4 @@
+import { digest } from "./auditValidity";
 import { markProviderRequest } from "@/server/billing/runCredits";
 import { scrub, safeResponse } from "./automationTrust";
 import { AppError, asAppError } from "@/server/lib/errors";
@@ -97,32 +98,35 @@ async function classify(
     return [];
   }
 }
-async function addPages(args: Params, rows: ReturnType<typeof selectedPages>) {
-  let saved = 0;
-  for (let i = 0; i < rows.length; i += 8) {
-    await args.beforeCall();
-    if (!(await args.canSave())) break;
-    const inserted = await db
-      .insert(projectKeyPages)
-      .values(
-        rows.slice(i, i + 8).map((row) => ({
-          ...row,
-          id: crypto.randomUUID(),
-          projectId: args.projectId,
-          url: normalizeKeyPageUrl(row.url),
-          updatedAt: new Date().toISOString(),
-          updatedBy: "sam" as const,
-        })),
-      )
-      .onConflictDoNothing()
-      .returning({ id: projectKeyPages.id });
-    saved += inserted.length;
-  }
-  return saved;
+export async function insertNewPages(
+  projectId: string,
+  rows: ReturnType<typeof selectedPages>,
+  actor: "sam" | "user",
+) {
+  if (!rows.length) return 0;
+  const inserted = await db
+    .insert(projectKeyPages)
+    .values(
+      rows.map((row) => ({
+        ...row,
+        id: crypto.randomUUID(),
+        projectId,
+        url: normalizeKeyPageUrl(row.url),
+        updatedAt: new Date().toISOString(),
+        updatedBy: actor,
+      })),
+    )
+    .returning({ id: projectKeyPages.id });
+  return inserted.length;
+}
+export function pagesRevision(
+  rows: { url: string; topic?: string | null; role: string }[],
+) {
+  return digest(rows.map(({ url, topic, role }) => [url, topic, role]));
 }
 export async function runProjectSetup(
   args: Params,
-): Promise<Pick<SkillRun, "status" | "report" | "diagnostics">> {
+): Promise<Pick<SkillRun, "status" | "report" | "diagnostics" | "additions">> {
   const { projectId, domain, used } = args;
   if (!domain)
     return {
@@ -181,7 +185,7 @@ export async function runProjectSetup(
   const save = await args.canSave();
   const additions = fresh.slice(0, Math.max(0, 100 - context.keyPages.length));
   if (save && additions.length) used.push("add_key_pages");
-  const saved = save ? await addPages(args, additions) : 0;
+  const saved = save ? await insertNewPages(projectId, additions, "sam") : 0;
   const partial =
     !gsc.available ||
     !chosen.length ||
@@ -191,12 +195,19 @@ export async function runProjectSetup(
   return {
     diagnostics: set.diagnostics,
     status: partial ? "partial" : "reviewed",
+    additions: additions.length
+      ? {
+          pages: additions,
+          baseline: pagesRevision(context.keyPages),
+          applied: !!saved,
+        }
+      : undefined,
     report: [
       summary,
       !chosen.length
         ? "مدل فهرست معتبری از صفحات کلیدی برنگرداند."
         : !save
-          ? "ثبت خودکار خاموش است. برای افزودن صفحات، این مرحله را دستی اجرا کنید."
+          ? "هیچ تغییری ثبت نشد. صفحات پیشنهادی را پیش از افزودن بررسی کنید."
           : count(saved) +
             " صفحهٔ کلیدی جدید به شناخت‌نامه اضافه شد. صفحات قبلی حفظ شدند.",
       ...(additions.length < fresh.length

@@ -1,3 +1,5 @@
+import { contentClustersSchema } from "./contentClusters";
+import { KEY_PAGE_ROLES } from "@/types/schemas/projectContext";
 import { z } from "zod";
 import { sort } from "remeda";
 import { writingTopicSchema } from "./writingTopic";
@@ -25,7 +27,11 @@ const marketCheckSchema = z.object({
     .array(
       z.object({
         title: z.string().max(160),
-        detail: z.string().max(650),
+        detail: z.string().max(850),
+        kind: z.string().optional(),
+        asset: z.string().optional(),
+        contact: z.string().optional(),
+        qualified: z.boolean().optional(),
         sources: z.array(z.string().url().max(2048)).max(5),
       }),
     )
@@ -33,8 +39,48 @@ const marketCheckSchema = z.object({
 });
 export type MarketCheck = z.infer<typeof marketCheckSchema>;
 export const skillRunSchema = skillReportSchema.extend({
+  additions: z
+    .object({
+      baseline: z.string(),
+      applied: z.boolean(),
+      pages: z
+        .array(
+          z.object({
+            url: z.string(),
+            topic: z.string().nullable(),
+            role: z.enum(KEY_PAGE_ROLES),
+          }),
+        )
+        .max(15)
+        .optional(),
+      groups: contentClustersSchema.optional(),
+    })
+    .optional(),
   scope: z
     .object({
+      property: z.string().optional(),
+      type: z.string().optional(),
+      dataState: z.string().optional(),
+      sourceScope: z.string().optional(),
+      dimension: z.string().optional(),
+      timeZone: z.string().optional(),
+      uiTimeZone: z.string().optional(),
+      aggregation: z.string().optional(),
+      periods: z
+        .record(
+          z.string(),
+          z.object({ startDate: z.string(), endDate: z.string() }),
+        )
+        .optional(),
+      filters: z
+        .array(
+          z.object({
+            dimension: z.string(),
+            operator: z.string(),
+            expression: z.string(),
+          }),
+        )
+        .optional(),
       scopeHash: z.string(),
       snapshotId: z.string(),
       fetchedAt: z.string(),

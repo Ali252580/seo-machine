@@ -31,7 +31,7 @@ import {
   topicMessages,
 } from "@/shared/writingTopic";
 import {
-  getAutomationEnabled,
+  writePermit,
   AUTO_PAGES_KEY,
   AUTO_CLUSTERS_KEY,
 } from "./automationSettings";
@@ -139,6 +139,9 @@ export async function runModelSkill({
     };
   } else if (name === "keyword-clustering") {
     const { runKeywordClustering } = await import("./runKeywordClustering");
+    const permitted = requested
+      ? async () => saveClusters
+      : await writePermit(projectId, AUTO_CLUSTERS_KEY);
     report = await runKeywordClustering({
       projectId,
       domain: owner.domain,
@@ -146,24 +149,20 @@ export async function runModelSkill({
       beforeCall,
       textModel,
       customer,
-      canSave: async () =>
-        requested
-          ? saveClusters
-          : (await isEnabled()) &&
-            (await getAutomationEnabled(projectId, AUTO_CLUSTERS_KEY)),
+      canSave: async () => (await isEnabled()) && (await permitted()),
     });
   } else if (name === "seo-project-setup") {
     const { runProjectSetup } = await import("./runProjectSetup");
+    const permitted = requested
+      ? async () => saveNewPages
+      : await writePermit(projectId, AUTO_PAGES_KEY);
     report = await runProjectSetup({
       projectId,
       domain: owner.domain,
       customer,
       used,
       beforeCall,
-      canSave: async () =>
-        requested
-          ? saveNewPages
-          : await getAutomationEnabled(projectId, AUTO_PAGES_KEY),
+      canSave: async () => (await isEnabled()) && (await permitted()),
     });
   } else if (name !== "seo-coach") {
     const { runMarketReview } = await import("./runMarketReview");

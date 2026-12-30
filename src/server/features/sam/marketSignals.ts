@@ -47,6 +47,8 @@ export function marketSignals(html: string, base: string) {
     doc.children,
   );
   let phone = false;
+  let telCount = 0;
+  const outbound = new Set<string>();
   let contact: string | undefined;
   let policy: string | undefined;
   let best = ruleLabels.length;
@@ -55,6 +57,7 @@ export function marketSignals(html: string, base: string) {
     if (!href || href.length > 2048) continue;
     if (/^tel:\s*\+?[\s()۰-۹٠-٩0-9.-]*[۰-۹٠-٩0-9]/i.test(href)) {
       phone = true;
+      telCount++;
       continue;
     }
     if (!URL.canParse(href, base)) continue;
@@ -66,6 +69,8 @@ export function marketSignals(html: string, base: string) {
       !pageKey(u.href, host(u.href))
     )
       continue;
+    if (host(u.href) !== host(base) && outbound.size < 500)
+      outbound.add(host(u.href));
     if (
       !contact &&
       host(u.href) === host(base) &&
@@ -84,5 +89,12 @@ export function marketSignals(html: string, base: string) {
       policy = u.href;
     }
   }
-  return { phone, contact, localSchema, policy };
+  return {
+    phone,
+    contact,
+    localSchema,
+    policy,
+    telCount,
+    outbound: [...outbound],
+  };
 }

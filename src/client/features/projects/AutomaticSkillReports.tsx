@@ -36,8 +36,8 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
           skill,
           analyst,
           revision: settings.data?.policy.revision,
-          saveClusters: skill === "keyword-clustering",
-          saveNewPages: skill === "seo-project-setup",
+          saveClusters: false,
+          saveNewPages: false,
         },
       }),
     onSuccess: async () => {
@@ -98,9 +98,9 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
     const label = analyst
       ? "تحلیل تکمیلی با اعتبار"
       : name === "keyword-clustering"
-        ? "اجرا و ثبت در نقشه"
+        ? "اجرا و پیش‌نمایش نقشه"
         : name === "seo-project-setup"
-          ? "اجرا و ثبت صفحات"
+          ? "اجرا و پیش‌نمایش صفحات"
           : find(name)
             ? "اجرای دوباره"
             : "اجرا";

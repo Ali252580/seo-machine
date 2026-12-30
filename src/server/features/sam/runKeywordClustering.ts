@@ -1,3 +1,4 @@
+import { digest } from "./auditValidity";
 import { markProviderRequest } from "@/server/billing/runCredits";
 import { evidenceJson, safeResponse } from "./automationTrust";
 import { generateText, Output } from "ai";
@@ -40,7 +41,7 @@ export async function runKeywordClustering({
   textModel,
   beforeCall,
   canSave,
-}: Params): Promise<Pick<SkillRun, "report" | "status">> {
+}: Params): Promise<Pick<SkillRun, "report" | "status" | "additions">> {
   const [data, existing, inventory, context] = await Promise.all([
     clusteringEvidence(projectId, domain),
     readContentClusters(projectId),
@@ -176,6 +177,7 @@ export async function runKeywordClustering({
     " صفحهٔ پشتیبان " +
     (save ? "به نقشه اضافه شد." : "پیشنهاد شد. ثبت در نقشه فعال نبود.");
   return {
+    additions: { groups, baseline: digest(existing), applied: save },
     status: invalid || failures.size ? "partial" : "reviewed",
     report: [
       summary,

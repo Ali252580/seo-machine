@@ -34,6 +34,30 @@ export function ClusteringPreview({ projectId }: { projectId: string }) {
             عبارت‌ها بر اساس نشانی صفحه کنار هم قرار گرفته‌اند. مدل اجرا نشده و
             نقشهٔ پروژه تغییر نکرده است.
           </p>
+          <details>
+            <summary className="cursor-pointer py-2">
+              جزئیات عبارت‌ها و دلیل کنارگذاری
+            </summary>
+            <p>
+              چند مقصد برای یک عبارت به بررسی قصد جست‌وجو نیاز دارد. این نشانه
+              به‌تنهایی رقابت داخلی را ثابت نمی‌کند.
+            </p>
+            {preview.data.mapping?.map((r) => (
+              <p key={r.id} className="[overflow-wrap:anywhere]">
+                {r.id.toLocaleString("fa")} · {r.query} · {r.intent} ·{" "}
+                {r.reason === "brand"
+                  ? "برند"
+                  : r.reason === "duplicate"
+                    ? "تکراری"
+                    : r.reason === "invalid"
+                      ? "نامعتبر"
+                      : r.multi
+                        ? "چند مقصد"
+                        : "قابل بررسی"}{" "}
+                · <PageName url={r.url} />
+              </p>
+            ))}
+          </details>
           {preview.data.pages.map(({ url, terms }) => (
             <details
               key={url}

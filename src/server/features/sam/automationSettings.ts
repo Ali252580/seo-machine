@@ -56,3 +56,23 @@ export async function setAutomationEnabled(
     });
   return { enabled };
 }
+
+export async function writePermit(projectId: string, key: string) {
+  const read = async () => {
+    const [r] = await db
+      .select({
+        at: projectContextSections.updatedAt,
+        enabled: projectContextSections.content,
+      })
+      .from(projectContextSections)
+      .where(
+        and(
+          eq(projectContextSections.projectId, projectId),
+          eq(projectContextSections.key, key),
+        ),
+      );
+    return r?.enabled === "true" ? r.at : null;
+  };
+  const start = await read();
+  return async () => !!start && start === (await read());
+}

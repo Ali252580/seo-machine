@@ -26,6 +26,43 @@ export function MarketCheckPanel({
   const title = local ? "اولویت اصلاحات محلی" : "شرایط پذیرش و هزینه";
   return (
     <section className="rounded-xl border border-base-300 p-3 text-sm leading-7">
+      {local && (
+        <div className="mb-3">
+          <div className="flex flex-wrap gap-2">
+            <a
+              className="btn btn-sm btn-outline min-h-11"
+              href="#local-onpage"
+              onClick={(e) => {
+                e.preventDefault();
+                e.currentTarget
+                  .closest("section")
+                  ?.querySelector("h3")
+                  ?.scrollIntoView({ block: "nearest" });
+              }}
+            >
+              داخل سایت
+            </a>
+            <a
+              className="btn btn-sm btn-outline min-h-11"
+              href="#search-console-actions"
+              onClick={(e) => e.currentTarget.closest("dialog")?.close()}
+            >
+              جست‌وجوی طبیعی
+            </a>
+            <details>
+              <summary className="btn btn-sm btn-outline min-h-11">
+                نقشه و نمایهٔ گوگل
+              </summary>
+              <p>
+                سنجش نقشه برای ایران در این برنامه در دسترس نیست. برای سایر
+                کشورها هم محل و نمایه باید تأیید شوند. محدودهٔ خدمت را با نشانی
+                فیزیکی یکی نگیرید. اطلاعات تماس و نشانی را فقط پس از تأیید وارد
+                کنید.
+              </p>
+            </details>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 items-center justify-between">
         <h3 className="font-bold">{title}</h3>
         {canManage && (

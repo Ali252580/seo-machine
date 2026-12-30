@@ -1,3 +1,4 @@
+import { relation } from "./automationEvidence";
 import type { MarketCheck, SkillRun } from "@/shared/automaticSkills";
 import { sort } from "remeda";
 import { inspect, type Page } from "./marketRead";
@@ -22,7 +23,7 @@ const ads =
 const editorial =
   /ارسال مقاله|راهنمای نویسندگان|ارتباط با تحریریه|write for us|submission guidelines/i;
 
-async function prospect(p: Page) {
+async function prospect(p: Page, own?: string) {
   // One explicit policy link at most. Use the same validated, bounded reader as the original page.
   const rules = p.policy && p.policy !== p.url ? await inspect(p.policy) : null;
   const evidence = text(p) + (rules ? " " + text(rules) : "");
@@ -50,9 +51,31 @@ async function prospect(p: Page) {
       : submission
         ? "بررسی تحریریه"
         : "نیاز به شواهد بیشتر";
+  const kind = own ? relation(p, own) : "unknown";
+  const label = {
+    existing_link: "پیوند به دامنه دیده شد. بررسی پیوند موجود",
+    unlinked_mention: "نام برند در نمونه بدون پیوند مشاهده شد",
+    potential_editorial: "گزینهٔ تحریریه",
+    directory_candidate: "گزینهٔ فهرست",
+    unknown: "ارتباط تأیید نشده",
+  }[kind];
   const item: Item = {
+    kind,
+    asset: own,
+    contact: p.contact,
+    qualified:
+      kind === "potential_editorial" && !!p.contact && !costs && !advertising,
     title: host(p.url).slice(0, 100) + " · " + state,
     detail: [
+      ...(own
+        ? [
+            label +
+              " · " +
+              (p.contact
+                ? "مسیر تماس عمومی دیده شد."
+                : "مسیر تماس نامشخص است."),
+          ]
+        : []),
       condition,
       price,
       p.policy && !rules ? "صفحهٔ شرایط یا تبلیغات خوانده نشد." : "",
@@ -62,7 +85,11 @@ async function prospect(p: Page) {
     ]
       .filter(Boolean)
       .join(" "),
-    sources: rules ? [p.url, rules.url] : [p.url],
+    sources: [
+      p.url,
+      ...(rules ? [rules.url] : []),
+      ...(own && p.contact ? [p.contact] : []),
+    ],
   };
   return {
     item,
@@ -75,8 +102,13 @@ async function prospect(p: Page) {
           : 2,
   };
 }
-export async function prospectChecks(pages: Page[]): Promise<MarketCheck> {
-  const rows = await Promise.all(pages.slice(0, 5).map(prospect));
+export async function prospectChecks(
+  pages: Page[],
+  own?: string,
+): Promise<MarketCheck> {
+  const rows = await Promise.all(
+    pages.slice(0, 5).map((p) => prospect(p, own)),
+  );
   return {
     note: "این موارد برای بررسی اولیه‌اند. پذیرش لینک و مبلغ همکاری تأیید نشده‌اند.",
     urls: pages.slice(0, 5).map((p) => p.url),
@@ -141,7 +173,11 @@ export function localChecks(pages: Page[]): MarketCheck {
       (items.length
         ? "ترتیب پیشنهادی بر اساس دسترسی به تماس و نوع صفحه است."
         : "برای این موارد اولویت اصلاح مشخصی پیدا نشد.") +
-      " رتبهٔ نقشه سنجیده نشد.",
+      " رتبهٔ نقشه سنجیده نشد." +
+      (pages.every((p) => p.telCount !== undefined)
+        ? " کل پیوندهای tel در نمونه · " +
+          fa(pages.reduce((a, p) => a + (p.telCount ?? 0), 0))
+        : ""),
   };
 }
 
@@ -164,7 +200,12 @@ export async function checkStoredMarket(
   );
   if (!pages.length) return null;
   const unique = [...new Map(pages.map((page) => [page.url, page])).values()];
-  const check = local ? localChecks(unique) : await prospectChecks(unique);
+  const check = local
+    ? localChecks(unique)
+    : await prospectChecks(
+        unique,
+        domain.includes("://") ? domain : "https://" + domain + "/",
+      );
   return {
     ...check,
     note:

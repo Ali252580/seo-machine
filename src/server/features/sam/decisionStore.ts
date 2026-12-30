@@ -34,6 +34,8 @@ const entry = z.object({
   baseline: z.string(),
   kpi: z.string(),
   earliest: z.string().optional(),
+  rule: z.string().optional(),
+  observation: z.string().optional(),
 });
 import type { decisionInput } from "@/shared/decisionInput";
 type Input = z.infer<typeof decisionInput>;
@@ -122,6 +124,7 @@ async function resolve(input: Input) {
       baseline: snapshot,
       kpi: item.auditId ? "technical" : "ctr",
       technical: !!item.auditId,
+      rule: item.origin?.auditType,
     };
   }
   const data = await readProjectChanges(projectId);
@@ -152,6 +155,7 @@ async function resolve(input: Input) {
     baseline: snapshot,
     kpi: "clicks",
     technical: false,
+    rule: undefined,
   };
 }
 export async function commitDecision(
@@ -187,7 +191,6 @@ export async function commitDecision(
   if (
     action === "recheck" &&
     (old?.state !== "verifying" ||
-      technical ||
       !old.earliest ||
       Date.parse(old.earliest) > Date.now())
   )
@@ -203,10 +206,11 @@ export async function commitDecision(
           : action === "cancel"
             ? "cancelled"
             : "verifying";
-  if (action === "recheck" && old) {
-    const { measureDecision } = await import("./measureDecision");
-    state = await measureDecision(projectId, page, old.at, kpi);
-  }
+  const result =
+    action === "recheck" && old
+      ? await verifyDecision(old, domain, projectId)
+      : null;
+  if (result) state = result.state;
   const event = { state, actor, at };
   const next = entry.parse({
     id,
@@ -215,6 +219,8 @@ export async function commitDecision(
     brief,
     baseline,
     kpi,
+    rule: selected.rule,
+    observation: result?.note,
     revision: revision + 1,
     ...event,
     at: action === "recheck" ? old?.at : at,
@@ -231,7 +237,7 @@ export async function commitDecision(
     updatedAt: at,
     updatedBy: "user" as const,
   };
-  const result = old
+  const stored = old
     ? await db
         .update(records)
         .set(payload)
@@ -248,6 +254,38 @@ export async function commitDecision(
         .values(payload)
         .onConflictDoNothing()
         .returning({ key: records.key });
-  if (!result.length) conflict();
+  if (!stored.length) conflict();
   return { id, state };
+}
+
+async function verifyDecision(
+  old: z.infer<typeof entry>,
+  domain: string,
+  projectId: string,
+): Promise<{ state: z.infer<typeof status>; note: string }> {
+  if (old.kpi === "technical") {
+    const { checkPage } = await import("./technicalRecheck");
+    const obs = await checkPage(old.page, old.rule ?? "", domain);
+    return {
+      state:
+        obs.hit === null ? "verifying" : obs.hit ? "no_change" : "verified",
+      note:
+        obs.at +
+        " · " +
+        (obs.hit === null
+          ? "امکان تشخیص با یک صفحه نیست. ممیزی لازم است."
+          : obs.hit
+            ? "ایراد همچنان دیده شد."
+            : "این نشانه در HTML نمونه دیده نشد. وضعیت ایندکس جداگانه بررسی شود."),
+    };
+  }
+  const { measureDecision } = await import("./measureDecision");
+  const state = await measureDecision(projectId, old.page, old.at, old.kpi);
+  return {
+    state,
+    note:
+      state === "verifying"
+        ? "دادهٔ نهایی یا نمونهٔ کافی در دسترس نیست."
+        : "دو دورهٔ ۲۸ روزه · تغییر تقاضا و فصل می‌توانند روی نتیجه اثر بگذارند.",
+  };
 }

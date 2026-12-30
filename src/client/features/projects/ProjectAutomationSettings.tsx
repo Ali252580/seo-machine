@@ -1,3 +1,4 @@
+import { AutomationCalendar } from "./AutomationCalendar";
 import { AutomationPolicyForm } from "./AutomationPolicyForm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -162,12 +163,19 @@ export function ProjectAutomationSettings({
         )}
       </div>
       {settings.data?.policy && (
-        <AutomationPolicyForm
-          key={settings.data.policy.revision}
-          projectId={projectId}
-          policy={settings.data.policy}
-          owner={settings.data.canBudget}
-        />
+        <>
+          <AutomationCalendar
+            projectId={projectId}
+            policy={settings.data.policy}
+            enabled={settings.data.skillsEnabled}
+          />
+          <AutomationPolicyForm
+            key={settings.data.policy.revision}
+            projectId={projectId}
+            policy={settings.data.policy}
+            owner={settings.data.canBudget}
+          />
+        </>
       )}
       {save.isPending && <p role="status">در حال ذخیره…</p>}
       {settings.data && !settings.data.canManage && (

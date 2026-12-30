@@ -1,3 +1,4 @@
+import { useSources } from "./AutomationCalendar";
 import { DecisionActions } from "./DecisionActions";
 import { diagnose } from "@/shared/searchDecision";
 import { getProjectAutomation } from "@/serverFunctions/automation";
@@ -15,6 +16,7 @@ import {
 const comparison = { dateRange: "last_28_days", country: "irn" } as const;
 
 export function SearchConsoleActions({ projectId }: { projectId: string }) {
+  const sources = useSources(projectId);
   const query = useQuery({
     queryKey: ["searchPerformanceChanges", projectId, "page", comparison],
     queryFn: () =>
@@ -109,7 +111,12 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
           {losses.map(({ key, previous, current, clickChange }) => {
             if (!previous || !current || clickChange === null) return null;
             const { instruction, state, ctrEffect, impressionEffect } =
-              diagnose(previous, current, policy);
+              diagnose(
+                previous,
+                current,
+                policy,
+                sources.data?.critical.includes(key),
+              );
             return (
               <li
                 key={key}

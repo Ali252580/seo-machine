@@ -220,6 +220,11 @@ async function executeSkill(
   }
   const run: SkillRun = {
     ...report,
+    ...(name === "link-prospecting" && report.marketCheck
+      ? {
+          qualified: report.marketCheck.items.filter((i) => i.qualified).length,
+        }
+      : {}),
     runId: control.id,
     durationMs: Date.now() - Date.parse(now),
     lastSuccess:

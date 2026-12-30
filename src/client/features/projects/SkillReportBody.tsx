@@ -1,3 +1,4 @@
+import { ReviewAdditions } from "./ReviewAdditions";
 import { ReadDiagnostics } from "./ReadDiagnostics";
 import { formatPersianDate } from "@/shared/format";
 import { Link } from "@tanstack/react-router";
@@ -27,6 +28,24 @@ export function ReportBody({
         <p className="text-sm">
           کسر از اعتبار سازمان در این اجرا ·{" "}
           {current.chargedCredits.toLocaleString("fa")} اعتبار
+        </p>
+      )}
+      {current.additions && (
+        <ReviewAdditions
+          key={current.runId}
+          projectId={projectId}
+          run={current}
+          canManage={canManage}
+        />
+      )}
+      {current.qualified !== undefined && (
+        <p>
+          گزینه‌های دارای مسیر تماس و شواهد تحریریه ·{" "}
+          {current.qualified.toLocaleString("fa")}
+          {!!current.qualified &&
+            current.chargedCredits !== undefined &&
+            " · اعتبار به ازای هر گزینه " +
+              (current.chargedCredits / current.qualified).toLocaleString("fa")}
         </p>
       )}
       <ReadDiagnostics current={current} />

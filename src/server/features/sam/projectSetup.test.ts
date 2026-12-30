@@ -68,7 +68,7 @@ it("suggests pages without writes when off, preserves existing key pages and rep
       pages: [{ url, title: "example", text: "A".repeat(90) }],
     }));
     spy.save.mockReturnValue({
-      onConflictDoNothing: () => ({ returning: async () => [{ id: "test" }] }),
+      returning: async () => [{ id: "test" }],
     });
     await runProjectSetup({ ...config, used: [], canSave: async () => false });
     expect(spy.save).not.toHaveBeenCalled();

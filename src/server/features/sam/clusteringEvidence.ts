@@ -1,3 +1,4 @@
+import { termMap } from "./automationEvidence";
 import { normalizeEscapes } from "@/shared/urlEscapes";
 import { projectSearch } from "@/server/features/content/pillarSearchConsole";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
@@ -119,6 +120,10 @@ export function previewByPage(
   data: Awaited<ReturnType<typeof clusteringEvidence>>,
 ) {
   const groups = new Map<string, Set<string>>();
+  const mapping = termMap(
+    data.pairs,
+    data.pairs[0]?.url ?? "https://invalid.example/",
+  );
   for (const { url, query } of data.pairs) {
     const key = normalizeEscapes(url);
     const terms = groups.get(key) ?? new Set<string>();
@@ -126,6 +131,7 @@ export function previewByPage(
     groups.set(key, terms);
   }
   return {
+    mapping,
     note: data.note,
     queryCount: new Set(data.pairs.map((p) => p.query)).size,
     savedCount: data.keywords.length,

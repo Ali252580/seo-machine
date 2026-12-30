@@ -7,6 +7,8 @@ export type Page = {
   title: string;
   excerpt: string;
   phone: boolean;
+  telCount?: number;
+  outbound?: string[];
   localSchema: boolean;
   contact?: string;
   policy?: string;

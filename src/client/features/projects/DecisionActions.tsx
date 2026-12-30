@@ -82,8 +82,10 @@ export function DecisionActions({
           {(current === "approved" || current === "assigned") &&
             button("done", "تغییر را انجام دادم")}
           {current === "verifying" &&
-            !technical &&
-            button("recheck", "سنجش دو دورهٔ ۲۸ روزه")}
+            button(
+              "recheck",
+              technical ? "بازآزمایی همین صفحه" : "سنجش دو دورهٔ ۲۸ روزه",
+            )}
           {current === "verifying" && (
             <span className="text-xs">
               {technical

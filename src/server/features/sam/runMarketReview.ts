@@ -1,3 +1,4 @@
+import { identity, classifications } from "./automationEvidence";
 import { markProviderRequest } from "@/server/billing/runCredits";
 import { evidenceJson, safeResponse } from "./automationTrust";
 import { compareObserved, clean, normalize } from "./marketComparison";
@@ -287,10 +288,15 @@ async function summarize({
       !clean(action)
     )
       continue;
+    const kind = identity(p, domain, compare && !proposed);
+    if (!local && kind === "OWN_BRAND") continue;
     chosen.add(id);
     lines.push(
       "**" +
-        (local ? clean(p.title) : host(p.url)) +
+        (local
+          ? clean(p.title)
+          : host(p.url) +
+            (compare || discover ? " · " + classifications[kind] : "")) +
         "**\n\n" +
         p.url +
         (normalize(p.title + " " + p.excerpt).includes(normalize(proof))
@@ -309,7 +315,9 @@ async function summarize({
       const evidence = compareObserved(home, p);
       if (!evidence) continue;
       chosen.add(id);
-      lines.push(evidence);
+      lines.push(
+        classifications[identity(p, domain, !proposed)] + " · " + evidence,
+      );
     }
   }
   if (!chosen.size)
@@ -330,7 +338,7 @@ async function summarize({
       " صفحه نشانهٔ ساختاریافتهٔ کسب‌وکار محلی داشتند. رتبهٔ نقشه اندازه‌گیری نشد."
     : compare
       ? (proposed
-          ? "مقایسه با پیشنهادهای سام از جست‌وجوی قبلی. این رقبا در شناخت‌نامه ثبت نشده‌اند."
+          ? "بررسی شباهت موضوعی، بدون تأیید رقابت تجاری یا رتبه. مقایسه با پیشنهادهای سام از جست‌وجوی قبلی. این رقبا در شناخت‌نامه ثبت نشده‌اند."
           : "مقایسه با رقبای ثبت‌شده در شناخت‌نامه.") +
         " برداشت‌ها محدود به صفحات نمونه است."
       : discover
@@ -361,6 +369,7 @@ async function summarize({
         ? {
             marketCheck: await prospectChecks(
               Array.from(chosen, (id) => pages[id]),
+              home.url,
             ),
           }
         : {}),
