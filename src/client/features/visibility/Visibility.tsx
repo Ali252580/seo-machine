@@ -36,37 +36,38 @@ export function Visibility({ projectId }: { projectId: string }) {
       className="mx-auto max-w-6xl min-w-0 w-full overflow-auto space-y-4 px-3 py-4 sm:px-6 sm:py-6 text-sm leading-7 [overflow-wrap:anywhere] [&_button]:min-h-11 [&_summary]:min-h-11 [&_summary]:content-center"
     >
       <header className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-lg sm:text-2xl font-bold">
-          معرفی سایت به هوش مصنوعی
-        </h1>
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold">
+            معرفی سایت به هوش مصنوعی
+          </h1>
+          {profile.data && (
+            <div className="flex items-center gap-1.5 text-xs mt-1 text-base-content/65">
+              <ShieldCheck
+                size={15}
+                className="text-emerald-600"
+                aria-hidden="true"
+              />
+              <span className="sr-only">دامنهٔ تأییدشده</span>
+              <bdi dir="ltr">{profile.data.host}</bdi>
+            </div>
+          )}
+        </div>
         {profile.data && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {profile.data.current && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm text-primary"
-                onClick={() => {
-                  const panel = document.getElementById("visibility-brand");
-                  if (panel instanceof HTMLDetailsElement) {
-                    panel.open = true;
-                    panel.querySelector("summary")?.focus();
-                    panel.scrollIntoView({ block: "start" });
-                  }
-                }}
-              >
-                اطلاعات برند
-              </button>
-            )}
-            <ShieldCheck
-              size={17}
-              className="text-emerald-600"
-              aria-hidden="true"
-            />
-            دامنهٔ تأییدشده{" "}
-            <bdi dir="ltr" className="font-semibold">
-              {profile.data.host}
-            </bdi>
-          </div>
+          <ProfileForm
+            key={JSON.stringify([
+              sessionProject,
+              profile.data.host,
+              profile.data.current?.id,
+            ])}
+            approved={approved === sessionProject}
+            data={profile.data}
+            account={account}
+            projectId={projectId}
+            onSaved={() => {
+              setApproved(sessionProject);
+              void profile.refetch();
+            }}
+          />
         )}
       </header>
       {profile.isPending ? (
@@ -91,16 +92,6 @@ export function Visibility({ projectId }: { projectId: string }) {
               اطلاعات برند تأیید و ذخیره شد.
             </p>
           )}
-          <ProfileForm
-            approved={approved === sessionProject}
-            data={profile.data}
-            account={account}
-            projectId={projectId}
-            onSaved={() => {
-              setApproved(sessionProject);
-              void profile.refetch();
-            }}
-          />
           {profile.data.current ? (
             <Workspace
               projectId={projectId}
@@ -113,8 +104,9 @@ export function Visibility({ projectId }: { projectId: string }) {
                 شناسایی برند هنوز بررسی نشده است
               </h2>
               <p>
-                ابتدا اطلاعات برند را تأیید کنید. سپس نام برند، راه تماس و
-                دسترسی خزنده‌ها را در صفحات سایت بررسی کنید.
+                {profile.data.manage
+                  ? "برای شروع، پیشنهاد برند را در بالای صفحه بررسی و تأیید کنید."
+                  : "پس از تأیید اطلاعات برند توسط مدیر پروژه، امکان بررسی فراهم می‌شود."}
               </p>
             </section>
           )}

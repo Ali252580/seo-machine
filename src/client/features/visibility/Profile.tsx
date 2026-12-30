@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { FileSearch, X } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { BrandPreview, fields, type Proposal } from "./BrandPreview";
 import {
@@ -34,6 +35,8 @@ type Props = {
 };
 export function ProfileForm(props: Props) {
   const { data, projectId, account } = props;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [visited, setVisited] = useState(false);
   const version = data.current?.version ?? 0;
   const proposal = useQuery({
     queryKey: ["brand-proposal", account, projectId, data.host, version],
@@ -45,27 +48,82 @@ export function ProfileForm(props: Props) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  if (data.manage && proposal.isFetching)
-    return (
-      <section
-        id="visibility-brand"
-        role="status"
-        className="rounded-xl border border-base-300 p-4"
-      >
-        <span className="loading loading-spinner loading-sm align-middle ms-1" />{" "}
-        در حال خواندن صفحات عمومی سایت و بررسی اطلاعات برند…
-      </section>
-    );
+  if (!data.current && !data.manage) return null;
   const fresh =
-    proposal.data?.version === version && proposal.data?.host === data.host
+    !props.approved &&
+    proposal.data?.version === version &&
+    proposal.data.host === data.host
       ? proposal.data.profile
       : undefined;
+  const review =
+    data.manage &&
+    !props.approved &&
+    (proposal.isFetching || !!fresh || !data.current);
   return (
-    <Editor
-      {...props}
-      fresh={props.approved ? undefined : fresh}
-      retry={() => void proposal.refetch()}
-    />
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-controls="visibility-brand"
+        className={
+          "btn btn-sm gap-2 " +
+          (data.current
+            ? "btn-outline border-base-300 bg-base-100 text-primary hover:bg-base-200"
+            : "btn-primary")
+        }
+        onClick={() => {
+          setVisited(true);
+          dialog.current?.showModal();
+        }}
+      >
+        <FileSearch size={17} aria-hidden="true" />
+        {review ? "بررسی پیشنهاد برند" : "اطلاعات برند"}
+      </button>
+      <dialog
+        ref={dialog}
+        id="visibility-brand"
+        aria-labelledby="brand-dialog-title"
+        className="fixed inset-0 m-auto w-[min(94vw,44rem)] max-w-none max-h-[90dvh] rounded-2xl bg-base-100 text-base-content p-0 shadow-xl backdrop:bg-black/40 overscroll-contain overflow-y-auto"
+        dir="rtl"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-base-300 bg-base-100 px-4 py-2 sm:px-6">
+          <h2 id="brand-dialog-title" className="text-base font-bold">
+            {review ? "بررسی پیشنهاد برند" : "اطلاعات برند"}
+          </h2>
+          <button
+            type="button"
+            aria-label="بستن پنجرهٔ برند"
+            className="btn btn-ghost btn-circle btn-sm min-w-11"
+            onClick={() => dialog.current?.close()}
+          >
+            <X size={19} aria-hidden="true" />
+          </button>
+        </div>
+        {visited && (
+          <div className="p-4 sm:px-6">
+            {proposal.isFetching ? (
+              <p role="status" className="flex items-center gap-2 py-4">
+                <span
+                  className="loading loading-spinner loading-sm"
+                  aria-hidden="true"
+                />
+                در حال بررسی صفحات سایت…
+              </p>
+            ) : (
+              <Editor
+                {...props}
+                fresh={fresh}
+                retry={() => void proposal.refetch()}
+                onSaved={() => {
+                  dialog.current?.close();
+                  props.onSaved();
+                }}
+              />
+            )}
+          </div>
+        )}
+      </dialog>
+    </>
   );
 }
 function Editor({
@@ -110,18 +168,7 @@ function Editor({
     },
   });
   return (
-    <details
-      id="visibility-brand"
-      open={!p || !!fresh}
-      className="rounded-2xl border border-base-300 bg-base-100 p-4"
-    >
-      <summary className="cursor-pointer font-bold">
-        {fresh && !original
-          ? "پیشنهاد خودکار برند · " + fresh.name
-          : p
-            ? "اطلاعات برند · " + p.name + " · نسخهٔ " + data.current?.version
-            : "تأیید اطلاعات برند"}
-      </summary>
+    <div className="space-y-4">
       {data.manage && !fresh && !approved && (
         <p role="alert">
           برای تکمیل خودکار، محتوای کافی از سایت دریافت نشد.{" "}
@@ -139,8 +186,8 @@ function Editor({
       {fresh && p && (
         <div className="flex flex-wrap gap-2 items-center justify-between my-2">
           <p>
-            نسخهٔ {data.current?.version} با نام <bdi>{p.name}</bdi> تا تأیید
-            نهایی تغییری نمی‌کند.
+            {original ? "نسخهٔ فعلی" : "پیشنهاد سایت"} ·{" "}
+            <bdi className="font-bold">{base?.name}</bdi>
           </p>
           <button
             className="btn btn-sm btn-outline"
@@ -148,6 +195,7 @@ function Editor({
             disabled={dirty || save.isPending}
             onClick={() => {
               setOriginal(!original);
+              setConflict("");
               setInvalid("");
             }}
           >
@@ -268,15 +316,17 @@ function Editor({
           </fieldset>
         </details>
         {data.manage && (!p || dirty || (!original && fresh)) && (
-          <div className="flex gap-3 flex-wrap items-center">
+          <div className="flex gap-3 flex-wrap items-center justify-between border-t border-base-300 pt-4">
             {conflict ? (
               <p role="alert">
                 نام مشابه در فهرست رقبا · {conflict} — برای ادامه دوباره تأیید
                 کنید.
               </p>
             ) : (
-              <p>
-                با تأیید شما، اطلاعات عمومی برند در همین پروژه ذخیره می‌شود.
+              <p className="text-xs text-base-content/70">
+                {p
+                  ? "با تأیید، این پیشنهاد جایگزین نسخهٔ فعلی می‌شود."
+                  : "اطلاعات فقط در همین پروژه ذخیره می‌شود."}
               </p>
             )}
             <button
@@ -295,6 +345,6 @@ function Editor({
             "ذخیره نشد. نشانی عمومی همان دامنه و نسخهٔ پروفایل را بررسی و صفحه را تازه کنید."}
         </p>
       )}
-    </details>
+    </div>
   );
 }

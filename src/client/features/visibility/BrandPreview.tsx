@@ -37,18 +37,14 @@ export function BrandPreview({
   const p = data.current?.profile;
   return (
     <div className="space-y-3">
-      {!original && fresh && (
-        <p className="text-sm text-base-content/75">
-          {fresh.projectLabel ? "نام برند از نام پروژه و دامنه گرفته شد. " : ""}
-          اطلاعات از سایت و تنظیمات پروژه استخراج شده است.
-          {p &&
-            " نام‌های دیگر، خدمات و مناطق تأییدشده نیز در پیشنهاد لحاظ شده‌اند."}
-        </p>
-      )}
       <dl className="grid gap-3 sm:grid-cols-2">
         {fields.slice(0, 11).map(([k, label]) => {
           const value = initial[k];
-          if (!value?.length || (k === "latin" && value === base.name))
+          if (
+            !value?.length ||
+            (k === "name" && p && fresh) ||
+            (k === "latin" && value === base.name)
+          )
             return null;
           const linked =
             (k === "about" || k === "contact") && typeof value === "string";
@@ -62,7 +58,7 @@ export function BrandPreview({
               }
             >
               <dt className="text-xs text-base-content/65">
-                {linked ? "صفحهٔ سایت" : label}
+                {linked ? (k === "contact" ? "ارتباط" : "معرفی") : label}
               </dt>
               <dd>
                 {linked ? (
@@ -134,6 +130,13 @@ export function BrandPreview({
               <ExternalUrlCell key={x.url} value={x.url} label={x.title} />
             ))}
           </div>
+          <p className="text-xs mt-2 text-base-content/65">
+            {fresh.projectLabel &&
+              "نام برند با نام پروژه و دامنه مطابقت دارد. "}
+            {p
+              ? "پیشنهاد از صفحات سایت، تنظیمات پروژه و اطلاعات تأییدشده تهیه شده است."
+              : "پیشنهاد از صفحات سایت و تنظیمات پروژه تهیه شده است."}
+          </p>
           {fresh.excluded > 0 && (
             <p className="text-xs mt-2">
               {fresh.excluded.toLocaleString("fa-IR")} صفحه به دلیل محتوای
