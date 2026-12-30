@@ -3,6 +3,8 @@ import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
   article,
+  assessment,
+  grade,
   critique,
   liveInput,
   toEditor,
@@ -25,12 +27,16 @@ const savedSchema = z.object({
   html: z.string(),
   answer: z.object({
     credits: z.number(),
-    result: critique.extend({ draft: article, uncertain: z.boolean() }),
+    result: critique.extend({
+      draft: article,
+      uncertain: z.boolean(),
+      reviews: z.array(assessment).default([]),
+    }),
     receipts: z.array(
       z.object({
         id: z.string(),
         model: z.string(),
-        role: z.enum(["write", "critic"]),
+        role: z.enum(["write", "critic", "specialist"]),
         input: z.number(),
         output: z.number(),
         cached: z.number(),
@@ -51,6 +57,8 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const [saved, save] = useState(() => restore(key));
   const [source, change] = useState(saved?.source ?? "");
   const [notice, setNotice] = useState("");
+  const [deep, setDeep] = useState(false);
+  const [rerun, setRerun] = useState(false);
   const current = useRef(e);
   current.current = e;
   const [one = "", two = ""] = source.trim().split("\n");
@@ -60,6 +68,9 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   });
   const input = {
     projectId: e.projectId,
+    mode: saved ? "quick" : deep ? "deep" : "standard",
+    deepOptIn: deep,
+    existing: saved?.answer.result.draft,
     title: e.title,
     keyword: e.keyword,
     brief: e.brief,
@@ -85,14 +96,23 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       const html = toEditor(answer.result.draft);
       const value = { answer, source, html };
       save(value);
+      setRerun(false);
       try {
+        if (saved)
+          localStorage.setItem(
+            key + ":archive:" + Date.now(),
+            JSON.stringify(saved),
+          );
         localStorage.setItem(key, JSON.stringify(value));
       } catch {
         setNotice("فضای مرورگر کافی نیست. نتیجه را پیش از خروج نگه دارید.");
       }
       if (
         answer.result.verdict !== "block" &&
+        !saved &&
         !current.current.content &&
+        current.current.brief === input.brief &&
+        current.current.keyword === input.keyword &&
         current.current.title === input.title &&
         current.current.storageKey === e.storageKey
       ) {
@@ -109,8 +129,8 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
     >
       <h2 className="font-bold text-base">نگارش و نقد مستقل · نسخهٔ ۲</h2>
       <p>
-        یک ارائه‌دهنده، نقش‌های مستقل OpenAI · بدون جست‌وجوی وب و ارسال خودکار
-        به وردپرس
+        OpenAI · نقد شش‌محوره با شاهد متنی · بدون جست‌وجوی وب یا ارسال خودکار به
+        وردپرس
       </p>
       {!saved ? (
         <>
@@ -134,6 +154,17 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             ).toLocaleString("fa-IR")}{" "}
             اعتبار
           </p>
+          <label className="flex items-start gap-2">
+            <input
+              className="checkbox checkbox-sm"
+              type="checkbox"
+              checked={deep}
+              disabled={mutation.isPending}
+              onChange={(ev) => setDeep(ev.target.checked)}
+            />
+            نقد عمیق را در صورت نیاز با یک داور دیگر و در همین سقف هزینه اجرا
+            کن.
+          </label>
           {!e.canGenerateFromReview ? (
             <p>
               ابتدا بررسی موضوع و تصمیم دربارهٔ صفحه‌های مشابه را تکمیل کنید.
@@ -186,6 +217,28 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             {saved.answer.receipts.map((r) => r.model).join(" / ")} · مصرف{" "}
             {saved.answer.credits} اعتبار
           </p>
+          {report.reviews.map((review, i) => (
+            <details key={i} open={i === 0}>
+              <summary className="cursor-pointer font-semibold">
+                {i ? "داور تخصصی" : "منتقد مستقل"} ·{" "}
+                {review.ratings.length === 6
+                  ? grade(review.ratings) + " از ۱۰۰"
+                  : "ناقص"}
+              </summary>
+              {review.ratings.map((r, j) => (
+                <div className="py-2 border-b border-base-300" key={j}>
+                  <b>
+                    {r.axis} · {r.score} از ۵
+                  </b>{" "}
+                  <span>
+                    {r.block} «{r.quote}»
+                  </span>
+                  <p>{r.reason}</p>
+                </div>
+              ))}
+            </details>
+          ))}
+          {!report.reviews.length && <p>نمرهٔ معتبر شش‌محوره ثبت نشده است.</p>}
           <p>توضیحات متا · {report.draft.meta}</p>
           {saved.html !== e.content && (
             <p>نقد مربوط به نسخهٔ تولیدشده است و متن فعلی با آن تفاوت دارد.</p>
@@ -201,6 +254,32 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
               <p>{f.reason}</p>
             </div>
           ))}
+          {!rerun ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setRerun(true)}
+            >
+              نقد سریع نسخهٔ اولیه
+            </button>
+          ) : (
+            <p>
+              فقط نقد مجدد نسخهٔ اولیه با شواهد ذخیره‌شده انجام می‌شود. سقف{" "}
+              {Math.ceil(
+                applyBillingMarkupUsd(liveCap) *
+                  AUTUMN_SEO_DATA_CREDITS_PER_USD,
+              )}{" "}
+              اعتبار.{" "}
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={!ready || mutation.isPending}
+                onClick={() => mutation.mutate()}
+              >
+                {mutation.isPending ? "در حال نقد…" : "اجرای نقد مستقل"}
+              </button>
+            </p>
+          )}
           <details>
             <summary className="cursor-pointer">
               نسخهٔ اولیه، شواهد و گزارش مصرف

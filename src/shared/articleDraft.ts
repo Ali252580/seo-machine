@@ -10,8 +10,9 @@ export function isSupportedArticleHtml(html: string) {
   return (
     tags.every(
       (tag) =>
-        /^<\/?(?:h2|h3|p|ul|ol|li|strong|em|br)>$/i.test(tag) ||
-        isArticleLinkTag(tag),
+        /^<\/?(?:h2|h3|p|ul|ol|li|strong|em|br|table|thead|tbody|tr|th|td)>$/i.test(
+          tag,
+        ) || isArticleLinkTag(tag),
     ) && !/[<>]/.test(html.replace(/<[^>]*>/g, ""))
   );
 }

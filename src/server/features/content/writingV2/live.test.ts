@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { test, expect, vi, afterEach } from "vitest";
-import { liveInput, pilotProject, toEditor } from "@/shared/liveWriting";
+import { writingChecks } from "@/shared/writingChecks";
+import { axes, liveInput, pilotProject, toEditor } from "@/shared/liveWriting";
 import { compose, type Receipt } from "./live";
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 const data = {
@@ -64,7 +65,17 @@ test.each(["pass", "misquote", "failure"])(
           : reply(
               "gpt-5.4-mini",
               mode === "pass"
-                ? { verdict: "pass", findings: [] }
+                ? {
+                    verdict: "pass",
+                    findings: [],
+                    ratings: axes.map((axis) => ({
+                      axis,
+                      score: "5",
+                      block: "B1",
+                      quote: "intro",
+                      reason: "example",
+                    })),
+                  }
                 : {
                     verdict: "revise",
                     findings: [
@@ -94,7 +105,53 @@ test.each(["pass", "misquote", "failure"])(
       });
     }
     expect(result.draft).toEqual(draft);
-    expect(result.verdict).toBe(mode === "pass" ? "pass" : "block");
+    expect(result.verdict).toBe(mode === "pass" ? "revise" : "block");
     expect(receipts).toHaveLength(mode === "failure" ? 1 : 2);
   },
 );
+
+test("rejects deep without consent and quick without text", () => {
+  for (const mode of ["deep", "quick"])
+    expect(liveInput.safeParse({ ...data, mode }).success).toBe(false);
+});
+test("comparison must have a decision, attribution, readable paragraphs and real table", () => {
+  const sample = {
+    ...draft,
+    title: "مقایسه دو گزینه",
+    blocks: [
+      { ...draft.blocks[0], text: "بیشتر صاحب‌خانه‌ها " + "واژه ".repeat(70) },
+    ],
+  };
+  const rules = writingChecks(sample, liveInput.parse(data)).map((f) => f.rule);
+  expect(rules).toEqual(
+    expect.arrayContaining([
+      "table",
+      "decision",
+      "length",
+      "meta",
+      "brand",
+      "cliche",
+    ]),
+  );
+  sample.blocks[0].text =
+    "آرامکس انتخاب کرد\n|معیار|الف|ب|\n|شرح|یک|دو|\n|زمان|پس|پیش|\n|نتیجه|<img>|خیر|";
+  expect(toEditor(sample)).toContain("<td>&lt;img&gt;</td>");
+  expect(
+    writingChecks(sample, liveInput.parse(data)).map((f) => f.rule),
+  ).not.toContain("table");
+});
+test("empty review cannot approve an article", async () => {
+  const call = vi
+    .fn()
+    .mockResolvedValueOnce(
+      reply("gpt-5.4-mini", { verdict: "pass", findings: [], ratings: [] }),
+    );
+  vi.stubGlobal("fetch", call);
+  const result = await compose(
+    liveInput.parse({ ...data, mode: "quick", existing: draft }),
+    "fake",
+    [],
+  );
+  expect(call).toHaveBeenCalledTimes(1);
+  expect(result.verdict).toBe("block");
+});

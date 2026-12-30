@@ -1,3 +1,4 @@
+import { contentTopicSearch } from "@/client/features/content/contentWorkspaceData";
 import { ClickCost } from "@/client/components/ClickCost";
 import {
   createColumnHelper,
@@ -59,6 +60,19 @@ export function SavedKeywordsTable({
           <div className="min-w-32 max-w-72 whitespace-normal [overflow-wrap:anywhere]">
             <bdi className="font-medium">{row.original.keyword}</bdi>
             <SavedSignals row={row.original} />
+            {row.original.keyword.trim().length >= 2 &&
+              row.original.keyword.trim().length <= 100 && (
+                <Link
+                  className="btn btn-sm btn-outline btn-primary mt-2 block w-fit"
+                  aria-label={"ساخت مقاله از " + row.original.keyword}
+                  to="/p/$projectId/content"
+                  params={{ projectId }}
+                  search={contentTopicSearch(row.original.keyword)}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  ساخت مقاله
+                </Link>
+              )}
           </div>
         ),
       }),
@@ -143,7 +157,7 @@ export function SavedKeywordsTable({
         ),
       }),
     ],
-    [selectAnchorRef],
+    [selectAnchorRef, projectId],
   );
   const table = useAppTable({
     data: rows,

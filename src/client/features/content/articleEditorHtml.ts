@@ -12,6 +12,12 @@ const allowed = new Set([
   "strong",
   "em",
   "br",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
 ]);
 type Node = ReturnType<typeof parseDocument>["children"][number];
 

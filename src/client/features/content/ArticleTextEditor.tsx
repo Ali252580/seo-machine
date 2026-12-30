@@ -206,7 +206,7 @@ export function ArticleTextEditor(
             contentEditable={!disabled}
             suppressContentEditableWarning
             dir="rtl"
-            className="min-h-96 rounded-lg border border-base-300 p-4 leading-8 break-words focus-visible:outline-2 focus-visible:outline-primary [&_h2]:my-4 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:my-3 [&_h3]:text-lg [&_h3]:font-semibold [&_p]:my-3 [&_ul]:list-inside [&_ul]:list-disc [&_ol]:list-inside [&_ol]:list-decimal"
+            className="overflow-x-auto [&_table]:w-full [&_table]:my-5 [&_table]:text-sm [&_th]:bg-base-200 [&_th]:text-start [&_td]:border [&_td]:border-base-300 [&_td]:p-2 [&_th]:p-2 min-h-96 rounded-lg border border-base-300 p-4 leading-8 break-words focus-visible:outline-2 focus-visible:outline-primary [&_h2]:my-4 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:my-3 [&_h3]:text-lg [&_h3]:font-semibold [&_p]:my-3 [&_ul]:list-inside [&_ul]:list-disc [&_ol]:list-inside [&_ol]:list-decimal"
             onInput={save}
             onSelect={rememberSelection}
             onPointerUp={rememberSelection}
