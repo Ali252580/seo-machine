@@ -1,3 +1,4 @@
+import { secondaryAction } from "./actions";
 import { useMutation } from "@tanstack/react-query";
 import { visibilityTools } from "@/serverFunctions/visibility";
 import { changedLines } from "@/shared/visibility/compare";
@@ -33,7 +34,7 @@ function FilePreview({ name, body }: { name: string; body: string }) {
         </label>
       )}
       <button
-        className="btn btn-sm"
+        className={secondaryAction + " btn-sm me-2"}
         onClick={() =>
           void navigator.clipboard.writeText(body).then(
             () => set("کپی شد"),
@@ -44,7 +45,7 @@ function FilePreview({ name, body }: { name: string; body: string }) {
         کپی
       </button>
       <button
-        className="btn btn-sm"
+        className={secondaryAction + " btn-sm me-2"}
         onClick={() => {
           const a = document.createElement("a");
           a.href = URL.createObjectURL(
@@ -73,7 +74,7 @@ export function Tools({ projectId, id }: { projectId: string; id: string }) {
         مشاهده و فایل‌های معرفی فقط برای صفحات مجاز دارای شاهد آماده می‌شوند.
       </p>
       <button
-        className="btn btn-outline"
+        className={secondaryAction}
         disabled={files.isPending}
         onClick={() => files.mutate()}
       >

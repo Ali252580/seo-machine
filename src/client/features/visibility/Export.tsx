@@ -1,3 +1,4 @@
+import { secondaryAction } from "./actions";
 import { filtersSchema } from "@/shared/visibility/filters";
 import { useMutation } from "@tanstack/react-query";
 import { exportVisibility } from "@/serverFunctions/visibility";
@@ -23,7 +24,7 @@ export function Export({
     <>
       <button
         disabled={file.isPending}
-        className="btn btn-outline"
+        className={secondaryAction}
         onClick={() => file.mutate()}
       >
         دانلود گزارش فیلترشده

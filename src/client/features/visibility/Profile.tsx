@@ -1,3 +1,4 @@
+import { secondaryAction } from "./actions";
 import { useRef, useState } from "react";
 import { FileSearch, X } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -75,10 +76,9 @@ export function ProfileForm(props: Props) {
         aria-haspopup="dialog"
         aria-controls="visibility-brand"
         className={
-          "btn btn-sm gap-2 " +
-          (data.current
-            ? "btn-outline border-base-300 bg-base-100 text-primary hover:bg-base-200"
-            : "btn-primary")
+          data.current
+            ? secondaryAction + " btn-sm"
+            : "btn btn-sm gap-2 btn-primary"
         }
         onClick={() => {
           setVisited(true);
@@ -213,7 +213,7 @@ function Editor({
             <bdi className="font-bold">{base?.name}</bdi>
           </p>
           <button
-            className="btn btn-sm btn-outline"
+            className={secondaryAction + " btn-sm"}
             type="button"
             disabled={dirty || save.isPending}
             onClick={() => {

@@ -1,11 +1,11 @@
-import { Recognition, PageLink } from "./Recognition";
-import { ShieldCheck, LoaderCircle, RefreshCw } from "lucide-react";
+import { AuditControls } from "./AuditControls";
+import { Recognition } from "./Recognition";
+import { ShieldCheck } from "lucide-react";
 import { Export } from "./Export";
 import { Tools } from "./Tools";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth-client";
-import { formatPersianDate } from "@/shared/format";
 import {
   visibilityProfile,
   previewVisibility,
@@ -16,8 +16,6 @@ import { ProfileForm, type Data } from "./Profile";
 import { AccessHelp } from "./AccessHelp";
 import { Cards, Findings, Barrier } from "./Findings";
 
-const date = (v: string) =>
-  formatPersianDate(v, { dateStyle: "medium", timeStyle: "short" });
 export function Visibility({ projectId }: { projectId: string }) {
   const { data: session } = useSession();
   const account = session?.user.id;
@@ -268,120 +266,5 @@ function Workspace({
         </>
       )}
     </>
-  );
-}
-function AuditControls({
-  projectId,
-  preview,
-  loading,
-  busy,
-  manage,
-  selected,
-  select,
-  run,
-  report,
-}: {
-  projectId: string;
-  preview?: Awaited<ReturnType<typeof previewVisibility>>;
-  loading: boolean;
-  busy: boolean;
-  manage: boolean;
-  selected?: string;
-  select: (id: string) => void;
-  run: () => void;
-  report: boolean;
-}) {
-  const latest = preview?.latest,
-    previous = preview?.previous ?? [];
-  return (
-    <section className="flex items-center flex-wrap gap-x-4 gap-y-2 rounded-2xl border border-base-300 bg-base-100 p-4">
-      {!report && !selected && !loading && preview && (
-        <div className="basis-full">
-          <h2 className="font-bold text-base">اطلاعات برند تأیید شد</h2>
-          <p>
-            {latest
-              ? "اکنون بررسی کنید که نشان‌های برند در متن سایت پیدا می‌شوند یا خیر."
-              : "برای بررسی نام برند و دسترسی خزنده‌ها، ابتدا ممیزی فنی را اجرا کنید."}
-          </p>
-        </div>
-      )}
-      {loading && <p>در حال دریافت نمونه…</p>}
-      {preview?.status === "running" && <p>خزش فنی هنوز در حال اجراست.</p>}
-      {preview?.status === "failed" && (
-        <p>آخرین خزش ناموفق بود. نتیجهٔ جدیدی از آن ساخته نمی‌شود.</p>
-      )}
-      {latest ? (
-        <>
-          <details className="order-3 min-w-0 open:basis-full">
-            <summary className="cursor-pointer">
-              پیش‌نمایش {latest.urls.length.toLocaleString("fa-IR")} صفحه ·{" "}
-              {date(latest.at)}
-            </summary>
-            {latest.urls.map((url) => (
-              <p key={url}>
-                <PageLink url={url} />
-              </p>
-            ))}
-          </details>
-          {Date.now() - Date.parse(latest.at) > 7 * 86400000 && (
-            <p className="bg-amber-100 text-amber-900 rounded-lg px-2 text-xs py-1">
-              خزش بیش از ۷ روز پیش
-            </p>
-          )}
-          {manage && (
-            <button
-              className="btn btn-primary w-full sm:w-auto"
-              disabled={busy}
-              onClick={() => run()}
-            >
-              {busy ? (
-                <LoaderCircle
-                  className="animate-spin motion-reduce:animate-none"
-                  size={17}
-                />
-              ) : (
-                <RefreshCw size={17} />
-              )}
-              {busy
-                ? "در حال بررسی…"
-                : report
-                  ? "بررسی دوباره"
-                  : "بررسی آمادگی سایت"}
-            </button>
-          )}
-        </>
-      ) : (
-        preview && <p>خزش کامل برای این دامنه موجود نیست.</p>
-      )}
-      <a
-        className="link link-primary order-4"
-        href={"/p/" + encodeURIComponent(projectId) + "/audit"}
-      >
-        خزش تازه
-      </a>
-
-      {previous.length > 0 && (
-        <label className="flex flex-wrap gap-2 items-center min-w-0">
-          تاریخچهٔ ممیزی{" "}
-          <select
-            className="select w-auto max-w-full"
-            value={selected}
-            onChange={(e) => select(e.target.value)}
-          >
-            {previous.map((r) => (
-              <option key={r.id} value={r.id}>
-                {date(r.at)} · نسخهٔ {r.version}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {latest && (
-        <p className="basis-full order-last text-xs text-base-content/70">
-          بررسی از آخرین خزش، رایگان است. برای دیدن تغییرات سایت ابتدا خزش تازه
-          بگیرید.
-        </p>
-      )}
-    </section>
   );
 }

@@ -1,3 +1,4 @@
+import { secondaryAction } from "./actions";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import type { Report } from "@/server/features/visibility/audits";
 import { useState } from "react";
@@ -38,7 +39,7 @@ export function AccessHelp({ report }: { report: Report }) {
           <ExternalUrlCell value={url} />{" "}
           <button
             type="button"
-            className="underline"
+            className={secondaryAction + " btn-sm ms-2"}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(url);

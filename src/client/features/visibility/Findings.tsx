@@ -1,3 +1,4 @@
+import { secondaryAction } from "./actions";
 import { AgentAccess, PageLink, pageLabel } from "./Recognition";
 import { useState, type ReactNode } from "react";
 import type { Report } from "@/server/features/visibility/audits";
@@ -93,7 +94,10 @@ export function Cards({
                   </div>
                   <button
                     type="button"
-                    className="btn btn-ghost text-primary whitespace-nowrap px-2 col-span-2 sm:col-span-1"
+                    className={
+                      secondaryAction +
+                      " whitespace-nowrap px-2 col-span-2 sm:col-span-1"
+                    }
                     aria-label={"گزارش " + surface}
                     disabled={!onSelect}
                     onClick={() => onSelect?.(agent)}
@@ -301,7 +305,7 @@ export function Findings({
             : "نتیجه‌ای با این فیلترها پیدا نشد."}{" "}
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className={secondaryAction + " btn-sm"}
             onClick={() => change({ path: "", level: "", state: "" })}
           >
             پاک کردن فیلترها
@@ -312,7 +316,7 @@ export function Findings({
         <Evidence key={row.url + row.rule} row={row} at={report.at} />
       ))}
       {rows.length > limit && (
-        <button className="btn" onClick={() => more(limit + 25)}>
+        <button className={secondaryAction} onClick={() => more(limit + 25)}>
           نمایش بیشتر
         </button>
       )}
