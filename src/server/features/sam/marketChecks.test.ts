@@ -1,3 +1,4 @@
+import { withStoredLocalChecks } from "./marketChecks";
 import { it, expect, vi, beforeEach } from "vitest";
 import { skillRunSchema } from "@/shared/automaticSkills";
 import { marketSignals } from "./marketSignals";
@@ -101,4 +102,37 @@ it("reads only matching project pages from an older report and never trusts arbi
   expect(
     skillRunSchema.parse({ ...run, marketCheck: result }).marketCheck,
   ).toEqual(result);
+});
+
+it("derives priorities from zero-only archived counts without re-reading pages", () => {
+  const run = skillRunSchema.parse({
+    name: "local-seo",
+    status: "reviewed",
+    tools: [],
+    updatedAt: new Date().toISOString(),
+    report:
+      "محدودهٔ ذکرشده در سایت · غرب تهران\n\nاز ۵ صفحهٔ خوانده‌شده، ۰ صفحه پیوند تماس تلفنی و ۰ صفحه نشانهٔ ساختاریافتهٔ کسب‌وکار محلی داشتند. رتبهٔ نقشه اندازه‌گیری نشد.\n\nصفحهٔ مبنا · " +
+      home +
+      "\n\n**صفحه**\n\n" +
+      home +
+      "\n\n**تماس**\n\n" +
+      home +
+      "contact-us/",
+  });
+  const preview = withStoredLocalChecks(run, "example.org");
+  expect(preview.marketCheck?.items[0].sources).toEqual([
+    home,
+    home + "contact-us/",
+  ]);
+  expect(
+    withStoredLocalChecks(run, "different.example").marketCheck,
+  ).toBeUndefined();
+  expect(
+    withStoredLocalChecks(
+      { ...run, report: run.report.replace("۰ صفحه", "۱ صفحه") },
+      "example.org",
+    ).marketCheck,
+  ).toBeUndefined();
+  expect(run.marketCheck).toBeUndefined();
+  expect(read).not.toHaveBeenCalled();
 });

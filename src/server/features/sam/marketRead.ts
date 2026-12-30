@@ -16,9 +16,14 @@ export async function inspect(url: string): Promise<Page | null> {
     phone: false,
     localSchema: false,
   };
-  const { page } = await readSetupPage(url, host(url), (html, finalUrl) => {
-    signals = marketSignals(html, finalUrl || url);
-  }).catch(() => ({ page: null }));
+  const { page } = await readSetupPage(
+    url,
+    host(url),
+    (html, finalUrl) => {
+      signals = marketSignals(html, finalUrl || url);
+    },
+    true,
+  ).catch(() => ({ page: null }));
   if (!page || host(page.url) !== host(url) || page.url.length > 2048)
     return null;
   return {

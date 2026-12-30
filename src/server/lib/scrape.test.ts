@@ -79,6 +79,23 @@ describe("readPages SSRF guard", () => {
     );
   });
 
+  it("retries one transient read when enabled, without retrying refusals", async () => {
+    const url = "https://8.8.8.8/";
+    vi.mocked(fetch)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(
+        new Response("<title>Site</title><p>" + "Service ".repeat(20) + "</p>"),
+      );
+    expect(
+      (await readSetupPage(url, "8.8.8.8", undefined, true)).page?.title,
+    ).toBe("Site");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 403 }));
+    expect(
+      (await readSetupPage(url, "8.8.8.8", undefined, true)).page,
+    ).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
   it("reads builder sections outside an empty main without counting navigation", async () => {
     const url = "https://8.8.8.8/";
     for (const text of ["real service details ".repeat(8), "short"]) {

@@ -57,8 +57,9 @@ async function fetchText(
   url: string,
   trace: ReadTrace = { finalUrl: url },
   domain?: string,
+  timeoutMs = FETCH_TIMEOUT_MS,
 ): Promise<string | null> {
-  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(timeoutMs);
   try {
     for (let hop = 0; hop <= 4; hop++) {
       trace.finalUrl = url;
@@ -249,6 +250,7 @@ export async function readSetupPage(
   raw: string,
   domain: string,
   inspectHtml?: (html: string, finalUrl: string) => void,
+  retryNetwork = false,
 ) {
   const started = Date.now();
   const trace: ReadTrace = { finalUrl: raw };
@@ -270,7 +272,24 @@ export async function readSetupPage(
   } catch {
     return finish("نشانی نامعتبر یا مسدود");
   }
-  const html = await fetchText(url, trace, domain);
+  const deadline = Date.now() + FETCH_TIMEOUT_MS + 4500;
+  let html = await fetchText(url, trace, domain);
+  // Only retry a transport failure, never an explicit refusal or an invalid page.
+  if (
+    retryNetwork &&
+    !html &&
+    (trace.reason === "خطای شبکه" || trace.reason === "پایان مهلت دریافت") &&
+    deadline - Date.now() > 1000
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    trace.reason = undefined;
+    html = await fetchText(
+      url,
+      trace,
+      domain,
+      Math.min(4500, Math.max(1, deadline - Date.now())),
+    );
+  }
   if (!html) return finish(trace.reason ?? "دریافت ناموفق");
   try {
     const title =

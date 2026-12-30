@@ -93,9 +93,18 @@ export const saveProjectAutomation = createServerFn({ method: "POST" })
 export const getProjectSkillRuns = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)
-  .handler(async ({ context }) =>
-    (await getAutomaticSkillRuns(context.projectId)).map(reviewStoredTopic),
-  );
+  .handler(async ({ context }) => {
+    const runs = (await getAutomaticSkillRuns(context.projectId)).map(
+      reviewStoredTopic,
+    );
+    if (!runs.some((run) => run.name === "local-seo" && !run.marketCheck))
+      return runs;
+    const { withStoredLocalChecks } =
+      await import("@/server/features/sam/marketChecks");
+    return runs.map((run) =>
+      withStoredLocalChecks(run, context.project.domain),
+    );
+  });
 
 export const runProjectSkill = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

@@ -157,19 +157,7 @@ export async function checkStoredMarket(
   )
     return null;
   const local = run.name === "local-seo";
-  const base = /^صفحهٔ مبنا · (https?:\/\/\S+)$/m.exec(run.report)?.[1];
-  if (!base || !pageKey(base, domain)) return null;
-  const candidates =
-    run.marketCheck?.urls ??
-    Array.from(
-      run.report.matchAll(/^\*\*[^\n]+\*\*\r?\n\r?\n(https?:\/\/\S+)$/gm),
-      (m) => m[1],
-    );
-  const urls = (
-    local
-      ? [...new Set(candidates.filter((u) => pageKey(u, domain)))]
-      : externalUrls(domain, candidates)
-  ).slice(0, 5);
+  const urls = reportUrls(run, domain, local);
   if (!urls.length) return null;
   const pages = (await Promise.all(urls.map(inspect))).filter(
     (p): p is Page => !!p,
@@ -186,5 +174,63 @@ export async function checkStoredMarket(
       fa(unique.length) +
       " صفحهٔ مستقل خوانده شد. " +
       check.note,
+  };
+}
+
+function reportUrls(run: SkillRun, domain: string, local: boolean) {
+  const base = /^صفحهٔ مبنا · (https?:\/\/\S+)$/m.exec(run.report)?.[1];
+  if (!base || !pageKey(base, domain)) return [];
+  const candidates =
+    run.marketCheck?.urls ??
+    Array.from(
+      run.report.matchAll(/^\*\*[^\n]+\*\*\r?\n\r?\n(https?:\/\/\S+)$/gm),
+      (m) => m[1],
+    );
+  return (
+    local
+      ? [...new Set(candidates.filter((u) => pageKey(u, domain)))]
+      : externalUrls(domain, candidates)
+  ).slice(0, 5);
+}
+
+// Only all-zero aggregates imply absence on each named page. Never infer which
+// pages are missing a signal from a nonzero count or modify the persisted run.
+export function withStoredLocalChecks(
+  run: SkillRun,
+  domain: string | null,
+): SkillRun {
+  if (
+    !domain ||
+    run.name !== "local-seo" ||
+    run.status !== "reviewed" ||
+    run.marketCheck
+  )
+    return run;
+  if (
+    !/^محدودهٔ ذکرشده در سایت · [^\n]+\n\nاز [۱-۵] صفحهٔ خوانده‌شده، ۰ صفحه پیوند تماس تلفنی و ۰ صفحه نشانهٔ ساختاریافتهٔ کسب‌وکار محلی داشتند\. رتبهٔ نقشه اندازه‌گیری نشد\.\n\nصفحهٔ مبنا · /u.test(
+      run.report,
+    )
+  )
+    return run;
+  const urls = reportUrls(run, domain, true);
+  if (!urls.length) return run;
+  const sample = localChecks(
+    urls.map((url) => ({
+      url,
+      phone: false,
+      localSchema: false,
+      title: "",
+      excerpt: "",
+    })),
+  );
+  return {
+    ...run,
+    marketCheck: {
+      ...sample,
+      note:
+        "طبق گزارش ذخیره‌شده، در نمونهٔ آن زمان لینک تماس یا نشانهٔ ساختاریافتهٔ محلی پیدا نشد. اولویت‌ها برای " +
+        fa(urls.length) +
+        " صفحهٔ نام‌برده در گزارش محاسبه شده‌اند.",
+    },
   };
 }
