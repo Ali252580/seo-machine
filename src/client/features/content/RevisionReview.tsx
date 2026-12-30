@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useEffect, useState } from "react";
 function readablePath(raw: string) {
   try {
@@ -11,6 +12,7 @@ const readRevisionPage = async (args: {
 }) => (await import("@/serverFunctions/projectContext")).readRevisionPage(args);
 import {
   applyRevision,
+  versionSchema,
   factChanges,
   linkChanges,
   mapTargets,
@@ -22,6 +24,13 @@ import { reliableSections } from "@/shared/siteProfile";
 import type { ProjectContextData } from "../projects/project-context/shared";
 import { useMutation } from "@tanstack/react-query";
 
+const draftSchema = z
+  .object({
+    content: z.string(),
+    keyword: z.string().optional(),
+    title: z.string().optional(),
+  })
+  .passthrough();
 type Change = {
   key: string;
   title: string;
@@ -47,9 +56,9 @@ async function scan(projectId: string, input: Input, single?: string) {
       if (!base) continue;
       const raw = localStorage.getItem(key);
       if (!raw) continue;
-      let draft;
+      let draft: z.infer<typeof draftSchema>;
       try {
-        draft = JSON.parse(raw);
+        draft = draftSchema.parse(JSON.parse(raw));
       } catch {
         continue;
       }
@@ -86,7 +95,7 @@ async function scan(projectId: string, input: Input, single?: string) {
           const page = await readRevisionPage({ data: { projectId, url } });
           const key = prefix(projectId) + url;
           const raw = page.raw;
-          const saved = raw ? JSON.parse(raw) : null;
+          const saved = raw ? versionSchema.parse(JSON.parse(raw)) : null;
           if (saved && saved.original !== page.html) {
             failed++;
             return;
@@ -137,7 +146,7 @@ async function approve(projectId: string, c: Change) {
   }
   if (localStorage.getItem(c.key) !== c.raw) throw new Error();
   const html = applyRevision(c.html, c.html, c.edit);
-  const data = c.raw ? JSON.parse(c.raw) : {};
+  const data = draftSchema.parse(JSON.parse(c.raw ?? "null"));
   const next = { ...data, content: html };
   const value = JSON.stringify(next);
   localStorage.setItem(c.key, value);

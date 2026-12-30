@@ -1,4 +1,8 @@
-import { reliableSections, type SiteProfile } from "@/shared/siteProfile";
+import {
+  reliableSections,
+  storedProfile,
+  type SiteProfile,
+} from "@/shared/siteProfile";
 import { runBatch } from "@/db/runBatch";
 import { readPages } from "@/server/lib/scrape";
 import { AppError } from "@/server/lib/errors";
@@ -105,8 +109,8 @@ export async function getProjectContext(
     const { ProjectRepository } =
       await import("@/server/features/projects/repositories/ProjectRepository");
     const project = await ProjectRepository.getProjectById(projectId);
-    const parsed = JSON.parse(raw.content) as SiteProfile;
-    if (project?.domain === parsed.domain) profile = parsed;
+    const parsed = storedProfile.safeParse(JSON.parse(raw.content)).data;
+    if (parsed && project?.domain === parsed.domain) profile = parsed;
   }
   return {
     ...(editor && profile ? { profile } : {}),

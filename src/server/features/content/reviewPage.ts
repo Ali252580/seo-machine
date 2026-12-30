@@ -14,16 +14,20 @@ import { linkChanges } from "@/shared/siteRevisions";
 import { and, eq, like } from "drizzle-orm";
 import { db } from "@/db";
 import { projectContextSections as table } from "@/db/schema";
-import { applyRevision, factChanges, type Edit } from "@/shared/siteRevisions";
+import {
+  applyRevision,
+  factChanges,
+  versionSchema,
+  type Edit,
+} from "@/shared/siteRevisions";
 const prefix = "system:semantic-index-revision:";
-type Version = { url: string; original: string; html: string; applied: Edit[] };
 export async function savedReviews(id: string, domain: string) {
   const rows = await db
     .select({ content: table.content })
     .from(table)
     .where(and(eq(table.projectId, id), like(table.key, prefix + "%")));
   return rows.flatMap((r) => {
-    const v = JSON.parse(r.content) as Version;
+    const v = versionSchema.parse(JSON.parse(r.content));
     return sameSitePage(v.url, domain)
       ? v.applied.map((e) => ({ ...e, source: v.url }))
       : [];
@@ -48,8 +52,8 @@ export async function saveReview(
   const page = await reviewPage(id, domain, url);
   const { raw, key } = await version(id, url);
   if (raw !== page.raw) throw new AppError("CONFLICT");
-  const prev: Version = raw
-    ? JSON.parse(raw)
+  const prev = raw
+    ? versionSchema.parse(JSON.parse(raw))
     : { original: page.html, html: page.html, url, applied: [] };
   if (prev.original !== page.html || prev.html !== snapshot)
     throw new AppError("CONFLICT");

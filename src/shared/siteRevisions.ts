@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { parseDocument, DomUtils, ElementType } from "htmlparser2";
 import {
   clusterLinkTargets,
@@ -27,14 +28,21 @@ export function mapTargets(
       : [];
   });
 }
-export type Edit = {
-  start: number;
-  end: number;
-  before: string;
-  after: string;
-  reason: string;
-  url?: string;
-};
+const revision = z.object({
+  start: z.number().int().nonnegative(),
+  end: z.number().int().positive(),
+  before: z.string(),
+  after: z.string(),
+  reason: z.string(),
+  url: z.string().optional(),
+});
+export type Edit = z.infer<typeof revision>;
+export const versionSchema = z.object({
+  url: z.string().url(),
+  original: z.string(),
+  html: z.string(),
+  applied: z.array(revision),
+});
 export function linkChanges(
   html: string,
   targets: Parameters<typeof completeArticleLinks>[1],

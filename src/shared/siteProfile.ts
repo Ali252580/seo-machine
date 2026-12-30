@@ -94,7 +94,7 @@ export const profileOutput = z.object({
     }),
   ),
 });
-export type Sample = { url: string; title: string | null; text: string };
+type Sample = { url: string; title: string | null; text: string };
 type Section = {
   key: (typeof keys)[number];
   content: string;
@@ -168,3 +168,29 @@ export function reliableSections(rows: Section[], profile?: SiteProfile) {
     ];
   });
 }
+
+const citation = z.object({
+  url: z
+    .string()
+    .url()
+    .regex(/^https?:\/\//i),
+  title: z.string(),
+  quote: z.string(),
+});
+export const storedProfile = z.object({
+  domain: z.string(),
+  updated: z.string(),
+  pages: z.array(
+    citation.extend({
+      primary: role,
+      secondary: z.array(role),
+      uncertain: z.boolean(),
+    }),
+  ),
+  fields: z.array(
+    profileOutput.shape.fields.element.extend({
+      version: z.string(),
+      sources: z.array(citation),
+    }),
+  ),
+});

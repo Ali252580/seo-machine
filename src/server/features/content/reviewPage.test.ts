@@ -2,7 +2,7 @@ import { it, expect, vi } from "vitest";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { readFileSync } from "node:fs";
-import { applyRevision } from "@/shared/siteRevisions";
+import { applyRevision, versionSchema } from "@/shared/siteRevisions";
 vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
 const domain = "example.ir",
   url = "https://example.ir/design";
@@ -54,7 +54,7 @@ it("stores only the approved patch, checks the live source, and isolates project
     raw = original;
     await saveReview("one", domain, url, page.html, change);
     const read = await reviewPage("one", domain, url);
-    expect(JSON.parse(read.raw!).html).toBe(
+    expect(versionSchema.parse(JSON.parse(read.raw ?? "null")).html).toBe(
       applyRevision(page.html, page.html, change),
     );
     expect(await savedReviews("two", domain)).toEqual([]);
