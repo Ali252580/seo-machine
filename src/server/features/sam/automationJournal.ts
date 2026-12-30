@@ -94,6 +94,7 @@ const entry = z.object({
   reserved: z.number(),
   note: z.string(),
   run: skillRunSchema.optional(),
+  receipt: z.string().max(150).optional(),
 });
 type Entry = z.infer<typeof entry>;
 export async function history(projectId: string, org: string, limit = 20) {
@@ -274,7 +275,7 @@ export async function controlled(
   const execute = async () => {
     try {
       const ok = await task({ id: job.id, alive, checkpoint, limited });
-      const uncertain = awaitingReceipt() && job.reserved > 0;
+      const uncertain = awaitingReceipt();
       await setStage(job, {
         stage: uncertain ? "uncertain" : "settle",
         charged: runCredits() ?? 0,
@@ -286,10 +287,11 @@ export async function controlled(
       return ok;
     } catch (error) {
       await setStage(job, {
-        stage: job.reserved ? "uncertain" : "failed",
+        stage: awaitingReceipt() ? "uncertain" : "failed",
         charged: runCredits() ?? 0,
         note: "اجرا کامل نشد. پیش از هزینهٔ دوباره، رسید را بررسی کنید.",
       }).catch(() => {});
+      if (job.stage === "failed" && job.reserved) await release(job.id);
       throw error;
     }
   };
@@ -355,4 +357,48 @@ export async function reconcileInterrupted() {
           ),
         );
   }
+}
+
+// Confirming a provider-side failure never creates or reverses a ledger debit.
+// Positive or unmatched provider costs must go through ledger reconciliation.
+export async function closeUnbilled(
+  projectId: string,
+  org: string,
+  userId: string,
+  id: string,
+  proof: string,
+) {
+  const job = (await history(projectId, org, 100)).find(
+    (j) => j.id === id && j.stage === "uncertain",
+  );
+  if (!job || !job.slot.startsWith(job.name + ":"))
+    throw new AppError("CONFLICT");
+  const [row] = await db
+    .select({ content: sections.content })
+    .from(sections)
+    .where(where(projectId, prefix + job.slot));
+  if (
+    !row ||
+    JSON.stringify(entry.parse(JSON.parse(row.content))) !== JSON.stringify(job)
+  )
+    throw new AppError("CONFLICT");
+  await setStage(
+    job,
+    {
+      stage: "settle",
+      receipt: proof,
+      note: "مالک، تسویهٔ قبلی و نبود هزینهٔ اضافه را تأیید کرد. " + userId,
+    },
+    row.content,
+  );
+  await db
+    .delete(spendHolds)
+    .where(
+      and(
+        eq(spendHolds.org, org),
+        eq(spendHolds.project, projectId),
+        eq(spendHolds.id, id),
+      ),
+    );
+  await setStage(job, { stage: "cancelled" });
 }

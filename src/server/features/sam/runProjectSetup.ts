@@ -63,7 +63,7 @@ async function classify(
 ) {
   await args.beforeCall();
   const config = await getTextModel();
-  if (!config) throw new Error("Missing model");
+  if (!config || config.provider !== "openai") throw new Error("Missing model");
   const balance = await checkUsageCreditsDepleted(args.customer);
   if (balance.depleted) throw new AppError("INSUFFICIENT_CREDITS");
   const model = config.model("low", "review");

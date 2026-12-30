@@ -65,7 +65,12 @@ export async function runModelSkill({
     | "discovery"
   >;
   const textModel = await getTextModel();
-  if (!textModel) throw new Error("Model unavailable");
+  if (!textModel || textModel.provider !== "openai")
+    return {
+      status: "needs_input" as const,
+      report:
+        "تحلیل خودکار به اتصال رسمی OpenAI نیاز دارد. ممیزی و پیش‌نمایش داده‌ها همچنان در دسترس است.",
+    };
   const [owner] = await db
     .select({
       organizationId: projects.organizationId,

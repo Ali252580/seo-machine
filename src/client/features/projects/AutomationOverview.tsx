@@ -1,3 +1,5 @@
+import { confirmUnbilled } from "@/serverFunctions/automation";
+import { useMutation } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { getDashboardRecommendations } from "@/serverFunctions/dashboard";
@@ -31,11 +33,16 @@ const stage = {
   failed: "ناموفق",
   cancelled: "لغو شد",
 };
-function Recent({ projectId }: { projectId: string }) {
+function Recent({ projectId, owner }: { projectId: string; owner: boolean }) {
   const history = useQuery({
     queryKey: ["automationHistory", projectId],
     queryFn: () => getRunHistory({ data: { projectId } }),
     refetchInterval: 60000,
+  });
+  const resolve = useMutation({
+    mutationFn: ({ id, proof }: { id: string; proof: string }) =>
+      confirmUnbilled({ data: { projectId, id, proof, confirmed: true } }),
+    onSuccess: () => history.refetch(),
   });
   return (
     <details className="min-w-0 border-t border-base-300 pt-3">
@@ -79,6 +86,34 @@ function Recent({ projectId }: { projectId: string }) {
               شناسهٔ اجرا · <bdi>{j.id}</bdi> · نسخهٔ تنظیمات {fa(j.revision)}
             </p>
             {j.note && <p>{j.note}</p>}
+            {j.stage === "uncertain" && owner && (
+              <>
+                <p>
+                  ابتدا هزینهٔ رسید سرویس را با مصرف ثبت‌شده تطبیق دهید. در صورت
+                  اختلاف، رزرو باید باقی بماند.
+                </p>
+                <button
+                  className="btn btn-sm btn-outline min-h-11"
+                  disabled={resolve.isPending}
+                  onClick={() => {
+                    const proof = window.prompt(
+                      "فقط اگر سرویس تأیید کرده که هزینهٔ ثبت‌نشده‌ای وجود ندارد، شناسهٔ پیگیری را برای آزادسازی مانده وارد کنید.",
+                    );
+                    if (
+                      proof &&
+                      proof.trim().length >= 5 &&
+                      window.confirm(
+                        "تأیید می‌کنم هزینهٔ ثبت‌نشده نداریم و ماندهٔ رزرو آزاد شود.",
+                      )
+                    )
+                      resolve.mutate({ id: j.id, proof });
+                  }}
+                >
+                  تطبیق رسید و آزادسازی مانده
+                </button>
+                {resolve.isError && <p role="alert">تطبیق انجام نشد.</p>}
+              </>
+            )}
             {j.run && (
               <>
                 <div className="my-2 whitespace-pre-line">{j.run.report}</div>
@@ -252,7 +287,7 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
               ? " · موجودی " + fa(settings.data.creditBalance)
               : ""}
           </p>
-          <Recent projectId={projectId} />
+          <Recent projectId={projectId} owner={!!settings.data?.canBudget} />
         </div>
       </section>
       <ActionHistory

@@ -27,7 +27,7 @@ export function ReportTools({ run }: { run: SkillRun }) {
     article.style.cssText =
       "font:15px/2 Tahoma,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere";
     article.textContent = downloadText(run, "md").replace(/^## /gm, "");
-    doc.body.append(article);
+    doc.body.appendChild(article);
     w.print();
   };
   return (

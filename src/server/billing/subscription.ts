@@ -152,7 +152,10 @@ export async function trackUsageCreditSpend(args: {
     throw new AppError("FORBIDDEN");
   const { credits, rawCostMicros } = calculateUsageCharge(args.costUsd);
   const totalCostUsd = credits / AUTUMN_SEO_DATA_CREDITS_PER_USD;
-  if (credits <= 0) return { monthlyCredits: 0, topupCredits: 0 };
+  if (credits <= 0) {
+    recordDebit(0);
+    return { monthlyCredits: 0, topupCredits: 0 };
+  }
 
   const run = reservation(args.customer);
   if (run && args.holdId) throw new AppError("FORBIDDEN");
@@ -177,6 +180,7 @@ export async function trackUsageCreditSpend(args: {
       balanceAfter: await getCreditBalance(args.customerId),
       createdAt: now,
     });
+    recordDebit(0);
     return { monthlyCredits: 0, topupCredits: 0 };
   }
   // A private marker links the conditional debit to its ledger insert. All

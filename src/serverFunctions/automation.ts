@@ -1,3 +1,4 @@
+import { closeUnbilled } from "@/server/features/sam/automationJournal";
 import {
   clusteringEvidence,
   previewByPage,
@@ -205,4 +206,25 @@ export const saveProjectSkillAutomation = createServerFn({ method: "POST" })
       data.enabled,
       SKILL_AUTOMATION_KEY,
     );
+  });
+
+export const confirmUnbilled = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    input.extend({
+      id: z.string().uuid(),
+      proof: z.string().trim().min(5).max(150),
+      confirmed: z.literal(true),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    if (context.role !== "owner") return false;
+    await closeUnbilled(
+      context.projectId,
+      context.organizationId,
+      context.userId,
+      data.id,
+      data.proof,
+    );
+    return true;
   });
