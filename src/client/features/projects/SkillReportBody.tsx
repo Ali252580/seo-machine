@@ -4,12 +4,15 @@ import { Link } from "@tanstack/react-router";
 import type { SkillRun } from "@/shared/automaticSkills";
 import { Markdown } from "@/client/components/Markdown";
 import { statuses } from "./automationGuide";
+import { MarketCheckPanel } from "./MarketCheckPanel";
 export function ReportBody({
   current,
   projectId,
+  canManage = false,
 }: {
   current: SkillRun;
   projectId: string;
+  canManage?: boolean;
 }) {
   return (
     <div className="space-y-4 p-4">
@@ -73,6 +76,18 @@ export function ReportBody({
           </Link>
         )}
       </div>
+      {(current.name === "link-prospecting" || current.name === "local-seo") &&
+        (current.marketCheck ||
+          (canManage && current.report.includes("صفحهٔ مبنا · "))) && (
+          <MarketCheckPanel
+            key={projectId + current.name + current.updatedAt}
+            projectId={projectId}
+            skill={current.name}
+            updatedAt={current.updatedAt}
+            saved={current.marketCheck}
+            canManage={canManage}
+          />
+        )}
       <div className="overflow-x-auto text-sm [overflow-wrap:anywhere]">
         <Markdown>{current.report}</Markdown>
       </div>

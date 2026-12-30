@@ -18,7 +18,22 @@ export const skillReportSchema = z.object({
   status: z.enum(["reviewed", "partial", "needs_input"]),
   report: z.string().min(1).max(12000),
 });
+const marketCheckSchema = z.object({
+  urls: z.array(z.string().url().max(2048)).max(5),
+  note: z.string().max(600),
+  items: z
+    .array(
+      z.object({
+        title: z.string().max(160),
+        detail: z.string().max(650),
+        sources: z.array(z.string().url().max(2048)).max(5),
+      }),
+    )
+    .max(5),
+});
+export type MarketCheck = z.infer<typeof marketCheckSchema>;
 export const skillRunSchema = skillReportSchema.extend({
+  marketCheck: marketCheckSchema.optional(),
   name: z.enum(automaticSkills.map((skill) => skill.name)),
   status: z.enum(["reviewed", "partial", "needs_input", "error"]),
   updatedAt: z.string().datetime(),

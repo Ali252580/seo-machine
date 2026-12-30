@@ -24,6 +24,25 @@ import { skillRunSchema } from "@/shared/automaticSkills";
 import { reviewStoredTopic } from "@/server/features/content/editorialTerms";
 
 const input = z.object({ projectId: z.string().min(1) });
+export const previewMarketCheck = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    input.extend({
+      skill: z.enum(["link-prospecting", "local-seo"]),
+      updatedAt: z.string().datetime(),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    const runs = await getAutomaticSkillRuns(context.projectId);
+    const run = runs.find(
+      (r) => r.name === data.skill && r.updatedAt === data.updatedAt,
+    );
+    const { checkStoredMarket } =
+      await import("@/server/features/sam/marketChecks");
+    return checkStoredMarket(run, context.project.domain);
+  });
+
 export const previewClustering = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)

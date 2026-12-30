@@ -320,7 +320,13 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
               بستن
             </button>
           </div>
-          {current && <ReportBody current={current} projectId={projectId} />}
+          {current && (
+            <ReportBody
+              current={current}
+              projectId={projectId}
+              canManage={!!manage}
+            />
+          )}
         </div>
       </dialog>
     </section>

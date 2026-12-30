@@ -1,3 +1,5 @@
+import { compareObserved, clean, normalize } from "./marketComparison";
+import { localChecks, prospectChecks } from "./marketChecks";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { ProjectContextService } from "@/server/features/project-context/services/ProjectContextService";
@@ -29,16 +31,16 @@ type Params = {
   textModel: NonNullable<Awaited<ReturnType<typeof getTextModel>>>;
   beforeCall: () => Promise<void>;
 };
-type Result = Pick<SkillRun, "status" | "report" | "discovery">;
+type Result = Pick<SkillRun, "status" | "report" | "discovery" | "marketCheck">;
 const instructions = {
   "competitive-landscape":
     "Require a booking or call option. Set eligible=false for project listings, directories, third party profiles, publishers, informational articles and blogs. Select up to five distinct DIRECT service providers in the same market. Require the same core service, not an adjacent product or subcontractor. Explain service and geographic overlap only if documented. Recommend a specific SEO improvement for the project, never contacting the competitor. Exclude directories, aggregators, publishers, social sites and the project itself.",
   "competitor-analysis":
     "Compare each registered or proposed rival against the project. Set eligible=true for every readable comparison target, even indirect overlap. Flag similar brand names, possible same company or ambiguous affiliation without claiming independence. State a concrete observed difference in service, positioning or content and a specific improvement for the project. Avoid claiming sitewide absences.",
   "link-prospecting":
-    "Select up to five independent relevant directories, publishers, resource or industry pages. Check for an existing listing or brand mention first. For existing listings suggest correcting or updating the listing, never assume a new opportunity or an existing backlink. Explain an appropriate listing or content collaboration angle per page. Exclude direct service competitors and link sellers. Never claim an existing link, acceptance or a contact address.",
+    "Select up to five independent relevant directories, publishers, resource or industry pages. Check for an existing listing or brand mention first. For existing listings suggest correcting or updating the listing, never assume a new opportunity or an existing backlink. Explain an appropriate listing or content collaboration angle per page. Exclude direct service competitors and link sellers. Do not assume membership eligibility, acceptance, price, free placement or an existing backlink. Describe only a potential topic or listing fit. Mention any explicit conditions. Quote page text exactly.",
   "local-seo":
-    "For local review mark usable site pages as eligible. Assess local service coverage and contact/conversion signals on the supplied pages. Set area to one EXACT contiguous location phrase visible on the site, preferably city or service area. If none, leave empty. Do not infer a physical branch, coordinates or Maps rankings. Suggest a concrete on-page improvement for each selected page.",
+    "For local review mark usable site pages as eligible. Assess local service coverage and contact/conversion signals on the supplied pages. Set area to one EXACT contiguous location phrase visible on the site, preferably city or service area. If none, leave empty. Do not infer a physical branch, coordinates or Maps rankings. Prioritize home, contact and service pages. Use phone and localSchema as observed booleans. Do not equate phone=false with absence of a printed number. Avoid proposing a feature already visible. Quote page text exactly.",
 };
 const schema = z.object({
   area: z.string(),
@@ -52,18 +54,6 @@ const schema = z.object({
     }),
   ),
 });
-const clean = (v: string) =>
-  v
-    .replace(/https?:\/\/\S+|[<>[\]*#_`]/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 420);
-const normalize = (v: string) =>
-  v
-    .replace(/[يى]/g, "ی")
-    .replace(/ك/g, "ک")
-    .replace(/[\s‌]+/g, " ")
-    .trim();
 const unavailable = (report: string): Result => ({ status: "partial", report });
 export async function runMarketReview(args: Params): Promise<Result> {
   const {
@@ -198,7 +188,14 @@ export async function runMarketReview(args: Params): Promise<Result> {
       instructions[name],
     prompt: JSON.stringify({
       project: home,
-      pages: pages.map(({ url, ...p }, id) => ({ id, host: host(url), ...p })),
+      pages: pages.map(({ url, title, excerpt, phone, localSchema }, id) => ({
+        id,
+        host: host(url),
+        title,
+        excerpt,
+        phone,
+        localSchema,
+      })),
     }),
     ...(textModel.provider === "openai"
       ? { output: Output.object({ schema }) }
@@ -236,7 +233,7 @@ export async function runMarketReview(args: Params): Promise<Result> {
   return summarize({ name, domain, home, targets, pages, analysis, proposed });
 }
 const count = (n: number) => n.toLocaleString("fa");
-function summarize({
+async function summarize({
   name,
   domain,
   home,
@@ -252,7 +249,7 @@ function summarize({
   pages: Page[];
   analysis: z.infer<typeof schema>;
   proposed: boolean;
-}): Result {
+}): Promise<Result> {
   const local = name === "local-seo",
     compare = name === "competitor-analysis",
     discover = name === "competitive-landscape";
@@ -276,6 +273,8 @@ function summarize({
       !eligible ||
       !p ||
       !proof.trim() ||
+      (name === "link-prospecting" &&
+        !normalize(p.title + " " + p.excerpt).includes(normalize(proof))) ||
       chosen.has(id) ||
       !clean(finding) ||
       !clean(action)
@@ -349,55 +348,15 @@ function summarize({
   return {
     status: missed.length ? "partial" : "reviewed",
     report,
+    ...(local
+      ? { marketCheck: localChecks(pages) }
+      : name === "link-prospecting"
+        ? {
+            marketCheck: await prospectChecks(
+              Array.from(chosen, (id) => pages[id]),
+            ),
+          }
+        : {}),
     ...(discover ? { discovery: { domain, urls } } : {}),
   };
-}
-
-const joinTerms = (words: string[]) =>
-  words.slice(0, 6).join("، ") || "موردی پیدا نشد";
-function compareObserved(home: Pick<Page, "title" | "excerpt">, page: Page) {
-  const title = clean(home.title),
-    other = clean(page.title);
-  if (!title || !other || !page.excerpt.trim() || !home.excerpt.trim())
-    return "";
-  const tokens = (s: string) =>
-    new Set(
-      normalize(s)
-        .toLowerCase()
-        .split(/[^\p{L}\p{N}]+/u)
-        .filter(
-          (w) =>
-            w.length >= 3 &&
-            ![
-              "برای",
-              "شرکت",
-              "ترین",
-              "های",
-              "تولید",
-              "کننده",
-              "اولین",
-              "است",
-              "این",
-              "خدمات",
-              "the",
-              "and",
-            ].includes(w),
-        ),
-    );
-  const project = tokens(title),
-    rival = tokens(other);
-  const common = [...rival].filter((t) => project.has(t));
-  const distinct = [...rival].filter((t) => !project.has(t));
-
-  return [
-    "**" + host(page.url) + "**",
-    page.url,
-    "مقایسهٔ مستقیم صفحات · تحلیل مدل برای این دامنه قابل استفاده نبود.",
-    "عنوان پروژه · " + title,
-    "عنوان طرف مقایسه · " + other,
-    "واژه‌های مشترک عنوان‌ها · " + joinTerms(common),
-    "واژه‌های متمایز در عنوان طرف مقابل · " + joinTerms(distinct),
-    "نمونهٔ متن مقصد · " + clean(page.excerpt).slice(0, 180),
-    "اقدام پیشنهادی · ابتدا استقلال برند و هم‌پوشانی خدمات را تأیید کنید. فقط اگر عبارت متمایز به خدمت واقعی شما مربوط است، وضوح نام آن خدمت را در عنوان صفحهٔ متناظر بررسی کنید.",
-  ].join("\n\n");
 }

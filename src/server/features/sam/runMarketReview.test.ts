@@ -136,6 +136,7 @@ it("filters own subdomains, credentials and repeated hosts", () => {
 });
 it("uses independent link prospects without claiming backlinks", async () => {
   const report = await run("link-prospecting");
+  expect(report.marketCheck?.urls).toEqual([url]);
   expect(report.status).toBe("reviewed");
   expect(report.report).toContain(url);
   expect(api.searchArticleSources.mock.calls[0][4].linkProspects).toBe(true);
@@ -153,6 +154,7 @@ it("requires a service area present on site", async () => {
   expect((await run("local-seo")).status).toBe("needs_input");
   result("غرب تهران");
   const local = await run("local-seo");
+  expect(local.marketCheck?.items[0].title).toContain("ساختاریافته");
   expect(local.status).toBe("reviewed");
   expect(local.report).toContain("۱ صفحه پیوند تماس");
   expect(local.report).toContain("رتبهٔ نقشه اندازه‌گیری نشد");

@@ -126,6 +126,7 @@ async function executeSkill(
     | "writingTopic"
     | "topicMarket"
     | "diagnostics"
+    | "marketCheck"
     | "auditId"
   >;
   try {
