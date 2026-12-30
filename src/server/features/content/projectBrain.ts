@@ -125,13 +125,13 @@ async function collect(id: string, domain: string, old?: Index) {
 type Customer = BillingCustomerContext & { projectId: string };
 const lockKey = key + ":lock";
 const leaseMs = 180000;
-async function lock(id: string, content = "") {
+export async function lock(id: string, content = "", resource = lockKey) {
   const now = new Date().toISOString();
   const claim = await db
     .insert(table)
     .values({
       projectId: id,
-      key: lockKey,
+      key: resource,
       content,
       updatedAt: now,
       updatedBy: "sam",
@@ -147,7 +147,7 @@ async function lock(id: string, content = "") {
     .returning({ id: table.projectId });
   if (!claim.length) throw new AppError("CONFLICT");
   return and(
-    scope(id, lockKey),
+    scope(id, resource),
     eq(table.updatedAt, now),
     eq(table.content, content),
   );
@@ -231,6 +231,11 @@ export async function initializeBrain(
   const id = customer.projectId;
   const started = Date.now();
   const guard = await lock(id, domain);
+  defer(
+    import("./siteIntake")
+      .then((m) => m.analyzeSite(customer, domain, false))
+      .catch(() => console.warn("[site-profile] automatic review unavailable")),
+  );
   async function run() {
     try {
       if (!(await readBrain(id, domain))) {

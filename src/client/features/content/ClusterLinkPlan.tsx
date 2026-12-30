@@ -1,3 +1,4 @@
+import { RevisionReview } from "./RevisionReview";
 import { LoadingStatus } from "@/client/components/LoadingStatus";
 import { linkPurpose, pageTypeLabel } from "@/shared/clusterPageType";
 import { Link } from "@tanstack/react-router";
@@ -126,6 +127,9 @@ function SourceLinkReview({
           "بررسی پیوندهای فعلی این صفحه"
         )}
       </button>
+      {check.data && (
+        <RevisionReview projectId={projectId} single={source.url} />
+      )}
       {(check.isError || check.data === null) && (
         <p role="status" className="mt-2 text-sm text-base-content/70">
           محتوای اصلی صفحه برای بررسی خوانده نشد.

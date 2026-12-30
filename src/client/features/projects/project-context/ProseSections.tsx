@@ -4,12 +4,8 @@ import {
   PROSE_MAX_CHARS,
   type ProjectContextSectionKey,
 } from "@/types/schemas/projectContext";
-import {
-  EmptyState,
-  Provenance,
-  useContextUpdate,
-  type ProjectContextData,
-} from "./shared";
+import { useContextUpdate, type ProjectContextData } from "./shared";
+import { resolved, type SiteProfile } from "@/shared/siteProfile";
 
 const SECTION_HINTS: Record<ProjectContextSectionKey, string> = {
   business_overview: "خدمات یا محصولات، مخاطبان و محدودهٔ فعالیت سایت.",
@@ -39,118 +35,200 @@ const SECTION_PLACEHOLDERS: Record<ProjectContextSectionKey, string> = {
 export function ProseSections({
   projectId,
   sections,
-  missingSections,
+  profile,
+  onSaved,
 }: {
   projectId: string;
   sections: ProjectContextData["sections"];
-  missingSections: ProjectContextData["missingSections"];
+  profile?: SiteProfile;
+  onSaved: (context: ProjectContextData, key: string) => void;
 }) {
   const update = useContextUpdate(projectId);
   const stored = new Map(sections.map((section) => [section.key, section]));
-  // Only the fields the user actually touched are pinned locally; the rest
-  // render straight from the query, so a write from SAM shows up on refetch.
-  const [drafts, setDrafts] = React.useState<Record<string, string>>({});
 
-  const draftOf = (key: ProjectContextSectionKey) =>
-    drafts[key] ?? stored.get(key)?.content ?? "";
-
-  // Content is trimmed server-side, so compare trimmed values — otherwise a
-  // stray newline leaves the form permanently "unsaved".
-  const changed = PROJECT_CONTEXT_SECTION_KEYS.filter(
-    (key) => draftOf(key).trim() !== (stored.get(key)?.content ?? ""),
-  );
-
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (update.isPending || changed.length === 0) return;
-    update.mutate(
-      changed.map((key) => ({ section: key, content: draftOf(key).trim() })),
-      // Unpin every draft the save made redundant — one that now matches the
-      // server — so those sections render from the query again (a pinned
-      // draft would silently overwrite a later agent write on the next
-      // save). Anything typed while the request was in flight still differs
-      // and stays pinned instead of snapping back.
-      {
-        onSuccess: (context) => {
-          const saved = new Map<string, string>(
-            context.sections.map((section) => [section.key, section.content]),
-          );
-          setDrafts((current) =>
-            Object.fromEntries(
-              Object.entries(current).filter(
-                ([key, value]) => value.trim() !== (saved.get(key) ?? ""),
-              ),
-            ),
+  const [drafts, set] = React.useState<
+    Partial<Record<ProjectContextSectionKey, string>>
+  >({});
+  const [saved, setSaved] = React.useState("");
+  const items = PROJECT_CONTEXT_SECTION_KEYS.map((key) => {
+    const row = stored.get(key),
+      field = profile?.fields.find((f) => f.key === key);
+    const done = field ? resolved(field, row) : row?.updatedBy === "user";
+    const conflict = !done && field?.conflict;
+    const value =
+      row?.updatedBy === "user"
+        ? row.content
+        : field
+          ? field.summary
+          : (row?.content ?? "");
+    return { key, row, field, done, conflict, value };
+  });
+  const pending = items.filter((i) => !i.done);
+  return (
+    <div className="space-y-4">
+      <h2 className="font-semibold">
+        {pending.length
+          ? pending.length.toLocaleString("fa") + " بخش نیازمند بررسی"
+          : "اطلاعات تأییدشده"}
+      </h2>
+      {pending.length > 0 && (
+        <p className="text-sm text-base-content/70">
+          پاسخ اختیاری است. موارد متناقض تا تأیید شما در نگارش استفاده نمی‌شوند.
+        </p>
+      )}
+      {[...pending, ...items.filter((i) => i.done)].map(
+        ({ key, row, field, done, conflict, value }, index) => {
+          const text = drafts[key] ?? value;
+          const edit = (v: string) => {
+            setSaved("");
+            set((prev) => ({ ...prev, [key]: v }));
+          };
+          const submit = (answer: string) => {
+            if (!answer.trim() || update.isPending) return;
+            update.mutate([{ section: key, content: answer.trim() }], {
+              onSuccess: (next) => {
+                onSaved(next, key);
+                set((prev) => ({ ...prev, [key]: undefined }));
+                setSaved(key);
+              },
+            });
+          };
+          return (
+            <section
+              key={key}
+              className="border-t border-base-300 pt-4 space-y-3 break-words"
+            >
+              {pending.length > 0 && index === pending.length && (
+                <h2 className="font-semibold">اطلاعات تأییدشده</h2>
+              )}
+              <div className="flex flex-wrap gap-2 justify-between items-center">
+                <h3 className="font-medium">{SECTION_LABELS[key]}</h3>
+                <span role="status" className="text-sm">
+                  {saved === key
+                    ? "ذخیره شد"
+                    : conflict
+                      ? "اختلاف اطلاعات"
+                      : done
+                        ? "تأیید شده"
+                        : value
+                          ? "پیشنهاد سایت"
+                          : "تکمیل اختیاری"}
+                </span>
+              </div>
+              {value && (
+                <p className="whitespace-pre-line text-sm leading-7">{value}</p>
+              )}
+              {conflict && field?.summary && field.summary !== value && (
+                <p className="border-s-2 border-warning ps-3 text-sm">
+                  برداشت از سایت‌ — {field.summary}
+                </p>
+              )}
+              {field?.sources.map((s, i) => (
+                <div key={i} className="text-sm text-base-content/75">
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="link link-primary"
+                  >
+                    {s.title}
+                  </a>{" "}
+                  «{s.quote}»
+                </div>
+              ))}
+              {!done && (
+                <p className="text-sm">
+                  {field?.question || (!value ? SECTION_HINTS[key] : "")}
+                </p>
+              )}
+              <fieldset
+                disabled={update.isPending}
+                className="min-w-0 flex flex-wrap gap-2"
+              >
+                {!done &&
+                  field?.choices.filter(Boolean).map((v, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="btn btn-outline h-auto min-h-11 whitespace-normal py-2 text-start font-normal"
+                      onClick={() => edit(v)}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                {drafts[key] === undefined ? (
+                  <>
+                    {!done && value && (
+                      <button
+                        type="button"
+                        className="btn btn-primary min-h-11"
+                        onClick={() => submit(value)}
+                      >
+                        {conflict && row?.updatedBy === "user"
+                          ? "حفظ پاسخ قبلی"
+                          : "تأیید"}
+                      </button>
+                    )}
+                    {conflict && field?.summary && field.summary !== value && (
+                      <button
+                        type="button"
+                        className="btn min-h-11"
+                        onClick={() => edit(field.summary)}
+                      >
+                        انتخاب متن سایت
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn min-h-11"
+                      onClick={() => edit(value)}
+                    >
+                      {value ? "ویرایش" : "پاسخ اختصاصی"}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <textarea
+                      aria-label={SECTION_LABELS[key]}
+                      rows={5}
+                      value={text}
+                      className="textarea textarea-bordered w-full leading-7"
+                      maxLength={PROSE_MAX_CHARS}
+                      placeholder={SECTION_PLACEHOLDERS[key]}
+                      onChange={(e) => edit(e.target.value)}
+                    />
+                    <button
+                      className="btn btn-primary min-h-11"
+                      disabled={!text.trim()}
+                      onClick={() => submit(text)}
+                    >
+                      تأیید و ذخیره
+                    </button>
+                    <button
+                      className="btn min-h-11"
+                      onClick={() =>
+                        set((prev) => ({ ...prev, [key]: undefined }))
+                      }
+                    >
+                      انصراف
+                    </button>
+                  </>
+                )}
+              </fieldset>
+              {update.variables?.some(
+                (v) => "section" in v && v.section === key,
+              ) &&
+                (update.isPending ? (
+                  <span role="status">در حال ذخیره…</span>
+                ) : update.isError ? (
+                  <p role="alert" className="text-error">
+                    ذخیره نشد. دوباره تلاش کنید.
+                  </p>
+                ) : null)}
+            </section>
           );
         },
-      },
-    );
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      {missingSections.length === PROJECT_CONTEXT_SECTION_KEYS.length ? (
-        <EmptyState>
-          هنوز برای این پروژه زمینه‌ای ثبت نشده است. اطلاعاتی را که می‌دانید
-          بنویسید؛ برای موارد قابل بررسی نیز از SAM کمک بگیرید و نتیجه را تأیید
-          کنید.
-        </EmptyState>
-      ) : null}
-
-      {PROJECT_CONTEXT_SECTION_KEYS.map((key) => {
-        const section = stored.get(key);
-        return (
-          <div key={key} className="space-y-1.5">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <label
-                htmlFor={`context-${key}`}
-                className="text-sm font-medium text-base-content"
-              >
-                {SECTION_LABELS[key]}
-              </label>
-              {section ? (
-                <Provenance by={section.updatedBy} at={section.updatedAt} />
-              ) : (
-                <span className="text-xs text-base-content/40">
-                  هنوز ثبت نشده
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-base-content/50">{SECTION_HINTS[key]}</p>
-            <textarea
-              id={`context-${key}`}
-              value={draftOf(key)}
-              onChange={(event) => {
-                const value = event.target.value;
-                setDrafts((current) => {
-                  // A draft that matches the store is no draft at all — drop
-                  // it so an edit typed and then undone doesn't pin the
-                  // section against later agent writes.
-                  if (value === (stored.get(key)?.content ?? "")) {
-                    const { [key]: _dropped, ...rest } = current;
-                    return rest;
-                  }
-                  return { ...current, [key]: value };
-                });
-              }}
-              rows={4}
-              maxLength={PROSE_MAX_CHARS}
-              placeholder={SECTION_PLACEHOLDERS[key]}
-              className="textarea textarea-bordered w-full text-sm"
-            />
-          </div>
-        );
-      })}
-
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          className="btn btn-primary btn-sm"
-          disabled={update.isPending || changed.length === 0}
-        >
-          ذخیرهٔ تغییرات
-        </button>
-      </div>
-    </form>
+      )}
+    </div>
   );
 }

@@ -1,31 +1,23 @@
+import { RevisionReview, revisionInput } from "../../content/RevisionReview";
 import { ProjectBrainPanel } from "./ProjectBrainPanel";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
+import { CustomSections, ResearchLog } from "./ContextDetails";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { PROSE_MAX_CHARS } from "@/types/schemas/projectContext";
+
 import {
   getProjectContext,
-  initializeProjectContext,
+  analyzeProjectSite,
 } from "@/serverFunctions/projectContext";
 import { CompetitorsSection } from "./CompetitorsSection";
 import { ProseSections } from "./ProseSections";
 import { KeyPagesSection } from "./KeyPagesSection";
 import { ImportantPagesFromGsc } from "./ImportantPagesFromGsc";
-import {
-  ConfirmDeleteButton,
-  EmptyState,
-  FormActions,
-  listClass,
-  Provenance,
-  RowActions,
-  SectionHeader,
-  projectContextQueryKey,
-  useContextUpdate,
-  type ProjectContextData,
-} from "./shared";
+import { projectContextQueryKey } from "./shared";
 
 export function ProjectContextPage({ projectId }: { projectId: string }) {
+  const [review, setReview] =
+    React.useState<ReturnType<typeof revisionInput>>();
   const [view, setView] = React.useState("overview");
   const queryClient = useQueryClient();
   const attempted = React.useRef(new Set<string>());
@@ -44,7 +36,12 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
     error: initializationFailure,
   } = useMutation({
     mutationFn: (targetProjectId: string) =>
-      initializeProjectContext({ data: { projectId: targetProjectId } }),
+      analyzeProjectSite({
+        data: {
+          projectId: targetProjectId,
+          refresh: !!contextQuery.data?.profile,
+        },
+      }),
     onSuccess: (context, targetProjectId) =>
       queryClient.setQueryData(
         projectContextQueryKey(targetProjectId),
@@ -54,13 +51,14 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
 
   React.useEffect(() => {
     if (
-      !contextQuery.data?.missingSections.length ||
+      !contextQuery.data ||
+      contextQuery.data.profile ||
       attempted.current.has(projectId)
     )
       return;
     attempted.current.add(projectId);
     initializeContext(projectId);
-  }, [projectId, contextQuery.data?.missingSections.length, initializeContext]);
+  }, [projectId, contextQuery.data, initializeContext]);
 
   React.useEffect(() => setEditingPageId(null), [projectId]);
 
@@ -128,38 +126,89 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
           </button>
         ))}
       </nav>
-      <div hidden={view !== "overview"} className="space-y-4">
-        <ProjectBrainPanel projectId={projectId} />
-        <div className="space-y-3 rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm">
-          <p>
-            این اطلاعات فقط در همین پروژه استفاده می‌شود. پیشنهادهای سایت برای
-            بخش‌های خالی با برچسب «پیش‌نویس» نمایش داده می‌شوند.
-          </p>
-          {initializationPending ? (
-            <p>در حال خواندن سایت و آماده‌کردن پیش‌نویس…</p>
-          ) : null}
-          {initializationError ? (
-            <p className="text-error">
-              خواندن سایت ناموفق بود:{" "}
-              {getStandardErrorMessage(initializationFailure)}
-            </p>
-          ) : null}
-          {context.missingSections.length > 0 && !initializationPending ? (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => initializeContext(projectId)}
-            >
-              تلاش دوباره برای تکمیل از سایت
-            </button>
-          ) : null}
-        </div>
 
-        <ProseSections
-          projectId={projectId}
-          sections={context.sections}
-          missingSections={context.missingSections}
-        />
+      <div hidden={view !== "overview"}>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <main className="min-w-0 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm" role="status">
+                {initializationPending ? (
+                  <>
+                    <span className="loading loading-spinner loading-sm" /> در
+                    حال بررسی صفحات سایت…
+                  </>
+                ) : context.profile ? (
+                  "آخرین تحلیل " +
+                  new Date(context.profile.updated).toLocaleDateString("fa-IR")
+                ) : (
+                  "معرفی سایت"
+                )}
+              </span>
+              <button
+                type="button"
+                className="btn btn-outline min-h-11"
+                disabled={initializationPending}
+                onClick={() => initializeContext(projectId)}
+              >
+                تحلیل دوباره با OpenAI
+              </button>
+            </div>
+            {initializationError && (
+              <p role="alert" className="text-error text-sm">
+                {getStandardErrorMessage(
+                  initializationFailure,
+                  "تحلیل انجام نشد. می‌توانید اطلاعات را دستی تکمیل کنید.",
+                )}
+              </p>
+            )}
+            {review && <RevisionReview projectId={projectId} input={review} />}
+            <ProseSections
+              onSaved={(next, key) =>
+                setReview(revisionInput(context, next, key))
+              }
+              projectId={projectId}
+              sections={context.sections}
+              profile={context.profile}
+            />
+          </main>
+          <aside className="space-y-4 min-w-0">
+            {!review && <RevisionReview projectId={projectId} />}
+            {context.profile && (
+              <details className="border-y border-base-300 py-3">
+                <summary className="cursor-pointer font-medium">
+                  صفحات بررسی‌شده (
+                  {context.profile.pages.length.toLocaleString("fa")})
+                </summary>
+                {context.profile.pages.map((page, i) => (
+                  <div className="py-2 text-sm break-words" key={i}>
+                    <a
+                      className="link link-primary"
+                      href={page.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {page.title}
+                    </a>
+                    <p>
+                      {[page.primary, ...page.secondary].join("، ")}
+                      {page.uncertain ? " · نیازمند بررسی" : ""}
+                    </p>
+                    <small>{page.quote}</small>
+                  </div>
+                ))}
+              </details>
+            )}
+            <details className="lg:hidden">
+              <summary className="py-3 cursor-pointer">
+                وضعیت حافظهٔ پروژه
+              </summary>
+              <ProjectBrainPanel projectId={projectId} />
+            </details>
+            <div className="hidden lg:block">
+              <ProjectBrainPanel projectId={projectId} />
+            </div>
+          </aside>
+        </div>
       </div>
       <div hidden={view !== "rivals"}>
         <CompetitorsSection
@@ -200,183 +249,5 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
         <ResearchLog projectId={projectId} researchLog={context.researchLog} />
       </div>
     </div>
-  );
-}
-
-function CustomSections({
-  projectId,
-  customSections,
-}: {
-  projectId: string;
-  customSections: ProjectContextData["customSections"];
-}) {
-  const update = useContextUpdate(projectId);
-  const [editingSlug, setEditingSlug] = React.useState<string | null>(null);
-
-  return (
-    <section className="space-y-3">
-      <SectionHeader
-        title="بخش‌های تکمیلی"
-        hint="اطلاعات پایداری که در بخش‌های بالا جای نمی‌گیرند."
-      />
-
-      {customSections.length === 0 ? (
-        <EmptyState>اطلاعات تکمیلی ثبت نشده است.</EmptyState>
-      ) : (
-        <div className="space-y-3">
-          {customSections.map((custom) =>
-            editingSlug === custom.slug ? (
-              <CustomSectionForm
-                key={custom.slug}
-                custom={custom}
-                pending={update.isPending}
-                onCancel={() => setEditingSlug(null)}
-                onSave={(title, content) =>
-                  update.mutate(
-                    [{ customSection: custom.slug, title, content }],
-                    { onSuccess: () => setEditingSlug(null) },
-                  )
-                }
-              />
-            ) : (
-              <div
-                key={custom.slug}
-                className="space-y-2 rounded-lg border border-base-300 p-3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-medium">
-                      {custom.title ?? custom.slug}
-                    </h3>
-                    <Provenance by={custom.updatedBy} at={custom.updatedAt} />
-                  </div>
-                  <RowActions>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs"
-                      aria-label={`Edit ${custom.title ?? custom.slug}`}
-                      onClick={() => setEditingSlug(custom.slug)}
-                    >
-                      <Pencil className="size-3.5" />
-                    </button>
-                    <ConfirmDeleteButton
-                      label={`Delete ${custom.title ?? custom.slug}`}
-                      pending={update.isPending}
-                      onConfirm={() =>
-                        update.mutate([{ deleteCustomSection: custom.slug }])
-                      }
-                    />
-                  </RowActions>
-                </div>
-                <p className="whitespace-pre-wrap text-sm text-base-content/70">
-                  {custom.content}
-                </p>
-              </div>
-            ),
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function CustomSectionForm({
-  custom,
-  pending,
-  onCancel,
-  onSave,
-}: {
-  custom: ProjectContextData["customSections"][number];
-  pending: boolean;
-  onCancel: () => void;
-  onSave: (title: string, content: string) => void;
-}) {
-  const [title, setTitle] = React.useState(custom.title ?? "");
-  const [content, setContent] = React.useState(custom.content);
-
-  return (
-    <form
-      className="space-y-2 rounded-lg border border-base-300 bg-base-200/40 p-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (pending || !content.trim()) return;
-        onSave(title.trim() || custom.slug, content);
-      }}
-    >
-      <input
-        type="text"
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        placeholder={custom.slug}
-        maxLength={120}
-        className="input input-bordered input-sm w-full"
-        aria-label="عنوان بخش"
-      />
-      <textarea
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
-        rows={5}
-        maxLength={PROSE_MAX_CHARS}
-        className="textarea textarea-bordered w-full text-sm"
-        aria-label="محتوای بخش"
-      />
-      <FormActions
-        pending={pending}
-        disabled={!content.trim()}
-        onCancel={onCancel}
-      />
-    </form>
-  );
-}
-
-function ResearchLog({
-  projectId,
-  researchLog,
-}: {
-  projectId: string;
-  researchLog: ProjectContextData["researchLog"];
-}) {
-  const update = useContextUpdate(projectId);
-
-  return (
-    <section className="space-y-3">
-      <SectionHeader
-        title="سابقهٔ پژوهش"
-        hint="پژوهش‌های ثبت‌شده برای جلوگیری از خرید دوبارهٔ همان داده."
-      />
-
-      {researchLog.length === 0 ? (
-        <EmptyState>
-          هنوز پژوهشی ثبت نشده است. عامل‌ها هنگام اجرای پژوهشِ هزینه‌دار، آن را
-          اینجا ثبت می‌کنند.
-        </EmptyState>
-      ) : (
-        <ul className={listClass}>
-          {researchLog.map((entry) => (
-            <li
-              key={entry.id}
-              className="flex items-start justify-between gap-3 p-3"
-            >
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-sm text-base-content/80">{entry.summary}</p>
-                <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-base-content/40">
-                  <span>{entry.entryDate}</span>
-                  <Provenance by={entry.createdBy} />
-                </div>
-              </div>
-              <RowActions>
-                <ConfirmDeleteButton
-                  label={`Delete log entry from ${entry.entryDate}`}
-                  pending={update.isPending}
-                  onConfirm={() =>
-                    update.mutate([{ removeResearchLog: [entry.id] }])
-                  }
-                />
-              </RowActions>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

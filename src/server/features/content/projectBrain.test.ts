@@ -1,3 +1,4 @@
+vi.mock("./siteIntake", () => ({ analyzeSite: vi.fn() }));
 import { AppError } from "@/server/lib/errors";
 import type * as BrainService from "./projectBrain";
 import { readFileSync } from "node:fs";

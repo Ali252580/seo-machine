@@ -18,14 +18,14 @@ function ProjectContextRoute() {
 
   return (
     <div className="h-full overflow-auto bg-base-100">
-      <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
+      <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <WorkspaceTitle
           kind="context"
-          title="زمینه پروژه"
+          title="معرفی سایت به هوش مصنوعی"
           detail={project?.name}
         />
 
-        <ProjectContextPage projectId={projectId} />
+        <ProjectContextPage key={projectId} projectId={projectId} />
       </div>
     </div>
   );

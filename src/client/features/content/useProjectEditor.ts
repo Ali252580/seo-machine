@@ -1,7 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
+import { getContentClusters } from "@/serverFunctions/contentClusters";
+import { mapTargets } from "@/shared/siteRevisions";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { draftPhotos } from "./articleMedia";
-import { completeArticleLinks } from "@/shared/completeArticleLinks";
+import { linkChanges } from "@/shared/siteRevisions";
 import { reservationKey } from "./contentWorkspaceData";
 import { ARTICLE_MIN_SECTIONS, ARTICLE_MIN_WORDS } from "@/shared/articleDraft";
 import { saveWordPressDraft } from "@/serverFunctions/wordpress";
@@ -85,15 +87,27 @@ export function useProjectEditor(props: Parameters<typeof useEditorTopic>[0]) {
     draftStructure.wordCount >= ARTICLE_MIN_WORDS &&
     draftStructure.distinctSections >= ARTICLE_MIN_SECTIONS;
   const validSlug = /^[\p{L}\p{N}-]{2,180}$/u.test(draftSlug);
+  const groups = useQuery({
+    queryKey: ["contentClusters", projectId],
+    queryFn: () => getContentClusters({ data: { projectId } }),
+    enabled: !!content,
+  });
   const linkedDraft = useMemo(
     () =>
-      completeArticleLinks(content, research?.internalLinks ?? [], domain, [
+      linkChanges(
+        content,
+        [
+          ...mapTargets(groups.data?.clusters ?? [], targetPage ?? "", keyword),
+          ...(research?.internalLinks ?? []),
+        ],
+        domain,
         targetPage ?? "",
-        merge,
-        generation?.merge?.source ?? "",
-      ]),
+        [merge, generation?.merge?.source ?? ""],
+      ),
     [
       content,
+      groups.data,
+      keyword,
       research?.internalLinks,
       domain,
       targetPage,

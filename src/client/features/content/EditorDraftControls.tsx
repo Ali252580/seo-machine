@@ -267,16 +267,44 @@ export function EditorDraftControls(editor: ProjectEditorState) {
       </div>
       <EditorResearchStatus {...editor} />
       <ArticlePreferences key={projectId} projectId={projectId} />
-      {linkedDraft !== content && (
-        <button
-          type="button"
-          className="btn btn-outline btn-sm"
-          disabled={controlsBusy}
-          onClick={() => setContent(linkedDraft)}
+      {linkedDraft.map((change) => (
+        <div
+          key={change.start}
+          className="space-y-2 border-s-2 border-primary ps-3 text-sm break-words"
         >
-          تکمیل لینک‌های داخلی
-        </button>
-      )}
+          <p>پیوند داخلی روی «{change.before}»</p>
+          <p>
+            {content
+              .slice(Math.max(0, change.start - 55), change.start)
+              .replace(/<[^>]*>/g, "")}
+            <a
+              className="link link-primary"
+              target="_blank"
+              rel="noreferrer"
+              href={change.url?.replaceAll("&amp;", "&")}
+            >
+              {change.before}
+            </a>
+            {content.slice(change.end, change.end + 55).replace(/<[^>]*>/g, "")}
+          </p>
+          <button
+            type="button"
+            className="btn btn-outline min-h-11"
+            disabled={controlsBusy}
+            onClick={() =>
+              setContent((current) =>
+                current === content
+                  ? current.slice(0, change.start) +
+                    change.after +
+                    current.slice(change.end)
+                  : current,
+              )
+            }
+          >
+            تأیید پیوند در پیش‌نویس
+          </button>
+        </div>
+      ))}
       <ArticleTextEditor
         value={content}
         onChange={setContent}

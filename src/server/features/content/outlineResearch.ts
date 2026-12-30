@@ -1,6 +1,7 @@
 import { MAX_ARTICLE_OUTLINE_LENGTH } from "@/shared/samMessageInput";
 import { articleFormulaText } from "@/shared/articleFormula";
 import { decisionShape } from "@/shared/clusterBlueprint";
+import { profileOutput } from "@/shared/siteProfile";
 import { generateText, Output } from "ai";
 import { getTextModel } from "@/server/lib/text-model";
 import { textModelCostUsd } from "@/server/lib/openrouter-cost";
@@ -47,10 +48,11 @@ export async function runResearchModel(
   evidence: object,
   operation: "article_outline" | "research_answer",
   system: string,
-  kind?: "cluster",
+  kind?: "cluster" | "profile",
 ) {
   const model = await getTextModel();
-  if (!model) return null;
+  if (!model || (kind === "profile" && model.provider !== "openai"))
+    return null;
   const balance = await checkUsageCreditsDepleted(customer);
   if (balance.depleted) throw new AppError("INSUFFICIENT_CREDITS");
   const selected = model.model("low", operation);
@@ -61,9 +63,13 @@ export async function runResearchModel(
     ...(kind === "cluster" && model.provider === "openai"
       ? { output: Output.object({ schema: decisionShape }) }
       : {}),
-    maxOutputTokens: kind === "cluster" ? 1500 : 850,
+    ...(kind === "profile"
+      ? { output: Output.object({ schema: profileOutput }) }
+      : {}),
+    maxOutputTokens:
+      kind === "profile" ? 4200 : kind === "cluster" ? 1500 : 850,
     maxRetries: 0,
-    abortSignal: AbortSignal.timeout(kind === "cluster" ? 45000 : 25000),
+    abortSignal: AbortSignal.timeout(kind ? 45000 : 25000),
   }).catch(() => null);
   if (!response) return null;
   const costUsd = textModelCostUsd(model.provider, response.providerMetadata);

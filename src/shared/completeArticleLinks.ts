@@ -39,6 +39,7 @@ export function completeArticleLinks(
   targets: readonly ArticleLinkTarget[],
   domain: string,
   excluded: string[] = [],
+  preview?: (change: { start: number; end: number; url: string }) => void,
 ) {
   if (!domain || !targets.length || !html) return html;
   const draft = inspectArticleDraft(html);
@@ -124,6 +125,7 @@ export function completeArticleLinks(
     edits,
     (a, b) => b.start - a.start,
   )) {
+    preview?.({ start, end, url });
     html =
       html.slice(0, start) +
       '<a href="' +

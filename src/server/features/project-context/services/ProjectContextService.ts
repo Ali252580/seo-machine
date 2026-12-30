@@ -1,3 +1,4 @@
+import { reliableSections, type SiteProfile } from "@/shared/siteProfile";
 import { runBatch } from "@/db/runBatch";
 import { readPages } from "@/server/lib/scrape";
 import { AppError } from "@/server/lib/errors";
@@ -21,6 +22,7 @@ const RESEARCH_LOG_RETENTION_DAYS = 90;
 const RESEARCH_LOG_LIMIT = 20;
 
 type ProjectContext = {
+  profile?: SiteProfile;
   sections: {
     key: ProjectContextSectionKey;
     content: string;
@@ -69,6 +71,7 @@ type ProjectContext = {
 
 export async function getProjectContext(
   projectId: string,
+  editor = false,
 ): Promise<ProjectContext> {
   const [sectionRows, competitors, keyPages, researchLog, reportTemplates] =
     await Promise.all([
@@ -96,8 +99,18 @@ export async function getProjectContext(
       : [];
   });
 
+  const raw = stored.get("system:site-profile-v1");
+  let profile: SiteProfile | undefined;
+  if (raw) {
+    const { ProjectRepository } =
+      await import("@/server/features/projects/repositories/ProjectRepository");
+    const project = await ProjectRepository.getProjectById(projectId);
+    const parsed = JSON.parse(raw.content) as SiteProfile;
+    if (project?.domain === parsed.domain) profile = parsed;
+  }
   return {
-    sections,
+    ...(editor && profile ? { profile } : {}),
+    sections: editor ? sections : reliableSections(sections, profile),
     missingSections: PROJECT_CONTEXT_SECTION_KEYS.filter(
       (key) => !stored.has(key),
     ),
@@ -148,7 +161,7 @@ export async function initializeProjectContextFromSite(project: {
       existing.some((row) => row.key === key),
     )
   ) {
-    return getProjectContext(project.id);
+    return getProjectContext(project.id, true);
   }
 
   const site = await readPages([`https://${project.domain}`], 1);
@@ -176,7 +189,7 @@ export async function initializeProjectContextFromSite(project: {
       }),
     ),
   );
-  return getProjectContext(project.id);
+  return getProjectContext(project.id, true);
 }
 
 function dayStamp(offsetDays = 0): string {
@@ -285,7 +298,7 @@ export async function applyContextUpdates(
     }),
   );
 
-  return getProjectContext(projectId);
+  return getProjectContext(projectId, updatedBy === "user");
 }
 
 function pushSection(lines: string[], heading: string, body: string[]) {

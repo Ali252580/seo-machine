@@ -41,10 +41,13 @@ const terms = (s: string) => [
 export function automaticTopics(
   domain: string,
   inventory: Page[],
-  saved: string[],
+  seeds: string[] | { saved: string[]; profile?: string },
   queries: { term: string; clicks: number; impressions: number }[],
   groups: ContentCluster[],
 ) {
+  const { saved, profile = "" } = Array.isArray(seeds)
+    ? { saved: seeds }
+    : seeds;
   const candidates = new Map<
     string,
     { name: string; count: number; source: number }
@@ -95,6 +98,10 @@ export function automaticTopics(
       }
     }
   }
+  const business = " " + normalizeTopicText(profile) + " ";
+  for (const [id, item] of candidates)
+    if (item.count && id.includes(" ") && business.includes(" " + id + " "))
+      item.source = Math.max(item.source, 2);
   const mapped = new Set(
     groups.flatMap((g) => g.pillar.pillarTopics ?? []).map(normalizeTopicText),
   );

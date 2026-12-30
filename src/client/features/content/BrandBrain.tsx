@@ -1,3 +1,4 @@
+import { reliableSections } from "@/shared/siteProfile";
 import { formText } from "@/client/lib/formText";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -38,14 +39,16 @@ export function useBrandBrain(projectId: string) {
 
 export function brainNotes(brain?: ProjectContextData) {
   return keys.flatMap((key) => {
-    const row = brain?.sections.find((s) => s.key === key);
+    const row = reliableSections(brain?.sections ?? [], brain?.profile).find(
+      (s) => s.key === key,
+    );
     return row?.content.trim()
       ? [
           labels[key] +
             " · " +
             (row.updatedBy === "user" ? "ثبت کاربر" : "پیشنهادی") +
             " · " +
-            row.content.trim().slice(0, 310),
+            row.content.trim().slice(0, 1000),
         ]
       : [];
   });

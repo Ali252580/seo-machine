@@ -1,3 +1,6 @@
+vi.mock("../project-context/services/ProjectContextService", () => ({
+  getProjectContext: async () => ({ sections: [] }),
+}));
 import { expect, vi, it } from "vitest";
 import { findPillars } from "./keywordPillar";
 const mocks = vi.hoisted(() => ({

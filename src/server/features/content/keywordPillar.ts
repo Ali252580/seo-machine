@@ -103,9 +103,28 @@ export async function findPillars(
     ...stored.map((p) => ({ ...p, gsc: undefined })),
     ...clusters.flatMap((c) => [c.pillar, ...c.pages]),
   ];
+  const context = requested
+    ? null
+    : await import("../project-context/services/ProjectContextService")
+        .then((m) => m.getProjectContext(projectId))
+        .catch(() => null);
   const topics = requested
     ? []
-    : automaticTopics(domain, inventory, saved, queries, clusters);
+    : automaticTopics(
+        domain,
+        inventory,
+        {
+          saved,
+          profile: context?.sections
+            .filter(
+              (f) => f.key === "business_overview" || f.key === "current_goal",
+            )
+            .map((f) => f.content)
+            .join(" "),
+        },
+        queries,
+        clusters,
+      );
   const keyword = requested || topics[0] || "";
   const semantic = matchingUrls(memory, keyword);
   const report = initial ?? (await getReport(keyword));

@@ -1,7 +1,7 @@
 import { googleIdeaBrief } from "@/shared/googleContentIdeas";
 import { resolveWritingProfile } from "@/shared/writingProfiles";
 import { useMutation } from "@tanstack/react-query";
-import { completeArticleLinks } from "@/shared/completeArticleLinks";
+
 import { fallbackOutline } from "./fallbackOutline";
 import { planArticle } from "@/shared/planArticle";
 import { recentStudy, searchSources, studySources } from "./researchQueries";
@@ -171,7 +171,6 @@ export function useArticleGeneration(editor: EditorTopic) {
     scope,
     setResearchProgress,
     setGenerationStage,
-    domain,
     needsSearch,
     merge,
     planKey,
@@ -349,15 +348,10 @@ export function useArticleGeneration(editor: EditorTopic) {
         .map(({ url }) => url)
         .filter((url) => !excludedLinks.has(clusterLinkUrlKey(url)));
       return {
-        content: completeArticleLinks(
-          requireGeneratedArticle(
-            result.assistantMessage.content,
-            result.finishReason,
-            verifiedLinks,
-          ),
-          evidence.internalLinks ?? [],
-          domain,
-          [targetPage ?? "", merge],
+        content: requireGeneratedArticle(
+          result.assistantMessage.content,
+          result.finishReason,
+          verifiedLinks,
         ),
         generation: {
           skills: result.generation.skills,
