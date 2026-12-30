@@ -156,7 +156,7 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
             {data.examples.slice(0, 3).map((title, i) => (
               <button
                 type="button"
-                className="link text-xs truncate max-w-full"
+                className="max-w-full cursor-pointer rounded-lg text-start text-sm font-medium text-primary underline-offset-4 hover:underline max-md:bg-primary/5 max-md:min-h-11 max-md:px-3 max-md:py-1.5 wrap-anywhere"
                 key={i}
                 onClick={() => {
                   setQ(title);

@@ -108,23 +108,27 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
             گزارش کامل سرچ کنسول <ArrowLeft size={16} aria-hidden />
           </Link>
         </ReportHeading>
-        {report && <SampleDetails report={report} policy={policy} />}
         {report?.scope.truncated && (
           <p role="status" className="border-s-2 border-warning ps-3">
             سقف نمونه پر شده است. نتیجهٔ مقایسه قطعی نیست.
           </p>
         )}
-        {losses.length > 0 && (
-          <ReportFilters
-            name="نوع اقدام"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              ["all", "همه", losses.length],
-              ["review", "بررسی", review],
-              ["monitor", "فقط پایش", losses.length - review],
-            ]}
-          />
+        {report && (
+          <div className="grid gap-2 @[42rem]:flex @[42rem]:flex-wrap @[42rem]:items-center @[42rem]:justify-between">
+            {losses.length > 0 && (
+              <ReportFilters
+                name="نوع اقدام"
+                value={filter}
+                onChange={setFilter}
+                options={[
+                  ["all", "همه", losses.length],
+                  ["review", "بررسی", review],
+                  ["monitor", "فقط پایش", losses.length - review],
+                ]}
+              />
+            )}
+            <SampleDetails report={report} policy={policy} />
+          </div>
         )}
       </div>
       {query.isPending ? (
@@ -337,7 +341,7 @@ function SampleDetails({
 }) {
   const { sample } = report.groups;
   return (
-    <details className={disclosure}>
+    <details className={disclosure + " open:basis-full"}>
       <summary>تاریخ مقایسه، نمونه و آستانهٔ افت</summary>
       <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
         {(["previous", "current"] as const).map((key) => (

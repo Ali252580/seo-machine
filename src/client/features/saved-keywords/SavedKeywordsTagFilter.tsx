@@ -82,14 +82,18 @@ export function SavedKeywordsTagFilter({
   const hasSelection = selectedTagIds.length > 0;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className={"relative min-w-0 max-w-full " + (open ? "max-md:w-full" : "")}
+    >
       <button
         type="button"
-        className={`inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm transition ${
+        className={`inline-flex cursor-pointer h-11 md:h-9 justify-center w-full md:w-auto items-center gap-2 rounded-md border px-3 text-sm transition ${
           hasSelection
             ? "border-primary/50 bg-primary/10 text-base-content"
             : "border-base-300 bg-base-100 hover:border-base-content/30"
         }`}
+        aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
         <TagIcon className="size-3.5 opacity-70" />
@@ -112,12 +116,12 @@ export function SavedKeywordsTagFilter({
               selected
               onClick={() => onToggleTagFilter(tag.id)}
               trailing={<X className="size-3 opacity-70" />}
-              title="Remove filter"
+              title="حذف فیلتر"
             />
           ))}
           <button
             type="button"
-            className="text-xs text-base-content/60 underline-offset-2 hover:text-base-content hover:underline"
+            className="text-xs max-md:min-h-11 text-base-content/75 underline-offset-2 hover:text-base-content hover:underline"
             onClick={onClearSelection}
           >
             پاک کردن انتخاب
@@ -182,7 +186,7 @@ function TagFilterPopover({
   onClearSelection: () => void;
 }) {
   return (
-    <div className="absolute right-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-2xl">
+    <div className="md:absolute md:left-0 md:top-full md:z-20 mt-2 w-full md:w-80 overflow-hidden rounded-lg border border-base-300 bg-base-100 md:shadow-xl">
       <div className="border-b border-base-300 p-2">
         <label className="flex items-center gap-2 rounded-md border border-base-300 bg-base-200/50 px-2 py-1.5">
           <Search className="size-3.5 opacity-50" />
@@ -196,7 +200,8 @@ function TagFilterPopover({
           {query ? (
             <button
               type="button"
-              className="text-base-content/40 hover:text-base-content"
+              aria-label="پاک کردن جست‌وجو"
+              className="grid place-items-center max-md:size-11 text-base-content/70 hover:text-base-content"
               onClick={() => onQueryChange("")}
             >
               <X className="size-3.5" />
@@ -209,8 +214,8 @@ function TagFilterPopover({
         {filteredTags.length === 0 ? (
           <div className="px-3 py-6 text-center text-xs text-base-content/55">
             {availableTags.length === 0
-              ? "No tags yet. Add tags from a selection of keywords."
-              : "No tags match that search."}
+              ? "هنوز برچسبی ندارید. برای افزودن برچسب، ابتدا کلمات را انتخاب کنید."
+              : "برچسبی با این نام پیدا نشد."}
           </div>
         ) : null}
 
@@ -232,11 +237,11 @@ function TagFilterPopover({
       {selectedTagIds.length > 0 ? (
         <div className="flex items-center justify-between border-t border-base-300 px-2 py-1.5 text-xs">
           <span className="text-base-content/55">
-            {selectedTagIds.length} selected
+            {selectedTagIds.length.toLocaleString("fa")} انتخاب‌شده
           </span>
           <button
             type="button"
-            className="rounded px-2 py-1 text-base-content/70 hover:bg-base-200"
+            className="rounded px-2 py-1 max-md:min-h-11 text-base-content/70 hover:bg-base-200"
             onClick={onClearSelection}
           >
             پاک کردن همهٔ برچسب‌های انتخاب‌شده
@@ -272,7 +277,7 @@ function TagFilterRow({
       <div className="group flex items-center gap-2 px-2 py-1.5 hover:bg-base-200">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          className="flex min-w-0 flex-1 items-center gap-2 text-start max-md:min-h-11"
           onClick={onToggle}
         >
           <span
@@ -289,16 +294,16 @@ function TagFilterRow({
           />
           <span className="min-w-0 flex-1 truncate text-sm">{tag.name}</span>
           <span className="shrink-0 text-[11px] tabular-nums text-base-content/45">
-            {tag.keywordCount}
+            {tag.keywordCount.toLocaleString("fa")}
           </span>
         </button>
         <button
           type="button"
-          className={`rounded p-1 text-base-content/45 hover:bg-base-300 hover:text-base-content ${
+          className={`rounded p-1 max-md:size-11 grid place-items-center text-base-content/70 hover:bg-base-300 hover:text-base-content ${
             isManaging ? "bg-base-300 text-base-content" : ""
           }`}
           onClick={() => onStartManaging(isManaging ? null : tag.id)}
-          aria-label={`Manage ${tag.name}`}
+          aria-label={`مدیریت ${tag.name}`}
         >
           <MoreHorizontal className="size-3.5" />
         </button>
