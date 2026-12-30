@@ -1,3 +1,4 @@
+import { DashboardAuditCoverage } from "./DashboardAuditCoverage";
 import { useState } from "react";
 import { defaultFilters, positionTrend } from "@/shared/searchViews";
 import { ScopeNote } from "../search-performance/ScopeNote";
@@ -214,7 +215,7 @@ export function AuditHealthCard({
       title="ممیزی سایت"
       stamp={`ممیزی سایت · ${
         audit.status === "completed"
-          ? `${audit.pagesCrawled} صفحه بررسی شد · ${formatDay(audit.startedAt)}`
+          ? `${formatCount(audit.pagesCrawled)} صفحه بررسی شد · ${formatDay(audit.startedAt)}`
           : audit.status === "running"
             ? "بررسی در حال انجام است"
             : "آخرین بررسی ناموفق بود"
@@ -229,18 +230,7 @@ export function AuditHealthCard({
         </Link>
       }
     >
-      {audit.status === "completed" && audit.coverage && (
-        <p className="mb-3 text-sm leading-7">
-          {audit.coverage.discovered === null
-            ? "پوشش خزش نامشخص است."
-            : formatCount(audit.coverage.discovered) +
-              " نشانی کشف‌شده · " +
-              formatCount(audit.coverage.pending ?? 0) +
-              " بررسی‌نشده · " +
-              formatCount(audit.coverage.skipped ?? 0) +
-              " مستثنا"}
-        </p>
-      )}
+      <DashboardAuditCoverage audit={audit} projectId={projectId} />
       {audit.topIssues.length === 0 &&
       (audit.status !== "completed" ||
         !audit.pagesCrawled ||

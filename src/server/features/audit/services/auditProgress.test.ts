@@ -210,3 +210,26 @@ it("preserves broken-link evidence across Persian URL spellings", () => {
     auditProgress(snapshot([], [page(), page(url)]), old).counts.absent,
   ).toBe(1);
 });
+
+it("compares 50 pages against 10 without reporting 49 unobserved findings as fixes", () => {
+  const pages = Array.from({ length: 50 }, (_, n) => page(root + n));
+  const repeated = [
+    ...pages.slice(0, 10).map((p) => issue("missing-h1", p.url)),
+    issue("missing-title", pages[0].url),
+  ];
+  const all = [
+    ...repeated,
+    ...pages.slice(10).map((p) => issue("missing-h1", p.url)),
+    ...pages.slice(10, 19).map((p) => issue("missing-title", p.url)),
+  ];
+  const report = auditProgress(
+    snapshot(repeated, pages.slice(0, 10)),
+    prior(all, pages),
+  );
+  expect(report.counts).toMatchObject({
+    persistent: 11,
+    unknown: 49,
+    absent: 0,
+  });
+  expect(report.baselineStats).toMatchObject({ raw: 60, unique: 60 });
+});

@@ -88,6 +88,16 @@ export function AuditProgressPanel({ report }: { report: Progress }) {
             {date.format(new Date(report.currentAt))} ·{" "}
             {fmt(report.matchedPages)} نشانی مشترک با پاسخ قابل بررسی
           </p>
+          {report.baselineStats &&
+            report.baselineStats.raw > report.baselineStats.unique && (
+              <p className="text-xs leading-6">
+                از {fmt(report.baselineStats.raw)} مورد ثبت‌شدهٔ قبلی،{" "}
+                {fmt(report.baselineStats.unique)} مورد مستقل بررسی شد.{" "}
+                {fmt(report.baselineStats.invalid)} مورد تطبیق اشتباه نشانی
+                معیار و {fmt(report.baselineStats.skipped)} ردیف تکراری یا فاقد
+                شواهد کافی کنار گذاشته شد. این موارد رفع‌شده محسوب نمی‌شوند.
+              </p>
+            )}
           <div className="grid gap-2 sm:grid-cols-2">
             {typedKeys(labels).map((key) => {
               const count = report.counts[key];

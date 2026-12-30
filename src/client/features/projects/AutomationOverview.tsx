@@ -253,6 +253,16 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
                         {fa(s.comparison.counts.persistent)} ایراد تکراری،{" "}
                         {fa(s.comparison.counts.unknown)} نیازمند بازآزمایی،{" "}
                         {fa(s.comparison.counts.absent)} دیگر دیده نشد.
+                        {s.comparison.baselineStats &&
+                          s.comparison.baselineStats.raw >
+                            s.comparison.baselineStats.unique && (
+                            <span className="block text-xs leading-6">
+                              از {fa(s.comparison.baselineStats.raw)} ثبت قبلی،{" "}
+                              {fa(s.comparison.baselineStats.unique)} ایراد
+                              مستقل قابل مقایسه است. موارد تکراری یا فاقد شواهد
+                              معتبر، رفع‌شده محسوب نمی‌شوند.
+                            </span>
+                          )}
                       </p>
                     )}
                     <Link
@@ -265,7 +275,7 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
                     </Link>{" "}
                     {s.largest && s.latest.id !== s.largest.id && (
                       <Link
-                        className="link text-primary"
+                        className="btn btn-sm btn-soft min-h-11 h-auto py-2 whitespace-normal"
                         to="/p/$projectId/audit"
                         params={{ projectId }}
                         search={{ tab: "issues", auditId: s.largest.id }}

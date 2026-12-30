@@ -1,3 +1,4 @@
+import { latestComparison } from "../../audit/services/latestComparison";
 import { population } from "../../audit/services/auditCoverage";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { sort } from "remeda";
@@ -54,6 +55,7 @@ type DashboardRankSummary = {
 export type DashboardAuditSummary = {
   id?: string;
   coverage?: ReturnType<typeof population>;
+  comparison?: Awaited<ReturnType<typeof latestComparison>>;
   status: "running" | "completed" | "failed";
   pagesCrawled: number;
   startedAt: string;
@@ -191,7 +193,12 @@ async function getAuditSummary(
   const audit = await AuditRepository.getLatestAuditForProject(projectId);
   if (!audit) return null;
 
-  const typeRows = await getIssueTypePageCountsForAudit(audit.id);
+  const [typeRows, comparison] = await Promise.all([
+    getIssueTypePageCountsForAudit(audit.id),
+    audit.status === "completed"
+      ? latestComparison(projectId, audit.id).catch(() => null)
+      : null,
+  ]);
 
   const severityRank = { critical: 0, warning: 1, info: 2 };
   const sorted = sort(
@@ -207,6 +214,7 @@ async function getAuditSummary(
   return {
     id: audit.id,
     coverage: population(audit.config),
+    comparison,
     status: audit.status,
     pagesCrawled: audit.pagesCrawled,
     startedAt: audit.startedAt,

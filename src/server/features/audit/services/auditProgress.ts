@@ -21,6 +21,7 @@ export type AuditSnapshot = {
   startUrl: string;
   startedAt: string;
   pages: Page[];
+  issueTotal?: number;
   issues: Issue[];
 };
 
@@ -242,6 +243,16 @@ export function auditProgress(
   return {
     currentAt: current.startedAt,
     previousAt: prior?.startedAt ?? null,
+    baselineStats:
+      prior && previous
+        ? {
+            raw: prior.issueTotal ?? prior.issues.length,
+            invalid:
+              (prior.issueTotal ?? prior.issues.length) - prior.issues.length,
+            unique: previous.findings.size,
+            skipped: prior.issues.length - previous.findings.size,
+          }
+        : null,
     counts,
     matchedPages,
     active,

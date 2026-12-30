@@ -1,6 +1,5 @@
 import { population, savedCrawl } from "../audit/services/auditCoverage";
-import { completedSnapshot } from "../audit/repositories/completedSnapshot";
-import { auditProgress } from "../audit/services/auditProgress";
+import { latestComparison } from "../audit/services/latestComparison";
 import { and, eq, desc } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -111,18 +110,12 @@ export async function sources(projectId: string) {
         url,
       })),
     ]).size,
-    curated: curated.length,
-    wordpress: inventory.filter((p) => p.sources?.includes("wordpress")).length,
-    sitemap: inventory.filter((p) => p.sources?.includes("sitemap")).length,
-    search: inventory.filter((p) => p.sources?.includes("gsc")).length,
+    curated: distinct(curated).size,
+    wordpress: distinct(
+      inventory.filter((p) => p.sources?.includes("wordpress")),
+    ).size,
+    sitemap: distinct(inventory.filter((p) => p.sources?.includes("sitemap")))
+      .size,
+    search: distinct(inventory.filter((p) => p.sources?.includes("gsc"))).size,
   };
-}
-
-async function latestComparison(projectId: string, id: string) {
-  const current = await completedSnapshot(projectId);
-  if (!current || current.id !== id) return null;
-  const before = await completedSnapshot(projectId, current);
-  if (!before) return null;
-  const { counts, matchedPages } = auditProgress(current, before);
-  return { counts, matchedPages, before: before.startedAt };
 }

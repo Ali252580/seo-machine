@@ -48,5 +48,10 @@ export async function completedSnapshot(
       .from(auditIssues)
       .where(eq(auditIssues.auditId, run.id)),
   ]);
-  return { ...run, pages, issues: issues.filter(keepStoredIssue) };
+  return {
+    ...run,
+    pages,
+    issueTotal: issues.length,
+    issues: issues.filter(keepStoredIssue),
+  };
 }
