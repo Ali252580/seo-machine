@@ -24,11 +24,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const [saved, save] = useState(() => restore(key));
   const [source, change] = useState(saved?.source ?? "");
   const [notice, setNotice] = useState("");
-  const options = useQuery({
-    queryKey: ["writing-options", e.projectId],
-    queryFn: () => writingOptions({ data: { projectId: pilotProject } }),
-    retry: false,
-  });
+  const options = useWritingOptions();
   const [deep, setDeep] = useState(false);
   const [revisionNote, note] = useState("");
   const [rerun, setRerun] = useState(false);
@@ -225,6 +221,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       {saved && report && (
         <>
           <strong>
+            نتیجهٔ نقد متن تولیدشده ·{" "}
             {report.verdict === "block"
               ? "تأیید مسدود است"
               : report.verdict === "revise"
@@ -257,7 +254,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             </details>
           ))}
           {!report.reviews.length && <p>نمرهٔ معتبر شش‌محوره ثبت نشده است.</p>}
-          <p>توضیحات متا · {report.draft.meta}</p>
+          <p>متای متن تولیدشده · {report.draft.meta}</p>
           {saved.html !== e.content && (
             <p>نقد مربوط به نسخهٔ تولیدشده است و متن فعلی با آن تفاوت دارد.</p>
           )}
@@ -362,4 +359,11 @@ function canRequestPatch(runId: string, key: string) {
   } catch {
     return false;
   }
+}
+function useWritingOptions() {
+  return useQuery({
+    queryKey: ["writing-options", pilotProject],
+    queryFn: () => writingOptions({ data: { projectId: pilotProject } }),
+    retry: false,
+  });
 }

@@ -123,6 +123,11 @@ export function WritingHistory({
       {(issue || submit.isError) && (
         <p role="alert">{issue || "ذخیره انجام نشد."}</p>
       )}
+      {latest && run.version > 1 && (
+        <p>
+          متای نسخهٔ {run.version} · {latest.draft.meta}
+        </p>
+      )}
       {latest && result && (
         <details>
           <summary className="cursor-pointer">
@@ -131,7 +136,10 @@ export function WritingHistory({
           <p>
             تغییرها نسخهٔ جدید می‌سازند. نقد پیشین به نسخهٔ جدید منتقل نمی‌شود.
           </p>
-          {latest.draft.blocks.map((b, i) => (
+          {[
+            ...latest.draft.blocks,
+            { id: "meta", text: latest.draft.meta },
+          ].map((b, i) => (
             <details key={b.id} className="my-2">
               <summary className="cursor-pointer">
                 {b.id} · {b.text.split("\n")[0].slice(0, 55)}
@@ -172,12 +180,13 @@ export function WritingHistory({
                 </button>
               </form>
               {run.version > 1 &&
-                run.history[run.version - 2].draft.blocks[i].text !==
-                  b.text && (
+                (run.history[run.version - 2].draft.blocks[i]?.text ??
+                  run.history[run.version - 2].draft.meta) !== b.text && (
                   <>
                     <p>نسخهٔ پیشین</p>
                     <del>
-                      {run.history[run.version - 2].draft.blocks[i].text}
+                      {run.history[run.version - 2].draft.blocks[i]?.text ??
+                        run.history[run.version - 2].draft.meta}
                     </del>
                     <p>نسخهٔ فعلی</p>
                     <ins>{b.text}</ins>

@@ -154,20 +154,26 @@ export function journal(a: Access, id: string) {
           if ("restore" in change) {
             const earlier = r.history[change.restore - 1];
             if (!earlier) throw Error("missing");
+            if (!next.locked.includes("meta"))
+              next.draft.meta = earlier.draft.meta;
             for (const b of next.draft.blocks)
               if (!next.locked.includes(b.id))
                 b.text =
                   earlier.draft.blocks.find((p) => p.id === b.id)?.text ??
                   b.text;
           } else {
-            const block = next.draft.blocks.find((b) => b.id === change.block);
+            const block =
+              change.block === "meta"
+                ? { id: "meta", text: next.draft.meta }
+                : next.draft.blocks.find((b) => b.id === change.block);
             if (
               !block ||
               block.text !== change.before ||
               (next.locked.includes(block.id) && change.after !== block.text)
             )
               throw Error("stale");
-            block.text = change.after;
+            if (block.id === "meta") next.draft.meta = change.after;
+            else block.text = change.after;
             next.locked = next.locked.filter((key) => key !== block.id);
             if (change.lock) next.locked.push(block.id);
           }

@@ -7,7 +7,7 @@ import {
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table";
-import { Search } from "lucide-react";
+import { FilePenLine, Search } from "lucide-react";
 import { useMemo } from "react";
 import {
   AppDataTable,
@@ -60,21 +60,37 @@ export function SavedKeywordsTable({
           <div className="min-w-32 max-w-72 whitespace-normal [overflow-wrap:anywhere]">
             <bdi className="font-medium">{row.original.keyword}</bdi>
             <SavedSignals row={row.original} />
-            {row.original.keyword.trim().length >= 2 &&
-              row.original.keyword.trim().length <= 100 && (
-                <Link
-                  className="btn btn-sm btn-outline btn-primary mt-2 block w-fit"
-                  aria-label={"ساخت مقاله از " + row.original.keyword}
-                  to="/p/$projectId/content"
-                  params={{ projectId }}
-                  search={contentTopicSearch(row.original.keyword)}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  ساخت مقاله
-                </Link>
-              )}
           </div>
         ),
+      }),
+      columnHelper.display({
+        id: "writeArticle",
+        header: () => "عملیات",
+        enableSorting: false,
+        meta: {
+          headerClassName: "text-center w-32",
+          cellClassName: "text-center w-32 whitespace-nowrap",
+        },
+        cell: ({ row }) => {
+          const keyword = row.original.keyword.trim();
+          if (keyword.length < 2 || keyword.length > 100)
+            return (
+              <span className="text-xs opacity-70">نیاز به ویرایش کلمه</span>
+            );
+          return (
+            <Link
+              className="btn btn-sm btn-soft btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 font-medium whitespace-nowrap focus-visible:outline-2"
+              aria-label={"ساخت مقاله از " + keyword}
+              to="/p/$projectId/content"
+              params={{ projectId }}
+              search={contentTopicSearch(keyword)}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <FilePenLine size={16} aria-hidden="true" />
+              ساخت مقاله
+            </Link>
+          );
+        },
       }),
       columnHelper.accessor("intent", {
         header: () => "هدف جست‌وجو",

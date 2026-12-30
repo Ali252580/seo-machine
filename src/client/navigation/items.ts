@@ -207,13 +207,14 @@ export function getProjectNavGroups(
       items: [
         byPath("/p/$projectId/audit"),
         byPath("/p/$projectId/backlinks"),
-        ...(visibility ? [byPath("/p/$projectId/ai-visibility")] : []),
+
         byPath("/p/$projectId/brand-lookup"),
       ],
     },
     {
       label: "هوش مصنوعی",
       items: [
+        ...(visibility ? [byPath("/p/$projectId/ai-visibility")] : []),
         byPath("/p/$projectId/sam"),
         byPath("/p/$projectId/prompt-explorer"),
         aiNavItem,
