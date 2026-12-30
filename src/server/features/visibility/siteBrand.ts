@@ -22,6 +22,32 @@ function distinct(items: string[], limit: number) {
     })
     .slice(0, limit);
 }
+// Keep the first (approved) spelling. Ignore joiners, spacing and generic modifiers
+// for comparison only. A combined service is redundant only if both are known.
+function serviceList(values: string[]) {
+  const key = (value: string) =>
+    clean(value)
+      .replace(/(?:^| )(?:انواع|تخصصی|خدمات)(?= )/g, "")
+      .replace(/[\s‌-]/g, "");
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const text = value.replace(/‌\s+/g, "‌").trim();
+    const id = key(text);
+    if (!id || seen.has(id)) continue;
+    const pair = clean(text).match(/^(.+ )(\S+) و (\S+)$/);
+    if (
+      pair &&
+      seen.has(key(pair[1] + pair[2])) &&
+      seen.has(key(pair[1] + pair[3]))
+    )
+      continue;
+    seen.add(id);
+    result.push(text);
+    if (result.length === 20) break;
+  }
+  return result;
+}
 function kind(link: Link, pattern: RegExp) {
   const last =
     decodeURIComponent(new URL(link.url).pathname)
@@ -224,7 +250,7 @@ function business(
         t,
       ),
   );
-  const services = distinct(
+  const services = serviceList(
     [
       ...(previous?.services ?? []),
       ...site.pages.flatMap((p) => p.offerings),
@@ -237,7 +263,6 @@ function business(
         !catalog.test(clean(s)) &&
         !/(?: و| یا| در| با| برای| از| به| از جمله| ها|،)$/.test(s),
     ),
-    20,
   );
   const activity =
     plain(
@@ -310,7 +335,8 @@ export function siteDraft(
         urlKey(publicUrl(item.url, new URL(home.url).hostname) ?? "") ===
         urlKey(p.url),
     );
-    const topic = existing?.topic || plain(p.h1.split(/[:|]/)[0]) || p.title[0];
+    const topic =
+      existing?.topic || plain((p.h1 || p.title[0] || "").split(/[:|]/)[0]);
     return topic
       ? [
           {

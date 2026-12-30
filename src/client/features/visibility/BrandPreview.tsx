@@ -71,7 +71,15 @@ export function BrandPreview({
                     label={k === "contact" ? "تماس با ما" : "دربارهٔ ما"}
                   />
                 ) : Array.isArray(value) ? (
-                  value.join("، ")
+                  k === "services" ? (
+                    <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2 mt-1 list-disc list-inside marker:text-primary">
+                      {value.map((service, i) => (
+                        <li key={i}>{service}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    value.join("، ")
+                  )
                 ) : (
                   <bdi>{value}</bdi>
                 )}

@@ -28,6 +28,7 @@ const lists = new Set([
 type Props = {
   data: Data;
   projectId: string;
+  approved: boolean;
   account?: string;
   onSaved: () => void;
 };
@@ -37,7 +38,7 @@ export function ProfileForm(props: Props) {
   const proposal = useQuery({
     queryKey: ["brand-proposal", account, projectId, data.host, version],
     queryFn: () => visibilityProposal({ data: { projectId } }),
-    enabled: data.manage,
+    enabled: data.manage && !props.approved,
     retry: false,
     staleTime: Infinity,
     gcTime: 0,
@@ -60,11 +61,16 @@ export function ProfileForm(props: Props) {
       ? proposal.data.profile
       : undefined;
   return (
-    <Editor {...props} fresh={fresh} retry={() => void proposal.refetch()} />
+    <Editor
+      {...props}
+      fresh={props.approved ? undefined : fresh}
+      retry={() => void proposal.refetch()}
+    />
   );
 }
 function Editor({
   data,
+  approved,
   projectId,
   onSaved,
   fresh,
@@ -116,7 +122,7 @@ function Editor({
             ? "اطلاعات برند · " + p.name + " · نسخهٔ " + data.current?.version
             : "تأیید اطلاعات برند"}
       </summary>
-      {data.manage && !fresh && (
+      {data.manage && !fresh && !approved && (
         <p role="alert">
           برای تکمیل خودکار، محتوای کافی از سایت دریافت نشد.{" "}
           {p && "نسخهٔ تأییدشده حفظ شده است."}{" "}

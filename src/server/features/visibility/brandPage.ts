@@ -129,10 +129,8 @@ export function readPage(url: string, html: string) {
     (t) => /^(h[1-4]|p|a|img)$/.test(t.name),
     root.children,
   );
-  const headings: string[] = [],
-    logos: string[] = [];
-  let heading = "",
-    h1 = "";
+  const logos: string[] = [];
+  let heading = "";
   for (const t of visible) {
     if (t.name === "img") {
       const alt = t.attribs.alt ?? "";
@@ -140,14 +138,10 @@ export function readPage(url: string, html: string) {
         logos.push(plain(alt.replace(/logo|لوگو(?:ی)?/gi, ""), 60));
       continue;
     }
-    const label = plain(DomUtils.textContent(t), t.name === "p" ? 600 : 140);
-    if (t.name === "p") {
-      continue;
-    }
+    if (t.name === "p") continue;
+    const label = plain(DomUtils.textContent(t));
     if (t.name !== "a") {
-      if (t.name === "h1") h1 ||= label;
       heading = label;
-      if (label) headings.push(label);
       continue;
     }
     const u = absolute(t.attribs.href, url);
@@ -187,6 +181,16 @@ export function readPage(url: string, html: string) {
     ) ??
     DomUtils.findOne((t) => t.name === "article", root.children) ??
     root;
+  const titles = DomUtils.findAll(
+    (t) => /^h[1-4]$/.test(t.name),
+    main.children,
+  );
+  const h1 = plain(
+    DomUtils.textContent(titles.find((t) => t.name === "h1")?.children ?? []),
+  );
+  const headings = titles
+    .map((t) => plain(DomUtils.textContent(t)))
+    .filter(Boolean);
   const paragraphs = DomUtils.findAll((t) => t.name === "p", main.children)
     .map((t) => plain(DomUtils.textContent(t), 600))
     .filter((s) => s.length > 40);

@@ -118,11 +118,28 @@ it("never saves on generation and does not change a previously approved profile"
   const profile = profileSchema.parse({
     ...fresh!.profile,
     name: "برند تأییدشده",
+    services: [
+      "برق‌کاری ساختمان",
+      "برقکاری ساختمان",
+      "تعمیر کولر آبی",
+      "تعمیر کولر گازی",
+      "تعمیر کولر آبی و گازی",
+      "نصب روشنایی و نورپردازی",
+      "نصب انواع روشنایی و نورپردازی",
+    ],
     market: "ایران",
     confirmed: true,
     competitors: [],
   });
   await save(c, profile, 0);
-  expect((await proposeBrand(c))?.profile.aliases).toContain(profile.name);
+  const next = await proposeBrand(c);
+  expect(next?.profile.aliases).toContain(profile.name);
+  expect(next?.profile.services.slice(0, 4)).toEqual([
+    "برق‌کاری ساختمان",
+    "تعمیر کولر آبی",
+    "تعمیر کولر گازی",
+    "نصب روشنایی و نورپردازی",
+  ]);
+  expect(next?.profile.services).not.toContain("نصب انواع روشنایی و نورپردازی");
   expect((await current(c))?.profile).toEqual(profile);
 });

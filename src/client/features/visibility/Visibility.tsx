@@ -21,6 +21,8 @@ const date = (v: string) =>
 export function Visibility({ projectId }: { projectId: string }) {
   const { data: session } = useSession();
   const account = session?.user.id;
+  const [approved, setApproved] = useState<string>();
+  const sessionProject = JSON.stringify([account, projectId]);
   const profile = useQuery({
     queryKey: ["av", projectId, account],
     queryFn: () => visibilityProfile({ data: { projectId } }),
@@ -84,11 +86,20 @@ export function Visibility({ projectId }: { projectId: string }) {
           {!profile.data.manage && (
             <p>فقط مشاهده · ویرایش و خروجی در اختیار مدیر پروژه است.</p>
           )}
+          {approved === sessionProject && (
+            <p role="status" className="text-success">
+              اطلاعات برند تأیید و ذخیره شد.
+            </p>
+          )}
           <ProfileForm
+            approved={approved === sessionProject}
             data={profile.data}
             account={account}
             projectId={projectId}
-            onSaved={() => void profile.refetch()}
+            onSaved={() => {
+              setApproved(sessionProject);
+              void profile.refetch();
+            }}
           />
           {profile.data.current ? (
             <Workspace
