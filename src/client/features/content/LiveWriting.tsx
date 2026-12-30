@@ -1,6 +1,13 @@
+import { z } from "zod";
 import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { liveInput, toEditor, liveCap } from "@/shared/liveWriting";
+import {
+  article,
+  critique,
+  liveInput,
+  toEditor,
+  liveCap,
+} from "@/shared/liveWriting";
 import {
   applyBillingMarkupUsd,
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
@@ -12,9 +19,29 @@ type Success = Extract<
   { result: unknown }
 >;
 type Saved = { answer: Success; source: string; html: string };
+
+const savedSchema = z.object({
+  source: z.string(),
+  html: z.string(),
+  answer: z.object({
+    credits: z.number(),
+    result: critique.extend({ draft: article, uncertain: z.boolean() }),
+    receipts: z.array(
+      z.object({
+        id: z.string(),
+        model: z.string(),
+        role: z.enum(["write", "critic"]),
+        input: z.number(),
+        output: z.number(),
+        cached: z.number(),
+        usd: z.number(),
+      }),
+    ),
+  }),
+});
 function restore(k: string): Saved | undefined {
   try {
-    return JSON.parse(localStorage.getItem(k) ?? "null") ?? undefined;
+    return savedSchema.parse(JSON.parse(localStorage.getItem(k) ?? "null"));
   } catch {
     return undefined;
   }

@@ -1,0 +1,100 @@
+import { z } from "zod";
+import { test, expect, vi, afterEach } from "vitest";
+import { liveInput, pilotProject, toEditor } from "@/shared/liveWriting";
+import { compose, type Receipt } from "./live";
+vi.mock("cloudflare:workers", () => ({ env: {} }));
+const data = {
+  projectId: pilotProject,
+  requestId: crypto.randomUUID(),
+  title: "test topic",
+  keyword: "test",
+  brief: "test editorial direction",
+  sources: ["example.com", "example.org"].map((host) => ({
+    url: "https://" + host,
+    note: "a sufficiently long evidence note",
+  })),
+} as const;
+const draft = {
+  title: data.title,
+  meta: "description",
+  blocks: ["intro", "heading\nbody", "heading\nbody"].map((text, i) => ({
+    id: "B" + (i + 1),
+    text,
+    claimIds: i ? ["c" + i] : [],
+    links: [],
+  })),
+};
+const reply = (model: string, value: unknown) =>
+  Response.json({
+    model,
+    id: "resp",
+    status: "completed",
+    usage: { input_tokens: 100, output_tokens: 140 },
+    output: [
+      {
+        type: "message",
+        content: [{ type: "output_text", text: JSON.stringify(value) }],
+      },
+    ],
+  });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+test("rejects malformed or duplicate evidence and escapes draft", () => {
+  expect(liveInput.safeParse({ ...data, sources: [] }).success).toBe(false);
+  expect(
+    liveInput.safeParse({
+      ...data,
+      sources: [data.sources[0], data.sources[0]],
+    }).success,
+  ).toBe(false);
+  expect(
+    toEditor({ ...draft, blocks: [{ ...draft.blocks[0], text: "<img>" }] }),
+  ).toBe("<p>&lt;img&gt;</p>");
+});
+test.each(["pass", "misquote", "failure"])(
+  "official route and independent review %s",
+  async (mode) => {
+    const call = vi
+      .fn()
+      .mockResolvedValueOnce(reply("gpt-5.4", draft))
+      .mockResolvedValueOnce(
+        mode === "failure"
+          ? new Response("", { status: 429 })
+          : reply(
+              "gpt-5.4-mini",
+              mode === "pass"
+                ? { verdict: "pass", findings: [] }
+                : {
+                    verdict: "revise",
+                    findings: [
+                      {
+                        block: "B1",
+                        quote: "fabricated",
+                        rule: "test",
+                        severity: "warn",
+                        reason: "issue",
+                      },
+                    ],
+                  },
+            ),
+      );
+    vi.stubGlobal("fetch", call);
+    const receipts: Receipt[] = [];
+    const result = await compose(liveInput.parse(data), "fake", receipts);
+    expect(call).toHaveBeenCalledTimes(2);
+    for (const [url, opts] of call.mock.calls) {
+      expect(url).toBe("https://api.openai.com/v1/responses");
+      expect(
+        JSON.parse(z.object({ body: z.string() }).parse(opts).body),
+      ).toMatchObject({
+        tools: [],
+        store: false,
+        text: { format: { strict: true } },
+      });
+    }
+    expect(result.draft).toEqual(draft);
+    expect(result.verdict).toBe(mode === "pass" ? "pass" : "block");
+    expect(receipts).toHaveLength(mode === "failure" ? 1 : 2);
+  },
+);
