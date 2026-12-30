@@ -31,7 +31,14 @@ import {Route as Help} from "@/routes/_app/help/openrouter-api-key"
 import {Route as Settings} from "@/routes/_app/settings"
 const long="example".repeat(12)+".com"
 const when=new Date().toISOString()
+import {ArticleCompetitionPanel} from "@/client/features/content/ArticleCompetitionPanel"
+function Competition(){
+ const [scope,setScope]=React.useState("");const [approved,approve]=React.useState(false)
+ return <ArticleCompetitionPanel projectId="demo" keyword="بام سبز" domain="garden.example" coverage={{checked:true,gscStatus:"not_connected",metrics:[]}} pages={[{url:"https://garden.example/service",title:"سفارش بام سبز"},{url:"https://garden.example/guide",title:"راهنمای بام سبز"}]} drafts={[]} scope={scope} setScope={setScope} approved={approved} approve={()=>approve(true)} busy={false} merge="" setMerge={()=>{}}/>
+}
 const cases={
+competition:<Competition/>,
+
 agent:<Agent.component/>,
 adminNav:<AdminNavigation active="admin-users"/>,
 rank:<RankTrackingDetailHeader config={{languageCode:"fa",domain:long,locationCode:2364,devices:["mobile","desktop"],serpDepth:10,scheduleInterval:"weekly"}} activeDevice="mobile" comparePeriod="7d" hasBothDevices/>,
@@ -165,6 +172,20 @@ try {
       if (spills.length) console.log(width, name, spills);
       if (process.env.UI_CAPTURE && width === 320)
         await page.screenshot({ path: ".vercel/mobile-" + name + ".png" });
+      if (name === "competition") {
+        const confirm = page.getByRole("button", { name: /صفحات را بررسی/ });
+        assert.ok(
+          await confirm.evaluate(
+            (el) => el.scrollHeight <= el.clientHeight + 1,
+          ),
+        );
+        assert.ok(await confirm.isDisabled());
+        await page
+          .getByRole("textbox")
+          .fill("این راهنما به نیاز آبیاری در زمستان می‌پردازد.");
+        await confirm.tap();
+        await page.getByText("محدودهٔ نگارش تأیید شد").waitFor();
+      }
       if (name === "projects") {
         await page.getByRole("searchbox").fill("test.ir");
         await page.getByText("دوم", { exact: true }).waitFor();

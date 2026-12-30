@@ -96,7 +96,7 @@ export function ArticleCompetitionPanel(p: Props) {
               {!current && editable && (
                 <div className="flex flex-wrap gap-2">
                   <Link
-                    className="btn btn-sm btn-outline"
+                    className="btn btn-sm btn-outline h-auto min-h-11 max-w-full whitespace-normal py-2 leading-5 sm:min-h-9"
                     to="/p/$projectId/content"
                     params={{ projectId: p.projectId }}
                     search={{
@@ -113,7 +113,7 @@ export function ArticleCompetitionPanel(p: Props) {
                   {p.target && (
                     <button
                       type="button"
-                      className="btn btn-sm btn-outline"
+                      className="btn btn-sm btn-outline h-auto min-h-11 max-w-full whitespace-normal py-2 leading-5 sm:min-h-9"
                       aria-pressed={p.merge === page.url}
                       disabled={p.busy}
                       onClick={() =>
@@ -189,7 +189,7 @@ export function ArticleCompetitionPanel(p: Props) {
             </label>
             <button
               type="button"
-              className="btn btn-sm btn-outline"
+              className="btn btn-sm btn-outline h-auto min-h-11 max-w-full whitespace-normal py-2 leading-5 sm:min-h-9"
               disabled={p.busy || p.approved || p.scope.trim().length < 12}
               onClick={p.approve}
             >
