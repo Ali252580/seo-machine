@@ -104,7 +104,14 @@ export function PeriodicRecommendationsCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold">پیشنهادهای بهبود</h2>
+          <h2 className="text-lg font-bold">
+            پیشنهادهای بهبود{" "}
+            {data && (
+              <span className="badge badge-soft badge-primary">
+                {items.length.toLocaleString("fa")}
+              </span>
+            )}
+          </h2>
           {data?.updatedAt && (
             <p className="mt-1 text-xs text-base-content/70">
               آخرین نتیجهٔ ثبت‌شده ·{" "}
@@ -116,7 +123,7 @@ export function PeriodicRecommendationsCard({
           )}
         </div>
         <button
-          className="btn btn-primary btn-sm"
+          className="btn btn-primary min-h-11"
           type="button"
           disabled={refresh.isPending || data?.status === "running"}
           onClick={() => refresh.mutate()}

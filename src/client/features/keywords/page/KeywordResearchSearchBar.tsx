@@ -51,9 +51,9 @@ export function KeywordResearchSearchBar({ controller }: Props) {
                       <Search className="mt-0.5 size-4 shrink-0 text-base-content/60" />
                       <textarea
                         id="keyword-research-input"
-                        className="grow min-w-0 resize-none bg-transparent text-sm leading-6 outline-none placeholder:text-base-content/40"
+                        className="grow min-w-0 resize-y bg-transparent min-h-11 text-base leading-6 outline-none placeholder:text-base-content/65"
                         rows={rows}
-                        placeholder="موضوع یا عبارت مرتبط با این سایت را وارد کنید"
+                        placeholder="موضوع یا عبارت جست‌وجو"
                         aria-describedby={
                           keywordError ? `${hintId} ${errorId}` : hintId
                         }

@@ -26,12 +26,14 @@ function ProjectSettingsLayout() {
 
   return (
     <div className="h-full overflow-auto bg-base-100">
-      <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
+      <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <div className="space-y-4">
           <WorkspaceTitle
             kind="settings"
             title="تنظیمات پروژه"
-            detail={project?.name}
+            detail={
+              <bdi className="truncate">{project?.domain || project?.name}</bdi>
+            }
           >
             <Link to="/projects" className={headerAction}>
               <ChevronRight className="size-4" />

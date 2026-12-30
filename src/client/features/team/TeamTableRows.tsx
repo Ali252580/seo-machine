@@ -4,9 +4,9 @@ import { PortalMenu } from "@/client/components/PortalMenu";
 import { hasOrgPermission } from "@/lib/org-permissions";
 
 const ROLE_LABELS: Record<string, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
+  owner: "مالک",
+  admin: "مدیر",
+  member: "عضو",
 };
 
 function formatRole(role: string) {
@@ -53,15 +53,15 @@ export function MemberRow({
   const canRemove = canManageTeam && !isSelf && (!memberIsOwner || isOwner);
 
   return (
-    <tr className="hover">
-      <td className="max-w-[280px]">
+    <tr className="hover max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2 max-md:[&>td:first-child]:col-span-2 max-md:[&>td:last-child]:col-span-2 max-md:[&_button]:min-h-11">
+      <td className="min-w-0 md:max-w-[280px]">
         <p className="truncate font-medium" data-ph-mask>
           {member.user.name || member.user.email}
           {isSelf ? (
-            <span className="font-normal text-base-content/50"> (you)</span>
+            <span className="font-normal text-base-content/75"> (شما)</span>
           ) : null}
         </p>
-        <p className="truncate text-xs text-base-content/50" data-ph-mask>
+        <p className="truncate text-xs text-base-content/75" data-ph-mask>
           {member.user.email}
         </p>
       </td>
@@ -70,11 +70,11 @@ export function MemberRow({
           {formatRole(member.role)}
         </span>
       </td>
-      <td className="text-xs text-base-content/70">Active</td>
+      <td className="text-xs text-base-content/70">فعال</td>
       <td>
         {canRemove ? (
           <PortalMenu
-            ariaLabel={`Actions for ${member.user.email}`}
+            ariaLabel={`عملیات عضو ${member.user.email}`}
             menuClassName="w-52"
           >
             {(close) => (
@@ -86,7 +86,7 @@ export function MemberRow({
                     close();
                     if (
                       window.confirm(
-                        `Remove ${member.user.email} from this organization? They lose access immediately.`,
+                        `دسترسی ${member.user.email} به این فضای کاری فوراً قطع شود؟`,
                       )
                     ) {
                       onRemove();
@@ -94,7 +94,7 @@ export function MemberRow({
                   }}
                 >
                   <Trash2 className="size-3.5" />
-                  Remove member
+                  حذف عضو
                 </button>
               </li>
             )}
@@ -121,8 +121,8 @@ export function InvitationRow({
   onCancel: () => void;
 }) {
   return (
-    <tr className="hover">
-      <td className="max-w-[280px]">
+    <tr className="hover max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2 max-md:[&>td:first-child]:col-span-2 max-md:[&>td:last-child]:col-span-2 max-md:[&_button]:min-h-11">
+      <td className="min-w-0 md:max-w-[280px]">
         <p className="truncate font-medium" data-ph-mask>
           {invitation.email}
         </p>
@@ -133,12 +133,12 @@ export function InvitationRow({
         </span>
       </td>
       <td className="text-xs text-base-content/70">
-        Invited &middot; expires {formatPersianDate(invitation.expiresAt)}
+        اعتبار دعوت تا {formatPersianDate(invitation.expiresAt)}
       </td>
       <td>
         {canManageTeam ? (
           <PortalMenu
-            ariaLabel={`Actions for the invitation to ${invitation.email}`}
+            ariaLabel={`عملیات دعوت ${invitation.email}`}
             menuClassName="w-52"
           >
             {(close) => (
@@ -152,7 +152,7 @@ export function InvitationRow({
                     }}
                   >
                     <Send className="size-3.5" />
-                    Resend invitation
+                    ارسال دوباره
                   </button>
                 </li>
                 <li>
@@ -165,7 +165,7 @@ export function InvitationRow({
                     }}
                   >
                     <Trash2 className="size-3.5" />
-                    Cancel invitation
+                    لغو دعوت
                   </button>
                 </li>
               </>

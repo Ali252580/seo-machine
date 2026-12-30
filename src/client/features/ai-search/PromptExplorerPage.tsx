@@ -202,11 +202,25 @@ function PromptExplorerPageInner({
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <WorkspaceTitle kind="prompt" title="کاوش پرامپت" />
+        <WorkspaceTitle
+          kind="prompt"
+          title="کاوش پرامپت"
+          detail={
+            planGate.isFreePlan ? undefined : isLoading ? (
+              "در انتظار پاسخ مدل‌ها…"
+            ) : errorMessage ? (
+              "بررسی کامل نشد"
+            ) : hasActivePrompt ? (
+              <span className="truncate">{trimmedPrompt}</span>
+            ) : (
+              "مقایسهٔ پاسخ دستیارها به یک پرسش"
+            )
+          }
+        />
 
-        <div className="rounded-lg border border-base-300 bg-base-200/40 p-4 text-sm leading-7">
+        <div className="px-1 text-sm leading-6">
           <details>
-            <summary className="cursor-pointer font-medium">
+            <summary className="cursor-pointer font-medium text-primary min-h-11 content-center">
               راهنمای بررسی
             </summary>
             <p>

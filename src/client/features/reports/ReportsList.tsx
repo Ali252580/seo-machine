@@ -75,7 +75,7 @@ export function ReportsList({
                 <Link
                   to="/p/$projectId/reports/$reportId"
                   params={{ projectId, reportId: report.id }}
-                  className="link link-hover rounded font-medium motion-safe:transition-colors hover:text-primary leading-6 wrap-anywhere focus-visible:outline-2 focus-visible:outline-primary"
+                  className="link link-hover rounded min-h-11 inline-flex items-center font-semibold motion-safe:transition-colors hover:text-primary leading-6 wrap-anywhere focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {report.title}
                 </Link>
@@ -97,7 +97,7 @@ export function ReportsList({
                   dateTime={report.updatedAt}
                   title={formatRelativeTime(report.updatedAt)}
                 >
-                  <span className="sr-only">آخرین تغییر </span>
+                  <span className="md:sr-only">آخرین تغییر · </span>
                   {formatPersianDate(report.updatedAt)}
                 </time>
               </div>

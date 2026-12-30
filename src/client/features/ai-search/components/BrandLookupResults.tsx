@@ -20,7 +20,7 @@ type PlatformRow = BrandLookupResult["perPlatform"][number];
 type MetricKey = "mentions" | "aiSearchVolume";
 
 const DOMAIN_LEVEL_TIP =
-  "AI search providers report mentions per domain, not per page. This number covers the whole domain — the cited pages below are limited to your scope.";
+  "این تعداد برای کل دامنه است. فهرست صفحات به محدودهٔ انتخابی شما محدود است.";
 
 /**
  * Marks a metric that could not be narrowed to a URL scope, so a page-scoped
@@ -32,7 +32,7 @@ function DomainLevelBadge() {
       className="tooltip badge badge-ghost badge-sm shrink-0 normal-case"
       data-tip={DOMAIN_LEVEL_TIP}
     >
-      Domain-level
+      کل دامنه
     </span>
   );
 }
@@ -49,18 +49,18 @@ export function BrandLookupResults({ result, projectId }: Props) {
     if (allPlatformsErrored) {
       return (
         <div className="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm">
-          AI mention data is temporarily unavailable for{" "}
+          اطلاعات اشاره به برند در دسترس نیست ·{" "}
           <strong>
             <TargetLabel value={result.resolvedTarget} />
           </strong>
-          . Please try again shortly.
+          · دوباره تلاش کنید.
         </div>
       );
     }
     return (
       <div className="space-y-3">
         <div className="rounded-lg border border-info/30 bg-info/10 p-4 text-sm">
-          No AI mentions found for{" "}
+          در داده‌های دریافتی اشاره‌ای پیدا نشد ·{" "}
           <strong>
             <TargetLabel value={result.resolvedTarget} />
           </strong>
@@ -68,12 +68,11 @@ export function BrandLookupResults({ result, projectId }: Props) {
         </div>
         {erroredPlatforms.length > 0 ? (
           <p className="text-xs text-base-content/60">
-            Note:{" "}
+            دادهٔ ناقص ·{" "}
             {erroredPlatforms
               .map((p) => formatPlatformLabel(p.platform))
-              .join(" and ")}{" "}
-            {erroredPlatforms.length === 1 ? "was" : "were"} unavailable — some
-            mentions may be missing.
+              .join("، ")}{" "}
+            پاسخ نداد.
           </p>
         ) : null}
       </div>
@@ -140,7 +139,7 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
       <div className="flex h-full flex-col divide-y divide-base-200">
         <StatBlock
           label="اشاره‌ها"
-          tooltip="Estimated count of AI answers where the searched brand or domain appeared in the answer text or cited sources."
+          tooltip="تعداد تخمینی پاسخ‌هایی که نام برند یا دامنه در متن یا منابع آن‌ها آمده است."
           value={result.totalMentions}
           perPlatform={result.perPlatform}
           metric="mentions"
@@ -148,7 +147,7 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
         />
         <StatBlock
           label="حجم جستجوی هوش مصنوعی"
-          tooltip="Estimated monthly search demand for prompts where the searched brand or domain appears in AI answers. This is prompt demand, not mention count."
+          tooltip="برآورد تعداد جست‌وجوهای ماهانه برای پرسش‌هایی که در پاسخ آن‌ها به برند یا دامنه اشاره شده است."
           value={result.totalAiSearchVolume}
           perPlatform={result.perPlatform}
           metric="aiSearchVolume"
@@ -220,7 +219,7 @@ function PlatformStatRow({
           </span>
         ) : null}
         {row.status === "error" ? (
-          <span className="text-error">unavailable</span>
+          <span className="text-error">ناموجود</span>
         ) : null}
       </span>
       <span className="font-medium tabular-nums text-base-content/90">
@@ -235,7 +234,7 @@ function MentionTrendCard({ result }: { result: BrandLookupResult }) {
     <section className="overflow-hidden rounded-xl border border-base-300 bg-base-100">
       <div className="flex items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
         <h3 className="text-sm font-semibold">
-          Mention trend (last 12 months)
+          روند اشاره به برند در ۱۲ ماه گذشته
         </h3>
         {result.aggregatesAreDomainLevel ? <DomainLevelBadge /> : null}
       </div>
@@ -248,15 +247,12 @@ function MentionTrendCard({ result }: { result: BrandLookupResult }) {
 
 function formatRelative(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "just now";
-
-  const diffMs = Date.now() - date.getTime();
-  const diffMin = Math.floor(diffMs / 60_000);
-
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  return `${diffDay}d ago`;
+  if (Number.isNaN(date.getTime())) return "زمان نامشخص";
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return "همین حالا";
+  const unit = minutes >= 1440 ? "day" : minutes >= 60 ? "hour" : "minute";
+  return new Intl.RelativeTimeFormat("fa-IR").format(
+    -Math.floor(minutes / (unit === "day" ? 1440 : unit === "hour" ? 60 : 1)),
+    unit,
+  );
 }

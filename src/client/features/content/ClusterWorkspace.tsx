@@ -137,17 +137,14 @@ export function ClusterWorkspace({
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
-          <p
-            role="status"
-            className="hidden lg:block px-4 pb-2 text-xs text-base-content/60"
-          >
+          <p role="status" className="px-4 pb-2 text-xs text-base-content/75">
             {filtered.length.toLocaleString("fa-IR")} از{" "}
             {clusters.length.toLocaleString("fa-IR")} گروه
           </p>
           {active && (
             <div className="lg:hidden px-3 pb-3">
               <select
-                className="select select-sm w-full"
+                className="select min-h-11 w-full min-w-0 truncate"
                 aria-label="انتخاب گروه"
                 value={active.pillar.url}
                 onChange={(event) => setSelected(event.target.value)}

@@ -1,3 +1,4 @@
+import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { teamLabels } from "@/shared/teamAdmin";
 import { statuses, categories } from "@/shared/customerOps";
 import { HealthInfo } from "./CustomerHealth";
@@ -170,8 +171,12 @@ export function StaffPanel({
   const matches = (...fields: (string | null)[]) =>
     fields.join(" ").toLowerCase().includes(search.trim().toLowerCase());
   return (
-    <main dir="rtl" data-ph-mask="" className="overflow-auto p-5 space-y-4">
-      <h1 className="text-xl font-bold">{staffRoles[data.staff]}</h1>
+    <main
+      dir="rtl"
+      data-ph-mask=""
+      className="overflow-auto px-3 py-4 pb-24 md:p-5 space-y-4 wrap-anywhere"
+    >
+      <WorkspaceTitle kind="admin" title={staffRoles[data.staff]} />
       <input
         className="input"
         placeholder="جست‌وجو"

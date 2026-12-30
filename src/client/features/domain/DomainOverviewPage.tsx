@@ -575,7 +575,13 @@ export function DomainOverviewPage({
           detail={
             routeState.locationCode === IRAN_LOCATION_CODE
               ? "سرچ کنسول · ایران"
-              : "برآورد ترافیک و کلمات دامنه در کشور انتخابی"
+              : state.isLoading
+                ? "در حال دریافت برآورد…"
+                : state.overview
+                  ? state.overview.hasData
+                    ? "برآورد ترافیک و کلمات · " + state.overview.domain
+                    : "برای این دامنه داده‌ای ثبت نشده است"
+                  : "برآورد ترافیک و کلمات دامنه در کشور انتخابی"
           }
         />
 

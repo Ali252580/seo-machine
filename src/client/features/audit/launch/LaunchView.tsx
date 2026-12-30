@@ -44,7 +44,14 @@ function LaunchContent({
         <WorkspaceTitle
           kind="audit"
           title="خزیدن و ممیزی سایت"
-          detail="صفحات از نقشهٔ سایت و لینک‌های داخلی پیدا و با رعایت robots.txt بررسی می‌شوند."
+          detail={
+            controller.historyQuery.isError
+              ? "تاریخچه دریافت نشد"
+              : controller.historyQuery.isPending
+                ? "در حال دریافت سوابق…"
+                : controller.historyQuery.data.length.toLocaleString("fa") +
+                  " ممیزی در تاریخچه"
+          }
         />
 
         <LaunchFormCard
@@ -54,12 +61,24 @@ function LaunchContent({
           lighthouseAvailable={controller.lighthouseAvailable}
         />
 
-        <AuditHistorySection
-          projectId={projectId}
-          history={controller.historyQuery.data ?? []}
-          isLoading={controller.historyQuery.isLoading}
-          onDelete={controller.deleteAudit}
-        />
+        {controller.historyQuery.isError ? (
+          <div role="alert" className="alert alert-warning">
+            تاریخچه در دسترس نیست.
+            <button
+              className="btn min-h-11"
+              onClick={() => void controller.historyQuery.refetch()}
+            >
+              دریافت دوباره
+            </button>
+          </div>
+        ) : (
+          <AuditHistorySection
+            projectId={projectId}
+            history={controller.historyQuery.data ?? []}
+            isLoading={controller.historyQuery.isLoading}
+            onDelete={controller.deleteAudit}
+          />
+        )}
       </div>
     </div>
   );

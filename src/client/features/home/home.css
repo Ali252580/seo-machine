@@ -1045,6 +1045,28 @@
     flex-basis: 80%;
   }
 }
+@media (max-width: 380px) {
+  .seo-header .seo-container {
+    width: calc(100% - 24px);
+  }
+  .seo-header .seo-brand {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .seo-header .seo-nav-actions .seo-button {
+    padding-inline: 7px;
+    min-width: 0;
+  }
+  .seo-header .seo-nav,
+  .seo-header .seo-nav-actions {
+    gap: 4px;
+  }
+  .seo-header .seo-login {
+    display: inline-grid;
+    place-items: center;
+    min-height: 44px;
+  }
+}
 @media (max-width: 560px) {
   .seo-container {
     width: calc(100% - 36px);
@@ -1075,14 +1097,15 @@
     font-size: 12px;
   }
   .seo-hero h1 {
-    font-size: 34px;
+    font-size: clamp(26px, 7.6vw, 34px);
+    text-wrap: balance;
   }
   .seo-hero-copy > p {
     font-size: 16px;
     line-height: 2.15;
   }
   .seo-hero-actions {
-    gap: 18px;
+    gap: 12px;
     flex-direction: column;
   }
   .seo-eyebrow {

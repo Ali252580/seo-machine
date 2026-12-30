@@ -98,7 +98,7 @@ function BillingPage() {
 
   return (
     <main
-      className="mx-auto h-full min-w-0 w-full max-w-3xl space-y-4 overflow-auto p-4 md:p-6"
+      className="mx-auto h-full min-w-0 w-full max-w-3xl space-y-4 overflow-auto p-3 pb-24 md:p-6"
       dir="rtl"
     >
       <WorkspaceTitle kind="billing" title="کیف پول و اعتبار">
@@ -116,11 +116,11 @@ function BillingPage() {
           به‌روزرسانی انجام نشد. آخرین موجودی دریافتی را می‌بینید.
         </p>
       )}
-      <section className="space-y-2 rounded-xl border border-primary/25 bg-base-200/50 p-5">
+      <section className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-6">
         <p className="text-sm">
           {unlimited ? "دسترسی مدیر سامانه" : "موجودی مشترک فضای کاری"}
         </p>
-        <div className="text-2xl font-bold tabular-nums">
+        <div className="text-2xl text-primary font-bold tabular-nums wrap-anywhere sm:text-3xl">
           {unlimited ? "نامحدود" : walletLabel(balanceUsd, quote.rials)}
         </div>
         {unlimited ? (
@@ -167,6 +167,9 @@ function BillingPage() {
         <>
           <section className="space-y-4 rounded-xl border border-base-300 bg-base-100 p-5">
             <h2 className="font-semibold">انتخاب بسته</h2>
+            <p role="status" className="text-sm font-medium">
+              مبلغ بستهٔ انتخابی · {walletLabel(amount, priceRate)}
+            </p>
             <div className="grid gap-2 sm:grid-cols-3">
               {PACKAGES.map((value) => (
                 <button
@@ -174,9 +177,10 @@ function BillingPage() {
                   type="button"
                   aria-pressed={amount === value}
                   disabled={busy}
-                  className={`btn h-auto min-w-0 flex-wrap py-3 ${amount === value ? "btn-primary" : "btn-outline"}`}
+                  className={`btn h-auto min-w-0 flex-wrap min-h-12 py-3 ${amount === value ? "btn-primary" : "btn-outline"}`}
                   onClick={() => setAmount(value)}
                 >
+                  {value === amount && <span aria-hidden>✓</span>}
                   {walletLabel(value, priceRate)}
                   {priceRate && (
                     <span className="text-xs font-normal">

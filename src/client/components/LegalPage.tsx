@@ -13,7 +13,7 @@ export function LegalPage({
   return (
     <main className="public-page-canvas h-dvh overflow-y-auto text-base-content">
       <header className="border-b border-base-300 bg-base-100">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-4xl items-center flex-wrap gap-2 justify-between px-4 py-4 sm:px-6">
           <Link
             to="/"
             className="inline-flex min-h-11 items-center gap-2 text-lg font-bold"
@@ -31,7 +31,7 @@ export function LegalPage({
         </div>
       </header>
 
-      <article className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      <article className="mx-auto max-w-4xl px-3 py-4 sm:px-6 sm:py-8 wrap-anywhere">
         <div className="public-page-card rounded-box border border-base-300 bg-base-100 p-5 sm:p-9">
           <header className="mb-8 border-b border-base-300 pb-6">
             <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>

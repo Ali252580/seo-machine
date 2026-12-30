@@ -98,7 +98,7 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
     // draft, open form, or edit state can carry over to another project.
     <div key={projectId} className="space-y-4">
       <nav
-        className="grid grid-cols-2 sm:grid-cols-4 rounded-2xl bg-base-200 gap-1 p-1.5"
+        className="grid grid-cols-2 sm:grid-cols-4 rounded-2xl border border-base-300 bg-base-200/60 gap-1 p-1.5 [&_button]:min-h-11"
         aria-label="اطلاعات پروژه"
       >
         {(
@@ -175,7 +175,7 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
             {!review && <RevisionReview projectId={projectId} />}
             {context.profile && (
               <details className="border-y border-base-300 py-3">
-                <summary className="cursor-pointer font-medium">
+                <summary className="cursor-pointer min-h-11 content-center font-semibold text-primary">
                   صفحات بررسی‌شده (
                   {context.profile.pages.length.toLocaleString("fa")})
                 </summary>

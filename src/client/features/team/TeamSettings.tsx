@@ -38,7 +38,7 @@ export function TeamSettings() {
     mutationFn: (email: string) => sendTeamInvitation({ data: { email } }),
     onSuccess: () => {
       captureClientEvent("team:invitation_resend");
-      toast.success("Invitation resent");
+      toast.success("دعوت‌نامه دوباره ارسال شد");
       void refreshTeam();
     },
     onError: (error: Error) => {
@@ -52,16 +52,16 @@ export function TeamSettings() {
         memberIdOrEmail: memberId,
       });
       if (result.error) {
-        throw new Error(result.error.message || "Failed to remove the member");
+        throw new Error(result.error.message || "عضو حذف نشد.");
       }
     },
     onSuccess: () => {
       captureClientEvent("team:member_remove");
-      toast.success("Member removed");
+      toast.success("عضو حذف شد");
       void refreshTeam();
     },
     onError: (error: Error) => {
-      toast.error(error.message || "We couldn't remove that member.");
+      toast.error(error.message || "عضو حذف نشد.");
     },
   });
 
@@ -71,18 +71,16 @@ export function TeamSettings() {
         invitationId,
       });
       if (result.error) {
-        throw new Error(
-          result.error.message || "Failed to cancel the invitation",
-        );
+        throw new Error(result.error.message || "دعوت لغو نشد.");
       }
     },
     onSuccess: () => {
       captureClientEvent("team:invitation_cancel");
-      toast.success("Invitation canceled");
+      toast.success("دعوت لغو شد");
       void refreshTeam();
     },
     onError: (error: Error) => {
-      toast.error(error.message || "We couldn't cancel that invitation.");
+      toast.error(error.message || "دعوت لغو نشد.");
     },
   });
 
@@ -98,15 +96,13 @@ export function TeamSettings() {
   if (teamQuery.isError) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-base-content/70">
-          We couldn&rsquo;t load your team right now.
-        </p>
+        <p className="text-sm text-base-content/70">اطلاعات تیم دریافت نشد.</p>
         <button
           type="button"
           className="btn btn-soft btn-sm"
           onClick={() => void teamQuery.refetch()}
         >
-          Try again
+          تلاش دوباره
         </button>
       </div>
     );
@@ -121,20 +117,20 @@ export function TeamSettings() {
         uid={session?.user?.id}
       />
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-medium text-base-content/50">Members</h2>
+        <h2 className="text-base font-bold">اعضا</h2>
         {canManageTeam ? (
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className="btn btn-primary min-h-11"
             onClick={() => setIsInviteOpen(true)}
           >
-            Invite teammate
+            دعوت همکار
           </button>
         ) : null}
       </div>
       <p className="text-sm text-base-content/60">
-        Teammates join as Admins. Admins have full access to each project except
-        for billing.
+        دعوت‌شدگان با نقش مدیر به همهٔ پروژه‌ها دسترسی دارند. امور مالی
+        مستثناست.
       </p>
 
       {teamQuery.isPending ? (
@@ -142,13 +138,17 @@ export function TeamSettings() {
           <span className="loading loading-spinner loading-md" />
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-base-300">
-          <table className="table table-sm">
-            <thead>
+        <div className="overflow-x-auto rounded-xl border border-base-300">
+          <p className="bg-base-200/60 p-3 text-sm">
+            {members.length.toLocaleString("fa")} عضو ·{" "}
+            {pendingInvitations.length.toLocaleString("fa")} دعوت در انتظار
+          </p>
+          <table className="table table-sm max-md:block max-md:[&_tbody]:block">
+            <thead className="max-md:sr-only">
               <tr>
-                <th>Member</th>
-                <th>Role</th>
-                <th>Status</th>
+                <th>عضو</th>
+                <th>نقش</th>
+                <th>وضعیت</th>
                 <th className="w-10"></th>
               </tr>
             </thead>

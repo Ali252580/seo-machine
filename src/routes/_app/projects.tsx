@@ -60,6 +60,11 @@ function ProjectsPage() {
     queryFn: () => getProjects(),
   });
   const projects = projectsQuery.data ?? [];
+  const [filter, setFilter] = React.useState("");
+  const needle = projects.length > 1 ? filter.trim().toLowerCase() : "";
+  const visible = projects.filter((p) =>
+    [p.name, p.domain].some((s) => s?.toLowerCase().includes(needle)),
+  );
 
   return (
     <div className="h-full overflow-auto bg-base-100 px-4 py-4 pb-24 md:px-6 md:pb-8">
@@ -117,34 +122,66 @@ function ProjectsPage() {
             </button>
           </div>
         ) : (
-          <ul className="divide-y divide-base-300 overflow-hidden rounded-lg border border-base-300">
-            {projects.map((project) => (
-              <li key={project.id}>
-                <Link
-                  to="/p/$projectId/settings"
-                  params={{ projectId: project.id }}
-                  className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-base-200/40"
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate font-medium">
-                        {project.name}
-                      </span>
-                      {project.id === currentProjectId ? (
-                        <span className="shrink-0 rounded-full bg-base-300/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-base-content/60">
-                          فعال
+          <section className="space-y-3">
+            {projects.length > 1 && (
+              <div className="flex items-center gap-2">
+                <input
+                  className="input min-w-0 flex-1 min-h-11"
+                  type="search"
+                  aria-label="جست‌وجوی پروژه"
+                  placeholder="نام پروژه یا دامنه"
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value)}
+                />
+                <span role="status" className="text-sm">
+                  {visible.length.toLocaleString("fa")} پروژه
+                </span>
+              </div>
+            )}
+            {!visible.length && (
+              <p className="p-4 text-sm">
+                {projects.length
+                  ? "پروژه‌ای با این نام پیدا نشد."
+                  : "برای شروع، پروژهٔ جدید بسازید."}
+              </p>
+            )}
+            <ul className="divide-y divide-base-300 overflow-hidden rounded-xl border border-base-300 bg-base-100 empty:hidden">
+              {visible.map((project) => (
+                <li key={project.id} className="flex items-center gap-2 pe-2">
+                  <Link
+                    to="/p/$projectId"
+                    params={{ projectId: project.id }}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-3 p-3 transition-colors hover:bg-base-200/40"
+                  >
+                    <span className="flex min-w-0 flex-col">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate font-medium">
+                          {project.name}
                         </span>
-                      ) : null}
+                        {project.id === currentProjectId ? (
+                          <span className="shrink-0 rounded-full bg-base-300/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-base-content/60">
+                            فعال
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="truncate text-xs text-base-content/75">
+                        {project.domain ?? "دامنه‌ای ثبت نشده است"}
+                      </span>
                     </span>
-                    <span className="truncate text-xs text-base-content/50">
-                      {project.domain ?? "دامنه‌ای ثبت نشده است"}
-                    </span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-base-content/40" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <ChevronRight className="size-4 shrink-0 text-primary rtl:rotate-180" />
+                  </Link>
+                  <Link
+                    to="/p/$projectId/settings"
+                    params={{ projectId: project.id }}
+                    aria-label={"تنظیمات " + project.name}
+                    className="btn btn-ghost min-h-11 text-xs"
+                  >
+                    تنظیمات
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         <ArchivedProjects />

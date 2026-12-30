@@ -60,6 +60,58 @@ export function ProjectContentEditor(
           targetPage={targetPage}
           mode={blog ? "article" : "page"}
         />
+        <div className="space-y-2">
+          <div className="grid gap-1 text-sm @lg:grid-cols-[minmax(0,1fr)_auto] @lg:items-center">
+            <strong
+              className="min-w-0 line-clamp-2 wrap-anywhere"
+              title={title}
+            >
+              {title || keyword || "موضوع را انتخاب کنید"}
+            </strong>
+            <span
+              className="flex items-center gap-1.5 text-xs text-base-content/80"
+              role="status"
+            >
+              {controlsBusy ? (
+                <>
+                  <span className="loading loading-spinner loading-xs" />
+                  در حال پردازش…
+                </>
+              ) : storageError ? (
+                "خطای ذخیره‌سازی"
+              ) : content ? (
+                "پیش‌نویس برای بازبینی"
+              ) : (
+                "در انتظار نگارش"
+              )}
+            </span>
+          </div>
+          <nav
+            aria-label="بخش‌های نگارش مقاله"
+            className="grid grid-cols-3 gap-1 [&_a:focus-visible]:outline-primary rounded-xl border border-base-300 bg-base-200/50 p-1 text-sm"
+          >
+            <a
+              href="#article-form"
+              aria-current={!content ? "step" : undefined}
+              className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg aria-[current=step]:bg-primary/10 aria-[current=step]:font-bold aria-[current=step]:text-primary p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
+            >
+              <FilePenLine size={15} aria-hidden="true" /> موضوع و نگارش
+            </a>
+            <a
+              href="#article-preview"
+              aria-current={content ? "step" : undefined}
+              className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg aria-[current=step]:bg-primary/10 aria-[current=step]:font-bold aria-[current=step]:text-primary p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
+            >
+              <Eye size={15} aria-hidden="true" /> بازبینی پیش‌نویس
+            </a>
+            <a
+              href="#article-delivery"
+              className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg aria-[current=step]:bg-primary/10 aria-[current=step]:font-bold aria-[current=step]:text-primary p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
+            >
+              <PackageOpen size={15} aria-hidden="true" /> خروجی و ارسال
+            </a>
+          </nav>
+        </div>
         <BrandBrain
           key={projectId}
           projectId={projectId}
@@ -79,29 +131,6 @@ export function ProjectContentEditor(
             </div>
           </details>
         )}
-        <nav
-          aria-label="بخش‌های نگارش مقاله"
-          className="grid grid-cols-3 gap-1 rounded-xl border border-base-300 bg-base-200/50 p-1 text-sm"
-        >
-          <a
-            href="#article-form"
-            className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
-          >
-            <FilePenLine size={15} aria-hidden="true" /> موضوع و نگارش
-          </a>
-          <a
-            href="#article-preview"
-            className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
-          >
-            <Eye size={15} aria-hidden="true" /> بازبینی پیش‌نویس
-          </a>
-          <a
-            href="#article-delivery"
-            className="flex flex-col items-center justify-center gap-1 text-center min-h-12 rounded-lg p-1 text-xs font-medium hover:bg-base-100 hover:text-primary @lg:flex-row @lg:gap-2 @lg:text-sm"
-          >
-            <PackageOpen size={15} aria-hidden="true" /> خروجی و ارسال
-          </a>
-        </nav>
         {wordpress.isError && (
           <div role="alert" className="alert alert-warning text-sm">
             <span>

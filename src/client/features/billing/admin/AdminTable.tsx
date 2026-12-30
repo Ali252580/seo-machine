@@ -16,7 +16,12 @@ export function AdminTable({
       <h2 className="border-b border-base-300 px-4 py-3 font-semibold">
         {title}
       </h2>
-      <div className="overflow-x-auto">
+      <div
+        role="region"
+        aria-label={title}
+        tabIndex={0}
+        className="overflow-x-auto focus-visible:outline-primary focus-visible:-outline-offset-2 max-md:[&_tr>:first-child:not([colspan])]:sticky max-md:[&_tr>:first-child:not([colspan])]:start-0 max-md:[&_tr>:first-child:not([colspan])]:bg-base-100 max-md:[&_tr>:first-child:not([colspan])]:max-w-[35vw] max-md:[&_tr>:first-child:not([colspan])]:wrap-anywhere max-md:[&_th:first-child]:whitespace-normal"
+      >
         <table className="table table-sm [&_thead]:bg-base-200/60 [&_th]:whitespace-nowrap [&_th]:py-3 [&_td]:py-3 [&_tbody_tr:hover]:bg-base-200/30">
           {children}
         </table>

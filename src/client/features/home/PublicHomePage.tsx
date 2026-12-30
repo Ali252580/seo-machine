@@ -160,19 +160,19 @@ export function PublicHomePage() {
             <Sparkles size={16} /> فضای کاری سئو برای سایت شما
           </div>
           <h1>
-            بدانید چه چیزی را بهتر کنید؛{" "}
-            <GradientText>از داده تا محتوا.</GradientText>
+            فرصت‌های سئوی سایت را پیدا کنید.{" "}
+            <GradientText>از تحلیل تا نگارش</GradientText>
           </h1>
           <p>
-            عملکرد سایت را بررسی کنید، اولویت‌ها را مشخص کنید و با SAM پیش‌نویس
-            بسازید.
+            صفحات افت‌کرده را پیدا کنید، رتبهٔ کلمات را بسنجید و برای بهبود هر
+            صفحه با دستیار سئو پیش‌نویس بسازید.
           </p>
           <div className="seo-hero-actions">
             <a className="seo-button" href="/sign-up">
               ساخت اولین پروژه <ArrowLeft size={18} />
             </a>
             <a className="seo-text-link" href="#product">
-              ببین چطور کار می‌کند <ArrowUpLeft size={17} />
+              مشاهدهٔ نمونهٔ گزارش <ArrowUpLeft size={17} />
             </a>
           </div>
           <div className="seo-hero-notes">
@@ -300,7 +300,13 @@ export function PublicHomePage() {
             <span className="seo-eyebrow">پیش از شروع</span>
             <h2>پرسشی دارید؟</h2>
 
-            <a className="seo-text-link" href="mailto:seomachine@info.ir">
+            <a
+              className="seo-text-link"
+              href={
+                "mailto:" +
+                (import.meta.env.VITE_SUPPORT_EMAIL || "seomachine@info.ir")
+              }
+            >
               تماس با پشتیبانی <ArrowUpLeft size={17} />
             </a>
           </div>

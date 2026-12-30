@@ -51,7 +51,7 @@ export function SamStartPanel({
             className="flex min-w-0 items-start gap-2 rounded-2xl bg-base-100 transition-colors border border-base-300 p-4 text-start hover:border-primary focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
           >
             <Icon
-              className="mt-0.5 size-4 shrink-0 text-primary"
+              className="size-9 shrink-0 rounded-xl bg-primary/10 p-2 text-primary"
               aria-hidden="true"
             />
             <span className="space-y-1">
@@ -65,24 +65,24 @@ export function SamStartPanel({
       </div>
       <nav
         aria-label="گزارش‌های پروژه"
-        className="flex flex-wrap gap-x-4 gap-y-2 text-sm"
+        className="grid sm:grid-cols-3 gap-2 text-sm"
       >
         <Link
-          className="link link-primary"
+          className="min-h-11 rounded-xl bg-base-200/60 flex items-center justify-center px-2 text-primary hover:underline"
           to="/p/$projectId/search-performance"
           params={{ projectId }}
         >
           گزارش سرچ کنسول
         </Link>
         <Link
-          className="link link-primary"
+          className="min-h-11 rounded-xl bg-base-200/60 flex items-center justify-center px-2 text-primary hover:underline"
           to="/p/$projectId/recommendations"
           params={{ projectId }}
         >
           اقدام‌های خودکارسازی
         </Link>
         <Link
-          className="link link-primary"
+          className="min-h-11 rounded-xl bg-base-200/60 flex items-center justify-center px-2 text-primary hover:underline"
           to="/p/$projectId/clusters"
           params={{ projectId }}
         >

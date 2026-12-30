@@ -108,7 +108,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-medium text-base-content/50">عمومی</h2>
+      <h2 className="text-base font-bold">عمومی</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">نام</span>
@@ -185,10 +185,8 @@ function DangerSection({
   });
 
   return (
-    <section className="space-y-3 border-t border-base-300 pt-8">
-      <h2 className="text-sm font-medium text-base-content/50">
-        بایگانی پروژه
-      </h2>
+    <section className="space-y-3 rounded-xl border border-error/30 p-4">
+      <h2 className="text-base font-bold">بایگانی پروژه</h2>
 
       {confirming ? (
         <div className="space-y-3">
@@ -220,7 +218,7 @@ function DangerSection({
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-sm text-base-content/60">
             {canArchive
               ? "برای حذف پروژه از سازمان، آن را بایگانی کنید."

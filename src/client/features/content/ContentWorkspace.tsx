@@ -123,7 +123,7 @@ export function ContentWorkspace({
         <ContentEditorHeader projectId={projectId} />
         <nav
           aria-label="زیرمنوی محتوا"
-          className="grid grid-cols-5 rounded-2xl bg-base-200/70 border border-base-300/70 p-1 gap-0.5"
+          className="grid grid-cols-5 rounded-2xl bg-base-100 border border-base-300/70 p-1 gap-0.5"
         >
           {(
             [
@@ -152,7 +152,7 @@ export function ContentWorkspace({
               className={
                 "flex min-w-0 flex-col gap-1 min-h-12 items-center justify-center rounded-xl text-[11px] @[22rem]:text-xs @[47rem]:text-sm @[47rem]:flex-row @[47rem]:gap-1.5 py-1.5 focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-colors " +
                 (view === id
-                  ? "bg-base-100 shadow-sm text-primary font-bold ring-1 ring-base-300/60"
+                  ? "bg-primary/10 text-primary font-bold ring-1 ring-primary/25"
                   : "text-base-content/75 hover:text-primary hover:bg-base-100/70")
               }
             >
@@ -179,17 +179,31 @@ export function ContentWorkspace({
           hidden={view !== "new-content"}
           className="scroll-mt-4 space-y-4 rounded-2xl border border-base-300 bg-base-100 p-3 sm:p-4"
         >
+          {drafts.length > 0 && !storageError && (
+            <Link
+              to={to}
+              params={{ projectId }}
+              search={{ mode }}
+              hash="previous-drafts"
+              hashScrollIntoView={false}
+              className="flex items-center gap-2 min-h-11 rounded-xl bg-primary/5 text-primary px-3 text-sm focus-visible:outline-primary hover:bg-primary/10"
+            >
+              <FolderOpen size={18} aria-hidden />
+              ادامهٔ نگارش
+              <span className="ms-auto text-xs">
+                {drafts.length.toLocaleString("fa")} پیش‌نویس
+              </span>
+            </Link>
+          )}
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-lg font-bold">
-              چه محتوایی می‌نویسید؟
-            </legend>
+            <legend className="mb-1 text-lg font-bold">شروع محتوای تازه</legend>
             <div className="grid grid-cols-2 gap-2">
               {(["article", "page"] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
                   aria-pressed={mode === value}
-                  className={`relative flex min-w-0 flex-col sm:flex-row items-center gap-2 rounded-xl border px-1 sm:px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary ${mode === value ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"}`}
+                  className={`relative flex min-w-0 flex-row items-center gap-1.5 rounded-xl border px-2 sm:px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary ${mode === value ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"}`}
                   onClick={() =>
                     void navigate({
                       to,
@@ -198,7 +212,7 @@ export function ContentWorkspace({
                     })
                   }
                 >
-                  <span className="rounded-lg bg-base-200 p-2 text-primary">
+                  <span className="hidden min-[380px]:inline-flex rounded-lg bg-base-200 p-1.5 text-primary">
                     {value === "article" ? (
                       <BookOpen size={20} aria-hidden="true" />
                     ) : (
@@ -220,7 +234,7 @@ export function ContentWorkspace({
                   {mode === value && (
                     <Check
                       size={18}
-                      className="absolute top-2 start-2 sm:static shrink-0 text-primary"
+                      className="shrink-0 text-primary"
                       aria-hidden="true"
                     />
                   )}

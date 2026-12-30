@@ -72,13 +72,22 @@ function Detail({
   }
   return (
     <div className="space-y-3">
-      <button
-        className="btn btn-ghost btn-xs gap-1 -ml-2 text-base-content/60"
-        onClick={() => actions.select("")}
-      >
-        <ArrowLeft className="size-3" />
-        بازگشت به دامنه‌ها
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          className="btn btn-ghost min-h-11 gap-1 text-primary"
+          onClick={() => actions.select("")}
+        >
+          <ArrowLeft className="size-3" />
+          بازگشت به دامنه‌ها
+        </button>
+        <span role="status" className="text-sm font-medium">
+          {new Set(runs.map((r) => r.target.query)).size.toLocaleString("fa")}{" "}
+          عبارت
+          {pending.length > 0 && (
+            <> · {pending.length.toLocaleString("fa")} بررسی در انتظار نتیجه</>
+          )}
+        </span>
+      </div>
       <div className="flex-1 flex flex-col min-w-0 border border-base-300 rounded-xl bg-base-100 overflow-hidden">
         <RankTrackingDetailHeader
           config={config}

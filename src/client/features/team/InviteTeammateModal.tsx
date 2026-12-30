@@ -9,12 +9,12 @@ import { sendTeamInvitation } from "@/serverFunctions/organization";
 export function inviteErrorMessage(error: Error) {
   const code = getErrorCode(error);
   if (code === "RATE_LIMITED") {
-    return "Invitation limit reached for today. Try again tomorrow.";
+    return "ظرفیت دعوت امروز تکمیل شده است. فردا دوباره امتحان کنید.";
   }
   if (code === "UPSTREAM_UNAVAILABLE") {
-    return "The invitation was saved but the email couldn't be sent. Use Resend in a moment to retry.";
+    return "دعوت ثبت شد ولی ایمیل ارسال نشد. از فهرست اعضا دوباره ارسال کنید.";
   }
-  return "We couldn't send that invitation.";
+  return "دعوت‌نامه ارسال نشد.";
 }
 
 export function InviteTeammateModal({
@@ -33,7 +33,7 @@ export function InviteTeammateModal({
       sendTeamInvitation({ data: { email: inviteeEmail } }),
     onSuccess: () => {
       captureClientEvent("team:invitation_send");
-      toast.success("Invitation sent");
+      toast.success("دعوت‌نامه ارسال شد");
       onInvited();
       onClose();
     },
@@ -59,19 +59,19 @@ export function InviteTeammateModal({
         }}
       >
         <h3 id="team-invite-title" className="text-lg font-bold">
-          Invite a teammate
+          دعوت همکار
         </h3>
         <p className="mt-2 text-sm text-base-content/60">
-          They&rsquo;ll join as an Admin with full access to each project except
-          for billing. The invitation link expires in 7 days.
+          همکار شما به همهٔ پروژه‌ها به‌جز امور مالی دسترسی مدیریتی خواهد داشت.
+          اعتبار پیوند دعوت ۷ روز است.
         </p>
         <label className="form-control mt-4 w-full">
           <span className="label-text pb-1 text-xs text-base-content/60">
-            Email
+            ایمیل همکار
           </span>
           <input
             type="email"
-            className="input input-sm input-bordered w-full"
+            className="input min-h-11 input-bordered w-full"
             placeholder="teammate@company.com"
             value={email}
             onChange={(event) => setEmail(event.currentTarget.value)}
@@ -82,17 +82,17 @@ export function InviteTeammateModal({
         <div className="modal-action">
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost min-h-11"
             onClick={onClose}
           >
-            Cancel
+            انصراف
           </button>
           <button
             type="submit"
-            className="btn btn-primary btn-sm"
+            className="btn btn-primary min-h-11"
             disabled={inviteMutation.isPending || !email.trim()}
           >
-            {inviteMutation.isPending ? "Sending…" : "Send invite"}
+            {inviteMutation.isPending ? "در حال ارسال…" : "ارسال دعوت"}
           </button>
         </div>
       </form>

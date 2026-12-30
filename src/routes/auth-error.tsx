@@ -32,14 +32,14 @@ function AuthErrorPage() {
         helperText={copy.description}
         footer={
           error ? (
-            <p className="font-mono text-xs text-base-content/40">
-              Code: {error}
+            <p className="text-xs text-base-content/75 wrap-anywhere">
+              کد خطا · <bdi>{error}</bdi>
             </p>
           ) : undefined
         }
       >
         <Link to="/" className="btn btn-soft w-full">
-          Back to OpenSEO
+          بازگشت به SEO Machine
         </Link>
       </AuthPageCard>
     </AuthPageShell>

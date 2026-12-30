@@ -46,10 +46,9 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
   const redirect = `/accept-invitation/${invitationId}`;
 
   return (
-    <AuthPageCard title="You&rsquo;re invited">
+    <AuthPageCard title="دعوت به فضای کاری">
       <p className="text-sm text-base-content/70">
-        You&rsquo;ve been invited to join an organization on OpenSEO. Sign in
-        with the email address that received the invitation to accept it.
+        با همان ایمیلی وارد شوید که دعوت‌نامهٔ SEO Machine را دریافت کرده است.
       </p>
       <div className="space-y-2">
         <Link
@@ -57,14 +56,14 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
           search={{ redirect }}
           className="btn btn-soft w-full"
         >
-          Create account
+          ساخت حساب
         </Link>
         <Link
           to="/sign-in"
           search={{ redirect }}
           className="btn btn-ghost w-full"
         >
-          Sign in
+          ورود
         </Link>
       </div>
     </AuthPageCard>
@@ -114,7 +113,7 @@ function InvitationCard({
       });
       if (accepted.error) {
         setActionError(
-          accepted.error.message || "We couldn't accept the invitation.",
+          accepted.error.message || "پذیرش دعوت انجام نشد. دوباره تلاش کنید.",
         );
         setIsSubmitting(false);
         return;
@@ -131,7 +130,7 @@ function InvitationCard({
       // workspace.
       window.location.assign("/");
     } catch {
-      setActionError("We couldn't accept the invitation. Please try again.");
+      setActionError("پذیرش دعوت انجام نشد. دوباره تلاش کنید.");
       setIsSubmitting(false);
     }
   }
@@ -145,7 +144,7 @@ function InvitationCard({
       });
       if (result.error) {
         setActionError(
-          result.error.message || "We couldn't decline the invitation.",
+          result.error.message || "رد دعوت انجام نشد. دوباره تلاش کنید.",
         );
         setIsSubmitting(false);
         return;
@@ -153,14 +152,14 @@ function InvitationCard({
       captureClientEvent("team:invitation_decline");
       setDeclined(true);
     } catch {
-      setActionError("We couldn't decline the invitation. Please try again.");
+      setActionError("رد دعوت انجام نشد. دوباره تلاش کنید.");
       setIsSubmitting(false);
     }
   }
 
   if (invitationQuery.isPending) {
     return (
-      <AuthPageCard title="Checking invitation...">
+      <AuthPageCard title="در حال بررسی دعوت‌نامه…">
         <div className="flex justify-center py-4">
           <span className="loading loading-spinner loading-md" />
         </div>
@@ -170,18 +169,18 @@ function InvitationCard({
 
   if (invitationQuery.isError) {
     return (
-      <AuthPageCard title="Invitation unavailable">
+      <AuthPageCard title="دعوت‌نامه در دسترس نیست">
         <p className="text-sm text-base-content/70">
-          This invitation may have expired, been canceled, or belong to a
-          different email address. You&rsquo;re signed in as{" "}
+          ممکن است دعوت لغو یا منقضی شده باشد یا برای ایمیل دیگری ارسال شده
+          باشد. حساب فعلی{" "}
           <span className="font-medium" data-ph-mask>
             {userEmail}
           </span>
           .
         </p>
         <p className="text-sm text-base-content/70">
-          If the invitation was sent to another address, sign out and sign back
-          in with that email. Otherwise ask your teammate to send a new invite.
+          با ایمیلی وارد شوید که دعوت‌نامه را دریافت کرده است یا از همکارتان
+          بخواهید دوباره دعوت‌نامه بفرستد.
         </p>
         <div className="space-y-2">
           <button
@@ -193,10 +192,10 @@ function InvitationCard({
               signOutAndRedirect();
             }}
           >
-            Use a different account
+            ورود با حساب دیگر
           </button>
           <Link to="/" className="btn btn-ghost w-full">
-            Go to dashboard
+            بازگشت به داشبورد
           </Link>
         </div>
       </AuthPageCard>
@@ -205,34 +204,38 @@ function InvitationCard({
 
   if (declined) {
     return (
-      <AuthPageCard title="Invitation declined">
+      <AuthPageCard title="دعوت رد شد">
         <p className="text-sm text-base-content/70">
-          You declined the invitation to join{" "}
+          دعوت برای عضویت در{" "}
           <span className="font-medium">
             {invitationQuery.data.organizationName}
-          </span>
-          .
+          </span>{" "}
+          را رد کردید.
         </p>
         <Link to="/" className="btn btn-ghost w-full">
-          Go to dashboard
+          بازگشت به داشبورد
         </Link>
       </AuthPageCard>
     );
   }
 
   return (
-    <AuthPageCard title="Join organization">
+    <AuthPageCard title="عضویت در فضای کاری">
       <p className="text-sm text-base-content/70">
         <span className="font-medium" data-ph-mask>
           {invitationQuery.data.inviterEmail}
         </span>{" "}
-        invited you to join{" "}
+        شما را به عضویت در{" "}
         <span className="font-medium">
           {invitationQuery.data.organizationName}
         </span>{" "}
-        on OpenSEO.
+        دعوت کرده است.
       </p>
-      {actionError ? <p className="text-sm text-error">{actionError}</p> : null}
+      {actionError ? (
+        <p role="alert" className="text-sm text-error">
+          {actionError}
+        </p>
+      ) : null}
       <div className="space-y-2">
         <button
           type="button"
@@ -240,7 +243,7 @@ function InvitationCard({
           disabled={isSubmitting}
           onClick={() => void handleAccept()}
         >
-          {isSubmitting ? "Joining..." : "Accept invitation"}
+          {isSubmitting ? "در حال ثبت…" : "پذیرش دعوت"}
         </button>
         <button
           type="button"
@@ -248,7 +251,7 @@ function InvitationCard({
           disabled={isSubmitting}
           onClick={() => void handleDecline()}
         >
-          Decline
+          رد دعوت
         </button>
       </div>
     </AuthPageCard>

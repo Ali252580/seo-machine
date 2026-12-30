@@ -100,7 +100,7 @@ export function AuthPageCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="public-page-card w-full max-w-md space-y-6 rounded-box border border-base-300 bg-base-100 p-5 sm:p-8">
+    <div className="public-page-card w-full max-w-md space-y-5 rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-8 [&_input]:min-h-11 [&_button]:min-h-11 wrap-anywhere">
       <div className="space-y-4 text-center">
         <img
           src="/seo-machine-logo.svg"
@@ -134,7 +134,7 @@ export function AuthPageShell({ children }: { children: React.ReactNode }) {
     // auto-margin child centers when it fits but stays fully reachable (top and
     // bottom) when it's taller than the viewport. Plain `justify-center` clips
     // the overflow with no way to scroll to it.
-    <div className="public-page-canvas flex h-dvh flex-col items-center overflow-y-auto px-4 py-8">
+    <div className="public-page-canvas flex h-dvh flex-col items-center overflow-y-auto px-3 py-4 sm:py-8">
       <div className="m-auto flex w-full flex-col items-center">{children}</div>
     </div>
   );

@@ -51,20 +51,20 @@ export function LighthouseIssuesHeader({
         </button>
       </WorkspaceTitle>
       <div className="card bg-base-100 border border-base-300">
-        <div className="card-body py-5 gap-4">
+        <div className="card-body p-3 sm:p-5 gap-4">
           <LighthouseIssuesSummary scores={scores} metrics={metrics} />
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="badge border border-error/30 bg-error/10 text-error/80 gap-1">
+            <span className="badge border border-error/30 bg-error/10 text-base-content gap-1">
               <FileWarning className="size-3" />
-              Critical {severityCounts.critical}
+              بحرانی {severityCounts.critical.toLocaleString("fa")}
             </span>
-            <span className="badge border border-warning/30 bg-warning/10 text-warning/80 gap-1">
+            <span className="badge border border-warning/30 bg-warning/10 text-base-content gap-1">
               <TriangleAlert className="size-3" />
-              Warning {severityCounts.warning}
+              هشدار {severityCounts.warning.toLocaleString("fa")}
             </span>
-            <span className="badge border border-info/30 bg-info/10 text-info/80 gap-1">
+            <span className="badge border border-info/30 bg-info/10 text-base-content gap-1">
               <Info className="size-3" />
-              Info {severityCounts.info}
+              اطلاع {severityCounts.info.toLocaleString("fa")}
             </span>
           </div>
         </div>

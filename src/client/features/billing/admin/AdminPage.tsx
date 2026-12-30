@@ -225,19 +225,22 @@ export function AdminBillingPage() {
     return (
       <main
         dir="rtl"
-        className="mx-auto max-w-7xl space-y-4 p-3 sm:p-6"
+        className="mx-auto w-full max-w-7xl space-y-4 p-3 pb-24 md:p-6"
         data-ph-mask=""
       >
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold">{adminTitle(active)}</h1>
+        <WorkspaceTitle
+          kind="admin"
+          title={adminTitle(active)}
+          detail={updatedAtLabel(query.dataUpdatedAt)}
+        >
           <button
-            className="btn btn-sm"
+            className={headerAction}
             disabled={query.isFetching}
             onClick={refreshWallet}
           >
             به‌روزرسانی
           </button>
-        </div>
+        </WorkspaceTitle>
         <AdminNavigation active={active} account={accountId} />
         {"reconciliation" in data ? (
           <WalletReviewPanel data={data} stale={query.isError} />

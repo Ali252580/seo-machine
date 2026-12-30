@@ -217,9 +217,9 @@ export function SearchPerformancePage({
                     <button
                       type="button"
                       className={
-                        "min-w-0 flex-1 px-1 py-3 rounded-lg text-xs sm:text-sm " +
+                        "min-w-0 min-h-11 flex-1 px-1 py-2 rounded-lg text-xs leading-5 sm:text-sm " +
                         (active === id
-                          ? "bg-base-100 shadow-sm text-primary font-bold"
+                          ? "bg-base-100 shadow-sm text-primary font-bold ring-1 ring-primary/20"
                           : "hover:bg-base-100/70")
                       }
                       key={id}

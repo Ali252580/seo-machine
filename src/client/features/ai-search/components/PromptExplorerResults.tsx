@@ -23,14 +23,54 @@ type Props = {
 };
 
 export function PromptExplorerResults({ result }: Props) {
+  const answers = result.results.filter((row) => row.status !== "error");
+  const evaluated = answers.filter((row) => row.brandMentioned != null);
+  const mentions = evaluated.filter((row) => row.brandMentioned).length;
+
   return (
-    <div className="space-y-5">
-      {result.results.map((modelResult) => (
-        <ModelResultCard
+    <div className="space-y-4 wrap-anywhere">
+      <section className="rounded-2xl bg-base-200/60 p-4 space-y-3">
+        <h2 className="text-sm font-bold">
+          {answers.length.toLocaleString("fa")} پاسخ از{" "}
+          {result.results.length.toLocaleString("fa")} مدل
+        </h2>
+        {result.highlightBrand && evaluated.length > 0 && (
+          <p className="text-sm">
+            نام «<bdi>{result.highlightBrand}</bdi>» در{" "}
+            {mentions.toLocaleString("fa")} از{" "}
+            {evaluated.length.toLocaleString("fa")} پاسخ بررسی‌شده آمده است.
+          </p>
+        )}
+        <nav className="flex flex-wrap gap-2" aria-label="رفتن به پاسخ مدل">
+          {result.results.map((row, i) => (
+            <a
+              className="min-h-11 inline-flex gap-2 items-center rounded-xl border border-base-300 bg-base-100 px-3 text-xs hover:border-primary"
+              key={row.model}
+              href={"#model-answer-" + i}
+            >
+              <bdi>{formatModelLabel(row.model)}</bdi>
+              {row.status === "error"
+                ? "خطا"
+                : row.brandMentioned === true
+                  ? "✓ اشاره شد"
+                  : row.brandMentioned === false
+                    ? "اشاره نشد"
+                    : "پاسخ"}
+            </a>
+          ))}
+        </nav>
+      </section>
+      {result.results.map((modelResult, i) => (
+        <div
           key={modelResult.model}
-          modelResult={modelResult}
-          highlightBrand={result.highlightBrand}
-        />
+          id={"model-answer-" + i}
+          className="scroll-mt-4"
+        >
+          <ModelResultCard
+            modelResult={modelResult}
+            highlightBrand={result.highlightBrand}
+          />
+        </div>
       ))}
     </div>
   );
@@ -93,7 +133,7 @@ function ModelResultCard({
       {modelResult.fanOutQueries.length > 0 ? (
         <div className="border-t border-base-200 px-5 py-3">
           <p className="mb-2 text-xs font-medium uppercase tracking-wider text-base-content/50">
-            Related queries the model considered
+            عبارت‌های مرتبط بررسی‌شده
           </p>
           <div className="flex flex-wrap gap-1.5">
             {modelResult.fanOutQueries.map((query, index) => (
@@ -126,7 +166,7 @@ function CitationsList({
   return (
     <div className="border-t border-base-200 bg-base-200/30 px-5 py-3">
       <p className="mb-2 text-xs font-medium uppercase tracking-wider text-base-content/50">
-        Cited sources ({citations.length})
+        منابع پاسخ ({citations.length.toLocaleString("fa")})
       </p>
       <ul className="space-y-1.5">
         {visible.map((citation, index) => (
@@ -162,7 +202,9 @@ function CitationsList({
           onClick={() => setExpanded((current) => !current)}
           className="mt-1.5 text-xs text-base-content/50 hover:text-base-content"
         >
-          {expanded ? "Show less" : `+${remaining} more`}
+          {expanded
+            ? "نمایش کمتر"
+            : remaining.toLocaleString("fa") + " منبع دیگر"}
         </button>
       ) : null}
     </div>
@@ -192,7 +234,7 @@ function ModelHeader({
         <h3 className="text-sm font-semibold">{formatModelLabel(model)}</h3>
 
         {status === "error" ? (
-          <span className="badge badge-error badge-sm">Error</span>
+          <span className="badge badge-error badge-sm">خطا</span>
         ) : null}
         <BrandMentionBadge
           mentioned={brandMentioned}
@@ -201,7 +243,7 @@ function ModelHeader({
         {webSearch ? (
           <span className="inline-flex items-center gap-1 text-xs text-base-content/60">
             <Globe className="size-3" />
-            web search
+            جست‌وجوی وب
           </span>
         ) : null}
       </div>
@@ -233,7 +275,7 @@ function BrandMentionBadge({
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-base-200 px-2 py-0.5 text-xs text-base-content/60">
       <XCircle className="size-3" />
-      no {highlightBrand}
+      بدون اشاره به <bdi>{highlightBrand}</bdi>
     </span>
   );
 }

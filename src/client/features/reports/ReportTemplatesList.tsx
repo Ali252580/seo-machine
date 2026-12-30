@@ -25,8 +25,8 @@ export function ReportTemplatesList({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-base-300">
-      <table className="table table-sm">
-        <thead>
+      <table className="table table-sm max-md:block max-md:[&_tbody]:block">
+        <thead className="max-md:sr-only">
           <tr>
             <th>نام</th>
             <th>توضیحات</th>
@@ -36,12 +36,15 @@ export function ReportTemplatesList({
         </thead>
         <tbody>
           {templates.map((template) => (
-            <tr key={template.id}>
+            <tr
+              key={template.id}
+              className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2 max-md:[&_td]:wrap-anywhere"
+            >
               <td className="font-medium">{template.name}</td>
-              <td className="max-w-[420px] text-base-content/70">
+              <td className="max-md:col-start-1 max-w-[420px] text-base-content/75">
                 {template.description}
               </td>
-              <td className="whitespace-nowrap text-base-content/70">
+              <td className="max-md:col-start-1 md:whitespace-nowrap text-base-content/75">
                 <time
                   dateTime={template.updatedAt}
                   title={formatRelativeTime(template.updatedAt)}
@@ -49,7 +52,7 @@ export function ReportTemplatesList({
                   {formatPersianDate(template.updatedAt)}
                 </time>
               </td>
-              <td className="w-10 text-end">
+              <td className="max-md:col-start-2 max-md:row-start-1 max-md:[&_button]:min-h-11 md:w-10 text-end">
                 <PortalMenu ariaLabel={`عملیات قالب ${template.name}`}>
                   {(close) => (
                     <>

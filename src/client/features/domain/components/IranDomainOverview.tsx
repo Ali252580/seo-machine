@@ -33,10 +33,13 @@ export function IranDomainOverview({
   });
   const report = query.data;
   return (
-    <section className="rounded-xl border border-base-300 bg-base-100 p-5 space-y-4">
+    <section className="rounded-xl border border-base-300 bg-base-100 p-3 sm:p-5 space-y-3">
       <h2 className="font-semibold">عملکرد سایت در جست‌وجوهای ایران</h2>
       <p className="text-sm leading-7 text-base-content/70">
-        کل سایت · ایران · ۲۸ روز گذشته. فیلتر صفحه در گزارش کامل است.
+        {isProjectDomain && (
+          <bdi className="wrap-anywhere">{project.target.hostname}</bdi>
+        )}{" "}
+        {isProjectDomain ? " · " : ""}کل سایت · ایران · ۲۸ روز گذشته
       </p>
       {projectLoading ? (
         <p role="status" className="text-sm">
@@ -86,15 +89,25 @@ export function IranDomainOverview({
           ابتدا سرچ کنسول همین پروژه را متصل کنید.
         </p>
       )}
-      <Link
-        to="/p/$projectId/search-performance"
-        params={{ projectId }}
-        className="btn btn-primary btn-sm"
-      >
-        {isProjectDomain && report?.connected
-          ? "مشاهدهٔ کلمات و صفحات در سرچ کنسول"
-          : "اتصال و مشاهدهٔ سرچ کنسول پروژه"}
-      </Link>
+      {!projectLoading && !project.ok ? (
+        <Link
+          to="/p/$projectId/settings"
+          params={{ projectId }}
+          className="btn btn-primary min-h-11"
+        >
+          ثبت دامنهٔ پروژه
+        </Link>
+      ) : (
+        <Link
+          to="/p/$projectId/search-performance"
+          params={{ projectId }}
+          className="btn btn-primary min-h-11 h-auto py-2 max-sm:w-full"
+        >
+          {isProjectDomain && report?.connected
+            ? "مشاهدهٔ کلمات و صفحات در سرچ کنسول"
+            : "رفتن به سرچ کنسول پروژه"}
+        </Link>
+      )}
       <p className="text-xs leading-6 text-base-content/60">
         منبع فعلی ترافیک و کلمات رقبای ایران را پوشش نمی‌دهد.
       </p>

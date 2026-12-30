@@ -69,10 +69,22 @@ export function DashboardOnboarding({
       aria-label="فهرست راه‌اندازی"
       className="overflow-hidden rounded-xl border border-base-300 bg-base-100"
     >
-      <header className="border-b border-base-300 px-5 py-5 sm:px-6">
+      <header className="border-b border-base-300 px-4 py-4 sm:px-6 space-y-2">
         <h2 className="text-lg font-semibold">
           فضای کاری خود را راه‌اندازی کنید
         </h2>
+        <p className="text-sm text-base-content/80">
+          {completed.length.toLocaleString("fa")} مرحله تکمیل شده ·{" "}
+          {remaining.length.toLocaleString("fa")} باقی‌مانده
+          {deferred.length > 0 &&
+            " · " + deferred.length.toLocaleString("fa") + " موکول به بعد"}
+        </p>
+        <progress
+          className="progress progress-primary w-full"
+          aria-label="پیشرفت راه‌اندازی"
+          value={completed.length}
+          max={steps.length}
+        />
       </header>
       {remaining.map((item) => {
         const active = selected === item.id;

@@ -18,8 +18,8 @@ export function AuditHistorySection({
 }) {
   if (history.length === 0 && !isLoading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <div className="text-center text-base-content/40 space-y-3">
+      <div className="flex items-center justify-center py-6">
+        <div className="text-center text-base-content/75 space-y-3">
           <ScanSearch className="size-12 mx-auto opacity-30" />
           <p className="text-lg font-medium">هنوز ممیزی‌ای ثبت نشده است.</p>
         </div>
@@ -34,8 +34,8 @@ export function AuditHistorySection({
       <div className="card-body gap-3">
         <h2 className="card-title text-base">ممیزی‌های قبلی</h2>
         <div className="overflow-x-auto">
-          <table className="table table-sm">
-            <thead>
+          <table className="table table-sm max-md:block max-md:[&_tbody]:block">
+            <thead className="max-md:sr-only">
               <tr>
                 <th>تاریخ</th>
                 <th>نشانی</th>
@@ -47,25 +47,33 @@ export function AuditHistorySection({
             </thead>
             <tbody>
               {history.map((audit) => (
-                <tr key={audit.id} className="hover group">
+                <tr
+                  key={audit.id}
+                  className="hover group max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2 max-md:[&_td]:min-w-0"
+                >
                   <td className="text-xs text-base-content/70">
                     {formatDate(audit.startedAt)}
                   </td>
-                  <td className="max-w-[220px] truncate">
+                  <td className="max-md:row-start-1 max-md:col-span-2 md:max-w-[220px] truncate">
                     <ExternalUrlCell value={audit.startUrl} />
                   </td>
                   <td>
                     <StatusBadge status={audit.status} />
                   </td>
-                  <td>{audit.pagesTotal || audit.pagesCrawled}</td>
+                  <td>
+                    {(audit.pagesTotal || audit.pagesCrawled).toLocaleString(
+                      "fa",
+                    )}
+                    <span className="md:hidden"> صفحه</span>
+                  </td>
                   <td>
                     {audit.ranLighthouse ? (
                       <span className="badge badge-ghost badge-xs">
-                        انجام شد
+                        <span className="md:hidden">Lighthouse · </span>انجام شد
                       </span>
                     ) : null}
                   </td>
-                  <td>
+                  <td className="max-md:col-span-2 max-md:[&_button]:min-h-11">
                     <HistoryActions
                       projectId={projectId}
                       auditId={audit.id}
@@ -92,12 +100,12 @@ function HistoryActions({
   onDelete: (auditId: string) => void;
 }) {
   return (
-    <div className="flex items-center justify-end gap-2 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+    <div className="flex items-center justify-end gap-2 transition-opacity max-md:justify-between">
       <Link
         to="/p/$projectId/audit"
         params={{ projectId }}
         search={{ auditId, tab: "issues" }}
-        className="btn btn-primary btn-xs"
+        className="btn btn-primary btn-sm max-md:min-h-11 max-md:flex-1"
       >
         مشاهده
       </Link>

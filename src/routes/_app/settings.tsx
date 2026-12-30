@@ -23,16 +23,19 @@ function SettingsLayout() {
       <div className="mx-auto w-full max-w-4xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <div className="space-y-4">
           <WorkspaceTitle kind="settings" title="تنظیمات" />
-          <div role="tablist" className="tabs tabs-border">
+          <div
+            role="tablist"
+            className="flex flex-wrap gap-1 rounded-xl bg-base-200 p-1"
+          >
             {tabs.map((tab) => (
               <Link
                 key={tab.to}
                 role="tab"
                 to={tab.to}
                 activeOptions={{ exact: tab.exact ?? false }}
-                className="tab"
+                className="min-h-11 flex flex-1 items-center justify-center rounded-lg text-sm"
                 activeProps={{
-                  className: "tab-active",
+                  className: "bg-base-100 font-bold text-primary shadow-sm",
                   "aria-selected": true,
                 }}
                 inactiveProps={{ "aria-selected": false }}

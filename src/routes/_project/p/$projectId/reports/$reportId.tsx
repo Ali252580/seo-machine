@@ -213,7 +213,7 @@ function ReportDetailPage() {
             <Link
               to="/p/$projectId/reports"
               params={{ projectId }}
-              className="inline-flex items-center gap-1 min-h-7 font-semibold text-primary"
+              className="inline-flex items-center gap-1 min-h-11 font-semibold text-primary"
             >
               <ChevronRight className="size-4" />
               گزارش‌ها
@@ -236,7 +236,7 @@ function ReportDetailPage() {
           </div>
         }
       >
-        <div className="flex flex-wrap gap-1.5 items-center *:grow @[43rem]:shrink-0">
+        <div className="flex flex-wrap gap-1.5 items-center *:grow @[43rem]:shrink-0 max-w-full">
           <button
             className={headerAction}
             onClick={exportPdf}

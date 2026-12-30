@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/client/tanstack-db/queryClient";
 import {
   gscConnectionOptions,
@@ -21,16 +22,51 @@ export const Route = createFileRoute(
 
 function ProjectIntegrationsRoute() {
   const { projectId } = Route.useParams();
+  const search = useQuery(gscConnectionOptions(projectId));
+  const analytics = useQuery(ga4ConnectionOptions(projectId));
 
   return (
     <div className="space-y-4">
+      <nav aria-label="وضعیت اتصال‌های گوگل" className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ["search-console", "سرچ کنسول", search],
+            ["google-analytics", "آنالیتیکس", analytics],
+          ] as const
+        ).map(([id, label, state]) => (
+          <a
+            href={"#" + id}
+            key={id}
+            className="grid gap-1 rounded-xl border border-base-300 p-3 bg-base-100 hover:border-primary focus-visible:outline-primary"
+          >
+            <strong className="text-sm">{label}</strong>
+            <span className="flex gap-2 items-center text-xs">
+              {state.isError ? (
+                "دریافت نشد"
+              ) : state.isPending ? (
+                "در حال بررسی…"
+              ) : state.data?.connected ? (
+                <>
+                  <span
+                    aria-hidden
+                    className="size-2 rounded-full bg-emerald-600"
+                  />
+                  متصل
+                </>
+              ) : (
+                "تنظیم اتصال"
+              )}
+            </span>
+          </a>
+        ))}
+      </nav>
       {/* The ids are the targets old #search-console / #google-analytics deep
           links are redirected to from the settings index. */}
       <section
         id="search-console"
         className="scroll-mt-6 space-y-3 rounded-2xl bg-base-200/50 p-3"
       >
-        <h2 className="text-sm font-medium text-base-content/50">سرچ کنسول</h2>
+        <h2 className="text-base font-bold">سرچ کنسول</h2>
         <SearchConsoleConnectionCard projectId={projectId} />
       </section>
 
@@ -40,11 +76,7 @@ function ProjectIntegrationsRoute() {
       >
         <GoogleAnalyticsConnectionCard
           projectId={projectId}
-          heading={
-            <h2 className="text-sm font-medium text-base-content/50">
-              گوگل آنالیتیکس
-            </h2>
-          }
+          heading={<h2 className="text-base font-bold">گوگل آنالیتیکس</h2>}
         />
       </section>
       <WordPressConnectionCard key={projectId} projectId={projectId} />

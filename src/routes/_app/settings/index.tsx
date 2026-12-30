@@ -53,10 +53,10 @@ function PersonalSettings() {
   }
 
   return (
-    <div className="space-y-10">
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium text-base-content/50">ظاهر</h2>
-        <div className="flex items-center justify-between gap-6">
+    <div className="space-y-4">
+      <section className="space-y-3 rounded-xl border border-base-300 p-4">
+        <h2 className="text-base font-bold">ظاهر</h2>
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <span className="text-sm">پوسته</span>
           <div
             role="radiogroup"
@@ -74,7 +74,7 @@ function PersonalSettings() {
                   role="radio"
                   aria-checked={isActive}
                   aria-label={option.label}
-                  className={`flex cursor-pointer items-center justify-center rounded-md px-3 py-1.5 transition-colors ${
+                  className={`flex cursor-pointer items-center justify-center rounded-md min-h-11 min-w-11 px-3 py-1.5 transition-colors ${
                     isActive
                       ? "bg-base-100 text-base-content shadow-sm"
                       : "text-base-content/50 hover:text-base-content/80"
@@ -93,10 +93,8 @@ function PersonalSettings() {
         <>
           <ApiKeySettings />
 
-          <section className="space-y-3">
-            <h2 className="text-sm font-medium text-base-content/50">
-              آمار استفاده
-            </h2>
+          <section className="space-y-3 rounded-xl border border-base-300 p-4">
+            <h2 className="text-base font-bold">آمار استفاده</h2>
             <div className="flex items-start justify-between gap-6">
               <div>
                 <p className="text-sm">کمک به بهبود سایت</p>
@@ -118,8 +116,8 @@ function PersonalSettings() {
           </section>
         </>
       ) : (
-        <section className="space-y-3">
-          <h2 className="text-sm font-medium text-base-content/50">درباره</h2>
+        <section className="space-y-3 rounded-xl border border-base-300 p-4">
+          <h2 className="text-base font-bold">درباره</h2>
           <div className="flex items-center justify-between gap-6">
             <span className="text-sm">نسخه</span>
             <span className="font-mono text-sm text-base-content/60">

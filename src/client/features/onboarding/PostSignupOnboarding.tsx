@@ -110,7 +110,7 @@ export function PostSignupOnboarding({
               <p className="text-sm leading-7 text-base-content/70">
                 پس از ساخت پروژه، از SAM دربارهٔ کلمات، رقبا یا رتبه‌ها بپرسید.
               </p>
-              <div className="flex items-center justify-between gap-3 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
                 <button
                   type="button"
                   className="btn btn-ghost"
@@ -130,7 +130,7 @@ export function PostSignupOnboarding({
           )}
 
           {step < ONBOARDING_LAST_STEP && (
-            <div className="mt-8 flex items-center justify-between gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 [&_button]:min-h-11">
               {step > 0 ? (
                 <button
                   type="button"
@@ -213,7 +213,9 @@ function OnboardingChoiceGroup({
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-xl sm:text-2xl font-bold leading-relaxed">
+          {title}
+        </h1>
         {description ? (
           <p className="mt-3 text-sm leading-relaxed text-base-content/60">
             {description}

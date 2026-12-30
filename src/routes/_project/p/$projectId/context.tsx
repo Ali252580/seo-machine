@@ -21,7 +21,7 @@ function ProjectContextRoute() {
       <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <WorkspaceTitle
           kind="context"
-          title="معرفی سایت به هوش مصنوعی"
+          title="شناخت کسب‌وکار و لحن برند"
           detail={project?.name}
         />
 

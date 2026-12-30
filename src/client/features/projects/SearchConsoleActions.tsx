@@ -40,12 +40,17 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="search-console-actions-title" className="text-lg font-semibold">
-          اقدام‌های سرچ کنسول
+          اقدام‌های سرچ کنسول{" "}
+          {report && losses.length > 0 && (
+            <span className="badge badge-soft badge-primary">
+              {losses.length.toLocaleString("fa")} پیشنهاد
+            </span>
+          )}
         </h2>
         <Link
           to="/p/$projectId/search-performance"
           params={{ projectId }}
-          className="link link-primary text-sm"
+          className="btn btn-ghost min-h-11 text-primary text-sm"
         >
           گزارش کامل سرچ کنسول
         </Link>

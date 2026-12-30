@@ -15,88 +15,59 @@ export const Route = createFileRoute("/_app/help/dataforseo-api-key")({
 
 function DataforseoApiKeyHelpPage() {
   return (
-    <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
-      <div className="mx-auto max-w-3xl space-y-4">
-        <div className="card bg-base-100 border border-base-300">
-          <div className="card-body gap-3">
-            <WorkspaceTitle
-              kind="help"
-              title="Set up your DataForSEO API key"
-            />
-            <p className="text-sm text-base-content/70">
-              OpenSEO needs the <code>DATAFORSEO_API_KEY</code> secret before
-              keyword, domain, and SEO data workflows can run.
+    <main dir="rtl" className="overflow-auto px-4 py-4 pb-24">
+      <div className="mx-auto max-w-3xl space-y-4 text-sm leading-7 wrap-anywhere">
+        <WorkspaceTitle
+          kind="help"
+          title="اتصال DataForSEO"
+          detail="راهنمای مدیر سرور"
+        />
+        <section className="bg-base-100 rounded-xl border border-base-300 p-4 space-y-3">
+          <h2 className="font-bold">۱. دریافت اطلاعات اتصال</h2>
+          <a
+            className="btn btn-primary min-h-11"
+            href={DATAFORSEO_API_ACCESS_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            باز کردن پنل API ↗
+          </a>
+          <p>
+            نام کاربری و رمز API را به‌جای مقادیر نمونه در دستور زیر قرار دهید و
+            در محیط امن اجرا کنید. خروجی را محرمانه نگه دارید.
+          </p>
+          <pre
+            dir="ltr"
+            className="whitespace-pre-wrap rounded-lg bg-base-200 p-3 text-xs"
+          >
+            <code>printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64</code>
+          </pre>
+        </section>
+        <section className="bg-base-100 rounded-xl border border-base-300 p-4 space-y-2">
+          <h2 className="font-bold">۲. ذخیره روی سرور</h2>
+          <p>
+            خروجی را به‌عنوان مقدار محرمانهٔ <code>DATAFORSEO_API_KEY</code>{" "}
+            ذخیره کنید.
+          </p>
+          <details>
+            <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">
+              تنظیم در Cloudflare Workers
+            </summary>
+            <p>
+              در بخش Workers &amp; Pages سرویس خود را باز کنید و در Settings،
+              قسمت Variables &amp; Secrets مقدار را به صورت Secret اضافه کنید.
+              از ترمینال نیز می‌توانید دستور زیر را اجرا و خروجی مرحلهٔ قبل را
+              وارد کنید.
             </p>
-          </div>
-        </div>
-
-        <div className="card bg-base-100 border border-base-300">
-          <div className="card-body gap-4">
-            <h2 className="card-title text-base">Steps</h2>
-            <ol className="list-decimal pl-5 text-sm space-y-3 text-base-content/80">
-              <li>
-                Go to{" "}
-                <a
-                  className="link link-primary"
-                  href={DATAFORSEO_API_ACCESS_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  DataForSEO API Access
-                </a>{" "}
-                and request API credentials by email.
-              </li>
-              <li>
-                Base64 encode your DataForSEO login and API password in this
-                format:
-                <pre className="mt-2 p-3 rounded bg-base-200 border border-base-300 overflow-x-auto text-xs">
-                  <code>printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64</code>
-                </pre>
-              </li>
-              <li>
-                Save the output as the <code>DATAFORSEO_API_KEY</code> secret in
-                your environment.
-              </li>
-            </ol>
-          </div>
-        </div>
-
-        <div className="card bg-base-100 border border-base-300">
-          <div className="card-body gap-2 text-sm text-base-content/75">
-            <h2 className="card-title text-base">
-              Cloudflare Workers (Dashboard UI)
-            </h2>
-            <ol className="list-decimal pl-5 space-y-2 text-sm text-base-content/80">
-              <li>
-                In Cloudflare, go to <code>Compute</code> -&gt;{" "}
-                <code>Workers &amp; Pages</code>
-                and open your OpenSEO Worker.
-              </li>
-              <li>
-                Open <code>Settings</code>.
-              </li>
-              <li>
-                Go to <code>Variables &amp; Secrets</code> and add a new secret
-                named
-                <code className="mx-1">DATAFORSEO_API_KEY</code>.
-              </li>
-              <li>
-                Paste the base64 value from the terminal command above and save.
-              </li>
-            </ol>
-
-            <div className="divider my-1" />
-
-            <p>Or set the same secret from your terminal with:</p>
-            <pre className="p-3 rounded bg-base-200 border border-base-300 overflow-x-auto text-xs">
+            <pre
+              dir="ltr"
+              className="whitespace-pre-wrap rounded-lg bg-base-200 p-3 text-xs"
+            >
               <code>npx wrangler secret put DATAFORSEO_API_KEY</code>
             </pre>
-            <p>
-              Use the base64 value of <code>login:password</code> when prompted.
-            </p>
-          </div>
-        </div>
+          </details>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

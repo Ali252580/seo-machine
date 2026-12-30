@@ -273,7 +273,26 @@ function BrandLookupPageInner({
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <WorkspaceTitle kind="brand" title="بررسی برند" />
+        <WorkspaceTitle
+          kind="brand"
+          title="بررسی برند"
+          detail={
+            planGate.isFreePlan
+              ? undefined
+              : isLoading
+                ? "در حال بررسی برند…"
+                : errorMessage
+                  ? "بررسی کامل نشد"
+                  : resultData
+                    ? resultData.perPlatform
+                        .filter((p) => p.status !== "error")
+                        .length.toLocaleString("fa") +
+                      " از " +
+                      resultData.perPlatform.length.toLocaleString("fa") +
+                      " سرویس بدون خطا"
+                    : "نام برند یا دامنه را جست‌وجو کنید"
+          }
+        />
 
         {planGate.isFreePlan ? (
           <AiSearchPaidPlanGate

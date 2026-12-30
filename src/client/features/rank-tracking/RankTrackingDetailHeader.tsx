@@ -66,7 +66,11 @@ export function RankTrackingDetailHeader({
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-4 pt-4 pb-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold break-all" dir="ltr">
+          <h2
+            className="max-w-full truncate text-lg font-semibold"
+            title={config.domain}
+            dir="ltr"
+          >
             {config.domain}
           </h2>
           <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
@@ -90,7 +94,7 @@ export function RankTrackingDetailHeader({
           )}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-sm:[&_button]:min-h-11 max-sm:[&_select]:min-h-11">
         {hasBothDevices && (
           <SegmentedToggle
             items={[
@@ -125,17 +129,20 @@ export function RankTrackingDetailHeader({
           <option value="90d">نسبت به ۹۰ روز قبل</option>
         </select>
         <div className="hidden sm:block h-6 w-px bg-base-300" />
-        <button className="btn btn-sm gap-1" onClick={onEdit}>
+        <button className="btn btn-sm gap-1 max-sm:grow" onClick={onEdit}>
           <Settings className="size-3.5" />
           تنظیمات
         </button>
-        <button className="btn btn-sm gap-1" onClick={onToggleAddKeywords}>
+        <button
+          className="btn btn-sm gap-1 max-sm:grow"
+          onClick={onToggleAddKeywords}
+        >
           <Plus className="size-3.5" />
           افزودن کلمه
         </button>
         <button
           type="button"
-          className="btn btn-primary btn-sm gap-1"
+          className="btn btn-primary btn-sm gap-1 max-sm:w-full"
           onClick={onCheckNow}
           disabled={checkDisabled || checkBusy}
         >

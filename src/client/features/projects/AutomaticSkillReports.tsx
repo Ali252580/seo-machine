@@ -144,13 +144,19 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   return (
     <section className="space-y-4">
       <div className="rounded-2xl bg-primary/5 border border-primary/20 p-4 space-y-3">
-        <div className="flex flex-wrap gap-2 justify-between text-xs">
+        <progress
+          aria-label="پیشرفت بررسی‌های خودکار"
+          max={automaticSkills.length}
+          value={complete}
+          className="progress progress-primary w-full"
+        />
+        <div className="flex flex-wrap items-center gap-2 justify-between text-sm">
           <span>
             {complete.toLocaleString("fa")} از{" "}
             {automaticSkills.length.toLocaleString("fa")} بررسی کامل شده
           </span>
           <Link
-            className="link"
+            className="btn btn-ghost min-h-11 text-xs"
             to="/p/$projectId/recommendations"
             params={{ projectId }}
             hash="seo-schedule"

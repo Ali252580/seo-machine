@@ -42,7 +42,7 @@ export function ContentEditorHeader({
     >
       <nav
         aria-label="ابزارهای مرتبط با محتوا"
-        className="grid grid-cols-2 gap-2 @[26rem]:flex @[26rem]:flex-wrap items-center *:grow"
+        className="grid grid-cols-2 gap-2 @max-[26rem]:[&>:last-child:nth-child(odd)]:col-span-2 @[26rem]:flex @[26rem]:flex-wrap items-center *:grow"
       >
         {mode && (
           <Link

@@ -81,7 +81,18 @@ function ProjectTemplates({ projectId }: { projectId: string }) {
   return (
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:pb-8">
       <div className="mx-auto max-w-5xl space-y-4">
-        <WorkspaceTitle kind="templates" title="قالب‌های گزارش">
+        <WorkspaceTitle
+          kind="templates"
+          title="قالب‌های گزارش"
+          detail={
+            templatesQuery.isError
+              ? "دریافت ناموفق"
+              : templatesQuery.isPending
+                ? "در حال دریافت…"
+                : templatesQuery.data.templates.length.toLocaleString("fa") +
+                  " قالب ذخیره‌شده"
+          }
+        >
           <div className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0">
             <Link
               to="/p/$projectId/reports"

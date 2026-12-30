@@ -147,36 +147,60 @@ export function BacklinksBody({
   return (
     <>
       {tabStrip}
+      <div className="flex flex-wrap gap-2 justify-between items-center text-sm">
+        <a
+          className="inline-flex items-center min-h-11 text-primary font-semibold hover:underline"
+          href="#backlink-results"
+        >
+          {searchState.tab === "domains"
+            ? "مشاهدهٔ دامنه‌های ارجاع‌دهنده"
+            : searchState.tab === "backlinks"
+              ? "مشاهدهٔ لینک‌ها"
+              : "مشاهدهٔ صفحات برتر"}{" "}
+          ↓
+        </a>
+        <span role="status">
+          {tabLoading || tabFetching
+            ? "در حال دریافت…"
+            : tabErrorMessage
+              ? "دریافت ناموفق"
+              : activeTabPage?.totalCount != null
+                ? activeTabPage.totalCount.toLocaleString("fa") + " نتیجه"
+                : ""}
+        </span>
+      </div>
       <BacklinksOverviewPanels
         projectId={projectId}
         data={overviewData}
         summaryStats={summaryStats}
       />
-      <BacklinksResultsCard
-        projectId={projectId}
-        activeTab={searchState.tab}
-        scope={searchState.scope}
-        tabRows={tabRows}
-        filters={filters}
-        sorting={sorting}
-        view={searchState.view}
-        domainExpansion={domainExpansion}
-        isTabLoading={tabLoading}
-        tabErrorMessage={tabErrorMessage}
-        exportTarget={overviewData.displayTarget || searchState.target}
-        pagination={{
-          page: searchState.page,
-          pageSize: searchState.pageSize,
-          totalCount: activeTabPage?.totalCount ?? null,
-          hasNextPage: activeTabPage?.hasMore ?? false,
-          isFetching: tabFetching,
-        }}
-        onPageChange={onPageChange}
-        onPageSizeChange={onPageSizeChange}
-        onSortingChange={onSortingChange}
-        onTabChange={onTabChange}
-        onViewChange={onViewChange}
-      />
+      <div id="backlink-results" className="scroll-mt-4">
+        <BacklinksResultsCard
+          projectId={projectId}
+          activeTab={searchState.tab}
+          scope={searchState.scope}
+          tabRows={tabRows}
+          filters={filters}
+          sorting={sorting}
+          view={searchState.view}
+          domainExpansion={domainExpansion}
+          isTabLoading={tabLoading}
+          tabErrorMessage={tabErrorMessage}
+          exportTarget={overviewData.displayTarget || searchState.target}
+          pagination={{
+            page: searchState.page,
+            pageSize: searchState.pageSize,
+            totalCount: activeTabPage?.totalCount ?? null,
+            hasNextPage: activeTabPage?.hasMore ?? false,
+            isFetching: tabFetching,
+          }}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+          onSortingChange={onSortingChange}
+          onTabChange={onTabChange}
+          onViewChange={onViewChange}
+        />
+      </div>
     </>
   );
 }

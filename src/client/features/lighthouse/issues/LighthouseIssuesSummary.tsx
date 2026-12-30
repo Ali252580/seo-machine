@@ -16,15 +16,15 @@ export function LighthouseIssuesSummary({
   return (
     <>
       {scores ? (
-        <div className="grid grid-cols-4 gap-3">
-          <ScoreGauge label="Performance" score={scores.performance} />
-          <ScoreGauge label="Accessibility" score={scores.accessibility} />
-          <ScoreGauge label="Best Practices" score={scores["best-practices"]} />
+        <div className="grid grid-cols-2 min-[540px]:grid-cols-4 gap-3">
+          <ScoreGauge label="عملکرد" score={scores.performance} />
+          <ScoreGauge label="دسترس‌پذیری" score={scores.accessibility} />
+          <ScoreGauge label="استانداردها" score={scores["best-practices"]} />
           <ScoreGauge label="SEO" score={scores.seo} />
         </div>
       ) : null}
       {metricItems.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 rounded-box border border-base-300 bg-base-200/25 px-4 py-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-3 rounded-box border border-base-300 bg-base-200/25 px-4 py-3">
           {metricItems.map((metric) => (
             <div
               key={metric.label}

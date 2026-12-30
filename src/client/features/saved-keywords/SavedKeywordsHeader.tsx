@@ -27,13 +27,19 @@ export function SavedKeywordsHeader({
   onExportSheets: () => void;
   onRefreshMetrics: () => void;
 }) {
-  const disabled = totalCount === 0 || exporting != null;
+  const disabled = totalCount === 0 || exporting != null || metricsRefreshing;
 
   return (
     <WorkspaceTitle
       kind="saved"
       title="کلمات ذخیره‌شده"
-      detail={totalCount.toLocaleString("fa") + " کلمه"}
+      detail={
+        metricsRefreshing
+          ? "در حال دریافت آمار…"
+          : exporting
+            ? "در حال آماده‌سازی خروجی…"
+            : totalCount.toLocaleString("fa") + " کلمه"
+      }
     >
       <div className="flex flex-wrap gap-2 *:grow @[43rem]:shrink-0">
         <button

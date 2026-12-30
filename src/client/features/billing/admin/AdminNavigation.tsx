@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { WalletAlert } from "./WalletAlert";
 import {
   Users,
@@ -34,12 +35,26 @@ export function AdminNavigation({
   active: string;
   account?: string;
 }) {
+  const [expanded, setExpanded] = useState(false);
   return (
     <>
-      {" "}
+      <button
+        type="button"
+        className="btn btn-outline w-full justify-between min-h-11 md:hidden"
+        aria-controls="admin-sections"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {expanded ? "بستن فهرست مدیریت" : "انتخاب بخش مدیریت"}
+        <span aria-hidden>{expanded ? "−" : "+"}</span>
+      </button>
       <nav
         aria-label="بخش‌های پنل مدیریت"
-        className="flex flex-wrap gap-1 rounded-xl border border-base-300 bg-base-100 p-2 text-sm"
+        id="admin-sections"
+        className={
+          (expanded ? "grid" : "hidden") +
+          " grid-cols-2 md:flex flex-wrap gap-1 rounded-xl border border-base-300 bg-base-100 p-2 text-sm"
+        }
       >
         {tabs.map(([id, label, Icon]) => (
           <Link
@@ -54,7 +69,8 @@ export function AdminNavigation({
             hash={id}
             hashScrollIntoView={false}
             aria-current={active === id ? "page" : undefined}
-            className="inline-flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-base-200 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content"
+            onClick={() => setExpanded(false)}
+            className="inline-flex items-center min-h-11 gap-2 rounded-lg px-2 py-2 hover:bg-base-200 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content"
           >
             <Icon className="size-4" />
             {label}

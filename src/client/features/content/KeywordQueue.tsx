@@ -122,8 +122,14 @@ function PlanQueue({
           باقی‌مانده
         </span>
       </div>
+      <progress
+        aria-label="تعداد صفحات تعیین تکلیف شده"
+        className="progress progress-primary w-full"
+        value={index}
+        max={plan.pages.length}
+      />
       <details>
-        <summary className="cursor-pointer text-primary">
+        <summary className="cursor-pointer text-primary min-h-11 content-center">
           ترتیب صفحه‌ها و وضعیت اجرا
         </summary>
         <ol className="space-y-1 py-2">

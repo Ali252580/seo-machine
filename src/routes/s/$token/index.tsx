@@ -31,9 +31,9 @@ async function shareLink(title: string) {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast.success("Link copied");
+    toast.success("پیوند کپی شد");
   } catch {
-    toast.error("Clipboard not available");
+    toast.error("کپی پیوند انجام نشد");
   }
 }
 
@@ -91,7 +91,7 @@ function SharedReportMessage({
         rel="noreferrer"
         className="btn btn-primary btn-sm"
       >
-        Try OpenSEO
+        آشنایی با SEO Machine
       </a>
     </div>
   );
@@ -104,8 +104,8 @@ function SharedReportPage() {
   if (data.state === "missing") {
     return (
       <SharedReportMessage
-        heading="This report isn't shared."
-        detail="The link may have been turned off, or the report may have been deleted."
+        heading="گزارش در دسترس نیست"
+        detail="ممکن است اشتراک‌گذاری متوقف یا گزارش حذف شده باشد."
       />
     );
   }
@@ -113,21 +113,21 @@ function SharedReportPage() {
   if (data.state === "archived") {
     return (
       <SharedReportMessage
-        heading="This project has been archived."
-        detail="Its reports are hidden until the owner restores it."
+        heading="این پروژه بایگانی شده است"
+        detail="گزارش‌ها پس از بازیابی پروژه توسط مالک نمایش داده می‌شوند."
       />
     );
   }
 
   return (
-    <div className="flex h-full flex-col bg-base-200">
+    <div dir="rtl" className="flex h-full min-w-0 flex-col bg-base-200">
       <div className="p-2">
         <WorkspaceTitle
           kind="reports"
           title={data.title}
           detail={
             <span>
-              Made with OpenSEO · Updated {formatRelativeTime(data.updatedAt)}
+              SEO Machine · آخرین تغییر {formatRelativeTime(data.updatedAt)}
             </span>
           }
         >
@@ -138,7 +138,7 @@ function SharedReportPage() {
               onClick={() => void shareLink(data.title)}
             >
               <Share2 className="size-4" />
-              <span>Share</span>
+              <span>اشتراک‌گذاری</span>
             </button>
             <a
               href={MARKETING_URL}
@@ -146,7 +146,7 @@ function SharedReportPage() {
               rel="noreferrer"
               className={headerAction}
             >
-              Try OpenSEO
+              آشنایی با SEO Machine
             </a>
           </div>
         </WorkspaceTitle>

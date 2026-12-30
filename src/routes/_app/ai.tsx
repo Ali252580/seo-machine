@@ -70,8 +70,8 @@ function AiPage() {
               ساخت پروژهٔ اول
             </Link>
           ) : (
-            <div className="mt-5 flex flex-wrap items-end gap-3">
-              <label className="form-control min-w-48 flex-1">
+            <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] items-end">
+              <label className="form-control min-w-0 w-full">
                 <span className="mb-1 block text-sm">پروژه</span>
                 <select
                   className="select select-bordered w-full"
@@ -116,8 +116,10 @@ function AiPage() {
               </li>
             ))}
           </ul>
-          <div className="mt-5 rounded-lg bg-base-200 p-4 text-sm leading-7">
-            <h3 className="font-semibold">نمونهٔ درخواست برای سئوی محلی</h3>
+          <details className="mt-4 rounded-lg bg-base-200 px-4 text-sm leading-7">
+            <summary className="font-semibold min-h-11 content-center cursor-pointer">
+              نمونهٔ درخواست برای سئوی محلی
+            </summary>
             <p className="mt-1 text-base-content/70">
               پس از انتخاب پروژه، نام کسب‌وکار، خدمت و شهر را در این درخواست
               جایگزین کنید.
@@ -127,7 +129,7 @@ function AiPage() {
               دیده می‌شود. رقبای نزدیک را نشان بده و سه اقدام مشخص برای بهبود
               پیشنهاد کن.»
             </p>
-          </div>
+          </details>
         </section>
       </div>
     </main>

@@ -44,7 +44,7 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
         <label className="grid gap-1 text-sm">
           بازهٔ گزارش
           <select
-            className="select select-bordered w-full min-w-0"
+            className="select select-bordered w-full min-w-0 min-h-11"
             value={days}
             disabled={create.isPending}
             onChange={(e) => {
@@ -59,7 +59,7 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
         <label className="grid gap-1 text-sm">
           کشور جست‌وجو
           <select
-            className="select select-bordered w-full min-w-0"
+            className="select select-bordered w-full min-w-0 min-h-11"
             value={country}
             disabled={create.isPending}
             onChange={(event) => {
@@ -72,10 +72,13 @@ export function SearchSnapshotCard({ projectId }: { projectId: string }) {
           </select>
         </label>
         <button
-          className="btn btn-primary"
+          className="btn btn-primary min-h-11 sm:max-lg:col-span-2"
           type="submit"
           disabled={create.isPending}
         >
+          {create.isPending && (
+            <span className="loading loading-spinner loading-xs" aria-hidden />
+          )}
           {create.isPending ? "در حال دریافت داده‌ها…" : "ساخت گزارش"}
         </button>
       </form>

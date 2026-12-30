@@ -11,13 +11,13 @@ export const Route = createFileRoute("/_authenticated/oauth-consent")({
 const SCOPES = [
   {
     icon: Database,
-    label: "Read your SEO Machine data",
-    description: "Projects, keyword reports, and audit results.",
+    label: "خواندن اطلاعات SEO Machine",
+    description: "پروژه‌ها، گزارش کلمات کلیدی و نتایج ممیزی",
   },
   {
     icon: KeyRound,
-    label: "Act on your behalf via MCP",
-    description: "Run tools and write results back to your organization.",
+    label: "انجام عملیات از طرف شما با MCP",
+    description: "اجرای ابزارها و ثبت نتایج در فضای کاری شما",
   },
 ];
 
@@ -39,47 +39,51 @@ function OAuthConsentPage() {
       captureClientEvent("mcp:consent_denied");
     }
 
-    const response = await fetch("/api/oauth/consent", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        accept,
-        query: window.location.search,
-      }),
-    });
-    const data: {
-      redirectTo?: string;
-      error?: string;
-    } = await response.json();
+    try {
+      const response = await fetch("/api/oauth/consent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          accept,
+          query: window.location.search,
+        }),
+      });
+      const data: {
+        redirectTo?: string;
+        error?: string;
+      } = await response.json();
 
-    if (!response.ok) {
-      setError(data.error ?? "Unable to complete authorization.");
-      setIsSubmitting(false);
-      return;
+      if (!response.ok) {
+        setError(data.error ?? "ثبت دسترسی انجام نشد.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (data.redirectTo) {
+        window.location.assign(data.redirectTo);
+        return;
+      }
+
+      setError("نشانی بازگشت از سرور دریافت نشد.");
+    } catch {
+      setError("پاسخ سرور دریافت نشد. دوباره تلاش کنید.");
     }
-
-    if (data.redirectTo) {
-      window.location.assign(data.redirectTo);
-      return;
-    }
-
-    setError("Authorization response did not include a redirect URL.");
     setIsSubmitting(false);
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm">
+    <div className="w-full max-w-md rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-8 shadow-sm wrap-anywhere">
       <div className="flex flex-col items-center text-center">
         <img
           src="/seo-machine-logo.svg"
           alt="SEO Machine"
           className="size-10 rounded-lg"
         />
-        <h1 className="mt-5 text-xl font-semibold">Authorize MCP access</h1>
+        <h1 className="mt-5 text-xl font-semibold">درخواست دسترسی MCP</h1>
         <p className="mt-2 text-sm text-base-content/70">
-          An MCP client is requesting access to your SEO Machine workspace.
+          یک برنامهٔ MCP درخواست دسترسی به فضای کاری شما در SEO Machine دارد.
         </p>
       </div>
 
@@ -89,7 +93,7 @@ function OAuthConsentPage() {
             <User className="size-4" />
           </div>
           <div className="flex-1">
-            <div className="text-xs text-base-content/60">Signed in as</div>
+            <div className="text-xs text-base-content/60">حساب فعلی</div>
             <div className="font-medium">{userEmail}</div>
           </div>
         </div>
@@ -97,7 +101,7 @@ function OAuthConsentPage() {
 
       <div className="mt-6">
         <div className="text-xs font-medium uppercase tracking-wide text-base-content/60">
-          This will allow it to
+          دسترسی‌های درخواستی
         </div>
         <ul className="mt-3 space-y-3">
           {SCOPES.map((scope) => (
@@ -115,7 +119,10 @@ function OAuthConsentPage() {
       </div>
 
       {error ? (
-        <div className="mt-6 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+        >
           {error}
         </div>
       ) : null}
@@ -127,7 +134,7 @@ function OAuthConsentPage() {
           disabled={isSubmitting}
           onClick={() => void respond(false)}
         >
-          Cancel
+          رد درخواست
         </button>
         <button
           type="button"
@@ -135,12 +142,12 @@ function OAuthConsentPage() {
           disabled={isSubmitting}
           onClick={() => void respond(true)}
         >
-          {isSubmitting ? "Authorizing..." : "Authorize"}
+          {isSubmitting ? "در حال ثبت…" : "تأیید دسترسی"}
         </button>
       </div>
 
       <p className="mt-6 text-center text-xs text-base-content/50">
-        You can revoke access at any time in Settings.
+        می‌توانید دسترسی را از تنظیمات لغو کنید.
       </p>
     </div>
   );
