@@ -13,8 +13,17 @@ export function isPublicCrawlAddress(address: string): boolean {
   return isCrawlableUrl(`http://${family === 6 ? `[${address}]` : address}/`);
 }
 
+// Keep the audit callback independent of any RequestInit supplied by the workflow.
+export function nodeAuditFetch(raw: string): Promise<Response> {
+  return nodePageFetch(raw);
+}
+
 /** Resolve once and connect to the checked IP, so DNS rebinding cannot bypass validation. */
-export async function nodeAuditFetch(raw: string): Promise<Response> {
+export async function nodePageFetch(
+  raw: string,
+  options?: { timeoutMs: number; attempt: number },
+): Promise<Response> {
+  const deadline = options ? Date.now() + options.timeoutMs : undefined;
   const url = new URL(raw);
   if (
     !isCrawlableUrl(raw) ||
@@ -25,25 +34,32 @@ export async function nodeAuditFetch(raw: string): Promise<Response> {
     throw new Error("Unsafe crawl destination");
   }
   const hostname = url.hostname.replace(/^\[|\]$/g, "");
+  let lookupTimer: ReturnType<typeof setTimeout> | undefined;
   const addresses = await Promise.race([
     lookup(hostname, { all: true }),
     new Promise<never>((_, reject) => {
-      const timer = setTimeout(() => reject(new Error("DNS timeout")), 5000);
-      timer.unref();
+      lookupTimer = setTimeout(
+        () => reject(new Error("DNS timeout")),
+        Math.min(5000, options?.timeoutMs ?? 5000),
+      );
+      lookupTimer.unref();
     }),
-  ]);
+  ]).finally(() => clearTimeout(lookupTimer));
   if (
     !addresses.length ||
     addresses.some(({ address }) => !isPublicCrawlAddress(address))
   ) {
     throw new Error("Crawl destination is not public");
   }
+  const target = addresses[(options?.attempt ?? 0) % addresses.length];
+  const remaining = deadline === undefined ? 15000 : deadline - Date.now();
+  if (remaining <= 0) throw new Error("Crawl request timeout");
   return new Promise((resolve, reject) => {
     const request = url.protocol === "https:" ? httpsRequest : httpRequest;
     const req = request(
       {
-        hostname: addresses[0].address,
-        family: addresses[0].family,
+        hostname: target.address,
+        family: target.family,
         servername: hostname,
         port: url.port || (url.protocol === "https:" ? 443 : 80),
         path: url.pathname + url.search,
@@ -86,7 +102,7 @@ export async function nodeAuditFetch(raw: string): Promise<Response> {
     );
     const timer = setTimeout(
       () => req.destroy(new Error("Crawl request timeout")),
-      15_000,
+      remaining,
     );
     req.on("close", () => clearTimeout(timer));
     req.on("error", reject);

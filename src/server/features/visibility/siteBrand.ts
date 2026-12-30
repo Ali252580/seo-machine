@@ -66,6 +66,21 @@ function meaningful(page: Page, shared: Set<string>) {
     new Set(prose.split(/\s+/)).size >= 16
   );
 }
+async function readInOrder(
+  urls: string[],
+  read: (url: string) => Promise<Page | null>,
+) {
+  let next = 0;
+  const pages: (Page | null)[] = [];
+  async function worker() {
+    while (next < urls.length) {
+      const index = next++;
+      pages[index] = await read(urls[index]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, urls.length) }, worker));
+  return pages;
+}
 export async function collectBrand(
   host: string,
   fetchPage: (url: string) => Promise<Response>,
@@ -115,7 +130,28 @@ export async function collectBrand(
     const target = home.links.find((l) => kind(l, pattern));
     if (target) targets.add(target.url);
   }
-  const results = await Promise.all([...targets].map(get));
+  const candidates = new Set<string>();
+  const add = (url: string) => {
+    const u = publicUrl(urlKey(url), host);
+    if (
+      u &&
+      allowed(u) &&
+      u !== home.url &&
+      !targets.has(u) &&
+      !/(?:^|\/)(?:author|tag|category|page|sample-page|privacy-policy|wp-content|blog)(?:\/|$)/i.test(
+        new URL(u).pathname,
+      )
+    )
+      candidates.add(u);
+  };
+  preferred.slice(0, 4).forEach(add);
+  // Fill idle slots with known service pages while the directory loads.
+  // Keep the source order stable even if the responses arrive out of order.
+  const early = [...candidates].slice(0, 4 - targets.size);
+  const started = new Map([...targets, ...early].map((url) => [url, get(url)]));
+  const results = await Promise.all(
+    [...targets].map((url) => started.get(url) ?? null),
+  );
   const shared = new Set(home.body);
   const pages = [
     home,
@@ -134,21 +170,6 @@ export async function collectBrand(
           home.links.some((l) => l.url === p.url && kind(l, pattern)),
       );
   const directory = find(catalog);
-  const candidates = new Set<string>();
-  const add = (url: string) => {
-    const u = publicUrl(urlKey(url), host);
-    if (
-      u &&
-      allowed(u) &&
-      u !== home.url &&
-      !targets.has(u) &&
-      !/(?:^|\/)(?:author|tag|category|page|sample-page|privacy-policy|wp-content|blog)(?:\/|$)/i.test(
-        new URL(u).pathname,
-      )
-    )
-      candidates.add(u);
-  };
-  preferred.slice(0, 4).forEach(add);
   for (const l of [...home.links, ...(directory?.links ?? [])]) {
     if (
       service.test(clean(l.label)) ||
@@ -161,21 +182,22 @@ export async function collectBrand(
   }
   const choices = [...candidates].slice(0, 8);
   const priority: Page[] = [];
-  for (let i = 0; i < choices.length && priority.length < 6; i += 4) {
-    const batch = await Promise.all(choices.slice(i, i + 4).map(get));
-    for (const page of batch) {
-      if (
-        !page ||
-        !meaningful(page, shared) ||
-        pages.some((p) => p.url === page.url) ||
-        priority.some(
-          (p) => p.url === page.url || (clean(p.h1) === clean(page.h1) && p.h1),
-        )
+  const fetched = await readInOrder(
+    choices,
+    (url) => started.get(url) ?? get(url),
+  );
+  for (const page of fetched) {
+    if (
+      !page ||
+      !meaningful(page, shared) ||
+      pages.some((p) => p.url === page.url) ||
+      priority.some(
+        (p) => p.url === page.url || (clean(p.h1) === clean(page.h1) && p.h1),
       )
-        continue;
-      page.body.forEach((s) => shared.add(s));
-      priority.push(page);
-    }
+    )
+      continue;
+    page.body.forEach((s) => shared.add(s));
+    priority.push(page);
   }
   return {
     home,

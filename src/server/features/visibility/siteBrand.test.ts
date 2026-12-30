@@ -2,12 +2,12 @@ import { it, expect, vi } from "vitest";
 import { fixtureDb } from "./fixture-db";
 import { collectBrand, siteDraft } from "./siteBrand";
 import { proposeBrand } from "./proposeBrand";
-import { nodeAuditFetch } from "@/server/lib/audit/node-fetch";
+import { nodePageFetch } from "@/server/lib/audit/node-fetch";
 import { current, save } from "./store";
 import { resolve } from "./scope";
 import { owner } from "./fixture";
 import { profileSchema } from "@/shared/visibility/profile";
-vi.mock("@/server/lib/audit/node-fetch", () => ({ nodeAuditFetch: vi.fn() }));
+vi.mock("@/server/lib/audit/node-fetch", () => ({ nodePageFetch: vi.fn() }));
 const origin = "https://example.com";
 const prose =
   "کارگاه ما در غرب تهران برای طراحی قطعات صنعتی فعالیت می‌کند و خدمات ساخت قطعات یدکی و تعمیر دستگاه‌های کارخانه را به مشتریان ارائه می‌دهد.";
@@ -108,7 +108,7 @@ it("never saves on generation and does not change a previously approved profile"
   expect(fixtureDb()).toBeDefined();
   const c = await resolve(owner, true);
   const read = vi
-    .mocked(nodeAuditFetch)
+    .mocked(nodePageFetch)
     .mockImplementation(async (url) => fake(url));
   expect(await proposeBrand({ ...c, manage: false })).toBeNull();
   expect(read).not.toHaveBeenCalled();
@@ -142,4 +142,44 @@ it("never saves on generation and does not change a previously approved profile"
   ]);
   expect(next?.profile.services).not.toContain("نصب انواع روشنایی و نورپردازی");
   expect((await current(c))?.profile).toEqual(profile);
+});
+it("shares one scan, reuses only complete results and falls back on outages, not robots denial", async () => {
+  const c = { ...(await resolve(owner, true)), blocked: ["context"] };
+  const fetch = vi
+    .mocked(nodePageFetch)
+    .mockImplementation(async (url) => fake(url));
+  const [first, second] = await Promise.all([proposeBrand(c), proposeBrand(c)]);
+  expect(first?.source).toBe("live");
+  expect(second?.profile).toEqual(first?.profile);
+  expect(
+    fetch.mock.calls.filter(([url]) => url.endsWith("/robots.txt")),
+  ).toHaveLength(1);
+  fetch.mockClear();
+  expect((await proposeBrand(c))?.source).toBe("recent");
+  expect(fetch).not.toHaveBeenCalled();
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now + 11 * 60 * 1000);
+  try {
+    fetch.mockImplementation(
+      async () =>
+        new Response(null, { status: 503, headers: { "retry-after": "120" } }),
+    );
+    const fallback = await proposeBrand(c);
+    expect(fallback?.source).toBe("fallback");
+    expect(fallback?.at).toBe(first?.at);
+    expect(fallback?.profile).toEqual(first?.profile);
+    fetch.mockImplementation(
+      async () => new Response("User-agent: *\nDisallow: /"),
+    );
+    expect(await proposeBrand(c)).toBeNull();
+    fetch.mockImplementation(
+      async () =>
+        new Response(null, { status: 503, headers: { "retry-after": "120" } }),
+    );
+    expect(await proposeBrand(c)).toBeNull();
+    fetch.mockImplementation(async (url) => fake(url));
+    expect((await proposeBrand(c))?.source).toBe("live");
+  } finally {
+    clock.mockRestore();
+  }
 });

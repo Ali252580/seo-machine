@@ -38,7 +38,7 @@ function brand(title: string | null | undefined) {
       ) ?? ""
   );
 }
-export async function prefill(c: Scope) {
+export async function brandProject(c: Scope) {
   if (!c.manage) return null;
   const [project] = await db
     .select({
@@ -53,6 +53,15 @@ export async function prefill(c: Scope) {
         eq(projects.organizationId, c.organizationId),
       ),
     );
+  if (!project) return null;
+  return {
+    projectName: text(project.name),
+    locale: project.locale === "fa" ? "fa-IR" : project.locale,
+    market: getPersianCountryName(project.market) ?? "",
+  };
+}
+export async function prefill(c: Scope) {
+  const project = await brandProject(c);
   if (!project) return null;
   const items = await db
     .select({ id: audits.id, start: audits.startUrl })
@@ -101,7 +110,7 @@ export async function prefill(c: Scope) {
   const all = [...visible, ...valid];
   const about = visible.find((p) => aboutPath.test(path(p.url)));
   const title = home?.title || home?.og;
-  const market = getPersianCountryName(project.market) ?? "";
+  const market = project.market;
   const info = hints(
     overview,
     visible
@@ -114,7 +123,7 @@ export async function prefill(c: Scope) {
     info.name ||
     brand(about?.title || about?.og) ||
     brand(title) ||
-    text(project.name);
+    project.projectName;
   const description = text(
     home?.description || home?.summary || about?.description || title,
     600,
@@ -142,10 +151,12 @@ export async function prefill(c: Scope) {
     })
     .slice(0, 47);
   return {
-    projectName: text(project.name),
+    projectName: project.projectName,
     name,
-    latin: /^[a-z][a-z0-9 .-]*$/i.test(project.name) ? text(project.name) : "",
-    locale: project.locale === "fa" ? "fa-IR" : project.locale,
+    latin: /^[a-z][a-z0-9 .-]*$/i.test(project.projectName)
+      ? project.projectName
+      : "",
+    locale: project.locale,
     market,
     services: info.services,
     regions: info.regions,

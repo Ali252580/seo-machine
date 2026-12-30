@@ -42,14 +42,22 @@ export function ProfileForm(props: Props) {
     queryKey: ["brand-proposal", account, projectId, data.host, version],
     queryFn: () => visibilityProposal({ data: { projectId } }),
     enabled: data.manage && !props.approved,
-    retry: false,
-    staleTime: Infinity,
-    gcTime: 0,
+    // Transport failures between the browser and the server are independent
+    // of the bounded page retries in the crawler.
+    retry: 1,
+    retryDelay: 650,
+    staleTime: (query) =>
+      query.state.data?.source === "recent" ||
+      query.state.data?.source === "live"
+        ? 2 * 60_000
+        : 0,
+    gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
   if (!data.current && !data.manage) return null;
   const fresh =
+    data.manage &&
     !props.approved &&
     proposal.data?.version === version &&
     proposal.data.host === data.host
@@ -59,6 +67,7 @@ export function ProfileForm(props: Props) {
     data.manage &&
     !props.approved &&
     (proposal.isFetching || !!fresh || !data.current);
+  const pending = proposal.isFetching && !fresh;
   return (
     <>
       <button
@@ -101,24 +110,46 @@ export function ProfileForm(props: Props) {
         </div>
         {visited && (
           <div className="p-4 sm:px-6">
-            {proposal.isFetching ? (
+            {pending ? (
               <p role="status" className="flex items-center gap-2 py-4">
                 <span
                   className="loading loading-spinner loading-sm"
                   aria-hidden="true"
                 />
-                در حال بررسی صفحات سایت…
+                {proposal.failureCount
+                  ? "در حال برقراری دوبارهٔ ارتباط…"
+                  : "در حال بررسی صفحات سایت…"}
               </p>
             ) : (
-              <Editor
-                {...props}
-                fresh={fresh}
-                retry={() => void proposal.refetch()}
-                onSaved={() => {
-                  dialog.current?.close();
-                  props.onSaved();
-                }}
-              />
+              <>
+                {fresh && proposal.data?.source === "fallback" && (
+                  <p
+                    role="status"
+                    className="mb-3 text-sm text-base-content/75"
+                  >
+                    سایت موقتاً پاسخ نداد. آخرین پیشنهاد موفق از{" "}
+                    {new Date(proposal.data.at).toLocaleString("fa-IR")} نمایش
+                    داده می‌شود.
+                  </p>
+                )}
+                {fresh && proposal.data?.source === "partial" && (
+                  <p
+                    role="status"
+                    className="mb-3 text-sm text-base-content/75"
+                  >
+                    بعضی صفحات پاسخ ندادند. پیش از تأیید، فهرست صفحات را بررسی
+                    کنید.
+                  </p>
+                )}
+                <Editor
+                  {...props}
+                  fresh={fresh}
+                  onSaved={() => {
+                    dialog.current?.close();
+                    props.onSaved();
+                  }}
+                />
+              </>
             )}
           </div>
         )}
@@ -132,8 +163,7 @@ function Editor({
   projectId,
   onSaved,
   fresh,
-  retry,
-}: Props & { fresh?: Proposal; retry: () => void }) {
+}: Props & { fresh?: Proposal }) {
   const p = data.current?.profile;
   const [original, setOriginal] = useState(false);
   const base = (!original && fresh) || p;
@@ -170,17 +200,10 @@ function Editor({
   return (
     <div className="space-y-4">
       {data.manage && !fresh && !approved && (
-        <p role="alert">
-          برای تکمیل خودکار، محتوای کافی از سایت دریافت نشد.{" "}
-          {p && "نسخهٔ تأییدشده حفظ شده است."}{" "}
-          <button
-            type="button"
-            className="btn btn-ghost text-primary"
-            onClick={retry}
-            disabled={dirty}
-          >
-            تلاش دوباره
-          </button>
+        <p role="status">
+          {p
+            ? "پیشنهاد تازه‌ای از سایت در دسترس نیست. اطلاعات تأییدشدهٔ فعلی نمایش داده می‌شود."
+            : "اطلاعات عمومی کافی از سایت دریافت نشد. می‌توانید اطلاعات برند را دستی وارد کنید."}
         </p>
       )}
       {fresh && p && (
