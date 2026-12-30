@@ -133,6 +133,7 @@ export const runProjectSkill = createServerFn({ method: "POST" })
   .validator(
     input.extend({
       skill: skillRunSchema.shape.name,
+      analyst: z.boolean().default(false),
       revision: z.number().int().optional(),
       saveClusters: z.boolean().default(false),
       saveNewPages: z.boolean().default(false),
@@ -145,7 +146,7 @@ export const runProjectSkill = createServerFn({ method: "POST" })
       data.skill,
       data.saveNewPages,
       data.saveClusters,
-      data.revision,
+      { revision: data.revision, analyst: data.analyst },
     );
   });
 

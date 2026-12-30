@@ -8,6 +8,10 @@ const draftRecord = z.object({
   reservedTopic: z.unknown(),
 });
 export const contentWorkspaceSearch = z.object({
+  automationRef: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   mode: z.enum(["article", "page"]).optional(),
   workflow: z
     .string()

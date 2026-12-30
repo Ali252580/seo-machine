@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
+vi.mock("@/serverFunctions/decisions", () => ({ actOnDecision: vi.fn() }));
 const mocks = vi.hoisted(() => ({
   query:
     vi.fn<

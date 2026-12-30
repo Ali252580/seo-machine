@@ -1,3 +1,5 @@
+import { googleDay } from "./searchSignals";
+import { digest } from "../sam/auditValidity";
 import { AppError } from "@/server/lib/errors";
 import {
   GSC_MAX_ROW_LIMIT,
@@ -29,7 +31,10 @@ export async function readSearchPerformanceChanges({
   dateRange: SearchPerformanceDateRange;
   filters: GscPerformanceFilter[];
 }) {
-  const periods = searchPerformancePeriods(dateRange);
+  const periods = searchPerformancePeriods(
+    dateRange,
+    new Date(googleDay(new Date()) + "T12:00:00Z"),
+  );
   try {
     const read = (range: typeof periods.current) =>
       GscService.getPerformance({
@@ -45,11 +50,40 @@ export async function readSearchPerformanceChanges({
       read(periods.previous),
     ]);
     if (current.siteUrl !== previous.siteUrl) throw new AppError("CONFLICT");
+    const descriptor = {
+      projectId,
+      property: current.siteUrl,
+      periods,
+      filters,
+      dimension,
+      sourceScope: "overall",
+      type: "web",
+      dataState: "final",
+      aggregation: "auto",
+      timeZone: "America/Los_Angeles",
+      uiTimeZone: "Asia/Tehran",
+    };
+    const scopeHash = digest(descriptor);
+    const groups = buildSearchChanges(current.rows, previous.rows);
+    const scope = {
+      ...descriptor,
+      scopeHash,
+      snapshotId: digest([scopeHash, current.rows, previous.rows]),
+      fetchedAt: new Date().toISOString(),
+      truncated:
+        Math.max(current.rows.length, previous.rows.length) >=
+        GSC_MAX_ROW_LIMIT,
+      coverage: groups.sample.union
+        ? groups.sample.common / groups.sample.union
+        : null,
+    };
     return {
+      scope,
+      refs: groups.losses.map((r) => digest([scope.snapshotId, r.key])),
       connected: true as const,
       dimension,
       periods,
-      groups: buildSearchChanges(current.rows, previous.rows),
+      groups,
       rowLimit: GSC_MAX_ROW_LIMIT,
       groupLimit: SEARCH_CHANGE_GROUP_LIMIT,
     };

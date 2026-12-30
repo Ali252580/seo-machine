@@ -23,11 +23,18 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
     mutationFn: () => checkSetupSearchConsole({ data: { projectId } }),
   });
   const execution = useMutation({
-    mutationFn: (skill: AutomaticSkill) =>
+    mutationFn: ({
+      skill,
+      analyst,
+    }: {
+      skill: AutomaticSkill;
+      analyst: boolean;
+    }) =>
       runProjectSkill({
         data: {
           projectId,
           skill,
+          analyst,
           revision: settings.data?.policy.revision,
           saveClusters: skill === "keyword-clustering",
           saveNewPages: skill === "seo-project-setup",
@@ -86,10 +93,11 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
     : execution.data === false
       ? "گزارش جدید ثبت نشد. اگر بررسی دیگری در حال اجراست تا پایان آن صبر کنید. تکرار همین بررسی دو دقیقه فاصله می‌خواهد."
       : null;
-  function start(name: AutomaticSkill, primary = false) {
+  function start(name: AutomaticSkill, primary = false, analyst = false) {
     if (!manage) return null;
-    const label =
-      name === "keyword-clustering"
+    const label = analyst
+      ? "تحلیل تکمیلی با اعتبار"
+      : name === "keyword-clustering"
         ? "اجرا و ثبت در نقشه"
         : name === "seo-project-setup"
           ? "اجرا و ثبت صفحات"
@@ -111,37 +119,27 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
             balance,
             last,
             settings.data?.policy,
+            analyst,
           );
           if (!window.confirm(message)) return;
           dialog.current?.close();
-          execution.mutate(name, {
-            onSuccess: (ok) => {
-              if (ok) show(name);
+          execution.mutate(
+            { skill: name, analyst },
+            {
+              onSuccess: (ok) => {
+                if (ok) show(name);
+              },
             },
-          });
+          );
         }}
       >
-        {execution.isPending && execution.variables === name
+        {execution.isPending && execution.variables?.skill === name
           ? "در حال اجرا…"
           : label}
       </button>
     );
   }
-  function report(name: AutomaticSkill, primary = false) {
-    return (
-      <button
-        className={
-          primary
-            ? "btn btn-primary"
-            : "btn btn-sm btn-ghost text-primary min-h-10"
-        }
-        aria-label={"مشاهدهٔ گزارش " + tasks[name][0]}
-        onClick={() => show(name)}
-      >
-        {primary ? "مشاهدهٔ گزارش" : "گزارش"}
-      </button>
-    );
-  }
+  const report = reportButton(show);
   return (
     <section className="space-y-4">
       <div className="rounded-2xl bg-primary/5 border border-primary/20 p-4 space-y-3">
@@ -188,7 +186,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
               : start(next, true)
             : latest && report(latest.name, true)}
         </div>
-        {issue && execution.variables === next && (
+        {issue && execution.variables?.skill === next && (
           <p role="alert" className="text-sm">
             {issue}
           </p>
@@ -291,9 +289,10 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
                     <div className="flex shrink-0 gap-2 justify-end">
                       {run && report(name)}
                       {start(name)}
+                      {name === "seo-coach" && start(name, false, true)}
                     </div>
                   </div>
-                  {issue && execution.variables === name && (
+                  {issue && execution.variables?.skill === name && (
                     <p role="alert" className="text-sm mt-2">
                       {issue}
                     </p>
@@ -349,4 +348,22 @@ function useRuns(projectId: string) {
     queryFn: () => getProjectSkillRuns({ data: { projectId } }),
     refetchInterval: 60000,
   });
+}
+
+function reportButton(show: (name: AutomaticSkill) => void) {
+  return function report(name: AutomaticSkill, primary = false) {
+    return (
+      <button
+        className={
+          primary
+            ? "btn btn-primary"
+            : "btn btn-sm btn-ghost text-primary min-h-10"
+        }
+        aria-label={"مشاهدهٔ گزارش " + tasks[name][0]}
+        onClick={() => show(name)}
+      >
+        {primary ? "مشاهدهٔ گزارش" : "گزارش"}
+      </button>
+    );
+  };
 }

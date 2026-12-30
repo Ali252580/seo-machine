@@ -297,5 +297,41 @@ export async function createWordPressDraft(
     method: "POST",
     body: JSON.stringify({ title, ...article, slug, status: "draft" }),
   });
-  return { existing: false, page };
+  return { existing: false, page: { ...page, kind } };
+}
+
+export async function draftTransport(
+  projectId: string,
+  kind: "post" | "page",
+  id: number,
+) {
+  const credentials = await client(projectId);
+  const path = (kind === "post" ? "posts/" : "pages/") + id + "?context=edit";
+  const fetchDraft = async (init?: RequestInit) => {
+    const data = await request<{
+      id: number;
+      status: string;
+      title: { raw: string };
+      content: { raw: string };
+      modified_gmt: string;
+    }>(credentials, path, init);
+    if (data.id !== id || data.status !== "draft")
+      throw new AppError("CONFLICT");
+    return {
+      id,
+      status: "draft" as const,
+      site: credentials.siteUrl,
+      title: data.title.raw,
+      content: data.content.raw,
+      modified: data.modified_gmt,
+    };
+  };
+  return {
+    read: () => fetchDraft(),
+    write: (next: { title: string; content: string; status: "draft" }) =>
+      fetchDraft({
+        method: "POST",
+        body: JSON.stringify({ ...next, status: "draft" }),
+      }),
+  };
 }

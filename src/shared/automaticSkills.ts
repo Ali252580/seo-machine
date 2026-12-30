@@ -33,6 +33,15 @@ const marketCheckSchema = z.object({
 });
 export type MarketCheck = z.infer<typeof marketCheckSchema>;
 export const skillRunSchema = skillReportSchema.extend({
+  scope: z
+    .object({
+      scopeHash: z.string(),
+      snapshotId: z.string(),
+      fetchedAt: z.string(),
+      truncated: z.boolean(),
+      coverage: z.number().nullable(),
+    })
+    .optional(),
   observedAt: z.string().datetime().optional(),
   qualified: z.number().optional(),
   runId: z.string().optional(),

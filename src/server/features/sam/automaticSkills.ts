@@ -43,7 +43,7 @@ export async function runAutomaticSkill(
   requested?: AutomaticSkill,
   saveNewPages = false,
   saveClusters = false,
-  revision?: number,
+  { revision, analyst = false }: { revision?: number; analyst?: boolean } = {},
 ) {
   const manual = !!requested;
   if (!manual && !(await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY)))
@@ -70,10 +70,16 @@ export async function runAutomaticSkill(
     return false;
   }
   return controlled(
-    { projectId, name, manual, revision: revision ?? policy.revision },
+    {
+      projectId,
+      name,
+      manual,
+      dataOnly: name === "seo-coach" && (!manual || !analyst),
+      revision: revision ?? policy.revision,
+    },
     (control) =>
       executeSkill(
-        { projectId, name, requested, saveNewPages, saveClusters },
+        { projectId, name, requested, saveNewPages, saveClusters, analyst },
         control,
       ),
   );
@@ -85,12 +91,14 @@ async function executeSkill(
     requested,
     saveNewPages,
     saveClusters,
+    analyst,
   }: {
     projectId: string;
     name: AutomaticSkill;
     requested?: AutomaticSkill;
     saveNewPages: boolean;
     saveClusters: boolean;
+    analyst: boolean;
   },
   control: Control,
 ) {
@@ -157,7 +165,11 @@ async function executeSkill(
     | "auditId"
   >;
   try {
-    if (control.limited && name !== "seo-audit") {
+    if (name === "seo-coach" && (!requested || !analyst || control.limited)) {
+      const { searchReview } = await import("./searchScope");
+      used.push("compare_search_console_pages");
+      report = await searchReview(projectId);
+    } else if (control.limited && name !== "seo-audit") {
       const last = previous.find((r) => r.name === name);
       await control.checkpoint();
       if (last) return false;

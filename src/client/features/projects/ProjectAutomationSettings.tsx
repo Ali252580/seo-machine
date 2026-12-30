@@ -41,7 +41,7 @@ export function ProjectAutomationSettings({
       saveProjectSkillAutomation({ data: { projectId, enabled } }),
     onSuccess: () => client.invalidateQueries({ queryKey }),
   });
-  const disabled=!settings.data?.canManage || settings.isFetching;
+  const disabled = !settings.data?.canManage || settings.isFetching;
   return (
     <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -67,9 +67,7 @@ export function ProjectAutomationSettings({
           type="checkbox"
           className="toggle toggle-primary"
           checked={settings.data?.enabled ?? false}
-          disabled={
-            disabled || save.isPending
-          }
+          disabled={disabled || save.isPending}
           onChange={(event) => save.mutate(event.target.checked)}
         />
         بررسی خودکار هفتگی این سایت
@@ -84,10 +82,7 @@ export function ProjectAutomationSettings({
             type="checkbox"
             className="toggle toggle-primary"
             checked={settings.data?.skillsEnabled ?? false}
-            disabled={
-              disabled ||
-              saveSkills.isPending
-            }
+            disabled={disabled || saveSkills.isPending}
             onChange={(event) => saveSkills.mutate(event.target.checked)}
           />
           بررسی روزانهٔ سایت، رقبا و محتوا (هر روز حداکثر یک مورد)
@@ -98,9 +93,7 @@ export function ProjectAutomationSettings({
             className="toggle toggle-sm toggle-primary"
             checked={settings.data?.autoPages ?? false}
             disabled={
-              disabled ||
-              !settings.data?.skillsEnabled ||
-              pages.isPending
+              disabled || !settings.data?.skillsEnabled || pages.isPending
             }
             onChange={(event) => pages.mutate(event.target.checked)}
           />
@@ -115,9 +108,7 @@ export function ProjectAutomationSettings({
             className="toggle toggle-sm toggle-primary"
             checked={settings.data?.autoClusters ?? false}
             disabled={
-              disabled ||
-              !settings.data?.skillsEnabled ||
-              clusters.isPending
+              disabled || !settings.data?.skillsEnabled || clusters.isPending
             }
             onChange={(event) => clusters.mutate(event.target.checked)}
           />

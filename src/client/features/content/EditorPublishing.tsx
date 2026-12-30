@@ -1,3 +1,4 @@
+import { DraftRevision } from "./DraftRevision";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { writingDepth } from "@/shared/writingProfiles";
 import { PackageOpen } from "lucide-react";
@@ -227,6 +228,19 @@ export function EditorPublishing(editor: ProjectEditorState) {
             </a>
           </p>
         )}
+        {save.isSuccess &&
+          !save.data.existing &&
+          save.data.page.status === "draft" &&
+          canWrite && (
+            <DraftRevision
+              key={save.data.page.id + "-" + save.data.page.kind}
+              projectId={editor.projectId}
+              kind={save.data.page.kind ?? kind}
+              id={save.data.page.id}
+              title={title}
+              content={content}
+            />
+          )}
         {save.isError && (
           <p role="alert" className="text-error text-sm">
             {getStandardErrorMessage(

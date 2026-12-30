@@ -15,7 +15,7 @@ const PER_PAGE_CHAR_LIMIT = 4000;
 const ARTICLE_PAGE_CHAR_LIMIT = 6500;
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 2_000_000;
-const USER_AGENT = "OpenSEO-Onboarding/1.0 (+https://openseo.so)";
+import { pageTransport } from "./pageTransport";
 
 type ScrapedPage = {
   url: string;
@@ -60,15 +60,12 @@ async function fetchText(
   timeoutMs = FETCH_TIMEOUT_MS,
 ): Promise<string | null> {
   const signal = AbortSignal.timeout(timeoutMs);
+  const deadline = Date.now() + timeoutMs;
   try {
     for (let hop = 0; hop <= 4; hop++) {
       trace.finalUrl = url;
       trace.status = undefined;
-      const response = await fetch(url, {
-        headers: { "user-agent": USER_AGENT, accept: "text/html,*/*" },
-        redirect: "manual",
-        signal,
-      });
+      const response = await pageTransport(url, signal, deadline, hop);
       trace.status = response.status;
       if (response.ok) {
         if (!response.body) {

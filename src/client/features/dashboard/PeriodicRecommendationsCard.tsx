@@ -1,3 +1,4 @@
+import { DecisionActions } from "../projects/DecisionActions";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { sort } from "remeda";
 import { RecommendationSources } from "./RecommendationSources";
@@ -255,21 +256,17 @@ export function PeriodicRecommendationsCard({
                         </Link>
                       )}
                       {page &&
-                        !item.auditId &&
+                        item.snapshot &&
+                        (!item.validity || item.validity === "valid") &&
                         item.plan?.decision !== "keep" && (
-                          <Link
-                            to="/p/$projectId/content"
-                            params={{ projectId }}
-                            search={{
-                              page: page.href,
-                              title: page.hasTitle ? page.title : "",
-                            }}
-                            className="btn btn-outline btn-sm mt-4"
-                          >
-                            {item.plan?.decision === "investigate"
-                              ? "بررسی شواهد صفحه با SAM"
-                              : "آماده‌کردن پیش‌نویس بهبود"}
-                          </Link>
+                          <DecisionActions
+                            projectId={projectId}
+                            id={item.id}
+                            snapshot={item.snapshot}
+                            technical={!!item.auditId}
+                            revision={item.revision}
+                            decision={item.decision}
+                          />
                         )}
                     </div>
                     <div className="space-y-4 px-4 py-4 sm:px-6">

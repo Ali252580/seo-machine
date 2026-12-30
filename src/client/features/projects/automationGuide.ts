@@ -82,7 +82,10 @@ export function runMessage(
   balance: number | null | undefined,
   last?: number,
   policy = defaultPolicy,
+  analyst = false,
 ) {
+  if (name === "seo-coach" && !analyst)
+    return "افت کلیک با دو دورهٔ نهایی سرچ کنسول و بدون مصرف اعتبار بررسی شود؟";
   if (name === "seo-audit")
     return "آخرین خزش و حداکثر سه صفحهٔ زنده بررسی می‌شود. اعتبار مصرف نمی‌شود و خزش تازه‌ای شروع نمی‌شود. اجرا شود؟";
   return [

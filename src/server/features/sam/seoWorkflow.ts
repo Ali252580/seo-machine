@@ -1,3 +1,4 @@
+import { safeResponse } from "./automationTrust";
 import { rewriteSchema } from "@/shared/seoFix";
 import { z } from "zod";
 import type { RecommendationCandidate } from "./periodicRecommendationEvidence";
@@ -40,6 +41,7 @@ export function parseWorkflowPlans(
   return plans.flatMap(({ id, ...plan }) => {
     const candidate = candidates.find((item) => item.id === id);
     if (!candidate || seen.has(id)) return [];
+    safeResponse(JSON.stringify(plan));
     seen.add(id);
     if (
       !candidate.page ||

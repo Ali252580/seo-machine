@@ -1,3 +1,5 @@
+import { markProviderRequest } from "@/server/billing/runCredits";
+import { scrub, safeResponse } from "./automationTrust";
 import { AppError, asAppError } from "@/server/lib/errors";
 import { generateText } from "ai";
 import { db } from "@/db";
@@ -64,10 +66,11 @@ async function classify(
   const balance = await checkUsageCreditsDepleted(args.customer);
   if (balance.depleted) throw new AppError("INSUFFICIENT_CREDITS");
   const model = config.model("low", "review");
+  markProviderRequest();
   const result = await generateText({
     model,
     system: setupPrompt,
-    prompt: setupInput(set.pages),
+    prompt: scrub(setupInput(set.pages)),
     maxOutputTokens: 850,
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(30000),
@@ -89,7 +92,7 @@ async function classify(
   });
   if (result.finishReason !== "stop") return [];
   try {
-    return selectedPages(result.text, set.pages);
+    return selectedPages(safeResponse(result.text), set.pages);
   } catch {
     return [];
   }

@@ -18,6 +18,7 @@ import {
 import { skillRunSchema, type AutomaticSkill } from "@/shared/automaticSkills";
 import {
   runCredits,
+  awaitingReceipt,
   withRunCredits,
   inReservation,
 } from "@/server/billing/runCredits";
@@ -113,7 +114,11 @@ export async function history(projectId: string, org: string, limit = 20) {
       : [];
   });
 }
-async function setStage(job: Entry, patch: Partial<Entry>,expected=JSON.stringify(job)) {
+async function setStage(
+  job: Entry,
+  patch: Partial<Entry>,
+  expected = JSON.stringify(job),
+) {
   const next = { ...job, ...patch, heartbeat: new Date().toISOString() };
   const updated = await db
     .update(sections)
@@ -166,6 +171,7 @@ type Request = {
   name: AutomaticSkill | "weekly";
   manual: boolean;
   revision?: number;
+  dataOnly?: boolean;
 };
 export async function controlled(
   req: Request,
@@ -176,9 +182,19 @@ export async function controlled(
   const policy = await policyFor(projectId);
   if (req.revision !== undefined && policy.revision !== req.revision)
     return false;
-  const [unresolved]=await db.select({id:sections.key}).from(sections).where(and(eq(sections.projectId,projectId),like(sections.key,prefix+name+":%"),eq(sections.title,"uncertain"))).limit(1);
-  if(unresolved)return false;
-  const estimate = quote(name, policy);
+  const [unresolved] = await db
+    .select({ id: sections.key })
+    .from(sections)
+    .where(
+      and(
+        eq(sections.projectId, projectId),
+        like(sections.key, prefix + name + ":%"),
+        eq(sections.title, "uncertain"),
+      ),
+    )
+    .limit(1);
+  if (unresolved) return false;
+  const estimate = quote(req.dataOnly ? "seo-audit" : name, policy);
   const now = new Date().toISOString();
   const slot = slotKey(name, manual, Date.parse(now), policy.revision);
   const job: Entry = {
@@ -258,11 +274,7 @@ export async function controlled(
   const execute = async () => {
     try {
       const ok = await task({ id: job.id, alive, checkpoint, limited });
-      const uncertain =
-        (job.run?.status === "error" ||
-          job.run?.status === "partial" && !job.charged ||
-          job.note === "unknown") &&
-        job.reserved > 0;
+      const uncertain = awaitingReceipt() && job.reserved > 0;
       await setStage(job, {
         stage: uncertain ? "uncertain" : "settle",
         charged: runCredits() ?? 0,
@@ -310,7 +322,9 @@ export async function reconcileInterrupted() {
     .orderBy(sections.updatedAt)
     .limit(24);
   for (const row of rows) {
-    const parsed=entry.safeParse(JSON.parse(row.content));if(!parsed.success)continue;const job=parsed.data;
+    const parsed = entry.safeParse(JSON.parse(row.content));
+    if (!parsed.success) continue;
+    const job = parsed.data;
     if (
       job.projectId !== row.projectId ||
       job.org !== row.org ||
@@ -318,15 +332,19 @@ export async function reconcileInterrupted() {
     )
       continue;
     const safe = job.stage === "queued" || job.stage === "settle";
-    await setStage(job, {
-      stage: safe
-        ? job.stage === "settle"
-          ? "complete"
-          : "cancelled"
-        : "uncertain",
-      note: "اجرای قطع‌شده بررسی شد. خرید دوباره انجام نشد.",
-    },row.content).catch(()=>null);
-    if (safe&&["complete","cancelled"].includes(job.stage))
+    await setStage(
+      job,
+      {
+        stage: safe
+          ? job.stage === "settle"
+            ? "complete"
+            : "cancelled"
+          : "uncertain",
+        note: "اجرای قطع‌شده بررسی شد. خرید دوباره انجام نشد.",
+      },
+      row.content,
+    ).catch(() => null);
+    if (safe && ["complete", "cancelled"].includes(job.stage))
       await db
         .delete(spendHolds)
         .where(

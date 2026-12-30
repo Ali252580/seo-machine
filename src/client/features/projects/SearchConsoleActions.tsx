@@ -1,3 +1,6 @@
+import { DecisionActions } from "./DecisionActions";
+import { diagnose } from "@/shared/searchDecision";
+import { getProjectAutomation } from "@/serverFunctions/automation";
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +23,11 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
       }),
     staleTime: 5 * 60 * 1000,
   });
+  const settings = useQuery({
+    queryKey: ["projectAutomation", projectId],
+    queryFn: () => getProjectAutomation({ data: { projectId } }),
+  });
+  const policy = settings.data?.policy;
   const report = query.data?.connected ? query.data : undefined;
   const losses =
     report?.groups.losses
@@ -27,7 +35,7 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
         (row) =>
           row.current &&
           row.previous &&
-          (row.clickChange ?? 0) <= -5 &&
+          (row.clickChange ?? 0) < 0 &&
           /^https?:\/\//i.test(row.key),
       )
       .slice(0, 5) ?? [];
@@ -56,8 +64,24 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
         </Link>
       </div>
       <p className="text-sm leading-7 text-base-content/70">
-        ایران · ۲۸ روز اخیر در مقایسه با ۲۸ روز قبل · حداقل ۵ کلیک افت و داده در
-        هر دو دوره
+        ایران · وب · همهٔ دستگاه‌ها · حداقل افت{" "}
+        {(policy?.drop ?? 5).toLocaleString("fa")} کلیک · زیر آستانه فقط برای
+        پایش
+        {report && (
+          <span className="block">
+            دادهٔ نهایی به تاریخ اقیانوس آرام ·{" "}
+            {formatPersianDate(report.periods.previous.startDate)} تا{" "}
+            {formatPersianDate(report.periods.previous.endDate)} در برابر{" "}
+            {formatPersianDate(report.periods.current.startDate)} تا{" "}
+            {formatPersianDate(report.periods.current.endDate)} ·{" "}
+            {report.groups.sample.common.toLocaleString("fa")} مشترک از{" "}
+            {report.groups.sample.union.toLocaleString("fa")} · فقط دورهٔ قبلی{" "}
+            {report.groups.sample.previousOnly.toLocaleString("fa")} · فقط دورهٔ
+            جدید {report.groups.sample.currentOnly.toLocaleString("fa")} ·
+            ردیف‌های برتر، نبود سطر به معنی صفر نیست.{" "}
+            {report.scope.truncated && "سقف نمونه پر است. نتیجه قطعی نیست."}
+          </span>
+        )}
       </p>
       {query.isPending ? (
         <p role="status" className="text-sm">
@@ -82,16 +106,10 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
         </p>
       ) : (
         <ul className="space-y-3">
-          {losses.map(({ key, previous, current, clickChange, lossSignal }) => {
+          {losses.map(({ key, previous, current, clickChange }) => {
             if (!previous || !current || clickChange === null) return null;
-            const instruction =
-              lossSignal === "impressions"
-                ? "بررسی کنید آیا نمایش عبارت‌های افت‌کرده به صفحهٔ دیگری منتقل شده است."
-                : lossSignal === "ctr"
-                  ? "برای عبارت‌هایی با جایگاه مشابه و افت نرخ کلیک، عنوان و توضیحات متا را بررسی کنید."
-                  : "تغییر جایگاه و نرخ کلیک عبارت‌های افت‌کرده را بررسی کنید.";
-            const brief = `سرچ کنسول ایران، ${formatPersianDate(report.periods.current.startDate)} تا ${formatPersianDate(report.periods.current.endDate)}: کلیک از ${previous.clicks} به ${current.clicks} و نمایش از ${previous.impressions} به ${current.impressions} رسیده است. ${instruction}`;
-
+            const { instruction, state, ctrEffect, impressionEffect } =
+              diagnose(previous, current, policy);
             return (
               <li
                 key={key}
@@ -111,6 +129,15 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
                   {formatPosition(current.position)}
                 </p>
                 <p className="text-sm leading-7">{instruction}</p>
+                <p className="text-xs">
+                  سهم تغییر نمایش{" "}
+                  {impressionEffect.toLocaleString("fa", {
+                    maximumFractionDigits: 1,
+                  })}{" "}
+                  و سهم تغییر نرخ کلیک{" "}
+                  {ctrEffect.toLocaleString("fa", { maximumFractionDigits: 1 })}{" "}
+                  کلیک · این تفکیک علت افت را ثابت نمی‌کند.
+                </p>
                 <div className="flex flex-wrap gap-2">
                   <Link
                     to="/p/$projectId/search-performance"
@@ -120,14 +147,18 @@ export function SearchConsoleActions({ projectId }: { projectId: string }) {
                   >
                     دیدن عبارت‌های افت‌کرده
                   </Link>
-                  <Link
-                    to="/p/$projectId/content"
-                    params={{ projectId }}
-                    search={{ page: key, brief }}
-                    className="btn btn-outline btn-sm min-h-10"
-                  >
-                    ساخت پیش‌نویس بهبود
-                  </Link>
+                  {state !== "low_sample" && settings.data?.canManage && (
+                    <DecisionActions
+                      projectId={projectId}
+                      source="gsc"
+                      id={
+                        report.refs[
+                          report.groups.losses.findIndex((r) => r.key === key)
+                        ]
+                      }
+                      snapshot={report.scope.snapshotId}
+                    />
+                  )}
                 </div>
               </li>
             );
