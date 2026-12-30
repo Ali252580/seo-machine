@@ -5,6 +5,8 @@ import { WritingPagePicker } from "./WritingPagePicker";
 import { ContentEditorHeader } from "@/client/features/content/ContentEditorHeader";
 import { BrandBrain } from "./BrandBrain";
 
+import { LiveWriting } from "./LiveWriting";
+import { pilotProject } from "@/shared/liveWriting";
 import { EditorTopicFields } from "./EditorTopicFields";
 import { EditorDraftControls } from "./EditorDraftControls";
 import { EditorPublishing } from "./EditorPublishing";
@@ -165,6 +167,12 @@ export function ProjectContentEditor(
             className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 p-4"
           >
             <EditorTopicFields {...editor} />
+            {editor.projectId === pilotProject &&
+              editor.blog &&
+              !editor.targetPage &&
+              editor.canWrite && (
+                <LiveWriting key={editor.storageKey} editor={editor} />
+              )}
             <EditorDraftControls {...editor} />
           </section>
           <EditorPublishing {...editor} />
