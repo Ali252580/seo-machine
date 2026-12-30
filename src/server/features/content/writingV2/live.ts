@@ -166,6 +166,7 @@ export async function compose(
   input: LiveInput,
   key: string,
   receipts: Receipt[],
+  checkpoint?: (phase: string, draft?: Article) => Promise<boolean>,
 ) {
   const evidence = {
     title: input.title,
@@ -179,6 +180,11 @@ export async function compose(
     })),
   };
 
+  if (
+    checkpoint &&
+    !(await checkpoint(input.mode === "quick" ? "reading" : "writing"))
+  )
+    throw Error("cancelled");
   const draft =
     input.mode === "quick" && input.existing
       ? input.existing
@@ -198,6 +204,8 @@ export async function compose(
           (!findings.length && grade(reviews[0].ratings) >= 90))
       )
         break;
+      if (checkpoint && !(await checkpoint(role, draft)))
+        throw Error("cancelled");
       const review = assessment.parse(
         await invoke(role, { evidence, draft }, key, receipts),
       );

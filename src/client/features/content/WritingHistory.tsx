@@ -1,0 +1,227 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { manageWriting } from "@/serverFunctions/liveWriting";
+import { pilotProject, toEditor, type Article } from "@/shared/liveWriting";
+import { writingChecks } from "@/shared/writingChecks";
+import type { ProjectEditorState } from "./useProjectEditor";
+const phaseNames: Record<string, string> = {
+  reserved: "ثبت درخواست",
+  writing: "نگارش",
+  critic: "نقد مستقل",
+  specialist: "بازبینی تخصصی",
+  finished: "پایان",
+  paused: "توقف برای بررسی",
+  cancelled: "لغو شد",
+  edited: "ویرایش انسانی",
+  reading: "خواندن متن",
+  cancel: "درخواست لغو",
+};
+type Action = Parameters<typeof manageWriting>[0]["data"]["action"];
+export function WritingHistory({
+  id,
+  editor,
+  restore,
+  hasReport,
+}: {
+  id: string;
+  editor: ProjectEditorState;
+  restore: (json: string, sources: string) => void;
+  hasReport: boolean;
+}) {
+  const ref = { projectId: pilotProject, requestId: id } as const;
+  const [issue, setIssue] = useState("");
+  const [applied, setApplied] = useState("");
+  const state = useQuery({
+    queryKey: ["writing-history", editor.projectId, id],
+    queryFn: () => manageWriting({ data: { ...ref, action: "read" } }),
+    retry: false,
+    refetchInterval: (query) => {
+      const s = query.state.data;
+      return (s?.ok &&
+        (s.run.cancelled || s.run.result || s.run.phase === "paused")) ||
+        query.state.dataUpdateCount > 60
+        ? false
+        : 5000;
+    },
+  });
+  const run = state.data?.ok ? state.data.run : null;
+  const submit = useMutation({
+    mutationFn: (action: Action) => manageWriting({ data: { ...ref, action } }),
+    retry: false,
+    onSuccess: async (s) => {
+      if (!s.ok) {
+        setIssue(
+          s.code === 412
+            ? "تعارض نسخه‌ها. متن واردشده حفظ شد. نسخهٔ تازه را جداگانه بررسی کنید."
+            : "نسخه در دسترس نیست.",
+        );
+        return;
+      }
+      setIssue("");
+      await state.refetch();
+    },
+  });
+  if (!run)
+    return (
+      <p role="status">
+        {state.isError || state.data?.ok === false
+          ? "وضعیت هنوز در دسترس نیست. از اجرای تکراری خودداری کنید."
+          : "در حال دریافت وضعیت…"}
+      </p>
+    );
+  const latest = run.history.at(-1),
+    result = run.result;
+  const edit = (change: Exclude<Action, string>["change"]) =>
+    submit.mutate({ version: run.version, change });
+  const safeApply = (draft: Article) => {
+    if (
+      editor.content &&
+      editor.content !== applied &&
+      !run.history.some((h) => toEditor(h.draft) === editor.content)
+    ) {
+      setIssue("ویرایشگر تغییر کرده است. برای حفظ متن، جایگزینی انجام نشد.");
+      return;
+    }
+    const html = toEditor(draft);
+    editor.setContent(html);
+    setApplied(html);
+  };
+  return (
+    <div dir="rtl" className="space-y-2 bg-base-200/50 p-3 rounded-lg">
+      <p role="status">
+        {run.events.map((e) => phaseNames[e.phase]).join(" ← ")}
+      </p>
+      {!result && !run.cancelled && (
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={submit.isPending}
+          onClick={() => submit.mutate("cancel")}
+        >
+          توقف پیش از مرحلهٔ بعد
+        </button>
+      )}
+      {result && !hasReport && (
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => restore(result, run.sources)}
+        >
+          بازیابی گزارش بدون اجرای دوباره
+        </button>
+      )}
+      {(issue || submit.isError) && (
+        <p role="alert">{issue || "ذخیره انجام نشد."}</p>
+      )}
+      {latest && result && (
+        <details>
+          <summary className="cursor-pointer">
+            ویرایش بخش‌ها و بازیابی · نسخهٔ {run.version}
+          </summary>
+          <p>
+            تغییرها نسخهٔ جدید می‌سازند. نقد پیشین به نسخهٔ جدید منتقل نمی‌شود.
+          </p>
+          {latest.draft.blocks.map((b, i) => (
+            <details key={b.id} className="my-2">
+              <summary className="cursor-pointer">
+                {b.id} · {b.text.split("\n")[0].slice(0, 55)}
+              </summary>
+              <form
+                key={run.version}
+                onSubmit={(ev) => {
+                  ev.preventDefault();
+                  const f = new FormData(ev.currentTarget);
+                  const body = f.get("body");
+                  edit({
+                    block: b.id,
+                    before: b.text,
+                    after: typeof body === "string" ? body : b.text,
+                    lock: f.has("locked"),
+                  });
+                }}
+              >
+                <textarea
+                  name="body"
+                  aria-label={"ویرایش " + b.id}
+                  readOnly={latest.locked.includes(b.id)}
+                  className="textarea w-full"
+                  rows={7}
+                  defaultValue={b.text}
+                />
+                <label>
+                  <input
+                    type="checkbox"
+                    className="checkbox checkbox-sm"
+                    name="locked"
+                    defaultChecked={latest.locked.includes(b.id)}
+                  />{" "}
+                  قفل این بخش
+                </label>
+                <button className="btn btn-sm" disabled={submit.isPending}>
+                  ثبت بخش
+                </button>
+              </form>
+              {run.version > 1 &&
+                run.history[run.version - 2].draft.blocks[i].text !==
+                  b.text && (
+                  <>
+                    <p>نسخهٔ پیشین</p>
+                    <del>
+                      {run.history[run.version - 2].draft.blocks[i].text}
+                    </del>
+                    <p>نسخهٔ فعلی</p>
+                    <ins>{b.text}</ins>
+                  </>
+                )}
+            </details>
+          ))}
+          {run.history.slice(0, -1).map((v, i) => (
+            <button
+              type="button"
+              key={i}
+              className="btn btn-sm"
+              disabled={submit.isPending}
+              onClick={() => edit({ restore: i + 1 })}
+            >
+              بازیابی نسخهٔ {i + 1} با حفظ قفل‌ها
+            </button>
+          ))}
+          {run.version > 1 &&
+            writingChecks(latest.draft, {
+              keyword: run.keyword,
+              brief: run.brief,
+              sources: run.sources.split("\n").map((row) => ({
+                url: row.split(" ")[0],
+                note: row.slice(row.indexOf(" ") + 1),
+              })),
+            }).map((f, i) => (
+              <p key={i}>
+                {f.block} · {f.reason}
+              </p>
+            ))}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => safeApply(latest.draft)}
+          >
+            نمایش در ویرایشگر محلی
+          </button>
+          <a
+            className="link mx-2"
+            download="article.html"
+            href={
+              "data:text/html;charset=utf-8," +
+              encodeURIComponent(
+                '<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><body>' +
+                  toEditor(latest.draft) +
+                  "</body></html>",
+              )
+            }
+          >
+            دریافت HTML
+          </a>
+        </details>
+      )}
+    </div>
+  );
+}

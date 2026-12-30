@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { journal } from "@/db/writingJournal";
 import { createServerFn } from "@tanstack/react-start";
 import { liveInput, liveCap, pilotProject } from "@/shared/liveWriting";
 import { requireProjectContext } from "./middleware";
@@ -42,6 +44,12 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
       customer,
     );
     const admin = monthlyRemaining === Number.MAX_SAFE_INTEGER;
+    const log = journal(context, data.requestId);
+    const start = await log.start(data);
+    if (!start.created)
+      return {
+        error: "درخواست تکراری است. وضعیت اجرای قبلی را ببینید.",
+      } as const;
     const id = crypto.randomUUID();
     const claimed = await db
       .insert(adminLocks)
@@ -58,7 +66,7 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
     let result: Awaited<ReturnType<typeof compose>> | undefined;
     let error = "";
     try {
-      result = await compose(data, key, receipts);
+      result = await compose(data, key, receipts, log.step);
     } catch (e) {
       const reason = e instanceof Error ? e.message : "unknown";
       const code = /^http(400|401|403|404|429)$/.test(reason)
@@ -71,7 +79,11 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
           : reason === "schema" || reason === "incomplete"
             ? "خروجی کامل یا معتبر نبود."
             : "اجرا متوقف شد. پیش از تلاش دوباره وضعیت مصرف را بررسی کنید.";
-      if (!receipts.length && !admin && (code || reason === "cap"))
+      if (
+        !receipts.length &&
+        !admin &&
+        (code || reason === "cap" || reason === "cancelled")
+      )
         await release(id);
     }
     const usd = receipts.reduce((v, r) => v + r.usd, 0);
@@ -93,6 +105,60 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
       });
       credits = charged.monthlyCredits + charged.topupCredits;
     }
-    if (!result) return { error } as const;
+    if (!result) {
+      await log.step("paused");
+      return { error } as const;
+    }
+    const completed = await log.step(
+      "finished",
+      result.draft,
+      JSON.stringify({ result, receipts, credits }),
+    );
+    if (!completed)
+      return { error: "اجرا لغو شد. مصرف مراحل انجام‌شده محاسبه شد." } as const;
     return { result, receipts, credits } as const;
+  });
+
+export const manageWriting = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.strictObject({
+      projectId: z.literal(pilotProject),
+      requestId: z.string().uuid(),
+      action: z.union([
+        z.literal("read"),
+        z.literal("cancel"),
+        z.object({
+          version: z.number().int().positive(),
+          change: z.union([
+            z.object({ restore: z.number().int().positive() }),
+            z.object({
+              block: z.string().max(30),
+              before: z.string().max(10000),
+              after: z.string().trim().min(1).max(10000),
+              lock: z.boolean(),
+            }),
+          ]),
+        }),
+      ]),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    if (context.projectId !== data.projectId) throw new AppError("FORBIDDEN");
+    const log = journal(context, data.requestId);
+    try {
+      const run =
+        data.action === "read"
+          ? await log.get()
+          : data.action === "cancel"
+            ? (await log.cancel()).run
+            : await log.edit(data.action.version, data.action.change);
+      return { ok: true, run } as const;
+    } catch (e) {
+      return {
+        ok: false,
+        code: e instanceof Error && e.message === "stale" ? 412 : 404,
+      } as const;
+    }
   });

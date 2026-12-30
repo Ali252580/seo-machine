@@ -1,0 +1,161 @@
+import { sql } from "drizzle-orm";
+import { getDatabaseProvider } from "./provider";
+import { pgDb } from "@/db/pg/client";
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { article, type LiveInput } from "@/shared/liveWriting";
+type Access = { organizationId: string; projectId: string; userId: string };
+const revision = z.object({
+  draft: article,
+  locked: z.array(z.string()),
+  author: z.string(),
+  at: z.string(),
+});
+const payload = z.object({
+  version: z.number(),
+  phase: z.string(),
+  cancelled: z.boolean(),
+  history: z.array(revision),
+  events: z.array(z.object({ phase: z.string(), at: z.string() })),
+  result: z.string().optional(),
+  sources: z.string(),
+  title: z.string(),
+  keyword: z.string(),
+  brief: z.string(),
+  policy: z.string(),
+});
+type Run = z.infer<typeof payload>;
+const now = () => new Date().toISOString();
+export const fingerprint = (v: unknown) =>
+  createHash("sha256").update(JSON.stringify(v)).digest("hex");
+async function setup() {
+  await pgDb.transaction(async (t) => {
+    await t.execute(sql`SELECT pg_advisory_xact_lock(58002291)`);
+    const [row] = await t.execute<{ present: boolean }>(
+      sql`SELECT to_regclass('writing_runs_v2') IS NOT NULL as present`,
+    );
+    if (row?.present) return;
+    await t.execute(
+      sql`CREATE TABLE writing_runs_v2 (scope text NOT NULL,run_id text NOT NULL, digest text NOT NULL,body text NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(scope,run_id))`,
+    );
+    await t.execute(sql`ALTER TABLE writing_runs_v2 ENABLE ROW LEVEL SECURITY`);
+    await t.execute(sql`ALTER TABLE writing_runs_v2 FORCE ROW LEVEL SECURITY`);
+    await t.execute(
+      sql`CREATE POLICY writing_scope_v2 ON writing_runs_v2 USING(scope=current_setting('app.writing_scope',true)) WITH CHECK(scope=current_setting('app.writing_scope',true))`,
+    );
+  });
+}
+export function journal(a: Access, id: string) {
+  if (getDatabaseProvider() !== "postgres") throw Error("unsupported");
+  const scope = fingerprint([a.organizationId, a.projectId, a.userId]);
+  async function transact(action?: (run: Run) => void, initial?: LiveInput) {
+    if (initial) await setup();
+    return pgDb.transaction(async (t) => {
+      await t.execute(
+        sql`SELECT set_config('app.writing_scope',${scope},true)`,
+      );
+      let created = false;
+      if (initial) {
+        const body: Run = {
+          version: 0,
+          phase: "reserved",
+          cancelled: false,
+          history: [],
+          events: [{ phase: "reserved", at: now() }],
+          policy: "openai-responses-2.1",
+          title: initial.title,
+          keyword: initial.keyword,
+          brief: initial.brief,
+          sources: initial.sources.map((s) => s.url + " " + s.note).join("\n"),
+        };
+        const rows = await t.execute(
+          sql`INSERT INTO writing_runs_v2(scope,run_id,digest,body) VALUES(${scope},${id},${fingerprint(initial)},${JSON.stringify(body)}) ON CONFLICT DO NOTHING RETURNING run_id`,
+        );
+        created = rows.length === 1;
+      }
+      const [row] = await t.execute<{ digest: string; body: string }>(
+        sql`SELECT digest,body FROM writing_runs_v2 WHERE scope=${scope} AND run_id=${id} FOR UPDATE`,
+      );
+      if (!row) throw Error("missing");
+      if (initial && row.digest !== fingerprint(initial))
+        throw Error("conflict");
+      const run = payload.parse(JSON.parse(row.body));
+      if (action) {
+        action(run);
+        if (run.history.length > 100 || JSON.stringify(run).length > 3000000)
+          throw Error("capacity");
+        await t.execute(
+          sql`UPDATE writing_runs_v2 SET body=${JSON.stringify(run)},updated_at=now() WHERE scope=${scope} AND run_id=${id}`,
+        );
+      }
+      return { run, created };
+    });
+  }
+  return {
+    start: (input: LiveInput) => transact(undefined, input),
+    get: async () => (await transact()).run,
+    cancel: () =>
+      transact((run) => {
+        if (!run.result && !run.cancelled) {
+          run.cancelled = true;
+          run.events.push({ phase: "cancel", at: now() });
+        }
+      }),
+    step: async (
+      phase: string,
+      draft?: z.infer<typeof article>,
+      result?: string,
+    ) => {
+      const { run } = await transact((r) => {
+        r.phase = r.cancelled ? "cancelled" : phase;
+        r.events.push({ phase: r.phase, at: now() });
+        if (draft && !r.history.length) {
+          r.history.push({ draft, locked: [], author: a.userId, at: now() });
+          r.version = 1;
+        }
+        if (result && !r.cancelled) r.result = result;
+      });
+      return !run.cancelled;
+    },
+    edit: async (
+      base: number,
+      change:
+        | { block: string; before: string; after: string; lock: boolean }
+        | { restore: number },
+    ) =>
+      (
+        await transact((r) => {
+          if (!r.result || !r.version || base !== r.version)
+            throw Error("stale");
+          const prior = r.history[base - 1];
+          const next = structuredClone(prior);
+          if ("restore" in change) {
+            const earlier = r.history[change.restore - 1];
+            if (!earlier) throw Error("missing");
+            for (const b of next.draft.blocks)
+              if (!next.locked.includes(b.id))
+                b.text =
+                  earlier.draft.blocks.find((p) => p.id === b.id)?.text ??
+                  b.text;
+          } else {
+            const block = next.draft.blocks.find((b) => b.id === change.block);
+            if (
+              !block ||
+              block.text !== change.before ||
+              (next.locked.includes(block.id) && change.after !== block.text)
+            )
+              throw Error("stale");
+            block.text = change.after;
+            next.locked = next.locked.filter((key) => key !== block.id);
+            if (change.lock) next.locked.push(block.id);
+          }
+          next.author = a.userId;
+          next.at = now();
+          r.history.push(next);
+          r.version++;
+          r.phase = "edited";
+          r.events.push({ phase: "edited", at: now() });
+        })
+      ).run,
+  };
+}

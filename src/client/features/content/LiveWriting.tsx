@@ -1,3 +1,4 @@
+import { WritingHistory } from "./WritingHistory";
 import { z } from "zod";
 import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -54,6 +55,13 @@ function restore(k: string): Saved | undefined {
 }
 export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const key = e.storageKey + ":review-v2";
+  const [runId, setRunId] = useState(() => {
+    try {
+      return localStorage.getItem(key + ":run") ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [saved, save] = useState(() => restore(key));
   const [source, change] = useState(saved?.source ?? "");
   const [notice, setNotice] = useState("");
@@ -84,10 +92,18 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
     }).success;
   const mutation = useMutation({
     retry: false,
-    mutationFn: async () =>
-      writeReviewedArticle({
-        data: liveInput.parse({ ...input, requestId: crypto.randomUUID() }),
-      }),
+    mutationFn: async () => {
+      const requestId = crypto.randomUUID();
+      setRunId(requestId);
+      try {
+        localStorage.setItem(key + ":run", requestId);
+      } catch {
+        setNotice("ذخیرهٔ محلی در دسترس نیست.");
+      }
+      return writeReviewedArticle({
+        data: liveInput.parse({ ...input, requestId }),
+      });
+    },
     onSuccess(answer) {
       if (!answer.result) {
         setNotice(answer.error);
@@ -132,6 +148,30 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
         OpenAI · نقد شش‌محوره با شاهد متنی · بدون جست‌وجوی وب یا ارسال خودکار به
         وردپرس
       </p>
+      {runId && (
+        <WritingHistory
+          key={runId}
+          id={runId}
+          editor={e}
+          hasReport={!!saved}
+          restore={(json, recovered) => {
+            try {
+              const answer = savedSchema.shape.answer.parse(JSON.parse(json));
+              const value = {
+                answer,
+                source: recovered,
+                html: toEditor(answer.result.draft),
+              };
+              save(value);
+              change(recovered);
+              localStorage.setItem(key, JSON.stringify(value));
+              setNotice("گزارش از سرور بازیابی شد.");
+            } catch {
+              setNotice("بازیابی کامل نشد.");
+            }
+          }}
+        />
+      )}
       {!saved ? (
         <>
           <p>
