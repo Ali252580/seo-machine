@@ -1,5 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useWritingEvents } from "./useWritingEvents";
+import { useState, useRef } from "react";
 import { manageWriting } from "@/serverFunctions/liveWriting";
 import { pilotProject, toEditor, type Article } from "@/shared/liveWriting";
 import { writingChecks } from "@/shared/writingChecks";
@@ -31,6 +32,7 @@ export function WritingHistory({
   const ref = { projectId: pilotProject, requestId: id } as const;
   const [issue, setIssue] = useState("");
   const [applied, setApplied] = useState("");
+  const streaming = useRef(false);
   const state = useQuery({
     queryKey: ["writing-history", editor.projectId, id],
     queryFn: () => manageWriting({ data: { ...ref, action: "read" } }),
@@ -41,10 +43,18 @@ export function WritingHistory({
         (s.run.cancelled || s.run.result || s.run.phase === "paused")) ||
         query.state.dataUpdateCount > 60
         ? false
-        : 5000;
+        : streaming.current
+          ? 20000
+          : 5000;
     },
   });
   const run = state.data?.ok ? state.data.run : null;
+  streaming.current = useWritingEvents(
+    id,
+    run?.events.length ?? 0,
+    !!run && !run.result && !run.cancelled && run.phase !== "paused",
+    state.refetch,
+  );
   const submit = useMutation({
     mutationFn: (action: Action) => manageWriting({ data: { ...ref, action } }),
     retry: false,

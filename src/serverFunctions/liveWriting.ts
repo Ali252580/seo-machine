@@ -197,3 +197,62 @@ export const writingOptions = createServerFn({ method: "GET" })
       paused: (await getOptionalEnvValue("WRITING_V2_PAUSED")) === "1",
     };
   });
+export const writingEvents = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.strictObject({
+      projectId: z.literal(pilotProject),
+      requestId: z.string().uuid(),
+      cursor: z.number().int().min(0).max(500),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    if (context.projectId !== data.projectId) throw new AppError("FORBIDDEN");
+    const log = journal(context, data.requestId);
+    const { eventsAfter } = await import("@/shared/writingEvents");
+    let cursor = data.cursor;
+    const encoder = new TextEncoder();
+    let stopped = false;
+    const start = Date.now();
+    let heartbeat = start;
+    // Short connections reauthorize on every reconnect. Send no article text.
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (stopped) return;
+        const snapshot = await log.get();
+        if (stopped) return;
+        const time = Date.now();
+        if (cursor !== snapshot.events.length || time - heartbeat >= 15000) {
+          controller.enqueue(
+            encoder.encode(eventsAfter(snapshot.events, cursor)),
+          );
+          cursor = snapshot.events.length;
+          heartbeat = time;
+        }
+        if (
+          snapshot.result ||
+          snapshot.cancelled ||
+          snapshot.phase === "paused" ||
+          time - start > 29000
+        ) {
+          controller.close();
+          return;
+        }
+        if (!stopped) {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          if (!stopped) controller.enqueue(encoder.encode(": tick\n\n"));
+        }
+      },
+      cancel() {
+        stopped = true;
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      },
+    });
+  });

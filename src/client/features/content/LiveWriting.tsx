@@ -34,11 +34,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const [rerun, setRerun] = useState(false);
   const current = useRef(e);
   current.current = e;
-  const [one = "", two = ""] = source.trim().split("\n");
-  const sources = [one, two].map((row) => {
-    const [url, ...rest] = row.trim().split(/\s+/);
-    return { url, note: rest.join(" ") };
-  });
+  const sources = parseSourceNotes(source);
   const input = {
     projectId: e.projectId,
     mode: saved ? "quick" : deep ? "deep" : "standard",
@@ -346,5 +342,12 @@ function useStoredRunId(key: string) {
     } catch {
       return "";
     }
+  });
+}
+function parseSourceNotes(source: string) {
+  const [one = "", two = ""] = source.trim().split("\n");
+  return [one, two].map((row) => {
+    const [url, ...rest] = row.trim().split(/\s+/);
+    return { url, note: rest.join(" ") };
   });
 }
