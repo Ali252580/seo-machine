@@ -1,4 +1,4 @@
-import type {Origin} from "./auditValidity";
+import type { Origin } from "./auditValidity";
 import { technicalActions, type AuditRun } from "./auditActions";
 import { searchPageAction } from "@/shared/searchPageAction";
 import { GscService } from "@/server/features/gsc/services/GscService";

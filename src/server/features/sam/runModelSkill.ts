@@ -76,7 +76,7 @@ export async function runModelSkill({
     .from(projects)
     .innerJoin(member, eq(member.organizationId, projects.organizationId))
     .innerJoin(user, eq(user.id, member.userId))
-    .where(and(eq(projects.id, projectId), eq(member.role, "owner")))
+    .where(and(eq(projects.id, projectId), eq(member.role, "owner"))).orderBy(member.userId)
     .limit(1);
   if (!owner) throw new Error("Project owner unavailable");
   const customer = {

@@ -1,3 +1,4 @@
+import { AutomationPolicyForm } from "./AutomationPolicyForm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -40,6 +41,7 @@ export function ProjectAutomationSettings({
       saveProjectSkillAutomation({ data: { projectId, enabled } }),
     onSuccess: () => client.invalidateQueries({ queryKey }),
   });
+  const disabled=!settings.data?.canManage || settings.isFetching;
   return (
     <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -66,7 +68,7 @@ export function ProjectAutomationSettings({
           className="toggle toggle-primary"
           checked={settings.data?.enabled ?? false}
           disabled={
-            !settings.data?.canManage || settings.isFetching || save.isPending
+            disabled || save.isPending
           }
           onChange={(event) => save.mutate(event.target.checked)}
         />
@@ -83,8 +85,7 @@ export function ProjectAutomationSettings({
             className="toggle toggle-primary"
             checked={settings.data?.skillsEnabled ?? false}
             disabled={
-              !settings.data?.canManage ||
-              settings.isFetching ||
+              disabled ||
               saveSkills.isPending
             }
             onChange={(event) => saveSkills.mutate(event.target.checked)}
@@ -97,10 +98,9 @@ export function ProjectAutomationSettings({
             className="toggle toggle-sm toggle-primary"
             checked={settings.data?.autoPages ?? false}
             disabled={
-              !settings.data?.canManage ||
-              !settings.data.skillsEnabled ||
-              pages.isPending ||
-              settings.isFetching
+              disabled ||
+              !settings.data?.skillsEnabled ||
+              pages.isPending
             }
             onChange={(event) => pages.mutate(event.target.checked)}
           />
@@ -115,10 +115,9 @@ export function ProjectAutomationSettings({
             className="toggle toggle-sm toggle-primary"
             checked={settings.data?.autoClusters ?? false}
             disabled={
-              !settings.data?.canManage ||
-              !settings.data.skillsEnabled ||
-              clusters.isPending ||
-              settings.isFetching
+              disabled ||
+              !settings.data?.skillsEnabled ||
+              clusters.isPending
             }
             onChange={(event) => clusters.mutate(event.target.checked)}
           />
@@ -148,7 +147,8 @@ export function ProjectAutomationSettings({
             </>
           )}
           تحقیق کلمات، بررسی رقبا، سئوی محلی و تحلیل هوش مصنوعی اعتبار مصرف
-          می‌کنند. هزینه سقف مبلغ ندارد. محتوا منتشر و پیامی ارسال نمی‌شود.
+          می‌کنند. سقف مصرف تابع سیاست مصوب و محدودیت کیف پول است. محتوا منتشر و
+          پیامی ارسال نمی‌شود.
         </p>
         <details className="text-xs leading-6 text-base-content/75">
           <summary className="cursor-pointer font-medium">
@@ -170,6 +170,14 @@ export function ProjectAutomationSettings({
           </p>
         )}
       </div>
+      {settings.data?.policy && (
+        <AutomationPolicyForm
+          key={settings.data.policy.revision}
+          projectId={projectId}
+          policy={settings.data.policy}
+          owner={settings.data.canBudget}
+        />
+      )}
       {save.isPending && <p role="status">در حال ذخیره…</p>}
       {settings.data && !settings.data.canManage && (
         <p className="text-sm">

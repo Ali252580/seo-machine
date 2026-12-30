@@ -1,3 +1,4 @@
+import { quote, defaultPolicy } from "@/shared/automationPolicy";
 import type { AutomaticSkill, SkillRun } from "@/shared/automaticSkills";
 
 export const tasks = {
@@ -80,6 +81,7 @@ export function runMessage(
   name: AutomaticSkill,
   balance: number | null | undefined,
   last?: number,
+  policy = defaultPolicy,
 ) {
   if (name === "seo-audit")
     return "آخرین خزش و حداکثر سه صفحهٔ زنده بررسی می‌شود. اعتبار مصرف نمی‌شود و خزش تازه‌ای شروع نمی‌شود. اجرا شود؟";
@@ -90,7 +92,11 @@ export function runMessage(
     last !== undefined
       ? "هزینهٔ اجرای قبل · " + last.toLocaleString("fa") + " اعتبار"
       : "هزینهٔ قبلی ثبت نشده است.",
-    "خواندن صفحات و سرچ کنسول رایگان است. هزینهٔ مدل و ابزارهای پولی به مصرف بستگی دارد و سقف ثابت ندارد.",
+    policy.mode === "enforce"
+      ? "بازهٔ مجاز این اجرا · ۰ تا " +
+        quote(name, policy).high?.toLocaleString("fa") +
+        " اعتبار. ماندهٔ مصرف‌نشده پس از تسویه آزاد می‌شود."
+      : "حالت مشاهده · سقف مستقل این اجرا تصویب نشده است. هزینهٔ قبلی تخمین قطعی نیست.",
     name === "keyword-clustering"
       ? "گروه‌های جدید به نقشهٔ پیلار و کلاستر اضافه می‌شوند. گروه‌های قبلی دست‌نخورده می‌مانند. اجرا شود؟"
       : "اجرا شود؟",

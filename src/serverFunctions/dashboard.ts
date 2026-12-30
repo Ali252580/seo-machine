@@ -1,3 +1,4 @@
+import { requireOrgPermission } from "@/server/auth/org-gate";
 import { createServerFn } from "@tanstack/react-start";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { DashboardService } from "@/server/features/dashboard/services/DashboardService";
@@ -94,6 +95,7 @@ export const refreshDashboardRecommendations = createServerFn({
   .middleware(requireProjectContext)
   .validator(dashboardProjectInputSchema)
   .handler(async ({ context }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
     const started = await refreshPeriodicRecommendations(
       context.projectId,
       true,

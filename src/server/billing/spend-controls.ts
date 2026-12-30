@@ -40,10 +40,29 @@ export async function available(c: Customer) {
     .where(eq(wallets.organizationId, c.organizationId));
   return Math.max(0, row?.amount ?? 0);
 }
-export async function hold(c: Customer, amount: number, id: string) {
+type Limits = { daily: number; monthly: number; organization: number };
+function guard(c: Customer, now: string, limits: Limits, amount: number) {
+  const period = (start: string, cap: number, org = false) =>
+    sql`(coalesce((select sum(charged_credits) from billing_usage where organization_id=${c.organizationId} and created_at>=${start} and ${org ? sql`1=1` : sql`project_id=${c.projectId ?? ""}`}),0)+coalesce((select sum(amount) from spend_holds where org=${c.organizationId} and expires>${now} and ${org ? sql`1=1` : sql`project=${c.projectId ?? ""}`}),0)+${amount}<=${cap})`;
+  return and(
+    period(now.slice(0, 10), limits.daily),
+    period(now.slice(0, 7) + "-01", limits.monthly),
+    period(now.slice(0, 7) + "-01", limits.organization, true),
+  );
+}
+export async function hold(
+  c: Customer,
+  amount: number,
+  id: string,
+  limits?: Limits,
+) {
+  if (!Number.isSafeInteger(amount) || amount <= 0)
+    throw new Error("Invalid hold");
   const org = c.organizationId,
     now = new Date().toISOString();
-  const expires = new Date(Date.now() + 15 * 60000).toISOString();
+  const expires = limits
+    ? "9999-12-31T00:00:00Z"
+    : new Date(Date.now() + 15 * 60000).toISOString();
   await runBatch((tx) => [
     lockWallet(tx, org),
     tx
@@ -63,6 +82,7 @@ export async function hold(c: Customer, amount: number, id: string) {
         .where(
           and(
             eq(wallets.organizationId, org),
+            limits ? guard(c, now, limits, amount) : undefined,
             sql`${remaining(c, now)}>=${amount} and not exists(select 1 from billing_usage where id=${id})`,
           ),
         ),

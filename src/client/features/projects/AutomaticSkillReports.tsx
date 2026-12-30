@@ -18,11 +18,7 @@ import { runMessage, guide, groups, tasks } from "./automationGuide";
 export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const settings = useSettings(projectId);
-  const query = useQuery({
-    queryKey: ["automaticSkillRuns", projectId],
-    queryFn: () => getProjectSkillRuns({ data: { projectId } }),
-    refetchInterval: 60000,
-  });
+  const query = useRuns(projectId);
   const check = useMutation({
     mutationFn: () => checkSetupSearchConsole({ data: { projectId } }),
   });
@@ -32,6 +28,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
         data: {
           projectId,
           skill,
+          revision: settings.data?.policy.revision,
           saveClusters: skill === "keyword-clustering",
           saveNewPages: skill === "seo-project-setup",
         },
@@ -109,7 +106,12 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
         onClick={() => {
           const last = find(name)?.chargedCredits;
           const balance = settings.data?.creditBalance;
-          const message = runMessage(name, balance, last);
+          const message = runMessage(
+            name,
+            balance,
+            last,
+            settings.data?.policy,
+          );
           if (!window.confirm(message)) return;
           dialog.current?.close();
           execution.mutate(name, {
@@ -333,4 +335,18 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
   );
 }
 
-function useSettings(projectId:string){return useQuery({queryKey:["projectAutomation",projectId],queryFn:()=>getProjectAutomation({data:{projectId}}),refetchInterval:60000})}
+function useSettings(projectId: string) {
+  return useQuery({
+    queryKey: ["projectAutomation", projectId],
+    queryFn: () => getProjectAutomation({ data: { projectId } }),
+    refetchInterval: 60000,
+  });
+}
+
+function useRuns(projectId: string) {
+  return useQuery({
+    queryKey: ["automaticSkillRuns", projectId],
+    queryFn: () => getProjectSkillRuns({ data: { projectId } }),
+    refetchInterval: 60000,
+  });
+}

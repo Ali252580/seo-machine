@@ -1,9 +1,10 @@
-import { withRunCredits, runCredits } from "@/server/billing/runCredits";
+import { controlled, policyFor, type Control } from "./automationJournal";
+import { calendar } from "@/shared/automationPolicy";
+import { runCredits } from "@/server/billing/runCredits";
 import { and, asc, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { db } from "@/db";
 import { projectContextSections, projects } from "@/db/schema";
 import {
-  nextAutomaticSkill,
   skillRunsSchema,
   type AutomaticSkill,
   type SkillRun,
@@ -42,24 +43,58 @@ export async function runAutomaticSkill(
   requested?: AutomaticSkill,
   saveNewPages = false,
   saveClusters = false,
+  revision?: number,
 ) {
-  return withRunCredits(() =>
-    executeSkill(projectId, requested, saveNewPages, saveClusters),
+  const manual = !!requested;
+  if (!manual && !(await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY)))
+    return false;
+  const policy = await policyFor(projectId);
+  const name =
+    requested ??
+    calendar(await getAutomaticSkillRuns(projectId), policy).find(
+      (q) => q.due <= Date.now(),
+    )?.name;
+  if (!name) {
+    await db
+      .update(projectContextSections)
+      .set({ updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          match(projectId),
+          lt(
+            projectContextSections.updatedAt,
+            new Date(Date.now() - DAY).toISOString(),
+          ),
+        ),
+      );
+    return false;
+  }
+  return controlled(
+    { projectId, name, manual, revision: revision ?? policy.revision },
+    (control) =>
+      executeSkill(
+        { projectId, name, requested, saveNewPages, saveClusters },
+        control,
+      ),
   );
 }
 async function executeSkill(
-  projectId: string,
-  requested: AutomaticSkill | undefined,
-  saveNewPages: boolean,
-  saveClusters: boolean,
+  {
+    projectId,
+    name,
+    requested,
+    saveNewPages,
+    saveClusters,
+  }: {
+    projectId: string;
+    name: AutomaticSkill;
+    requested?: AutomaticSkill;
+    saveNewPages: boolean;
+    saveClusters: boolean;
+  },
+  control: Control,
 ) {
-  const isEnabled = async () =>
-    requested !== undefined ||
-    (await getAutomationEnabled(projectId, SKILL_AUTOMATION_KEY));
-  if (!(await isEnabled())) return false;
-  const name =
-    requested ??
-    nextAutomaticSkill(await getAutomaticSkillRuns(projectId))?.name;
+  const isEnabled = control.alive;
   const now = new Date().toISOString();
   let due = lt(
     projectContextSections.updatedAt,
@@ -89,14 +124,6 @@ async function executeSkill(
         due = eq(projectContextSections.updatedAt, state.updatedAt);
       }
     }
-  }
-  if (!name) {
-    // Rotate idle projects out of the batch so they cannot starve other sites.
-    await db
-      .update(projectContextSections)
-      .set({ updatedAt: now })
-      .where(and(match(projectId), due));
-    return false;
   }
   const inserted = await db
     .insert(projectContextSections)
@@ -130,7 +157,16 @@ async function executeSkill(
     | "auditId"
   >;
   try {
-    if (name === "seo-audit") {
+    if (control.limited && name !== "seo-audit") {
+      const last = previous.find((r) => r.name === name);
+      await control.checkpoint();
+      if (last) return false;
+      report = {
+        status: "needs_input",
+        report:
+          "بودجهٔ مصوب کافی نیست. ممیزی فنی، پیش‌نمایش گروه‌بندی و خواندن گزارش‌ها رایگان است.",
+      };
+    } else if (name === "seo-audit") {
       const { runTechnicalReview } = await import("./runTechnicalReview");
       const [project] = await db
         .select({ domain: projects.domain })
@@ -172,7 +208,7 @@ async function executeSkill(
   }
   const run: SkillRun = {
     ...report,
-    runId: crypto.randomUUID(),
+    runId: control.id,
     durationMs: Date.now() - Date.parse(now),
     lastSuccess:
       report.status === "reviewed"
@@ -183,6 +219,7 @@ async function executeSkill(
     updatedAt: new Date().toISOString(),
     tools: used,
   };
+  await control.checkpoint(run);
   const saved = await db
     .update(projectContextSections)
     .set({

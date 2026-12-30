@@ -1,12 +1,17 @@
 import { standardOpening } from "./opening";
 import { available, lockWallet, remaining, clearHold } from "./spend-controls";
 export { hold, release } from "./spend-controls";
-import { recordDebit } from "./runCredits";
+import { recordDebit, reservation, runCredits } from "./runCredits";
 import { isVerifiedPlatformAdmin } from "./platform-admin";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { billingCustomerStatus, billingUsage, user } from "@/db/schema";
+import {
+  billingCustomerStatus,
+  billingUsage,
+  user,
+  spendHolds,
+} from "@/db/schema";
 import { runBatch } from "@/db/runBatch";
 import { calculateUsageCharge } from "./usage-cost";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
@@ -90,6 +95,11 @@ export async function hasUnlimitedAdminWallet(
 export async function checkUsageCreditsDepleted(
   customer: BillingCustomerContext,
 ): Promise<{ depleted: boolean; monthlyRemaining: number }> {
+  const r = reservation(customer);
+  if (r) {
+    const left = r.cap - (runCredits() ?? 0);
+    return { depleted: left <= 0, monthlyRemaining: Math.max(left, 0) };
+  }
   if (await hasUnlimitedAdminWallet(customer))
     return { depleted: false, monthlyRemaining: Number.MAX_SAFE_INTEGER };
   const balance = await available(customer);
@@ -144,10 +154,14 @@ export async function trackUsageCreditSpend(args: {
   const totalCostUsd = credits / AUTUMN_SEO_DATA_CREDITS_PER_USD;
   if (credits <= 0) return { monthlyCredits: 0, topupCredits: 0 };
 
-  const chargeId = args.holdId ?? crypto.randomUUID();
+  const run = reservation(args.customer);
+  if (run && args.holdId) throw new AppError("FORBIDDEN");
+  const chargeId = run
+    ? run.id + ":" + ++run.seq
+    : (args.holdId ?? crypto.randomUUID());
   const now = new Date().toISOString();
   // Track base cost even when the actor has unlimited personal access.
-  if (await hasUnlimitedAdminWallet(args.customer)) {
+  if (!run && (await hasUnlimitedAdminWallet(args.customer))) {
     await db.insert(billingUsage).values({
       id: chargeId,
       organizationId: args.customerId,
@@ -180,9 +194,12 @@ export async function trackUsageCreditSpend(args: {
         and(
           eq(billingCustomerStatus.organizationId, args.customerId),
           gte(billingCustomerStatus.creditBalance, credits),
-          sql`${remaining(args.customer, now, chargeId)}>=${credits}`,
-          args.holdId
-            ? sql`exists(select 1 from spend_holds where id=${chargeId} and org=${args.customerId} and actor=${args.customer.userId} and coalesce(project,'')=${args.customer.projectId ?? ""} and amount>=${credits})`
+          sql`${remaining(args.customer, now, run?.id ?? chargeId)}>=${credits}`,
+          run
+            ? sql`not exists(select 1 from billing_usage where id=${chargeId})`
+            : undefined,
+          args.holdId || run
+            ? sql`exists(select 1 from spend_holds where id=${run?.id ?? chargeId} and org=${args.customerId} and actor=${args.customer.userId} and coalesce(project,'')=${args.customer.projectId ?? ""} and amount>=${credits})`
             : undefined,
         ),
       ),
@@ -213,6 +230,20 @@ export async function trackUsageCreditSpend(args: {
           ),
         ),
     ),
+    ...(run
+      ? [
+          tx
+            .update(spendHolds)
+            .set({ amount: sql`${spendHolds.amount}-${credits}` })
+            .where(
+              and(
+                eq(spendHolds.id, run.id),
+                eq(spendHolds.org, args.customerId),
+                sql`exists(select 1 from billing_customer_status where organization_id=${args.customerId} and updated_at=${chargeId})`,
+              ),
+            ),
+        ]
+      : []),
     tx
       .update(billingCustomerStatus)
       .set({ updatedAt: now })

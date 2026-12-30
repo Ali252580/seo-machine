@@ -221,6 +221,39 @@ describe("atomic usage ledger", () => {
         .get(),
     ).toMatchObject({ credit_balance: 400 });
   });
+  it("AT06-08 authorizes one concurrent reservation, releases unused credits and retains unknowns", async () => {
+    const { hold, release, available } = await import("./spend-controls");
+    const { inReservation } = await import("./runCredits");
+    const limits = { daily: 50, monthly: 100, organization: 100 };
+    const result = await Promise.allSettled(
+      ["a", "b"].map((id) => hold(customer, 49, id, limits)),
+    );
+    expect(result.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const id = result[0].status === "fulfilled" ? "a" : "b";
+    const step = () =>
+      inReservation({ id, customer, cap: 49, seq: 0 }, () =>
+        trackUsageCreditSpend({
+          customer,
+          customerId: "o",
+          creditFeature: "agent",
+          costUsd: 0.035,
+          monthlyRemaining: 100,
+        }),
+      );
+    await step();
+    await step();
+    expect(
+      state
+        .sqlite!.prepare("select amount from spend_holds where id=?")
+        .get(id),
+    ).toMatchObject({ amount: 4 });
+    expect(await available(customer)).toBe(51);
+    await release(id);
+    expect(await available(customer)).toBe(55);
+    expect(
+      state.sqlite!.prepare("select * from billing_usage").all(),
+    ).toHaveLength(1);
+  });
   it("serializes concurrent caps and reservations and consumes a hold once", async () => {
     const { hold, release, available } = await import("./spend-controls");
     const conn = state.sqlite!;

@@ -1,3 +1,4 @@
+import { controlled, type Control } from "./automationJournal";
 import { validateSnapshot } from "./auditGuard";
 import { sameSitePage } from "@/shared/contentClusters";
 import { canReviewPage } from "./auditActions";
@@ -200,7 +201,7 @@ async function buildAutomaticActionPlans(
     .from(projects)
     .innerJoin(member, eq(member.organizationId, projects.organizationId))
     .innerJoin(user, eq(user.id, member.userId))
-    .where(and(eq(projects.id, projectId), eq(member.role, "owner")))
+    .where(and(eq(projects.id, projectId), eq(member.role, "owner"))).orderBy(member.userId)
     .limit(1);
   if (!owner) return null;
   const customer = {
@@ -290,6 +291,11 @@ export async function refreshPeriodicRecommendations(
   force = false,
 ): Promise<boolean> {
   if (!force && !(await getAutomationEnabled(projectId))) return false;
+  return controlled({ projectId, name: "weekly", manual: force }, (control) =>
+    runWeekly(projectId, force, control),
+  );
+}
+async function runWeekly(projectId: string, force: boolean, control: Control) {
   const claimedAt = await claim(
     projectId,
     new Date(Date.now() - (force ? 60 * 60 * 1000 : WEEK_MS)).toISOString(),
@@ -320,9 +326,10 @@ export async function refreshPeriodicRecommendations(
     };
     let analysis: PeriodicRecommendations["analysis"] = "rules";
     try {
-      const selected = editorial.length
-        ? await buildAutomaticActionPlans(projectId, editorial, evidence)
-        : null;
+      const selected =
+        editorial.length && !control.limited && (await control.alive())
+          ? await buildAutomaticActionPlans(projectId, editorial, evidence)
+          : null;
       if (selected) {
         items = [
           ...technical.filter(
@@ -341,6 +348,7 @@ export async function refreshPeriodicRecommendations(
     } catch (error) {
       console.error("[recommendations] skill analysis failed", error);
     }
+    await control.checkpoint();
     const saved = await finish(projectId, claimedAt, {
       status: candidates.length ? "ready" : "no_data",
       updatedAt: new Date().toISOString(),
@@ -357,6 +365,7 @@ export async function refreshPeriodicRecommendations(
   } catch (error) {
     console.error("[recommendations] refresh failed", error);
     await finish(projectId, claimedAt, { ...previous, status: "error" });
+    throw error;
   }
   return true;
 }

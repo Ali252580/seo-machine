@@ -23,7 +23,27 @@ import {
 import { skillRunSchema } from "@/shared/automaticSkills";
 import { reviewStoredTopic } from "@/server/features/content/editorialTerms";
 
+import {
+  history,
+  changePolicy,
+  policyFor,
+} from "@/server/features/sam/automationJournal";
+import { policySchema } from "@/shared/automationPolicy";
 const input = z.object({ projectId: z.string().min(1) });
+export const saveRunPolicy = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input.extend({ policy: policySchema }))
+  .handler(async ({ context, data }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    if (context.role !== "owner") return false;
+    return changePolicy(context.projectId, data.policy);
+  });
+export const getRunHistory = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(input)
+  .handler(async ({ context }) =>
+    history(context.projectId, context.organizationId),
+  );
 export const previewMarketCheck = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(
@@ -66,6 +86,8 @@ export const getProjectAutomation = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(input)
   .handler(async ({ context }) => ({
+    policy: await policyFor(context.projectId),
+    canBudget: context.role === "owner",
     creditBalance: hasOrgPermission(context.role, { integration: ["manage"] })
       ? await getCreditBalance(context.organizationId).catch(() => null)
       : null,
@@ -111,6 +133,7 @@ export const runProjectSkill = createServerFn({ method: "POST" })
   .validator(
     input.extend({
       skill: skillRunSchema.shape.name,
+      revision: z.number().int().optional(),
       saveClusters: z.boolean().default(false),
       saveNewPages: z.boolean().default(false),
     }),
@@ -122,6 +145,7 @@ export const runProjectSkill = createServerFn({ method: "POST" })
       data.skill,
       data.saveNewPages,
       data.saveClusters,
+      data.revision,
     );
   });
 
