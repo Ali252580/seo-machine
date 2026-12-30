@@ -7,7 +7,7 @@ import { audits, auditPages, projectKeyPages } from "@/db/schema";
 import { discoveryLabels, sameSitePage } from "@/shared/contentClusters";
 import { pageIdentity } from "@/shared/urlEscapes";
 import { readBrain } from "./projectBrain";
-import { readDiscoveredPages } from "./contentClusters";
+import { readDiscoveredEvidence } from "./contentClusters";
 import { savedCrawl } from "../audit/services/auditCoverage";
 import { getSavedKeywords } from "@/server/features/keywords/services/research/saved-keywords";
 type Row = {
@@ -26,7 +26,7 @@ type Row = {
 export async function pageRegistry(projectId: string, domain: string) {
   const { current } = searchPerformancePeriods("last_28_days");
   const [stored, index, keys, [last], terms, gsc] = await Promise.all([
-    readDiscoveredPages(projectId),
+    readDiscoveredEvidence(projectId),
     readBrain(projectId, domain),
     db
       .select({ url: projectKeyPages.url })

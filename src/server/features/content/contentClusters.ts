@@ -59,6 +59,10 @@ export async function rememberDiscoveredPages(
 }
 
 export async function readDiscoveredPages(projectId: string) {
+  const entries = await readDiscoveredEvidence(projectId);
+  return entries.map(({ observedAt: _observedAt, ...page }) => page);
+}
+export async function readDiscoveredEvidence(projectId: string) {
   const rows = await db
     .select({
       content: projectContextSections.content,

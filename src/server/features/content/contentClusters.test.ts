@@ -25,6 +25,9 @@ it("retains article identity and category membership after reopening", async () 
   };
   await store.rememberDiscoveredPages("metadata", [page]);
   expect(await store.readDiscoveredPages("metadata")).toEqual([page]);
+  const evidence = await store.readDiscoveredEvidence("metadata");
+  expect(Number.isFinite(Date.parse(evidence[0].observedAt))).toBe(true);
+  expect(evidence[0].url).toBe(page.url);
   await store.rememberDiscoveredPages("metadata", [
     { url: page.url, title: "عنوان تازه" },
   ]);
