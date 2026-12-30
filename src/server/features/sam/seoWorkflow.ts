@@ -1,3 +1,4 @@
+import { rewriteSchema } from "@/shared/seoFix";
 import { z } from "zod";
 import type { RecommendationCandidate } from "./periodicRecommendationEvidence";
 
@@ -5,6 +6,7 @@ export const actionPlanSchema = z.object({
   decision: z.enum(["improve", "investigate", "keep"]),
   rationale: z.string().min(1).max(1200),
   steps: z.array(z.string().min(1).max(500)).min(1).max(6),
+  rewrite: rewriteSchema.nullish().catch(null),
   suggestedTitle: z.string().max(180).nullable(),
   outline: z.array(z.string().max(180)).max(8),
   successMeasure: z.string().min(1).max(500),
@@ -39,9 +41,13 @@ export function parseWorkflowPlans(
     const candidate = candidates.find((item) => item.id === id);
     if (!candidate || seen.has(id)) return [];
     seen.add(id);
-    if (!candidate.page || !inspectedUrls.includes(candidate.page)) {
+    if (
+      !candidate.page ||
+      !inspectedUrls.some((url) => sameAddress(url, candidate.page!))
+    ) {
       plan.decision = "investigate";
       plan.suggestedTitle = null;
+      if (plan.rewrite) plan.rewrite = null;
       plan.outline = [];
       plan.rationale =
         "متن این صفحه در این اجرا خوانده نشد؛ داده‌های عملکرد به‌تنهایی برای تصمیم بازنویسی کافی نیستند.";
@@ -55,6 +61,14 @@ export function parseWorkflowPlans(
   });
 }
 
+export function sameAddress(a: string, b: string) {
+  if (a === b) return true;
+  try {
+    return new URL(a).href === new URL(b).href;
+  } catch {
+    return false;
+  }
+}
 export function projectPageUrls(
   domain: string | null,
   candidates: RecommendationCandidate[],
@@ -84,4 +98,30 @@ export function projectPageUrls(
   } catch {
     return [];
   }
+}
+
+export function inspectedPlans(
+  text: string,
+  candidates: RecommendationCandidate[],
+  pages: { url: string; title: string | null; text: string }[],
+) {
+  const selected = parseWorkflowPlans(
+    text,
+    candidates,
+    pages.map((page) => page.url),
+  );
+  return selected.length
+    ? {
+        items: selected.map((item) => {
+          const page = pages.find(
+            (row) => item.page && sameAddress(row.url, item.page),
+          );
+          const original = item.plan.rewrite?.original;
+          if (original && !page?.text.split("\n").includes(original))
+            item.plan.rewrite = null;
+          return { ...item, pageTitle: page?.title ?? null };
+        }),
+        pagesRead: pages.length,
+      }
+    : null;
 }

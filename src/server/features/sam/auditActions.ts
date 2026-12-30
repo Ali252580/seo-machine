@@ -12,6 +12,14 @@ export type AuditRun = Extract<
   { status: "connected" }
 >["run"];
 
+export function canReviewPage(item: RecommendationCandidate) {
+  return (
+    !item.auditId ||
+    ["duplicate-title", "title-too-long", "title-too-short"].includes(
+      item.auditType ?? "",
+    )
+  );
+}
 function pageKey(url: string) {
   try {
     return new URL(url).href;
@@ -86,6 +94,7 @@ export function technicalActions(
     tasks.push({
       id: "audit:" + run.id + ":" + tasks.length,
       auditId: run.id,
+      auditType: item.type,
       skill: "seo-audit",
       page: item.url,
       title,

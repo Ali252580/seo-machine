@@ -2,6 +2,7 @@ import { scheduledSearchMonitor } from "@/server/features/gsc/searchMonitor";
 import { createFileRoute } from "@tanstack/react-router";
 import { withPgClient } from "@/db";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { runFixMonitor } from "@/server/features/sam/fixQueue";
 import { runDuePeriodicRecommendations } from "@/server/features/sam/periodicRecommendations";
 import { runDueAutomaticSkills } from "@/server/features/sam/automaticSkills";
 
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/api/recommendations/tick")({
           const [recommendations, skills] = await Promise.all([
             runDuePeriodicRecommendations(),
             runDueAutomaticSkills(),
+            runFixMonitor(),
           ]);
           return { recommendations, skills };
         });

@@ -20,6 +20,7 @@ import {
 export type RecommendationCandidate = {
   id: string;
   auditId?: string;
+  auditType?: string;
   skill: "keyword-research" | "seo-audit" | "seo-coach";
   title: string;
   action: string;

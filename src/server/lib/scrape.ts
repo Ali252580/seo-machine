@@ -299,8 +299,9 @@ async function scrapePage(
   url: string,
   articleBody = false,
   inspectHtml?: (html: string) => void,
+  sameSiteOnly = false,
 ): Promise<ScrapedPage | null> {
-  const html = await fetchText(url);
+  const html = await fetchText(url, undefined, sameSiteOnly ? url : undefined);
   if (!html) {
     return null;
   }
@@ -325,7 +326,11 @@ async function scrapePage(
 export async function readPages(
   urls: string[],
   maxPages: number = MAX_PAGES,
-  options: { articleBody?: boolean; inspectHtml?: (html: string) => void } = {},
+  options: {
+    articleBody?: boolean;
+    sameSiteOnly?: boolean;
+    inspectHtml?: (html: string) => void;
+  } = {},
 ): Promise<SiteReadResult> {
   const pages: ScrapedPage[] = [];
   for (const rawUrl of urls.slice(0, maxPages)) {
@@ -340,6 +345,7 @@ export async function readPages(
       url,
       options.articleBody,
       options.inspectHtml,
+      options.sameSiteOnly,
     );
     if (page) {
       pages.push(page);

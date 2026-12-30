@@ -27,6 +27,7 @@ import { sweepDubReferredOrganizations } from "@/server/referrals/dub";
 import { maybeSendSelfHostHeartbeat } from "@/server/lib/self-host-telemetry";
 import { handleGdprStorageErasure } from "@/server/gdpr/storage-erasure";
 import { GDPR_STORAGE_ERASURE_PATH } from "@/shared/gdpr-erasure";
+import { runFixMonitor } from "@/server/features/sam/fixQueue";
 import { runDuePeriodicRecommendations } from "@/server/features/sam/periodicRecommendations";
 import { runDueAutomaticSkills } from "@/server/features/sam/automaticSkills";
 
@@ -208,6 +209,7 @@ export default {
           Promise.all([
             runDuePeriodicRecommendations(),
             runDueAutomaticSkills(),
+            runFixMonitor(),
           ]),
         );
       } catch (err) {

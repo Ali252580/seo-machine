@@ -1,3 +1,4 @@
+import { SeoFixes } from "@/client/features/projects/SeoFixes";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { KeywordQueue } from "@/client/features/content/KeywordQueue";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
@@ -72,6 +73,9 @@ function RecommendationsPage() {
         </nav>
         <div key={projectId}>
           <div id="seo-skill-results" hidden={active !== "seo-skill-results"}>
+            {active === "seo-skill-results" && (
+              <SeoFixes projectId={projectId} />
+            )}
             <AutomaticSkillReports projectId={projectId} />
           </div>
           {active === "architecture-queue" && (

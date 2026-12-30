@@ -56,6 +56,7 @@ async function listSections(projectId: string) {
         eq(projectContextSections.projectId, projectId),
         notLike(projectContextSections.key, "system:semantic-index-%"),
         notLike(projectContextSections.key, "system:live-rank:%"),
+        notLike(projectContextSections.key, "system:seo-fix:%"),
       ),
     )
     .orderBy(asc(projectContextSections.key));
