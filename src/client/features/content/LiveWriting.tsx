@@ -1,26 +1,34 @@
 import { WritingHistory } from "./WritingHistory";
 import { ReportDetails, restore, savedSchema } from "./ReportDetails";
 import { useState, useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { grade, liveInput, toEditor, liveCap } from "@/shared/liveWriting";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  pilotProject,
+  grade,
+  liveInput,
+  toEditor,
+  liveCap,
+} from "@/shared/liveWriting";
 import {
   applyBillingMarkupUsd,
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
 } from "@/shared/billing";
-import { writeReviewedArticle } from "@/serverFunctions/liveWriting";
+import {
+  writeReviewedArticle,
+  writingOptions,
+} from "@/serverFunctions/liveWriting";
 import type { ProjectEditorState } from "./useProjectEditor";
 export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const key = e.storageKey + ":review-v2";
-  const [runId, setRunId] = useState(() => {
-    try {
-      return localStorage.getItem(key + ":run") ?? "";
-    } catch {
-      return "";
-    }
-  });
+  const [runId, setRunId] = useStoredRunId(key);
   const [saved, save] = useState(() => restore(key));
   const [source, change] = useState(saved?.source ?? "");
   const [notice, setNotice] = useState("");
+  const options = useQuery({
+    queryKey: ["writing-options", e.projectId],
+    queryFn: () => writingOptions({ data: { projectId: pilotProject } }),
+    retry: false,
+  });
   const [deep, setDeep] = useState(false);
   const [revisionNote, note] = useState("");
   const [rerun, setRerun] = useState(false);
@@ -42,6 +50,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
     sources,
   };
   const ready =
+    !options.data?.paused &&
     source.trim().split("\n").length === 2 &&
     liveInput.safeParse({
       ...input,
@@ -167,11 +176,12 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
               className="checkbox checkbox-sm"
               type="checkbox"
               checked={deep}
-              disabled={mutation.isPending}
+              disabled={!options.data?.deep || mutation.isPending}
               onChange={(ev) => setDeep(ev.target.checked)}
             />
-            نقد عمیق را در صورت نیاز با یک داور دیگر و در همین سقف هزینه اجرا
-            کن.
+            {options.data?.deep
+              ? "نقد عمیق با داور دوم در سقف تعیین‌شده"
+              : "نقد عمیق در پایلوت استاندارد غیرفعال است."}
           </label>
           {!e.canGenerateFromReview ? (
             <p>
@@ -328,4 +338,13 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       )}
     </section>
   );
+}
+function useStoredRunId(key: string) {
+  return useState(() => {
+    try {
+      return localStorage.getItem(key + ":run") ?? "";
+    } catch {
+      return "";
+    }
+  });
 }

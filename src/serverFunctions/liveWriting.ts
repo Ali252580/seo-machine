@@ -35,6 +35,18 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
         .replace(/^www\./, "") !== "aramax24.ir"
     )
       throw new AppError("FORBIDDEN");
+    if ((await getOptionalEnvValue("WRITING_V2_PAUSED")) === "1")
+      return {
+        error: "نگارش پولی متوقف است. نسخه‌های ثبت‌شده قابل بازیابی هستند.",
+      } as const;
+    if (
+      data.mode === "deep" &&
+      (await getOptionalEnvValue("WRITING_V2_DEEP")) !== "1"
+    )
+      return {
+        error:
+          "نقد عمیق برای این پروژه فعال نیست. حالت استاندارد را انتخاب کنید.",
+      } as const;
     const key = (await getOptionalEnvValue("OPENAI_API_KEY"))?.trim();
     if (!key) return { error: "کلید رسمی OpenAI در دسترس نیست." } as const;
     const customer = { userId, userEmail, projectId, organizationId };
@@ -171,4 +183,17 @@ export const manageWriting = createServerFn({ method: "POST" })
         code: e instanceof Error && e.message === "stale" ? 412 : 404,
       } as const;
     }
+  });
+
+export const writingOptions = createServerFn({ method: "GET" })
+  .middleware(requireProjectContext)
+  .validator(z.object({ projectId: z.literal(pilotProject) }))
+  .handler(async ({ context }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    return {
+      deep:
+        context.projectId === pilotProject &&
+        (await getOptionalEnvValue("WRITING_V2_DEEP")) === "1",
+      paused: (await getOptionalEnvValue("WRITING_V2_PAUSED")) === "1",
+    };
   });
