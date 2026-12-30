@@ -4,7 +4,7 @@ import {
   ChartNoAxesCombined,
   HeartPulse,
   Menu,
-  ChevronDown,
+  X,
   RefreshCw,
   Users,
   Building2,
@@ -69,16 +69,16 @@ function AdminNavigation({ active }: { active: Section }) {
         ref={toggle}
         aria-expanded={expanded}
         aria-controls="admin-sections"
-        className="admin-menu-toggle btn btn-sm w-full bg-base-100 border-base-300"
+        aria-label={expanded ? "بستن فهرست مدیریت" : "بخش‌های مدیریت"}
+        title={expanded ? "بستن فهرست مدیریت" : "بخش‌های مدیریت"}
+        className="admin-menu-toggle btn btn-square btn-sm bg-base-100 border-base-300"
         onClick={() => setExpanded(!expanded)}
       >
-        <Menu size={17} aria-hidden />{" "}
-        {expanded ? "بستن فهرست مدیریت" : "بخش‌های مدیریت"}
-        <ChevronDown
-          size={16}
-          aria-hidden
-          className={"ms-auto " + (expanded ? "rotate-180" : "")}
-        />
+        {expanded ? (
+          <X size={20} aria-hidden />
+        ) : (
+          <Menu size={20} aria-hidden />
+        )}
       </button>
       <nav
         id="admin-sections"
@@ -157,34 +157,37 @@ export function AdminWorkspace({
       data-ph-mask=""
     >
       <AdminNavigation active={active} />
+      <header className="admin-heading">
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold sm:text-2xl">{title}</h1>
+          {updated && (
+            <p
+              role="status"
+              className="admin-updated mt-1 text-xs text-base-content/70"
+            >
+              {updated}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          aria-label="به‌روزرسانی"
+          title="به‌روزرسانی"
+          className="btn btn-sm bg-base-100 border-base-300 hover:text-primary"
+          disabled={refreshing}
+          onClick={onRefresh}
+        >
+          <RefreshCw
+            aria-hidden
+            size={17}
+            className={refreshing ? "motion-safe:animate-spin" : ""}
+          />
+          <span className="hidden sm:inline">
+            {refreshing ? "در حال دریافت…" : "به‌روزرسانی"}
+          </span>
+        </button>
+      </header>
       <div className="admin-content min-w-0 space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="text-lg font-bold sm:text-2xl">{title}</h1>
-            {updated && (
-              <p role="status" className="mt-1 text-xs text-base-content/70">
-                {updated}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            aria-label="به‌روزرسانی"
-            title="به‌روزرسانی"
-            className="btn btn-sm btn-soft btn-primary"
-            disabled={refreshing}
-            onClick={onRefresh}
-          >
-            <RefreshCw
-              aria-hidden
-              size={17}
-              className={refreshing ? "motion-safe:animate-spin" : ""}
-            />
-            <span className="hidden sm:inline">
-              {refreshing ? "در حال دریافت…" : "به‌روزرسانی"}
-            </span>
-          </button>
-        </header>
         <WalletAlert
           account={account}
           detail={active === "admin-reconciliation"}

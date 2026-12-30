@@ -44,16 +44,15 @@ export function DirectoryExport({ data }: { data: DirectoryResult }) {
     (!!id &&
       (job.isPending || (job.data?.status === "queued" && !job.isError)));
   return (
-    <details className="min-w-0 px-2 sm:px-3 open:pb-3 bg-base-100 rounded-xl border border-base-300 text-sm">
-      <summary className="cursor-pointer font-medium">خروجی آماری CSV</summary>
-      <p className="my-3 text-xs">
+    <div className="directory-dialog-content">
+      <p className="my-3 text-sm text-base-content/80">
         همهٔ نتایج فیلتر فعلی در تمام صفحات، بدون نام، ایمیل، دامنه و شناسه.
         ساخت فایل در تاریخچه ثبت می‌شود. فایل تا ۱۵ دقیقه در همین صفحه قابل
         دریافت است.
       </p>
       <div className="flex flex-wrap gap-3 items-center">
         <button
-          className="btn btn-sm btn-outline"
+          className="btn btn-primary"
           disabled={loading || download.isPending || !d.total}
           onClick={() => {
             download.reset();
@@ -90,6 +89,6 @@ export function DirectoryExport({ data }: { data: DirectoryResult }) {
           </span>
         )}
       </div>
-    </details>
+    </div>
   );
 }

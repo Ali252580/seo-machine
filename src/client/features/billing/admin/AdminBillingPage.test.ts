@@ -16,10 +16,11 @@ import { expect, it, vi } from "vitest";
 import { AdminBillingPage } from "./AdminPage";
 
 let hash = "";
+let searchStr = "";
 const overview = vi.hoisted(() => vi.fn<() => unknown>());
 vi.mock("@tanstack/react-router", () => ({
   useLocation: ({ select }: { select: (l: object) => string }) =>
-    select({ hash, pathname: "/admin/billing", searchStr: "" }),
+    select({ hash, pathname: "/admin/billing", searchStr }),
   Link: ({
     hash: target,
     children,
@@ -212,6 +213,39 @@ it("renders the overview, workspace controls, and ledger under the original navi
   const html = render();
   expect(html).toContain('id="admin-users"');
   expect(html).toContain("/admin/users/u1?");
+  expect(html).toContain('aria-label="فهرست کاربران"');
+  expect(html.match(/scope="col"/g)).toHaveLength(6);
+  expect(html).toContain('aria-controls="customer-tools-0"');
+  expect(html).toContain('id="customer-tools-0"');
+  expect(html).toContain('aria-label="نماهای ذخیره‌شده"');
+  expect(html).toContain('aria-label="خروجی آماری CSV"');
+  overview.mockReturnValue({
+    data: {
+      ...page,
+      directory: {
+        ...directory,
+        view: "organizations",
+        q: "team",
+        page: 2,
+        pages: 3,
+      },
+    },
+  });
+  const orgs = render();
+  expect(orgs).toContain('aria-label="فهرست سازمان‌ها"');
+  expect(orgs).toMatch(/\/admin\/organizations\/w1\?q=team[^"]*page=2/);
+  expect(orgs).not.toContain("customer-tools-0");
+  overview.mockReturnValue({
+    data: {
+      ...page,
+      users: [],
+      directory: { ...directory, q: "missing", total: 0 },
+    },
+  });
+  const empty = render();
+  expect(empty).toContain("نتیجه‌ای با این فیلترها پیدا نشد.");
+  expect(empty).toContain("پاک کردن فیلترها");
+  expect(empty).not.toContain('aria-label="فهرست کاربران"');
   overview.mockReturnValue({
     data: {
       ...page,
@@ -221,8 +255,16 @@ it("renders the overview, workspace controls, and ledger under the original navi
       invites: [],
     },
   });
-  expect(render()).toContain("q=example");
-  expect(render()).toContain("عضویت‌ها");
+  searchStr = "?page=3&q=example";
+  const profile = render();
+  searchStr = "";
+  expect(profile).toMatch(/\/admin\/users\?q=example[^"]*page=3/);
+  expect(profile).toMatch(/page=3[^"]*tab=projects/);
+  expect(profile).toContain("عضویت‌ها");
+  expect(profile).toContain('aria-label="بخش‌های پرونده"');
+  expect(profile).toContain('aria-label="کپی شناسه"');
+  expect(profile).toContain("موجودی سازمان");
+  expect(profile).toContain("مصرف شخصی");
   overview.mockReturnValue({ data: base });
   expect(html).not.toContain("دفتر مصرف");
   expect(html).toContain("افزایش موجودی");

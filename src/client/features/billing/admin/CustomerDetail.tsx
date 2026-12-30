@@ -4,7 +4,13 @@ import { OrganizationTeam } from "./OrganizationTeam";
 import { HealthInfo, Stage } from "./CustomerHealth";
 import { Cases, Limits } from "./CustomerOps";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
-import { staffRoles } from "@/shared/adminActions";
+import { ArrowRight } from "lucide-react";
+import {
+  DirectoryIdentity,
+  RecordIdentifier,
+  StatusLabel,
+} from "./DirectoryIdentity";
+import { CustomerSummary } from "./CustomerSummary";
 import { AccountControls } from "./AccountControls";
 import { AdminHistory } from "./AdminHistory";
 import { WalletCreditForm } from "./WalletCreditForm";
@@ -55,7 +61,6 @@ export function CustomerDetail({
     ...workspaces.map((w) => [w.id, w.name] as const),
     ...users.map((x) => [x.id, x.email] as const),
   ]);
-  const session = data.sessions[0]?.at;
 
   const params = new URLSearchParams(back.split("?")[1]);
   const dated = new URLSearchParams(params);
@@ -64,8 +69,9 @@ export function CustomerDetail({
   const backLink = (
     <a
       href={back}
-      className="inline-flex items-center min-h-11 text-primary font-medium hover:underline"
+      className="inline-flex gap-2 items-center min-h-11 text-primary text-sm font-medium hover:underline"
     >
+      <ArrowRight aria-hidden size={17} />
       بازگشت به فهرست {org ? "سازمان‌ها" : "کاربران"}
     </a>
   );
@@ -77,89 +83,36 @@ export function CustomerDetail({
       </div>
     );
   return (
-    <div className="space-y-4">
-      <div className={card}>
+    <div className="directory-profile space-y-4">
+      <div className="directory-profile-header">
         {backLink}
-        <h2 className="text-xl font-bold">{subject.name}</h2>
-        {u && (
-          <p>
-            <bdi>{u.email}</bdi>
-          </p>
-        )}
-        {u && <Stage steps={u.milestones ?? []} />}
-        <bdi className="text-xs text-base-content/65">{subject.id}</bdi>
-      </div>
-      <nav className="admin-profile-tabs" aria-label="بخش‌های پرونده">
-        {tabs.map(([k, label]) => (
-          <a
-            key={k}
-            className={
-              "btn btn-sm " + (active === k ? "btn-primary" : "btn-ghost")
-            }
-            aria-current={active === k ? "page" : undefined}
-            href={"?" + dated + "&tab=" + k}
-          >
-            {org && k === "members" ? "اعضا" : label}
-          </a>
-        ))}
-      </nav>
-      {active === "summary" && (
-        <div className="grid gap-3 md:grid-cols-3">
-          <div className={card}>
-            <strong>{org ? "سازمان" : "حساب کاربر"}</strong>
-            <p>تاریخ ثبت {date(subject.createdAt)}</p>
-            {u ? (
-              <>
-                <p>
-                  {staffRoles[u.liveRankAdmin ? "owner" : u.staffRole]} ·{" "}
-                  {u.blocked.includes("account") ? "غیرفعال" : "فعال"} ·{" "}
-                  {u.emailVerified ? "ایمیل تأییدشده" : "ایمیل تأییدنشده"}
-                </p>
-                <p>آخرین نشست {session ? date(session) : "ثبت نشده"}</p>
-              </>
-            ) : (
-              <>
-                <p>
-                  مالک <bdi>{workspaces[0].ownerEmail ?? "ثبت نشده"}</bdi>
-                </p>
-                <p>{users.length} عضو</p>
-              </>
-            )}
-          </div>
-          <div className={card}>
-            <strong>مصرف {org ? "سازمان" : "شخصی"} در بازه</strong>
-            <p dir="ltr" className="text-xl text-right">
-              {usd(subject.usageUsd)}
-            </p>
-            <p>
-              {date(range.from)} تا {date(range.to)}
-            </p>
-            {u && (
-              <p>
-                آخرین مصرف در بازه{" "}
-                {u.lastUsageAt ? date(u.lastUsageAt) : "ثبت نشده"}
-              </p>
-            )}
-          </div>
-          <div className={card}>
-            <strong>
-              {projects.filter((p) => !p.archivedAt).length} پروژهٔ فعال
-            </strong>
-            {workspaces.map((w) => (
-              <p key={w.id}>
-                <a
-                  className="link"
-                  href={"/admin/organizations/" + encodeURIComponent(w.id)}
-                >
-                  {w.name}
-                </a>{" "}
-                · موجودی <bdi>{usd(w.balanceUsd)}</bdi> ·{" "}
-                {w.plan ?? "بدون پلن ثبت‌شده"}
-              </p>
-            ))}
-          </div>
+        <div className="directory-profile-name">
+          <DirectoryIdentity
+            name={subject.name}
+            contact={org ? workspaces[0].ownerEmail : u?.email}
+            org={org}
+          />
+          {u && (
+            <div className="directory-profile-state">
+              <StatusLabel user={u} />
+              <Stage steps={u.milestones ?? []} />
+            </div>
+          )}
+          <RecordIdentifier key={subject.id} id={subject.id} />
         </div>
-      )}
+        <nav className="admin-profile-tabs" aria-label="بخش‌های پرونده">
+          {tabs.map(([k, label]) => (
+            <a
+              key={k}
+              aria-current={active === k ? "page" : undefined}
+              href={"?" + dated + "&tab=" + k}
+            >
+              {org && k === "members" ? "اعضا" : label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      {active === "summary" && <CustomerSummary data={data} />}
       {active === "members" && org && (
         <OrganizationTeam
           data={data}
@@ -202,8 +155,15 @@ export function CustomerDetail({
             const run = data.runs.find((r) => r.projectId === p.id);
             return (
               <div key={p.id} className={card}>
-                <strong>{p.domain || p.name}</strong> ·{" "}
-                {names.get(p.organizationId)} {p.archivedAt && " · بایگانی"}
+                <h3 className="font-bold text-base">
+                  <bdi>{p.domain || p.name}</bdi>
+                </h3>
+                <div className="flex flex-wrap gap-2 items-center">
+                  <bdi>{names.get(p.organizationId)}</bdi>
+                  {p.archivedAt && (
+                    <span className="badge badge-soft">بایگانی</span>
+                  )}
+                </div>
                 {p.health && <HealthInfo h={p.health} />}
                 {org && !p.archivedAt && p.domain?.trim() && (
                   <GuestAccess
@@ -212,33 +172,38 @@ export function CustomerDetail({
                     refresh={refreshWallet}
                   />
                 )}
-                <p>
-                  {p.searchConsoleSite
-                    ? "اتصال سرچ کنسول ثبت شده"
-                    : "بدون اتصال سرچ کنسول"}{" "}
-                  ·{" "}
-                  {p.analyticsPropertyId
-                    ? "آنالیتیکس ثبت شده"
-                    : "بدون آنالیتیکس"}
-                </p>
-                <p>
-                  آخرین بررسی رتبه{" "}
-                  {p.rankTracking?.lastCheckedAt
-                    ? date(p.rankTracking.lastCheckedAt)
-                    : "ثبت نشده"}
-                </p>
-                <p>
-                  آخرین ممیزی{" "}
-                  {run
-                    ? date(run.started) +
-                      " · " +
-                      {
-                        failed: "ناموفق",
-                        completed: "کامل",
-                        running: "در حال اجرا",
-                      }[run.status]
-                    : "ثبت نشده"}
-                </p>
+                <dl className="profile-values">
+                  <div>
+                    <dt>اتصال سرچ کنسول</dt>
+                    <dd>{p.searchConsoleSite ? "ثبت شده" : "ثبت نشده"}</dd>
+                  </div>
+                  <div>
+                    <dt>اتصال آنالیتیکس</dt>
+                    <dd>{p.analyticsPropertyId ? "ثبت شده" : "ثبت نشده"}</dd>
+                  </div>
+                  <div>
+                    <dt>آخرین بررسی رتبه</dt>
+                    <dd>
+                      {p.rankTracking?.lastCheckedAt
+                        ? date(p.rankTracking.lastCheckedAt)
+                        : "ثبت نشده"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>آخرین ممیزی</dt>
+                    <dd>
+                      {run
+                        ? date(run.started) +
+                          " · " +
+                          {
+                            failed: "ناموفق",
+                            completed: "کامل",
+                            running: "در حال اجرا",
+                          }[run.status]
+                        : "ثبت نشده"}
+                    </dd>
+                  </div>
+                </dl>
               </div>
             );
           })}
@@ -292,13 +257,29 @@ export function CustomerDetail({
           {data.ops && <Limits data={data} refresh={refreshWallet} />}
           {workspaces.map((w) => (
             <div key={w.id} className={card}>
-              <strong>
-                {w.name} · موجودی سازمان <bdi>{usd(w.balanceUsd)}</bdi>
-              </strong>
-              <p>
-                مصرف همهٔ اعضا <bdi>{usd(w.usageUsd)}</bdi> · شارژ در بازه{" "}
-                <bdi>{usd(w.topupsUsd)}</bdi>
-              </p>
+              <h3 className="font-bold text-base">
+                <bdi>{w.name}</bdi>
+              </h3>
+              <dl className="profile-values">
+                <div>
+                  <dt>موجودی سازمان</dt>
+                  <dd>
+                    <bdi dir="ltr">{usd(w.balanceUsd)}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>مصرف همهٔ اعضا</dt>
+                  <dd>
+                    <bdi dir="ltr">{usd(w.usageUsd)}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>شارژ در بازه</dt>
+                  <dd>
+                    <bdi dir="ltr">{usd(w.topupsUsd)}</bdi>
+                  </dd>
+                </div>
+              </dl>
               {org && <Attribution data={data} />}
               <WalletCreditForm
                 expectedBalance={Math.round(w.balanceUsd * credits)}

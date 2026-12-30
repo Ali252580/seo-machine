@@ -29,11 +29,8 @@ export function SavedViews({
   });
   const list = views.data?.filter((v) => v.filters.view === filters.view);
   return (
-    <details className="min-w-0 px-2 sm:px-3 open:pb-3 bg-base-100 rounded-xl border border-base-300 text-sm">
-      <summary className="cursor-pointer font-medium">
-        نماهای من ({list?.length.toLocaleString("fa-IR") ?? "…"})
-      </summary>
-      <p className="text-xs mt-3">
+    <div className="directory-dialog-content">
+      <p className="text-sm text-base-content/75">
         ابتدا فیلترها را اعمال کنید. نمای ذخیره‌شده هر بار نتایج به‌روز را از
         صفحهٔ اول نمایش می‌دهد.
       </p>
@@ -49,7 +46,7 @@ export function SavedViews({
         }}
       >
         <input
-          className="input input-sm"
+          className="input w-full sm:flex-1"
           aria-label="نام نما"
           placeholder="نام نما"
           value={name}
@@ -58,7 +55,7 @@ export function SavedViews({
           maxLength={64}
         />
         <button
-          className="btn btn-primary btn-sm"
+          className="btn btn-primary w-full sm:w-auto"
           disabled={
             !name.trim() ||
             change.isPending ||
@@ -72,8 +69,17 @@ export function SavedViews({
       {(views.isError || change.isError) && (
         <p role="alert">عملیات نماها انجام نشد. دوباره تلاش کنید.</p>
       )}
+      {views.isPending && <p role="status">در حال دریافت نماها…</p>}
+      {list?.length === 0 && (
+        <p className="bg-base-200 p-3 rounded-xl">
+          هنوز نمایی ذخیره نکرده‌اید.
+        </p>
+      )}
       {list?.map(({ id, name: title, filters: { view, ...params } }) => (
-        <div className="flex flex-wrap items-center gap-2 py-1" key={id}>
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-base-300"
+          key={id}
+        >
           <a
             className="link link-primary"
             href={"/admin/" + view + "?" + new URLSearchParams(params)}
@@ -96,7 +102,7 @@ export function SavedViews({
           ) : (
             <button
               aria-label={"حذف نمای " + title}
-              className="btn btn-ghost btn-xs"
+              className="btn btn-ghost text-error"
               onClick={() => setDeleting(id)}
             >
               حذف
@@ -104,6 +110,6 @@ export function SavedViews({
           )}
         </div>
       ))}
-    </details>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "./mobile.css";
 @import "./admin.css";
+@import "./directory.css";
 
 @font-face {
   font-family: "IRANYekanWeb";

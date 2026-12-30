@@ -27,6 +27,7 @@ import { AdminLedger } from "@/client/features/billing/admin/AdminLedger";
 import { filterAdminBilling } from "@/client/features/billing/admin/filterAdminBilling";
 
 import { AdminUsers } from "./AdminUsers";
+import { directoryInput } from "@/shared/growth";
 
 function renderGrowth(
   active: string,
@@ -45,10 +46,16 @@ function adminSection(hash: string) {
   return active;
 }
 
-function adminTitle(active: ReturnType<typeof adminSection>) {
+function adminTitle(active: ReturnType<typeof adminSection>, subject?: string) {
+  if (subject)
+    return active === "admin-organizations"
+      ? "پروندهٔ سازمان"
+      : "پروندهٔ کاربر";
   return active === "admin-users"
     ? "مدیریت کاربران"
-    : (tabs.find(([id]) => id === active)?.[1] ?? "پنل مدیریت");
+    : active === "admin-organizations"
+      ? "مدیریت سازمان‌ها"
+      : (tabs.find(([id]) => id === active)?.[1] ?? "پنل مدیریت");
 }
 function isDirectory(active: ReturnType<typeof adminSection>) {
   return (
@@ -233,7 +240,7 @@ export function AdminBillingPage() {
   const heading = {
     active,
     account: accountId,
-    title: adminTitle(active),
+    title: adminTitle(active, subject),
     updated: updatedAtLabel(query.dataUpdatedAt),
     refreshing: query.isFetching,
   };
@@ -251,6 +258,7 @@ export function AdminBillingPage() {
           <AdminUsers
             account={accountId}
             key={directoryQuery}
+            returnPage={directoryInput.shape.page.parse(requested.get("page"))}
             data={data}
             refreshWallet={refreshWallet}
             tab={tab}

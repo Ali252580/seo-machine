@@ -1,0 +1,735 @@
+/* Customer directory. Breakpoints follow usable width beside the admin navigation. */
+.admin-directory {
+  background: var(--color-base-100);
+  border: var(--admin-border);
+  border-radius: 1rem;
+  min-width: 0;
+  --directory-line: 1px solid
+    color-mix(in oklab, var(--color-base-300) 80%, transparent);
+  --directory-soft: color-mix(
+    in oklab,
+    var(--color-base-200) 66%,
+    var(--color-base-100)
+  );
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.directory-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 1.125rem;
+}
+.directory-search {
+  display: contents;
+}
+.directory-query {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-inline-end: auto;
+  width: min(100%, 34rem);
+}
+.directory-query input.input {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  box-shadow: none;
+}
+.directory-query .btn,
+.directory-toolbar > .btn,
+.directory-search > .btn {
+  box-shadow: none;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  min-height: 2.75rem;
+}
+.admin-directory .directory-tool {
+  font-weight: 500;
+  gap: 0.5rem;
+  padding-inline: 0.875rem;
+  background: var(--color-base-100);
+  border: var(--admin-border);
+}
+.admin-directory .directory-tool:hover,
+.directory-tool[aria-expanded="true"] {
+  background: var(--admin-tint);
+  color: var(--color-primary);
+}
+.directory-tool strong {
+  color: var(--color-primary);
+}
+.admin-directory #directory-options:not([hidden]) {
+  grid-column: 1/-1;
+  order: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.875rem;
+  background: var(--directory-soft);
+  border: var(--directory-line);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+#directory-options label {
+  display: grid;
+  gap: 0.375rem;
+  font-weight: 500;
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.directory-applied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  grid-column: 1/-1;
+  order: 2;
+}
+.directory-applied span {
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--directory-soft);
+}
+.directory-applied a {
+  min-height: 2.5rem;
+}
+.directory-dialog-content {
+  font-size: 0.9375rem;
+}
+.directory-toolbar .modal-box {
+  overflow-wrap: anywhere;
+}
+.directory-toolbar .modal-backdrop button {
+  color: transparent;
+}
+.directory-groups {
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: var(--admin-border);
+  padding: 0 1.125rem;
+}
+.directory-groups a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  color: var(--admin-muted);
+  font-weight: 500;
+}
+.directory-groups a:hover,
+.directory-groups a[aria-current] {
+  color: var(--color-primary);
+}
+.directory-groups a[aria-current] {
+  font-weight: 700;
+}
+.directory-groups a[aria-current]::after {
+  position: absolute;
+  inset: auto 0 -1px;
+  content: "";
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.directory-groups strong {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  min-width: 1.6rem;
+  text-align: center;
+  background: var(--color-base-200);
+  border-radius: 0.5rem;
+  padding-inline: 0.375rem;
+}
+.directory-groups [aria-current] strong {
+  background: var(--admin-tint);
+}
+.directory-groups .select {
+  display: none;
+}
+.directory-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.875rem 1.125rem;
+}
+.directory-toolbar + .directory-summary {
+  padding-top: 0;
+}
+.directory-summary strong {
+  font-size: 0.9375rem;
+}
+.directory-summary span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--admin-muted);
+  font-size: 0.8125rem;
+}
+.directory-summary svg {
+  flex: none;
+}
+.directory-empty {
+  display: grid;
+  place-items: center;
+  gap: 0.875rem;
+  text-align: center;
+  border-top: var(--directory-line);
+  padding: 2rem 1rem;
+  color: var(--admin-muted);
+}
+.directory-records {
+  width: 100%;
+  table-layout: fixed;
+  line-height: 1.8;
+  font-size: 0.875rem;
+}
+.directory-records th {
+  background: var(--directory-soft);
+  font-weight: 600;
+  text-align: start;
+  color: var(--admin-muted);
+  border-block: var(--directory-line);
+  padding: 0.75rem 0.5rem;
+}
+.directory-records tbody + tbody {
+  border-top: var(--admin-border);
+}
+.directory-row > td {
+  padding: 1rem 0.5rem;
+  vertical-align: middle;
+}
+.directory-records :is(td, th):first-child {
+  padding-inline-start: 1.125rem;
+}
+.directory-records :is(td, th):last-child {
+  padding-inline-end: 1.125rem;
+}
+.directory-records th:last-child {
+  text-align: center;
+  width: 9.5rem;
+}
+.directory-people th:first-child {
+  width: 27%;
+}
+.directory-people th:nth-child(2) {
+  width: 14%;
+}
+.directory-people th:nth-child(3) {
+  width: 16%;
+}
+.directory-people th:nth-child(4) {
+  width: 15%;
+}
+.directory-orgs th:first-child {
+  width: 32%;
+}
+.directory-orgs th:nth-child(2) {
+  width: 8%;
+}
+.directory-orgs th:nth-child(3) {
+  width: 11%;
+}
+.directory-records tbody[data-expanded="true"] > .directory-row,
+.directory-row:focus-within {
+  background: var(--admin-tint);
+}
+@media (hover: hover) {
+  .directory-row:hover {
+    background: var(--directory-soft);
+  }
+}
+.directory-caption {
+  display: none;
+}
+.directory-muted {
+  font-size: 0.8125rem;
+  color: var(--admin-muted);
+  display: block;
+  margin-block-start: 0.25rem;
+  font-weight: 400;
+}
+.directory-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-width: 0;
+}
+.directory-avatar,
+.directory-logo {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  background: var(--admin-tint);
+  color: var(--color-primary);
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 50%;
+}
+.directory-logo {
+  border-radius: 0.75rem;
+}
+.directory-name {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.65;
+}
+a.directory-name:hover,
+.directory-organization:hover bdi:first-child {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  color: var(--color-primary);
+}
+.directory-contact {
+  display: block;
+  text-align: right;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin-block-start: 0.25rem;
+  color: var(--admin-muted);
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.directory-status {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  font-weight: 600;
+}
+.directory-status::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+.directory-status[data-state="off"]::before {
+  background: var(--color-error);
+}
+.directory-status[data-state="pending"]::before {
+  background: var(--color-warning);
+}
+.directory-organization {
+  display: block;
+  font-weight: 600;
+}
+.directory-organization + .directory-organization {
+  border-top: var(--directory-line);
+  padding-top: 0.5rem;
+  margin-top: 0.5rem;
+}
+.directory-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+.directory-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2.375rem;
+  cursor: pointer;
+  border-radius: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.directory-open {
+  background: var(--admin-tint);
+  color: var(--color-primary);
+}
+.directory-actions button {
+  color: var(--admin-muted);
+}
+.directory-actions :is(button[aria-expanded="true"], button:hover) {
+  background: var(--color-base-200);
+  color: var(--color-base-content);
+}
+.directory-open:hover {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+.directory-quick > td[colspan] {
+  padding: 0;
+  border-block-start: var(--admin-border);
+}
+.directory-quick[hidden] {
+  display: none;
+}
+@container (width < 56rem) {
+  .directory-records {
+    display: block;
+  }
+  .directory-records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .directory-records tbody {
+    display: block;
+    border-top: var(--admin-border);
+  }
+  .directory-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem 1.25rem;
+    padding: 1rem 1.125rem;
+  }
+  .directory-records .directory-row > td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+  }
+  .directory-row > td:first-child,
+  .directory-row > td:last-child {
+    grid-column: 1/-1;
+  }
+  .directory-row > td:first-child {
+    border-bottom: var(--directory-line);
+    padding-bottom: 0.875rem;
+  }
+  .directory-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .directory-actions :is(a, button) {
+    flex: 1 1 0;
+    min-height: 2.75rem;
+  }
+  .directory-actions button {
+    border: var(--admin-border);
+  }
+  .directory-caption {
+    display: block;
+    color: var(--admin-muted);
+    font-weight: 500;
+    font-size: 0.8125rem;
+    margin-bottom: 0.25rem;
+  }
+  .directory-quick:not([hidden]),
+  .directory-quick td {
+    display: block;
+    width: 100%;
+  }
+  .directory-quick .btn {
+    max-width: 100%;
+  }
+}
+@container (width < 44rem) {
+  .directory-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.875rem;
+  }
+  .directory-query {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .admin-directory .directory-tool {
+    padding-inline: 0.25rem;
+    gap: 0.25rem;
+  }
+  .directory-groups {
+    padding: 0 0.875rem 0.875rem;
+  }
+  .directory-groups .select {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+  }
+  .directory-groups a {
+    display: none;
+  }
+  .directory-summary {
+    padding: 0.75rem 0.875rem;
+  }
+  .admin-directory #directory-options .btn {
+    width: 100%;
+  }
+  .directory-records .directory-row > td:first-child {
+    padding-bottom: 0.625rem;
+  }
+  .directory-row {
+    padding: 0.875rem;
+    gap: 0.75rem;
+  }
+  .directory-records .directory-row > td:last-child {
+    padding-top: 0.75rem;
+    border-top: var(--directory-line);
+  }
+  .directory-name {
+    font-size: 1rem;
+  }
+}
+@container (width < 31rem) {
+  .directory-query .btn span {
+    display: none;
+  }
+  .directory-query .btn {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0;
+  }
+  .directory-toolbar .directory-tool {
+    font-size: 0.8125rem;
+  }
+  .directory-query input.input {
+    font-size: 1rem;
+    width: 0;
+    min-height: 2.75rem;
+  }
+  .directory-people .directory-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+  .directory-people .directory-row td:not(:first-child, :last-child) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  .directory-people .directory-row td:not(:first-child, :last-child) > div {
+    text-align: end;
+  }
+  .directory-people
+    .directory-row
+    td:not(:first-child, :last-child)
+    .directory-muted {
+    margin-top: 0;
+  }
+  .directory-people .directory-row td:nth-child(2) > div {
+    display: flex;
+    gap: 0.375rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .directory-actions :is(a, button) {
+    font-size: 0.8125rem;
+  }
+  .directory-quick td > div {
+    padding: 0.625rem;
+  }
+}
+@container (width < 20rem) {
+  .directory-toolbar {
+    padding: 0.625rem;
+    gap: 0.375rem;
+  }
+  .directory-toolbar .directory-tool {
+    font-size: 0.8125rem;
+  }
+  .directory-tool svg {
+    width: 15px;
+  }
+  .directory-summary span {
+    gap: 0.25rem;
+  }
+  .directory-records .directory-row {
+    padding: 0.75rem;
+  }
+  .directory-avatar,
+  .directory-logo {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+@media (pointer: coarse) {
+  .directory-actions :is(a, button) {
+    min-height: 2.75rem;
+  }
+}
+
+.directory-profile-header,
+.profile-overview > section {
+  background: var(--color-base-100);
+  border: var(--admin-border);
+  border-radius: 1rem;
+  padding-inline: clamp(0.875rem, 2cqi, 1.375rem);
+  min-width: 0;
+}
+.directory-profile-header {
+  padding-top: 0.375rem;
+}
+.directory-profile-name,
+.directory-profile-state,
+.directory-identifier {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.directory-profile-name {
+  padding-block: 0.5rem 1.125rem;
+  gap: 0.625rem 1.25rem;
+}
+.directory-profile-name .directory-name {
+  font-size: 1.125rem;
+}
+.directory-profile-name .directory-identity {
+  align-items: center;
+}
+.directory-profile-name :is(.directory-avatar, .directory-logo) {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.25rem;
+}
+.directory-identifier {
+  color: var(--admin-muted);
+  font-size: 0.8125rem;
+  column-gap: 0.375rem;
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+.directory-identifier bdi {
+  color: var(--color-base-content);
+  font-family: ui-monospace, monospace;
+  min-width: 0;
+}
+.directory-identifier button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-primary);
+  border-radius: 0.625rem;
+  cursor: pointer;
+}
+.directory-identifier button:hover {
+  background: var(--admin-tint);
+}
+.directory-identifier [role="status"]:empty {
+  display: none;
+}
+.admin-profile-tabs {
+  display: flex;
+  gap: 0.75rem;
+  border-top: var(--admin-border);
+  padding-block-start: 0.375rem;
+}
+.admin-profile-tabs a {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--admin-muted);
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  min-height: 3rem;
+  border-bottom: 3px solid transparent;
+}
+.admin-profile-tabs a:hover,
+.admin-profile-tabs a[aria-current] {
+  color: var(--color-primary);
+}
+.admin-profile-tabs a[aria-current] {
+  border-bottom-color: currentColor;
+}
+.profile-overview {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.profile-overview > section {
+  padding-block: 1rem 0.625rem;
+}
+.profile-overview h3 {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.625rem;
+}
+.profile-overview h3 svg {
+  color: var(--color-primary);
+}
+.profile-values > div {
+  border-top: var(--admin-border);
+  padding-block: 0.6875rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.375rem 1rem;
+  flex-wrap: wrap;
+}
+.profile-values dt {
+  color: var(--admin-muted);
+}
+.profile-values dd {
+  font-weight: 600;
+  min-width: 0;
+  text-align: end;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+@container (width < 56rem) {
+  .profile-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-overview > section:last-child {
+    grid-column: 1/-1;
+  }
+  .directory-identifier {
+    margin: 0;
+    flex-basis: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, auto) auto;
+    justify-content: start;
+  }
+  .directory-identifier bdi {
+    direction: ltr;
+    text-align: left;
+  }
+  .directory-identifier [role="status"] {
+    grid-column: 1/-1;
+  }
+  .admin-profile-tabs {
+    gap: 0.25rem;
+  }
+  .admin-profile-tabs a {
+    flex: 1;
+    padding-inline: 0.25rem;
+  }
+}
+@container (width < 42rem) {
+  .profile-overview {
+    grid-template-columns: 1fr;
+  }
+  .admin-profile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+    padding-block: 0.875rem;
+  }
+  .admin-profile-tabs a {
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    min-height: 2.75rem;
+    background: var(--color-base-200);
+    border: 0;
+    border-radius: 0.5rem;
+  }
+  .admin-profile-tabs a[aria-current] {
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+  .admin-profile-tabs a:nth-child(7) {
+    grid-column: 1/-1;
+  }
+  .directory-profile-name {
+    padding-bottom: 0.5rem;
+  }
+}

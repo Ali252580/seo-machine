@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
 import { AuthenticatedAppLayout } from "@/client/layout/AppShell";
@@ -36,15 +37,25 @@ function AppRouteLayout() {
       >
         <header className="admin-topbar">
           <div className="flex flex-wrap items-center gap-2 whitespace-nowrap text-sm sm:text-base">
-            <strong dir="ltr" className="hidden min-[370px]:inline">
+            <span
+              className="grid size-8 shrink-0 place-items-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-950 text-xs text-white font-bold tracking-tight"
+              dir="ltr"
+              aria-hidden
+            >
+              SM
+            </span>
+            <strong dir="ltr" className="hidden min-[420px]:inline">
               SEO Machine
             </strong>
-            <span className="badge badge-primary badge-soft">
+            <span className="font-semibold text-sm ps-2 min-[420px]:border-s min-[420px]:border-base-300">
               مدیریت سامانه
             </span>
           </div>
-          <a className="btn btn-ghost btn-sm" href="/projects">
-            <span className="hidden sm:inline">بازگشت به </span>پروژه‌ها ←
+          <a className="btn btn-ghost btn-sm text-primary" href="/projects">
+            <span>
+              <span className="hidden sm:inline">بازگشت به </span>پروژه‌ها
+            </span>
+            <ArrowLeft size={16} aria-hidden />
           </a>
         </header>
         <div className="admin-scroll min-h-0 flex-1 overflow-auto">
