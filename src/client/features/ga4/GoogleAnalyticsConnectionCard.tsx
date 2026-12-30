@@ -156,7 +156,7 @@ export function GoogleAnalyticsConnectionCard({
     <>
       {heading}
       <IntegrationConnectionCard
-        title="Google Analytics"
+        title="گوگل آنالیتیکس"
         icon={<GoogleAnalyticsLogo className="size-5" />}
         status={
           connectionQuery.isPending || connectionUnavailable

@@ -1,4 +1,6 @@
-import { TargetLabel } from "@/client/components/table/url";
+import { FileText } from "lucide-react";
+import { IntegrationConnectionCard } from "./IntegrationConnectionCard";
+import { ConnectionDetails } from "./ConnectionDetails";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,6 +21,7 @@ export function WordPressConnectionCard({ projectId }: { projectId: string }) {
   const [siteUrl, setSiteUrl] = useState(
     projectDomain ? `https://${projectDomain}` : "",
   );
+  const [editing, setEditing] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   useEffect(() => {
@@ -33,99 +36,159 @@ export function WordPressConnectionCard({ projectId }: { projectId: string }) {
       }),
     onSuccess: () => {
       setPassword("");
+      setEditing(false);
       void queryClient.invalidateQueries({ queryKey: key });
     },
   });
   const remove = useMutation({
     mutationFn: () => removeWordPressConnection({ data: { projectId } }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: key }),
+    onSuccess: () => {
+      setEditing(false);
+      setPassword("");
+      setUsername("");
+      save.reset();
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
   });
+  const connected = status.data?.connection;
   return (
-    <section
-      className="rounded-xl border border-base-300 p-5 space-y-4"
-      dir="rtl"
+    <IntegrationConnectionCard
+      title="وردپرس"
+      icon={<FileText className="size-5 text-[#21759b]" aria-hidden />}
+      status={
+        status.isSuccess
+          ? connected
+            ? "connected"
+            : "disconnected"
+          : undefined
+      }
     >
-      <div>
-        <h2 className="font-semibold">اتصال وردپرس</h2>
+      <div className="space-y-4" dir="rtl">
+        {status.isLoading && <p>در حال بررسی اتصال…</p>}
+        {status.isError && (
+          <p role="alert" className="text-error">
+            وضعیت اتصال دریافت نشد.
+          </p>
+        )}
+        {connected && (
+          <ConnectionDetails
+            wordpress
+            site={connected.siteUrl}
+            account={connected.username}
+          />
+        )}
         <p className="text-sm text-base-content/65">
-          مدیر پروژه وردپرس را یک‌بار برای همه وصل می‌کند. عامل هوشمند فقط
-          پیش‌نویس می‌سازد.
+          نوشته‌ها در وردپرس فقط به‌صورت پیش‌نویس ذخیره می‌شوند.
         </p>
+        {status.data?.canManage && (
+          <>
+            {connected && !editing ? (
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm border-base-300"
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    setSiteUrl(connected.siteUrl);
+                    setUsername(connected.username);
+                    setPassword("");
+                    save.reset();
+                    remove.reset();
+                    setEditing(true);
+                  }}
+                >
+                  ویرایش اتصال
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm text-error hover:bg-error/10"
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate()}
+                >
+                  {remove.isPending ? "در حال قطع اتصال…" : "قطع اتصال پروژه"}
+                </button>
+              </div>
+            ) : (
+              <form
+                className="grid gap-3 max-w-lg text-sm"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  save.mutate();
+                }}
+              >
+                <label className="grid gap-1">
+                  نشانی سایت وردپرسی
+                  <input
+                    dir="ltr"
+                    className="input input-bordered w-full"
+                    type="url"
+                    value={siteUrl}
+                    onChange={(event) => setSiteUrl(event.target.value)}
+                    placeholder="https://example.com"
+                    required
+                  />
+                </label>
+                <label className="grid gap-1">
+                  نام کاربری وردپرس
+                  <input
+                    dir="ltr"
+                    className="input input-bordered w-full"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    autoComplete="username"
+                    required
+                  />
+                </label>
+                <label className="grid gap-1">
+                  رمز برنامهٔ وردپرس
+                  <input
+                    dir="ltr"
+                    className="input input-bordered w-full"
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="new-password"
+                    required
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className="btn btn-sm btn-primary w-fit"
+                    disabled={save.isPending}
+                  >
+                    اتصال و بررسی دسترسی
+                  </button>
+                  {connected && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      disabled={save.isPending}
+                      onClick={() => {
+                        setPassword("");
+                        save.reset();
+                        setEditing(false);
+                      }}
+                    >
+                      انصراف
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+            {save.isError && (
+              <p role="alert" className="text-error">
+                اتصال برقرار نشد. دامنه، نام کاربری و رمز برنامه را بررسی کنید.
+              </p>
+            )}
+            {save.isSuccess && <p role="status">اتصال ذخیره شد.</p>}
+            {remove.isError && (
+              <p role="alert" className="text-error">
+                قطع اتصال انجام نشد.
+              </p>
+            )}
+          </>
+        )}
       </div>
-      {status.isLoading && <p>در حال بررسی اتصال…</p>}
-      {status.isError && (
-        <p role="alert" className="text-error">
-          وضعیت اتصال دریافت نشد.
-        </p>
-      )}
-      {status.data?.connection && (
-        <p>
-          متصل به <TargetLabel value={status.data.connection.siteUrl} /> با نام
-          کاربری {status.data.connection.username}
-        </p>
-      )}
-      {status.data?.canManage && (
-        <>
-          <form
-            className="grid gap-3 max-w-lg"
-            onSubmit={(event) => {
-              event.preventDefault();
-              save.mutate();
-            }}
-          >
-            <label className="grid gap-1">
-              نشانی سایت وردپرسی
-              <input
-                className="input input-bordered w-full"
-                type="url"
-                value={siteUrl}
-                onChange={(event) => setSiteUrl(event.target.value)}
-                placeholder="https://example.com"
-                required
-              />
-            </label>
-            <label className="grid gap-1">
-              نام کاربری وردپرس
-              <input
-                className="input input-bordered w-full"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                autoComplete="username"
-                required
-              />
-            </label>
-            <label className="grid gap-1">
-              Application Password
-              <input
-                className="input input-bordered w-full"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="new-password"
-                required
-              />
-            </label>
-            <button className="btn btn-primary w-fit" disabled={save.isPending}>
-              اتصال و بررسی دسترسی
-            </button>
-          </form>
-          {save.isError && (
-            <p role="alert" className="text-error">
-              اتصال برقرار نشد. دامنه، نام کاربری و رمز برنامه را بررسی کنید.
-            </p>
-          )}
-          {save.isSuccess && <p role="status">اتصال ذخیره شد.</p>}
-          {status.data.connection && (
-            <button
-              className="btn btn-outline btn-error"
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              قطع اتصال
-            </button>
-          )}
-        </>
-      )}
-    </section>
+    </IntegrationConnectionCard>
   );
 }

@@ -1,3 +1,4 @@
+import { ConnectionDetails } from "./ConnectionDetails";
 export function GoogleConnectedState({
   property,
   detail,
@@ -21,19 +22,7 @@ export function GoogleConnectedState({
 }) {
   return (
     <div className="space-y-4">
-      <div className="min-w-0">
-        <p className="break-words text-sm font-semibold">
-          {property || detail}
-        </p>
-        {detail ? (
-          <p className="mt-1 text-xs text-base-content/50">
-            شناسه {detail.replace(/^properties\//, "")}
-          </p>
-        ) : null}
-        {email ? (
-          <p className="mt-1 break-all text-sm text-base-content/60">{email}</p>
-        ) : null}
-      </div>
+      <ConnectionDetails site={property} propertyId={detail} account={email} />
       {canManage || canManageAccounts ? (
         <fieldset
           disabled={disconnecting || disabled}

@@ -93,7 +93,7 @@ describe.each(["gsc", "ga4", "onboarding"] as const)(
       const html = renderSetup(surface, true, true);
       expect(html).not.toContain("یک پراپرتی انتخاب کنید");
       expect(html).toContain(
-        surface === "ga4" ? "Example" : "https://example.com/",
+        surface === "ga4" ? "Example" : ">example.com</bdi>",
       );
     });
   },

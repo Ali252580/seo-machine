@@ -1,3 +1,4 @@
+import { connectionSite } from "@/client/features/integrations/ConnectionDetails";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
@@ -138,7 +139,10 @@ function GscConnect({ projectId }: { projectId: string }) {
           <Check className="size-3.5" />
         </span>
         <span className="text-base-content/80">
-          متصل به <span className="font-mono">{connection?.siteUrl}</span>
+          متصل به{" "}
+          <bdi dir="ltr" className="[overflow-wrap:anywhere]">
+            {connectionSite(connection?.siteUrl ?? "")}
+          </bdi>
         </span>
       </div>
     );

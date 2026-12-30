@@ -179,7 +179,7 @@ export function SearchConsoleConnectionCard({
 
   return (
     <IntegrationConnectionCard
-      title="Google Search Console"
+      title="گوگل سرچ کنسول"
       icon={<GoogleSearchConsoleLogo className="size-5" />}
       status={
         connectionQuery.isPending || (connectionQuery.isError && !connection)
