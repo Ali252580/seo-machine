@@ -138,7 +138,7 @@ export function RankTrackingDomainList({
               {Array.from({ length: 3 }).map((_, index) => (
                 <div key={index} className="space-y-2">
                   <div className="skeleton h-4 w-48" />
-                  <div className="skeleton h-3 w-72" />
+                  <div className="skeleton h-3 w-72 max-w-full" />
                 </div>
               ))}
             </div>
@@ -292,8 +292,9 @@ function DomainRow({
       </div>
       <button
         type="button"
-        className="btn btn-ghost btn-xs text-base-content/40 hover:text-error relative z-10"
+        className="btn btn-ghost btn-square size-11 sm:size-9 text-base-content/65 hover:text-error relative z-10"
         title="بایگانی دامنه"
+        aria-label={`بایگانی دامنهٔ ${summary.domain}`}
         onClick={(e) => {
           e.stopPropagation();
           e.preventDefault();
@@ -302,7 +303,7 @@ function DomainRow({
       >
         <Archive className="size-4" />
       </button>
-      <ChevronRight className="size-4 shrink-0 text-base-content/40 pointer-events-none" />
+      <ChevronRight className="size-4 shrink-0 text-base-content/40 pointer-events-none rtl:rotate-180" />
     </div>
   );
 }

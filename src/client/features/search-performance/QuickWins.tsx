@@ -74,7 +74,7 @@ function OpportunityCard({
             />
           </div>
         </div>
-        <dl className="grid grid-cols-4 rounded-xl bg-base-200/60 py-3 text-center text-xs">
+        <dl className="grid grid-cols-2 gap-y-3 sm:grid-cols-4 rounded-xl bg-base-200/60 py-3 text-center text-xs">
           {[
             ["میانگین جایگاه", fmt(row.position)],
             ["نمایش", fmt(row.impressions)],
@@ -86,7 +86,9 @@ function OpportunityCard({
           ].map(([title, value]) => (
             <div key={title}>
               <dt className="text-base-content/65">{title}</dt>
-              <dd className="mt-1 text-sm font-bold">{value}</dd>
+              <dd className="mt-1 text-sm font-bold tabular-nums wrap-anywhere">
+                {value}
+              </dd>
             </div>
           ))}
         </dl>

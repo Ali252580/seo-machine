@@ -94,10 +94,10 @@ try {
     ["connect", "تنظیمات اتصال گوگل"],
     ["empty", "گزارشی ذخیره نشد"],
     ["created", "گزارش ذخیره شد"],
-    ["existing", "این بازه قبلاً ذخیره شده"],
+    ["existing", "این بازه و کشور قبلاً ذخیره شده"],
   ]) {
     await page.evaluate((s) => (document.body.dataset.state = s), state);
-    await page.getByRole("combobox").selectOption("7");
+    await page.getByRole("combobox", { name: /بازهٔ گزارش/ }).selectOption("7");
     await button.click();
     await page.getByText(target, { exact: false }).first().waitFor();
     assert.deepEqual(
@@ -105,6 +105,7 @@ try {
       {
         projectId: "demo",
         days: 7,
+        country: "irn",
       },
     );
   }
