@@ -1,3 +1,8 @@
+import {
+  collectionQuery,
+  requireWordPressAccess,
+  type Collection,
+} from "./collectionQuery";
 import { attachDraftPhotos, type DraftPhotos } from "./draftPhotos";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
@@ -225,21 +230,27 @@ async function client(projectId: string): Promise<Credentials> {
   };
 }
 
+async function collectionReader(credentials: Credentials, target?: Collection) {
+  const user = await request<{ capabilities?: Record<string, boolean> }>(
+    credentials,
+    "users/me?context=edit&_fields=capabilities",
+  );
+  const caps = requireWordPressAccess(user.capabilities, target);
+  // Contributors can inspect their drafts but only published service pages.
+  return (filters: { slug: string } | { search: string }) =>
+    Promise.all(
+      (["pages", "posts"] as const).map((collection) =>
+        request<Page[]>(
+          credentials,
+          `${collection}?${collectionQuery(collection, caps, filters)}`,
+        ),
+      ),
+    );
+}
+
 export async function listWordPressPages(projectId: string, search: string) {
-  const credentials = await client(projectId);
-  const query = new URLSearchParams({
-    context: "edit",
-    per_page: "50",
-    status: "any",
-    search,
-    _fields: "id,link,slug,title,status,categories",
-  });
-  // A competing blog post can be as duplicative as a service page. Include
-  // published and draft content of both kinds in the pre-writing check.
-  const [pages, posts] = await Promise.all([
-    request<Page[]>(credentials, `pages?${query}`),
-    request<Page[]>(credentials, `posts?${query}`),
-  ]);
+  const read = await collectionReader(await client(projectId));
+  const [pages, posts] = await read({ search });
   return [
     ...pages.map((page) => ({ ...page, kind: "page" as const })),
     ...posts.map((post) => ({ ...post, kind: "post" as const })),
@@ -271,31 +282,10 @@ export async function createWordPressDraft(
   const endpoint = kind === "post" ? "posts" : "pages";
   // Check both kinds before creating a new target. A post with the same topic
   // as a page is still a duplicate, even if WordPress allows both URLs.
-  const query = new URLSearchParams({
-    context: "edit",
-    slug,
-    status: "any",
-    _fields: "id,link,slug,title,status",
-  });
-  const existing = (
-    await Promise.all([
-      request<Page[]>(credentials, `pages?${query}`),
-      request<Page[]>(credentials, `posts?${query}`),
-    ])
-  ).flat();
+  const read = await collectionReader(credentials, endpoint);
+  const existing = (await read({ slug })).flat();
   if (existing.length) return { existing: true, page: existing[0] };
-  const titleQuery = new URLSearchParams({
-    context: "edit",
-    search: title,
-    status: "any",
-    _fields: "id,link,slug,title,status",
-  });
-  const byTitle = (
-    await Promise.all([
-      request<Page[]>(credentials, `pages?${titleQuery}`),
-      request<Page[]>(credentials, `posts?${titleQuery}`),
-    ])
-  ).flat();
+  const byTitle = (await read({ search: title })).flat();
   const duplicate = byTitle.find(
     (page) => comparableTitle(page.title.rendered) === comparableTitle(title),
   );

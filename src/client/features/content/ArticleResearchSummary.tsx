@@ -243,8 +243,11 @@ export function ArticleResearchSummary(
       </div>
       <h3 className="font-medium">جزئیات منابع</h3>
       <p>
-        وردپرس: {evidence.wordpressChecked ? "بررسی شد" : "متصل نیست"}؛{" "}
-        {evidence.pages.length.toLocaleString("fa-IR")} محتوای مرتبط
+        وردپرس:{" "}
+        {evidence.wordpressChecked
+          ? "بررسی شد (در محدودهٔ دسترسی حساب متصل)"
+          : "متصل نیست"}
+        ؛ {evidence.pages.length.toLocaleString("fa-IR")} محتوای مرتبط
       </p>
       {evidence.competition?.length ? (
         <div className="space-y-1 break-words">
