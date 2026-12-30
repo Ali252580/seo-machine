@@ -57,7 +57,7 @@ function SupportPage() {
             </button>
           </div>
         </section>
-        <section className="space-y-2">
+        <section className="space-y-2 rounded-2xl border border-base-300 bg-base-100 p-4">
           <h2 className="text-sm font-bold">انجمن عمومی OpenSEO</h2>
           <p className="text-xs leading-6">
             برای پرسش‌های عمومی دربارهٔ نرم‌افزار پایه. اطلاعات پروژه و حساب خود

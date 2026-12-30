@@ -65,7 +65,7 @@ export function SamStartPanel({
       </div>
       <nav
         aria-label="گزارش‌های پروژه"
-        className="grid sm:grid-cols-3 gap-2 text-sm"
+        className="grid sm:grid-cols-3 gap-2 rounded-2xl border border-base-300 bg-base-100 p-2 text-sm"
       >
         <Link
           className="min-h-11 rounded-xl bg-base-200/60 flex items-center justify-center px-2 text-primary hover:underline"

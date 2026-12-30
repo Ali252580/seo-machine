@@ -25,7 +25,7 @@ function ProjectSettingsLayout() {
   const project = projectsQuery.data?.find((entry) => entry.id === projectId);
 
   return (
-    <div className="h-full overflow-auto bg-base-100">
+    <div className="h-full overflow-auto">
       <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
         <div className="space-y-4">
           <WorkspaceTitle
@@ -42,7 +42,7 @@ function ProjectSettingsLayout() {
           </WorkspaceTitle>
           <div
             role="tablist"
-            className="grid grid-cols-2 rounded-xl bg-base-200 p-1 gap-1"
+            className="grid grid-cols-2 rounded-xl border border-base-300 bg-base-100 p-1 gap-1"
           >
             {tabs.map((tab) => (
               <Link
@@ -51,9 +51,9 @@ function ProjectSettingsLayout() {
                 to={tab.to}
                 params={{ projectId }}
                 activeOptions={{ exact: tab.exact ?? false }}
-                className="text-center rounded-lg py-3 text-sm hover:bg-base-100/70"
+                className="text-center rounded-lg py-3 text-sm"
                 activeProps={{
-                  className: "bg-base-100 text-primary shadow-sm font-bold",
+                  className: "bg-primary text-primary-content font-bold",
                   "aria-selected": true,
                 }}
                 inactiveProps={{ "aria-selected": false }}

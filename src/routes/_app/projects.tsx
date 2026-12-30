@@ -67,7 +67,7 @@ function ProjectsPage() {
   );
 
   return (
-    <div className="h-full overflow-auto bg-base-100 px-4 py-4 pb-24 md:px-6 md:pb-8">
+    <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:pb-8">
       <div className="mx-auto w-full max-w-2xl space-y-4">
         <WorkspaceTitle
           kind="projects"
@@ -219,7 +219,7 @@ function ArchivedProjects() {
   return (
     <section className="space-y-3">
       <h2 className="text-sm font-medium text-base-content/50">بایگانی‌شده</h2>
-      <ul className="divide-y divide-base-300 overflow-hidden rounded-lg border border-base-300">
+      <ul className="divide-y divide-base-300 overflow-hidden rounded-lg border border-base-300 bg-base-100">
         {archived.map((project) => (
           <li
             key={project.id}

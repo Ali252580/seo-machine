@@ -54,7 +54,7 @@ function PersonalSettings() {
 
   return (
     <div className="space-y-4">
-      <section className="space-y-3 rounded-xl border border-base-300 p-4">
+      <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4">
         <h2 className="text-base font-bold">ظاهر</h2>
         <div className="flex items-center justify-between flex-wrap gap-3">
           <span className="text-sm">پوسته</span>
@@ -93,7 +93,7 @@ function PersonalSettings() {
         <>
           <ApiKeySettings />
 
-          <section className="space-y-3 rounded-xl border border-base-300 p-4">
+          <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4">
             <h2 className="text-base font-bold">آمار استفاده</h2>
             <div className="flex items-start justify-between gap-6">
               <div>
@@ -116,7 +116,7 @@ function PersonalSettings() {
           </section>
         </>
       ) : (
-        <section className="space-y-3 rounded-xl border border-base-300 p-4">
+        <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4">
           <h2 className="text-base font-bold">درباره</h2>
           <div className="flex items-center justify-between gap-6">
             <span className="text-sm">نسخه</span>

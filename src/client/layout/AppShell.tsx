@@ -138,7 +138,7 @@ export function AuthenticatedAppLayout({
               id="app-content"
               data-scroll-restoration-id="app-content"
               tabIndex={-1}
-              className="min-h-0 flex-1 overflow-auto focus:outline-none"
+              className="min-h-0 flex-1 overflow-auto bg-base-200/60 focus:outline-none group-has-[[data-full-screen]]/app-shell:bg-base-100"
             >
               {children}
             </div>

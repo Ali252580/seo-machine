@@ -48,14 +48,14 @@ function AiPage() {
   return (
     <main
       dir="rtl"
-      className="h-full overflow-auto bg-base-100 px-4 py-6 pb-24 md:px-6 md:py-10"
+      className="h-full overflow-auto px-4 py-6 pb-24 md:px-6 md:py-10"
     >
       <div className="mx-auto max-w-2xl space-y-4">
         <div>
           <WorkspaceTitle kind="chat" title="عامل هوشمند و مهارت‌ها" />
         </div>
 
-        <section className="rounded-xl border border-primary/30 bg-base-200/50 p-4">
+        <section className="rounded-xl border border-primary/30 bg-base-100 p-4">
           <h2 className="font-semibold">گفت‌وگو با عامل سئو</h2>
           {projectsQuery.isLoading ? (
             <p className="mt-4 text-sm" role="status">
@@ -101,18 +101,18 @@ function AiPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-base-300 p-4">
+        <section className="rounded-xl border border-base-300 bg-base-100 p-4">
           <h2 className="font-semibold">مهارت‌های آماده</h2>
-          <ul className="mt-5 space-y-3 text-sm">
+          <ul className="mt-3 divide-y divide-base-300 border-t border-base-300 text-sm">
             {SKILLS.map(([name, description]) => (
-              <li
-                key={name}
-                className="flex flex-col gap-1 sm:flex-row sm:gap-3"
-              >
-                <code dir="ltr" className="shrink-0 font-mono sm:w-48">
+              <li key={name} className="flex flex-col gap-1 py-3 leading-6">
+                <span className="font-medium">{description}</span>
+                <code
+                  dir="ltr"
+                  className="text-xs text-end text-base-content/65"
+                >
                   {name}
                 </code>
-                <span className="text-base-content/60">{description}</span>
               </li>
             ))}
           </ul>

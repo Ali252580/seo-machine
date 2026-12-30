@@ -42,7 +42,7 @@ export function ReportsList({
   return (
     <section
       aria-label="فهرست گزارش‌ها"
-      className="rounded-box border border-base-300"
+      className="rounded-box border border-base-300 bg-base-100"
     >
       <div className="grid items-center gap-3 border-b border-base-300 bg-base-200/40 p-4 sm:grid-cols-[1fr_minmax(16rem,22rem)]">
         <div>

@@ -24,7 +24,7 @@ export function ReportTemplatesList({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-base-300">
+    <div className="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
       <table className="table table-sm max-md:block max-md:[&_tbody]:block">
         <thead className="max-md:sr-only">
           <tr>

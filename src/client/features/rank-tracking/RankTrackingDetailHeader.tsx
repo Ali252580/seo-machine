@@ -63,7 +63,7 @@ export function RankTrackingDetailHeader({
           (option) => option.code === config.languageCode,
         )?.label ?? config.languageCode);
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-4 pt-4 pb-3">
+    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 bg-base-100 border-b border-base-300 px-4 pt-4 pb-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h2
@@ -94,7 +94,7 @@ export function RankTrackingDetailHeader({
           )}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 max-sm:[&_button]:min-h-11 max-sm:[&_select]:min-h-11">
+      <div className="flex flex-wrap items-center gap-2 max-sm:border-t max-sm:border-base-300 max-sm:pt-3 max-sm:[&_button]:min-h-11 max-sm:[&_select]:min-h-11">
         {hasBothDevices && (
           <SegmentedToggle
             items={[
@@ -128,7 +128,7 @@ export function RankTrackingDetailHeader({
           <option value="30d">نسبت به ماه قبل</option>
           <option value="90d">نسبت به ۹۰ روز قبل</option>
         </select>
-        <div className="hidden sm:block h-6 w-px bg-base-300" />
+        <div className="h-px w-full sm:h-6 sm:w-px bg-base-300" />
         <button className="btn btn-sm gap-1 max-sm:grow" onClick={onEdit}>
           <Settings className="size-3.5" />
           تنظیمات

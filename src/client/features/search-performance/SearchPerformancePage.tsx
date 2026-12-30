@@ -154,7 +154,7 @@ export function SearchPerformancePage({
           </div>
         ) : (
           <>
-            <div className="text-xs leading-6 text-base-content/80 flex flex-wrap gap-x-4">
+            <div className="rounded-xl border border-base-300 bg-base-100 px-3 py-2 text-xs leading-6 text-base-content/80 flex flex-wrap justify-between gap-x-4">
               <span>
                 بازهٔ گزارش{" "}
                 <time dateTime={report.range.startDate}>
@@ -204,7 +204,7 @@ export function SearchPerformancePage({
             {report.hasCurrentData && (
               <nav
                 aria-label="تحلیل عملکرد"
-                className="flex gap-1 rounded-xl p-1 bg-base-200"
+                className="flex gap-1 rounded-xl p-1 bg-base-100 border border-base-300"
               >
                 {(
                   [
@@ -219,8 +219,8 @@ export function SearchPerformancePage({
                       className={
                         "min-w-0 min-h-11 flex-1 px-1 py-2 rounded-lg text-xs leading-5 sm:text-sm " +
                         (active === id
-                          ? "bg-base-100 shadow-sm text-primary font-bold ring-1 ring-primary/20"
-                          : "hover:bg-base-100/70")
+                          ? "bg-primary text-primary-content font-bold"
+                          : "hover:bg-base-200")
                       }
                       key={id}
                       onClick={() => setView(id)}

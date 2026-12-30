@@ -41,7 +41,7 @@ export function ProjectAutomationSettings({
     onSuccess: () => client.invalidateQueries({ queryKey }),
   });
   return (
-    <section className="space-y-3 rounded-xl border border-base-300 p-4">
+    <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">تنظیمات بررسی خودکار</h2>
         {settings.data && (

@@ -85,7 +85,7 @@ export function ProfileForm({
     <details
       id="visibility-brand"
       open={!p}
-      className="rounded-xl border border-base-300 p-4"
+      className="rounded-2xl border border-base-300 bg-base-100 p-4"
     >
       <summary className="cursor-pointer font-bold">
         {p

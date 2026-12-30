@@ -57,7 +57,7 @@ function RecommendationsPage() {
               className={
                 "flex flex-row min-[380px]:flex-col xl:flex-row items-center justify-center gap-1 lg:gap-2 rounded-xl py-2 min-h-12 text-xs xl:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
                 (active === id
-                  ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/25 font-bold"
+                  ? "bg-primary text-primary-content font-bold"
                   : "text-base-content/75 hover:bg-base-200 hover:text-base-content")
               }
             >

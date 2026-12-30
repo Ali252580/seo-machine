@@ -34,7 +34,7 @@ export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {/* key resets the form's local state when switching between projects */}
       <GeneralSection key={project.id} project={project} />
       <ProjectAutomationSettings
@@ -107,7 +107,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
   };
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-4">
       <h2 className="text-base font-bold">عمومی</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
         <label className="flex flex-col gap-1.5 text-sm">
@@ -185,7 +185,7 @@ function DangerSection({
   });
 
   return (
-    <section className="space-y-3 rounded-xl border border-error/30 p-4">
+    <section className="space-y-3 rounded-xl border border-error/30 bg-base-100 p-4">
       <h2 className="text-base font-bold">بایگانی پروژه</h2>
 
       {confirming ? (

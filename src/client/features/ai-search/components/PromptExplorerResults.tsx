@@ -29,7 +29,7 @@ export function PromptExplorerResults({ result }: Props) {
 
   return (
     <div className="space-y-4 wrap-anywhere">
-      <section className="rounded-2xl bg-base-200/60 p-4 space-y-3">
+      <section className="rounded-2xl border border-base-300 bg-base-100 p-4 space-y-3">
         <h2 className="text-sm font-bold">
           {answers.length.toLocaleString("fa")} پاسخ از{" "}
           {result.results.length.toLocaleString("fa")} مدل

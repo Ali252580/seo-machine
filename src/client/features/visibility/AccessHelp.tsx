@@ -4,7 +4,7 @@ export function AccessHelp({ report }: { report: Report }) {
   const [notice, setNotice] = useState("");
   const tip = report.suggestion;
   return (
-    <details className="space-y-3 rounded-xl border p-4">
+    <details className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-4">
       <summary className="cursor-pointer font-semibold">
         راهنمای دسترسی و نقشهٔ سایت
       </summary>

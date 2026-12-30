@@ -17,8 +17,8 @@ function ProjectContextRoute() {
   const project = projectsQuery.data?.find((entry) => entry.id === projectId);
 
   return (
-    <div className="h-full overflow-auto bg-base-100">
-      <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4 pb-24 sm:px-6 md:pb-8">
+    <div className="h-full overflow-auto">
+      <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 pb-24 sm:px-6 md:pb-8">
         <WorkspaceTitle
           kind="context"
           title="شناخت کسب‌وکار و لحن برند"

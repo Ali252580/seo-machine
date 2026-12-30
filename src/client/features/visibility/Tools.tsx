@@ -66,7 +66,7 @@ export function Tools({ projectId, id }: { projectId: string; id: string }) {
     mutationFn: () => visibilityTools({ data: { projectId, id } }),
   });
   return (
-    <section className="space-y-2">
+    <section className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-4">
       <h2 className="font-bold">ابزارها</h2>
       <p>
         پیش‌نویس محلی است. روی سایت نصب نمی‌شود. FAQ فقط با پاسخ تأییدشدهٔ قابل

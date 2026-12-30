@@ -96,7 +96,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
             }}
           </controlsForm.Field>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 pt-3">
             <details className="min-w-0 w-full sm:flex-1">
               <summary className="text-sm cursor-pointer font-medium py-2">
                 کشور، تعداد نتایج و روش تحقیق

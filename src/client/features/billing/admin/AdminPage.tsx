@@ -293,7 +293,7 @@ export function AdminBillingPage() {
       <AdminNavigation active={active} account={accountId} />
       {(directory || ledger || report) && (
         <form
-          className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3"
+          className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3 rounded-2xl border border-base-300 bg-base-100 p-3"
           onSubmit={(event) => {
             event.preventDefault();
             setRange(draft);

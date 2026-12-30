@@ -109,14 +109,14 @@ export function TeamSettings() {
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-3 sm:p-5">
       <OwnershipOffer
         key={orgContextQuery.data?.organizationId}
         org={orgContextQuery.data?.organizationId}
         name={orgContextQuery.data?.organizationName}
         uid={session?.user?.id}
       />
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-bold">اعضا</h2>
         {canManageTeam ? (
           <button

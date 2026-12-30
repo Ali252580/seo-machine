@@ -225,7 +225,7 @@ export function BacklinksPage({
 
         {saved &&
           (!searchState.target || saved.domain === searchState.target) && (
-            <div className="rounded-xl border border-base-300 p-4 text-sm leading-7">
+            <div className="rounded-xl border border-base-300 bg-base-100 p-4 text-sm leading-7">
               آخرین گزارش ذخیره‌شدهٔ {saved.domain} با زیردامنه‌ها ·{" "}
               {new Date(saved.capturedAt).toLocaleDateString("fa-IR")}
               <br />

@@ -290,7 +290,7 @@ function AuditControls({
   const latest = preview?.latest,
     previous = preview?.previous ?? [];
   return (
-    <section className="flex items-center flex-wrap gap-x-4 gap-y-2 rounded-xl border border-base-300 p-3">
+    <section className="flex items-center flex-wrap gap-x-4 gap-y-2 rounded-2xl border border-base-300 bg-base-100 p-4">
       {!report && !selected && !loading && preview && (
         <div className="basis-full">
           <h2 className="font-bold text-base">اطلاعات برند تأیید شد</h2>

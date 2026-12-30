@@ -98,7 +98,7 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
     // draft, open form, or edit state can carry over to another project.
     <div key={projectId} className="space-y-4">
       <nav
-        className="grid grid-cols-2 sm:grid-cols-4 rounded-2xl border border-base-300 bg-base-200/60 gap-1 p-1.5 [&_button]:min-h-11"
+        className="grid grid-cols-2 sm:grid-cols-4 rounded-2xl border border-base-300 bg-base-100 gap-1 p-1.5 [&_button]:min-h-11"
         aria-label="اطلاعات پروژه"
       >
         {(
@@ -114,8 +114,8 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
             className={
               "rounded-xl py-3 px-1 text-sm " +
               (view === id
-                ? "shadow-sm text-primary bg-base-100 font-bold"
-                : "hover:bg-base-100/70")
+                ? "text-primary-content bg-primary font-bold"
+                : "hover:bg-base-200")
             }
             key={id}
             onClick={() => setView(id)}
@@ -128,9 +128,9 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
       </nav>
 
       <div hidden={view !== "overview"}>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <main className="min-w-0 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-base-300 bg-base-100 px-4 py-3">
               <span className="text-sm" role="status">
                 {initializationPending ? (
                   <>
@@ -146,11 +146,15 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
               </span>
               <button
                 type="button"
-                className="btn btn-outline min-h-11"
+                className="btn btn-outline btn-primary btn-sm min-h-11"
                 disabled={initializationPending}
                 onClick={() => initializeContext(projectId)}
               >
-                تحلیل دوباره با OpenAI
+                {initializationPending
+                  ? "در حال تحلیل…"
+                  : context.profile
+                    ? "تحلیل دوباره"
+                    : "تحلیل سایت"}
               </button>
             </div>
             {initializationError && (
@@ -172,15 +176,19 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
             />
           </main>
           <aside className="space-y-4 min-w-0">
+            <h2 className="font-bold text-base px-1">گزارش تحلیل و حافظه</h2>
             {!review && <RevisionReview projectId={projectId} />}
             {context.profile && (
-              <details className="border-y border-base-300 py-3">
+              <details className="rounded-2xl border border-base-300 bg-base-100 px-4 py-2">
                 <summary className="cursor-pointer min-h-11 content-center font-semibold text-primary">
                   صفحات بررسی‌شده (
                   {context.profile.pages.length.toLocaleString("fa")})
                 </summary>
                 {context.profile.pages.map((page, i) => (
-                  <div className="py-2 text-sm break-words" key={i}>
+                  <div
+                    className="border-t border-base-300 py-3 space-y-1 text-sm leading-6 wrap-anywhere"
+                    key={i}
+                  >
                     <a
                       className="link link-primary"
                       href={page.url}
@@ -198,25 +206,25 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
                 ))}
               </details>
             )}
-            <details className="lg:hidden">
-              <summary className="py-3 cursor-pointer">
-                وضعیت حافظهٔ پروژه
-              </summary>
-              <ProjectBrainPanel projectId={projectId} />
-            </details>
-            <div className="hidden lg:block">
+            <div className="rounded-2xl bg-base-100">
               <ProjectBrainPanel projectId={projectId} />
             </div>
           </aside>
         </div>
       </div>
-      <div hidden={view !== "rivals"}>
+      <div
+        hidden={view !== "rivals"}
+        className="rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-6"
+      >
         <CompetitorsSection
           projectId={projectId}
           competitors={context.competitors}
         />
       </div>
-      <div hidden={view !== "pages"} className="space-y-4">
+      <div
+        hidden={view !== "pages"}
+        className="space-y-4 [&>*]:rounded-2xl [&>*]:border [&>*]:border-base-300 [&>*]:bg-base-100 [&>*]:p-4"
+      >
         <ImportantPagesFromGsc
           projectId={projectId}
           keyPages={context.keyPages}
@@ -228,10 +236,7 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
             });
           }}
         />
-        <div
-          id="project-key-pages"
-          className="scroll-mt-6 rounded-lg border border-base-300 p-4"
-        >
+        <div id="project-key-pages" className="scroll-mt-6">
           <KeyPagesSection
             projectId={projectId}
             keyPages={context.keyPages}
@@ -240,7 +245,10 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
           />
         </div>
       </div>
-      <div hidden={view !== "more"} className="space-y-4">
+      <div
+        hidden={view !== "more"}
+        className="space-y-4 [&>*]:rounded-2xl [&>*]:border [&>*]:border-base-300 [&>*]:bg-base-100 [&>*]:p-4"
+      >
         <CustomSections
           projectId={projectId}
           customSections={context.customSections}

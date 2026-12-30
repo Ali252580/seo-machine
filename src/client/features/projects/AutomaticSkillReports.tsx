@@ -251,7 +251,7 @@ export function AutomaticSkillReports({ projectId }: { projectId: string }) {
               </Link>
             </p>
           )}
-          <div className="divide-y divide-base-300 rounded-xl border border-base-300">
+          <div className="divide-y divide-base-300 rounded-xl border border-base-300 bg-base-100">
             {group.skills.map((name) => {
               const run = find(name);
               return (

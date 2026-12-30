@@ -237,7 +237,7 @@ export function Findings({
   const rows = filterRows(report, f);
   const run = report.runs.find((x) => x.agent === f.agent);
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 rounded-2xl bg-base-100 border border-base-300 p-3 sm:p-5">
       <h2
         id="visibility-results"
         tabIndex={-1}

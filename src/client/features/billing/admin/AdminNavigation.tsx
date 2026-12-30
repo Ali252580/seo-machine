@@ -40,12 +40,14 @@ export function AdminNavigation({
     <>
       <button
         type="button"
-        className="btn btn-outline w-full justify-between min-h-11 md:hidden"
+        className="btn bg-base-100 border-base-300 w-full justify-between min-h-11 md:hidden"
         aria-controls="admin-sections"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? "بستن فهرست مدیریت" : "انتخاب بخش مدیریت"}
+        {expanded
+          ? "بستن فهرست مدیریت"
+          : (tabs.find(([id]) => id === active)?.[1] ?? "انتخاب بخش مدیریت")}
         <span aria-hidden>{expanded ? "−" : "+"}</span>
       </button>
       <nav

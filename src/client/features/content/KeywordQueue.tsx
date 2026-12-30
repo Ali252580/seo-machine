@@ -112,7 +112,7 @@ function PlanQueue({
   return (
     <article
       id={"plan-" + plan.id}
-      className="rounded-xl border border-base-300 p-3 space-y-2 scroll-mt-5 text-sm"
+      className="rounded-xl border border-base-300 bg-base-100 p-3 space-y-2 scroll-mt-5 text-sm"
     >
       <div className="flex flex-wrap justify-between gap-2">
         <h3 className="font-bold break-words">{plan.pages[0].keyword}</h3>
