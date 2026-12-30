@@ -16,22 +16,32 @@ import {
 import { relevantSupport, verifiedInventory } from "@/shared/clusterEvidence";
 const number = (value: number) => value.toLocaleString("fa-IR");
 
-export function PageEvidence({ page }: { page: DiscoveredClusterPage }) {
+export function PageEvidence({
+  page,
+  compact = false,
+}: {
+  page: DiscoveredClusterPage;
+  compact?: boolean;
+}) {
   return (
     <span className="block space-y-1 text-xs leading-6">
       <span className="flex flex-wrap gap-1">
         <span className="badge badge-sm badge-primary badge-soft">
           {pageTypeLabel(page)}
         </span>
-        {page.sources?.length
-          ? page.sources.map((source) => (
-              <span className="badge badge-sm badge-outline" key={source}>
-                {discoveryLabels[source]}
-              </span>
-            ))
-          : "منبع این صفحه در دریافت قبلی ثبت نشده است."}
+        {page.sources?.length ? (
+          page.sources.map((source) => (
+            <span className="badge badge-sm badge-outline" key={source}>
+              {discoveryLabels[source]}
+            </span>
+          ))
+        ) : compact ? (
+          <span className="text-base-content/70">منبع نامشخص</span>
+        ) : (
+          "منبع این صفحه در دریافت قبلی ثبت نشده است."
+        )}
       </span>
-      {page.bodyKind && (
+      {page.bodyKind && !(compact && page.bodyKind === "text") && (
         <span>
           {page.bodyKind === "text"
             ? "متن بررسی شد"

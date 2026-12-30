@@ -172,7 +172,7 @@ export function ArticlePreview({
     .replace(/>/g, "&gt;");
   const srcDoc = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>
     html{font-size:${fontSize}px}body{margin:0;background:#fff;color:#17222f;font:1rem/1.95 Tahoma,Arial,sans-serif;overflow-wrap:anywhere}
-    article{max-width:48rem;margin:auto;padding:clamp(16px,4vw,48px);padding-bottom:4rem}article>:first-child{margin-top:0}
+    article{max-width:48rem;margin:auto;padding:clamp(10px,4vw,48px);padding-bottom:4rem}article>:first-child{margin-top:0}
     h1,h2,h3{line-height:1.55;color:#10243a;text-wrap:balance}h1{font-size:clamp(1.45rem,4vw,2.1rem);margin:0 0 .75em}h2{font-size:1.36rem;margin:1.45em 0 .45em}h3{font-size:1.12rem;margin:1.35em 0 .4em}
     p{margin:0 0 1em}ul,ol{padding-inline-start:1.5em;margin-block:0 1.15em}li+li{margin-block-start:.35em}a{color:#14549b;text-underline-offset:.2em}
     pre{white-space:pre-wrap}table{display:block;max-width:100%;overflow-x:auto}img{max-width:100%;height:auto}

@@ -92,7 +92,7 @@ export function EditorPublishing(editor: ProjectEditorState) {
       <DraftPreview {...editor} />
       <section
         id="article-delivery"
-        className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 bg-base-100 p-4 sm:p-5 col-span-full"
+        className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 bg-base-100 p-2 sm:p-5 col-span-full"
       >
         <h2 className="flex items-center gap-2 text-lg font-bold">
           <PackageOpen size={20} className="text-primary" aria-hidden="true" />

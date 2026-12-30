@@ -142,11 +142,14 @@ export function ClusterPageDiscovery({
             discover.reset();
           }}
         />
-        <button className="btn btn-primary" disabled={blocked}>
+        <button
+          className="btn btn-primary max-w-full w-full sm:w-auto h-auto min-h-11 whitespace-normal py-2 leading-5"
+          disabled={blocked}
+        >
           {discover.isPending ? (
             <LoadingStatus>در حال شناسایی صفحه‌ها…</LoadingStatus>
           ) : source === "gsc" ? (
-            "پیدا کردن صفحات دیده‌شده در گوگل"
+            "دریافت صفحات از گوگل"
           ) : source === "sitemap" ? (
             "بررسی نقشهٔ سایت"
           ) : (

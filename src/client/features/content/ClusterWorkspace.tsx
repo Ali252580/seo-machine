@@ -308,7 +308,7 @@ export function ClusterWorkspace({
                   {[active.pillar, ...active.pages].map((page, index) => (
                     <li
                       key={page.url}
-                      className="flex flex-wrap items-center gap-3 py-3"
+                      className="flex flex-wrap items-start gap-2 py-3 sm:gap-3"
                     >
                       <span
                         className={`badge badge-sm shrink-0 ${index === 0 ? "badge-primary" : "badge-ghost"}`}
@@ -325,7 +325,7 @@ export function ClusterWorkspace({
                         >
                           {page.title}
                         </a>
-                        <PageEvidence page={page} />
+                        <PageEvidence page={page} compact />
                       </div>
                     </li>
                   ))}
