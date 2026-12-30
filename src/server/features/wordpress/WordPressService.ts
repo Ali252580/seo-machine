@@ -65,7 +65,7 @@ async function request<T>(
   const response = await fetch(url, {
     ...init,
     redirect: "manual", // Credentials must never follow a cross-origin redirect.
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(init ? 10_000 : 25_000),
     headers: {
       Authorization: authHeader(credentials),
       "Content-Type": "application/json",

@@ -121,48 +121,58 @@ export const checkTopicCoverage = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ context, data }) => {
-    const check = await loadSiteTopicCoverage(context.project);
-    const terms = [
-      ...new Set([data.keyword, ...(data.title ? [data.title] : [])]),
-    ];
-    const results = await Promise.all(terms.map(check));
-    const pages = results.flatMap((result) => result.pages);
-    const { metrics, gscStatus } = results[0];
-    let changes = new Map<string, number>();
-    if (metrics.length) {
-      try {
-        const daily = await GscService.getPerformance({
-          projectId: context.projectId,
-          dateRange: "last_28_days",
-          dimensions: ["date", "page"],
-          filters: [
-            {
-              dimension: "query",
-              operator: "equals",
-              expression: data.keyword,
-            },
-          ],
-          rowLimit: 1000,
-          type: "web",
-          dataState: "final",
-        });
-        if (daily.rows.length < 1000)
-          changes = positionChanges(daily.rows, daily.request.endDate);
-      } catch {
-        /* Leave trends unknown when the daily report cannot be read. */
-      }
-    }
-    return {
-      metrics: metrics.map((row) => ({
-        ...row,
-        change: changes.get(row.url) ?? null,
-      })),
-      gscStatus,
-      checked: results.every((result) => result.checked),
-      pages: [...new Map(pages.map((page) => [page.url, page])).values()],
-      sources: results[0].sources,
-    };
+    return collectCoverage(context, data);
   });
+async function collectCoverage(
+  context: {
+    projectId: string;
+    project: Parameters<typeof loadSiteTopicCoverage>[0];
+  },
+  data: { keyword: string; title?: string },
+  verifiedPages?: Parameters<typeof loadSiteTopicCoverage>[1],
+) {
+  const check = await loadSiteTopicCoverage(context.project, verifiedPages);
+  const terms = [
+    ...new Set([data.keyword, ...(data.title ? [data.title] : [])]),
+  ];
+  const results = await Promise.all(terms.map(check));
+  const pages = results.flatMap((result) => result.pages);
+  const { metrics, gscStatus } = results[0];
+  let changes = new Map<string, number>();
+  if (metrics.length) {
+    try {
+      const daily = await GscService.getPerformance({
+        projectId: context.projectId,
+        dateRange: "last_28_days",
+        dimensions: ["date", "page"],
+        filters: [
+          {
+            dimension: "query",
+            operator: "equals",
+            expression: data.keyword,
+          },
+        ],
+        rowLimit: 1000,
+        type: "web",
+        dataState: "final",
+      });
+      if (daily.rows.length < 1000)
+        changes = positionChanges(daily.rows, daily.request.endDate);
+    } catch {
+      /* Leave trends unknown when the daily report cannot be read. */
+    }
+  }
+  return {
+    metrics: metrics.map((row) => ({
+      ...row,
+      change: changes.get(row.url) ?? null,
+    })),
+    gscStatus,
+    checked: results.every((result) => result.checked),
+    pages: [...new Map(pages.map((page) => [page.url, page])).values()],
+    sources: results[0].sources,
+  };
+}
 
 export const readMergeSource = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -222,33 +232,49 @@ export const researchContentTarget = createServerFn({ method: "POST" })
           ),
         }
       : null;
-    const [phrases, stored, fresh, ranking, competition, memory] =
-      await Promise.all([
-        projectSuggestions(
-          {
-            projectId: context.projectId,
-            locationCode: context.project.locationCode,
-            languageCode: context.project.languageCode,
-          },
-          data.keyword,
-        ).catch(() => []),
-        readDiscoveredPages(context.projectId),
-        discoverWritingPages({
-          id: context.projectId,
-          domain: context.project.domain,
-        }),
-        loadLinkRanking(context.projectId),
-        import("@/server/features/rank-tracking/services/competitionReport")
-          .then(({ articleRivals }) =>
-            articleRivals(
-              context.projectId,
-              data.keyword,
-              context.project.domain ?? undefined,
-            ),
-          )
-          .catch(() => []),
-        optionalBrain(context.projectId, context.project.domain),
-      ]);
+    const [
+      phrases,
+      stored,
+      fresh,
+      ranking,
+      competition,
+      memory,
+      topicCoverage,
+    ] = await Promise.all([
+      projectSuggestions(
+        {
+          projectId: context.projectId,
+          locationCode: context.project.locationCode,
+          languageCode: context.project.languageCode,
+        },
+        data.keyword,
+      ).catch(() => []),
+      readDiscoveredPages(context.projectId),
+      discoverWritingPages({
+        id: context.projectId,
+        domain: context.project.domain,
+      }),
+      loadLinkRanking(context.projectId),
+      import("@/server/features/rank-tracking/services/competitionReport")
+        .then(({ articleRivals }) =>
+          articleRivals(
+            context.projectId,
+            data.keyword,
+            context.project.domain ?? undefined,
+          ),
+        )
+        .catch(() => []),
+      optionalBrain(context.projectId, context.project.domain),
+      // Reuse the successful WordPress search for both terms within this request.
+      collectCoverage(
+        context,
+        data,
+        evidence.wordpressChecked ? evidence.pages : undefined,
+      ).catch((error) => {
+        if (!data.targetPage) throw error;
+        return null;
+      }),
+    ]);
     const discovered = mergeDiscoveredPages([...stored, ...fresh.pages]);
     const brain = brainEvidence(memory, data.keyword);
     const synonyms = [
@@ -309,6 +335,7 @@ export const researchContentTarget = createServerFn({ method: "POST" })
     const internalLinks = await verifyArticleLinks(candidates, data.keyword);
     return {
       ...evidence,
+      ...(topicCoverage ? { topicCoverage } : {}),
       ...(projectNote ? { projectNote } : {}),
       ...(synonyms.length ? { synonyms } : {}),
       ...(googleIdeas.length ? { googleIdeas } : {}),

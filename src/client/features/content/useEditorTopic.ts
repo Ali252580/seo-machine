@@ -12,10 +12,7 @@ import {
   type Reading,
 } from "./researchQueries";
 import { useArticleDraft } from "@/client/features/content/useArticleDraft";
-import {
-  checkTopicCoverage,
-  researchContentTarget,
-} from "@/serverFunctions/contentResearch";
+import { researchContentTarget } from "@/serverFunctions/contentResearch";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { competingDrafts } from "./contentWorkspaceData";
 import { comparisonKey, pageIdentity } from "@/shared/articleCompetition";
@@ -106,14 +103,9 @@ export function useEditorTopic({
         queryKey: ["articleTopicReview", topic],
         staleTime: refresh ? 0 : 5 * 60 * 1000,
         queryFn: async () => {
-          const [evidence, coverage] = await Promise.all([
-            researchContentTarget({ data: topic }),
-            checkTopicCoverage({ data: topic }).catch((error) => {
-              if (!targetPage) throw error;
-              return null;
-            }),
-          ]);
-          return { key: topicKey, evidence, coverage };
+          const { topicCoverage: coverage, ...evidence } =
+            await researchContentTarget({ data: topic });
+          return { key: topicKey, evidence, coverage: coverage ?? null };
         },
       }),
   });

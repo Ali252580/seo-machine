@@ -19,10 +19,13 @@ import { exactQueryMetrics } from "@/shared/articleCompetition";
 import { clusterSearchTopic } from "@/shared/contentClusters";
 
 // Keep one inventory for all the keyword and title checks in a research run.
-export async function loadSiteTopicCoverage(project: {
-  id: string;
-  domain: string | null;
-}) {
+export async function loadSiteTopicCoverage(
+  project: {
+    id: string;
+    domain: string | null;
+  },
+  verifiedPages?: Awaited<ReturnType<typeof listWordPressPages>>,
+) {
   const [wp, gsc, stored, fresh, clusters, keyPages] = await Promise.all([
     getWordPressConnection(project.id),
     GscService.getConnection(project.id),
@@ -42,7 +45,7 @@ export async function loadSiteTopicCoverage(project: {
 
   return async (term: string) => {
     const [cms, performance] = await Promise.allSettled([
-      wp ? listWordPressPages(project.id, term) : [],
+      wp ? (verifiedPages ?? listWordPressPages(project.id, term)) : [],
       gsc
         ? GscService.getPerformance({
             projectId: project.id,
