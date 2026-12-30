@@ -14,6 +14,7 @@ import {
 import type { Report } from "@/server/features/visibility/audits";
 import { agents, catalog } from "@/shared/visibility/catalog";
 import { formatPersianDate } from "@/shared/format";
+import { shortPageLabel } from "@/shared/pageNames";
 
 function permitted(a: Report["access"][string] | undefined, total: number) {
   return (
@@ -84,11 +85,7 @@ function signal(report: Pick<Report, "runs">, rule: number) {
 }
 export function pageLabel(url: string) {
   try {
-    const path = decodeURIComponent(new URL(url).pathname)
-      .split("/")
-      .filter(Boolean)
-      .at(-1);
-    return path?.replace(/[-_]/g, " ") || "صفحهٔ اصلی";
+    return new URL(url).pathname === "/" ? "صفحهٔ اصلی" : shortPageLabel(url);
   } catch {
     return "مشاهدهٔ صفحه";
   }

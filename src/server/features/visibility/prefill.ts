@@ -142,6 +142,7 @@ export async function prefill(c: Scope) {
     })
     .slice(0, 47);
   return {
+    projectName: text(project.name),
     name,
     latin: /^[a-z][a-z0-9 .-]*$/i.test(project.name) ? text(project.name) : "",
     locale: project.locale === "fa" ? "fa-IR" : project.locale,

@@ -1,4 +1,4 @@
-import { prefill } from "@/server/features/visibility/prefill";
+import { proposeBrand } from "@/server/features/visibility/proposeBrand";
 import { filtersSchema } from "@/shared/visibility/filters";
 import { createServerFn } from "@tanstack/react-start";
 import { requireProjectContext } from "./middleware";
@@ -25,13 +25,16 @@ export const visibilityProfile = createServerFn({ method: "POST" })
     const c = await resolve(context);
     const saved = await current(c);
     return {
-      initial: saved ? null : await prefill(c),
       host: c.host,
       manage: c.manage,
       current: saved,
       suggestions: await suggestions(c),
     };
   });
+export const visibilityProposal = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(base)
+  .handler(async ({ context }) => proposeBrand(await resolve(context, true)));
 export const saveVisibility = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(

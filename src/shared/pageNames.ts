@@ -47,6 +47,9 @@ export function shortPageLabel(value: string) {
       label = value;
     }
   }
+  return compactPageLabel(label);
+}
+export function compactPageLabel(label: string) {
   const characters = Array.from(label);
   return characters.length > 55
     ? characters.slice(0, 54).join("") + "…"

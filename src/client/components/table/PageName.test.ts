@@ -22,6 +22,10 @@ function render(label?: string) {
   );
 }
 it("uses the supplied title before the project name and the readable slug", () => {
+  const long = render("خدمات تأسیسات ".repeat(9));
+  expect(long).toContain("…");
+  expect(long).not.toContain("خدمات تأسیسات ".repeat(7));
+  expect(long).toContain('href="' + url + '"');
   expect(render("عنوان اختصاصی")).toContain("عنوان اختصاصی");
   expect(render(url)).toContain("نمونه کارهای تراس سبز");
   expect(render()).toContain('href="' + url + '"');

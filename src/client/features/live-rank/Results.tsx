@@ -1,3 +1,4 @@
+import { PageName } from "@/client/components/table/PageName";
 import { reverse } from "remeda";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -70,7 +71,7 @@ function Evidence({ run }: { run: Run }) {
           className="block truncate link link-primary"
           title={hit.url}
         >
-          {num(hit.position)} · {hit.url}
+          {num(hit.position)} · <PageName url={hit.url} />
         </a>
       ))}
     </div>

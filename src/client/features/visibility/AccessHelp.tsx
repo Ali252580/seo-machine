@@ -1,3 +1,4 @@
+import { ExternalUrlCell } from "@/client/components/table/url";
 import type { Report } from "@/server/features/visibility/audits";
 import { useState } from "react";
 export function AccessHelp({ report }: { report: Report }) {
@@ -34,7 +35,7 @@ export function AccessHelp({ report }: { report: Report }) {
       {!report.sitemaps.length && <p>آدرسی در خزش ثبت نشده است.</p>}
       {report.sitemaps.map((url) => (
         <div key={url} className="break-all">
-          <bdi>{url}</bdi>{" "}
+          <ExternalUrlCell value={url} />{" "}
           <button
             type="button"
             className="underline"

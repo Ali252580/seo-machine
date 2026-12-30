@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { BrandPreview, fields, type Proposal } from "./BrandPreview";
 import {
   saveVisibility,
+  visibilityProposal,
   type visibilityProfile,
 } from "@/serverFunctions/visibility";
 import {
@@ -15,22 +17,6 @@ const split = (s: string) =>
     .split(/\n/)
     .map((x) => x.trim())
     .filter(Boolean);
-const fields = [
-  ["name", "نام فارسی"],
-  ["latin", "نام لاتین"],
-  ["locale", "زبان"],
-  ["market", "بازار هدف"],
-  ["activity", "نوع فعالیت"],
-  ["description", "توضیح مستند"],
-  ["about", "نشانی درباره ما (اختیاری)"],
-  ["contact", "نشانی تماس"],
-  ["aliases", "نام‌های دیگر"],
-  ["services", "خدمات"],
-  ["regions", "مناطق فعالیت"],
-  ["social", "پیوندهای عمومی تأییدشده"],
-  ["competitors", "رقبا · نام | دامنه"],
-  ["pages", "صفحات اولویت‌دار · نشانی | موضوع | سؤال | پاسخ قابل مشاهده"],
-] as const;
 const lists = new Set([
   "aliases",
   "services",
@@ -39,23 +25,59 @@ const lists = new Set([
   "pages",
   "competitors",
 ]);
-export function ProfileForm({
+type Props = {
+  data: Data;
+  projectId: string;
+  account?: string;
+  onSaved: () => void;
+};
+export function ProfileForm(props: Props) {
+  const { data, projectId, account } = props;
+  const version = data.current?.version ?? 0;
+  const proposal = useQuery({
+    queryKey: ["brand-proposal", account, projectId, data.host, version],
+    queryFn: () => visibilityProposal({ data: { projectId } }),
+    enabled: data.manage,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  if (data.manage && proposal.isFetching)
+    return (
+      <section
+        id="visibility-brand"
+        role="status"
+        className="rounded-xl border border-base-300 p-4"
+      >
+        <span className="loading loading-spinner loading-sm align-middle ms-1" />{" "}
+        در حال خواندن صفحات عمومی سایت و بررسی اطلاعات برند…
+      </section>
+    );
+  const fresh =
+    proposal.data?.version === version && proposal.data?.host === data.host
+      ? proposal.data.profile
+      : undefined;
+  return (
+    <Editor {...props} fresh={fresh} retry={() => void proposal.refetch()} />
+  );
+}
+function Editor({
   data,
   projectId,
   onSaved,
-}: {
-  data: Data;
-  projectId: string;
-  onSaved: () => void;
-}) {
+  fresh,
+  retry,
+}: Props & { fresh?: Proposal; retry: () => void }) {
   const p = data.current?.profile;
-  const base = p ?? data.initial;
+  const [original, setOriginal] = useState(false);
+  const base = (!original && fresh) || p;
   const initial: Partial<
     Record<(typeof fields)[number][0], string | string[]>
   > = {
     ...base,
-    locale: base?.locale ?? "fa-IR",
-    market: base?.market ?? "ایران",
+    ...(!base ? { locale: "fa-IR", market: "ایران" } : {}),
     competitors: (p?.competitors ?? data.suggestions)
       .map((x) => (x.name ?? x.domain) + " | " + x.domain)
       .join("\n"),
@@ -69,7 +91,8 @@ export function ProfileForm({
       )
       .join("\n"),
   };
-  const [draft, setDraft] = useState<Profile>();
+  const [dirty, setDirty] = useState(false);
+  const [conflict, setConflict] = useState("");
   const [invalid, setInvalid] = useState("");
   const save = useMutation({
     mutationFn: (profile: Profile) =>
@@ -77,33 +100,73 @@ export function ProfileForm({
         data: { projectId, profile, expected: data.current?.version ?? 0 },
       }),
     onSuccess: () => {
-      setDraft(undefined);
       onSaved();
     },
   });
   return (
     <details
       id="visibility-brand"
-      open={!p}
+      open={!p || !!fresh}
       className="rounded-2xl border border-base-300 bg-base-100 p-4"
     >
       <summary className="cursor-pointer font-bold">
-        {p
-          ? "اطلاعات برند · " + p.name + " · نسخهٔ " + data.current?.version
-          : "تأیید اطلاعات برند"}
+        {fresh && !original
+          ? "پیشنهاد خودکار برند · " + fresh.name
+          : p
+            ? "اطلاعات برند · " + p.name + " · نسخهٔ " + data.current?.version
+            : "تأیید اطلاعات برند"}
       </summary>
-      {!p && data.initial && (
-        <p className="my-3 text-sm" role="status">
-          اطلاعات پیشنهادی را بررسی کنید و بخش‌های خالی را تکمیل کنید.
+      {data.manage && !fresh && (
+        <p role="alert">
+          برای تکمیل خودکار، محتوای کافی از سایت دریافت نشد.{" "}
+          {p && "نسخهٔ تأییدشده حفظ شده است."}{" "}
+          <button
+            type="button"
+            className="btn btn-ghost text-primary"
+            onClick={retry}
+            disabled={dirty}
+          >
+            تلاش دوباره
+          </button>
         </p>
       )}
-      <p className="my-3 text-sm">
-        فقط اطلاعات عمومی و تأییدشده وارد کنید. برای فهرست‌ها هر مورد را در یک
-        سطر بنویسید. سؤال و پاسخ اختیاری‌اند.
-      </p>
+      {fresh && p && (
+        <div className="flex flex-wrap gap-2 items-center justify-between my-2">
+          <p>
+            نسخهٔ {data.current?.version} با نام <bdi>{p.name}</bdi> تا تأیید
+            نهایی تغییری نمی‌کند.
+          </p>
+          <button
+            className="btn btn-sm btn-outline"
+            type="button"
+            disabled={dirty || save.isPending}
+            onClick={() => {
+              setOriginal(!original);
+              setInvalid("");
+            }}
+          >
+            {original ? "مشاهدهٔ پیشنهاد سایت" : "مشاهدهٔ نسخهٔ فعلی"}
+          </button>
+        </div>
+      )}
+      {base && !dirty && (
+        <BrandPreview
+          base={base}
+          original={original}
+          fresh={fresh}
+          data={data}
+          initial={initial}
+        />
+      )}
       <form
+        key={original ? "saved" : "proposal"}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && e.target instanceof HTMLInputElement)
+            e.preventDefault();
+        }}
         onChange={() => {
-          setDraft(undefined);
+          setDirty(true);
+          setConflict("");
           setInvalid("");
         }}
         onSubmit={(e) => {
@@ -139,75 +202,87 @@ export function ProfileForm({
             );
             return;
           }
-          setDraft(result.data);
+          const warning = ambiguous(result.data)
+            .map((x) => x.name)
+            .join("، ");
+          if (warning && warning !== conflict) {
+            setConflict(warning);
+            return;
+          }
+          save.mutate(result.data);
         }}
       >
-        <fieldset
-          disabled={!data.manage || save.isPending}
-          className="grid min-w-0 gap-4 md:grid-cols-2"
-        >
-          {fields.map(([key, label]) => {
-            const v = initial[key];
-            return (
-              <label
-                key={key}
-                className={
-                  "grid min-w-0 gap-1 text-sm " +
-                  (["description", "pages"].includes(key)
-                    ? "md:col-span-2"
-                    : "")
-                }
-              >
-                {label}
-                {lists.has(key) || key === "description" ? (
-                  <textarea
-                    dir="auto"
-                    className="textarea min-w-0 w-full"
-                    rows={key === "pages" ? 4 : 2}
-                    name={key}
-                    defaultValue={Array.isArray(v) ? v.join("\n") : (v ?? "")}
-                  />
-                ) : (
-                  <input
-                    className="input min-w-0 w-full"
-                    dir={
-                      ["about", "contact", "latin", "locale"].includes(key)
-                        ? "ltr"
-                        : "auto"
-                    }
-                    name={key}
-                    defaultValue={v ?? ""}
-                  />
-                )}
-              </label>
-            );
-          })}
-          {data.manage && (
-            <button className="btn btn-primary">بازبینی اطلاعات</button>
-          )}
-        </fieldset>
-      </form>
-      {draft && (
-        <div className="space-y-2 py-3">
-          <p>
-            نام‌های مشابه رقبا ·{" "}
-            {ambiguous(draft)
-              .map((x) => x.name)
-              .join("، ") || "موردی پیدا نشد"}
+        <details open={!base || dirty} className="my-3">
+          <summary className="cursor-pointer font-semibold text-primary">
+            {data.manage ? "ویرایش اطلاعات (اختیاری)" : "جزئیات اطلاعات"}
+          </summary>
+          <p className="mb-3">
+            برای فهرست‌ها هر مورد را در یک سطر بنویسید. سؤال و پاسخ اختیاری‌اند.
           </p>
-          <p>
-            منبع همهٔ فیلدها تأیید مدیر پروژه است. تأیید می‌کنید این اطلاعات
-            عمومی و نام‌ها درست‌اند؟
-          </p>
-          <button
-            disabled={save.isPending}
-            onClick={() => save.mutate(draft)}
-            className="btn btn-primary"
+          <fieldset
+            disabled={!data.manage || save.isPending}
+            className="grid min-w-0 gap-4 md:grid-cols-2"
           >
-            {save.isPending ? "در حال ذخیره…" : "تأیید و ذخیرهٔ نسخه"}
-          </button>
-        </div>
-      )}
+            {fields.map(([key, label]) => {
+              const v = initial[key];
+              return (
+                <label
+                  key={key}
+                  className={
+                    "grid min-w-0 gap-1 text-sm " +
+                    (["description", "pages"].includes(key)
+                      ? "md:col-span-2"
+                      : "")
+                  }
+                >
+                  {label}
+                  {lists.has(key) || key === "description" ? (
+                    <textarea
+                      dir="auto"
+                      className="textarea min-w-0 w-full"
+                      rows={key === "pages" ? 4 : 2}
+                      name={key}
+                      defaultValue={Array.isArray(v) ? v.join("\n") : (v ?? "")}
+                    />
+                  ) : (
+                    <input
+                      className="input min-w-0 w-full"
+                      dir={
+                        ["about", "contact", "latin", "locale"].includes(key)
+                          ? "ltr"
+                          : "auto"
+                      }
+                      name={key}
+                      defaultValue={v ?? ""}
+                    />
+                  )}
+                </label>
+              );
+            })}
+          </fieldset>
+        </details>
+        {data.manage && (!p || dirty || (!original && fresh)) && (
+          <div className="flex gap-3 flex-wrap items-center">
+            {conflict ? (
+              <p role="alert">
+                نام مشابه در فهرست رقبا · {conflict} — برای ادامه دوباره تأیید
+                کنید.
+              </p>
+            ) : (
+              <p>
+                با تأیید شما، اطلاعات عمومی برند در همین پروژه ذخیره می‌شود.
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={save.isPending || save.isSuccess}
+              className="btn btn-primary"
+            >
+              {save.isPending ? "در حال ذخیره…" : "تأیید نهایی و ذخیره"}
+            </button>
+          </div>
+        )}
+      </form>
       {(invalid || save.isError) && (
         <p role="alert">
           {invalid ||

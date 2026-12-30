@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect } from "react";
 import {
   cleanPageTitle,
+  compactPageLabel,
   pageNameKey,
   shortPageLabel,
 } from "@/shared/pageNames";
@@ -23,7 +24,11 @@ export function PageName({
   }, [request, explicit]);
   return (
     <bdi>
-      {explicit || names?.lookup.get(pageNameKey(url)) || shortPageLabel(url)}
+      {compactPageLabel(
+        explicit ||
+          cleanPageTitle(names?.lookup.get(pageNameKey(url))) ||
+          shortPageLabel(url),
+      )}
     </bdi>
   );
 }

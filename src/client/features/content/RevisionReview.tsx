@@ -1,12 +1,6 @@
 import { z } from "zod";
 import { useEffect, useState } from "react";
-function readablePath(raw: string) {
-  try {
-    return decodeURI(new URL(raw).pathname).slice(-95);
-  } catch {
-    return "مشاهدهٔ صفحه";
-  }
-}
+import { shortPageLabel as readablePath } from "@/shared/pageNames";
 const readRevisionPage = async (args: {
   data: { projectId: string; url: string };
 }) => (await import("@/serverFunctions/projectContext")).readRevisionPage(args);

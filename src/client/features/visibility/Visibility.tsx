@@ -84,6 +84,12 @@ export function Visibility({ projectId }: { projectId: string }) {
           {!profile.data.manage && (
             <p>فقط مشاهده · ویرایش و خروجی در اختیار مدیر پروژه است.</p>
           )}
+          <ProfileForm
+            data={profile.data}
+            account={account}
+            projectId={projectId}
+            onSaved={() => void profile.refetch()}
+          />
           {profile.data.current ? (
             <Workspace
               projectId={projectId}
@@ -101,11 +107,6 @@ export function Visibility({ projectId }: { projectId: string }) {
               </p>
             </section>
           )}
-          <ProfileForm
-            data={profile.data}
-            projectId={projectId}
-            onSaved={() => void profile.refetch()}
-          />
         </div>
       )}
     </main>
