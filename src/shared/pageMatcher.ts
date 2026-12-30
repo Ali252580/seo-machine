@@ -46,7 +46,7 @@ export function pageMatcher(domain: string, pages: Page[]) {
       return text ? [{ url: p.url, text, words: tokens(text) }] : [];
     });
   });
-  return (keyword: string) => {
+  return (keyword: string, onMatch?: (url: string, score: number) => void) => {
     const key = normalizeTopicText(keyword);
     const query = tokens(key);
     const core = query.filter((t) => !cities.has(t));
@@ -58,7 +58,8 @@ export function pageMatcher(domain: string, pages: Page[]) {
         !direct &&
         core.length >= 2 &&
         core.every((t) => p.words.includes(t)) &&
-        !p.words.some((t) => cities.has(t) && !query.includes(t)) &&
+        (!query.some((t) => cities.has(t)) ||
+          !p.words.some((t) => cities.has(t) && !query.includes(t))) &&
         (query.every((t) => p.words.includes(t)) ||
           core.some((t) => ["قیمت", "تصاویر"].includes(t)));
       if (!direct && !related) continue;
@@ -66,6 +67,7 @@ export function pageMatcher(domain: string, pages: Page[]) {
         (exact ? 100 : direct ? 70 : 40) +
         query.filter((t) => p.words.includes(t)).length * 3 -
         p.words.length;
+      onMatch?.(p.url, score);
       if (!best || score > best.score) best = { url: p.url, score, related };
     }
     return best;

@@ -8,6 +8,9 @@ const draftRecord = z.object({
   reservedTopic: z.unknown(),
 });
 export const contentWorkspaceSearch = z.object({
+  keywordId: z.string().max(120).optional(),
+  targetId: z.string().max(2048).optional(),
+  briefId: z.string().max(200).optional(),
   automationRef: z
     .string()
     .regex(/^[a-f0-9]{64}$/)

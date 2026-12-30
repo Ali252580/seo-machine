@@ -1,3 +1,4 @@
+import { ScopeNote } from "./ScopeNote";
 import {
   WorkspaceTitle,
   headerAction,
@@ -19,27 +20,27 @@ import { SearchPerformanceLoadingState } from "@/client/features/search-performa
 import { TotalsCards } from "@/client/features/search-performance/SearchPerformanceParts";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
-import {
-  ALL,
-  DEVICE_LABELS,
-  usePerformanceReport,
-} from "./usePerformanceReport";
+import { usePerformanceReport } from "./usePerformanceReport";
 import { SearchFilters } from "./SearchFilters";
 import { PerformanceResults } from "./PerformanceResults";
 export function SearchPerformancePage({
   projectId,
   initialPage,
+  initialCountry,
 }: {
   projectId: string;
   initialPage?: string;
+  initialCountry?: string;
 }) {
-  const state = usePerformanceReport({ projectId, initialPage });
+  const state = usePerformanceReport({
+    projectId,
+    initialPage,
+    initialCountry,
+  });
   const {
     active,
     setView,
     allowPriorities,
-    device,
-    country,
     showFilters,
     setShowFilters,
     focusedPage,
@@ -155,16 +156,7 @@ export function SearchPerformancePage({
         ) : (
           <>
             <div className="rounded-xl border border-base-300 bg-base-100 px-3 py-2 text-xs leading-6 text-base-content/80 flex flex-wrap justify-between gap-x-4">
-              <span>
-                بازهٔ گزارش{" "}
-                <time dateTime={report.range.startDate}>
-                  {formatPersianDate(report.range.startDate)}
-                </time>
-                {" تا "}
-                <time dateTime={report.range.endDate}>
-                  {formatPersianDate(report.range.endDate)}
-                </time>
-              </span>
+              {report.scope && <ScopeNote scope={report.scope} />}
               <span>
                 دورهٔ مقایسه{" "}
                 <time dateTime={report.range.prevStartDate}>
@@ -176,17 +168,11 @@ export function SearchPerformancePage({
                 </time>
               </span>
             </div>
+
             <TotalsCards report={report} />
             <SearchAlerts projectId={projectId} />
             <p className="text-sm leading-7 text-base-content/70">
-              دادهٔ نهایی جست‌وجوی وب ·{" "}
-              {country === ALL
-                ? "همه کشورها"
-                : country === "irn"
-                  ? "ایران"
-                  : country.toUpperCase()}{" "}
-              · {device === ALL ? "همه دستگاه‌ها" : DEVICE_LABELS[device]}
-              {" · "}تغییر نرخ کلیک به واحد درصد نمایش داده می‌شود.
+              تغییر نرخ کلیک به واحد درصد نمایش داده می‌شود.
             </p>
             {report.pageRegex && (
               <p className="text-sm leading-7 text-base-content/70">

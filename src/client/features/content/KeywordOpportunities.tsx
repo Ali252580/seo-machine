@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { clusterSearchTopic } from "@/shared/contentClusters";
 import { useState } from "react";
 import { getKeywordOpportunities } from "@/serverFunctions/contentResearch";
-import { contentTopicSearch } from "./contentWorkspaceData";
+import { TopicTarget } from "./TopicTarget";
 
 export function KeywordOpportunities({ projectId }: { projectId: string }) {
   const [filter, setFilter] = useState("all");
@@ -116,17 +116,13 @@ export function KeywordOpportunities({ projectId }: { projectId: string }) {
                         })}
                   </p>
                 </div>
-                <Link
-                  className="btn btn-sm btn-outline"
-                  to="/p/$projectId/content"
-                  params={{ projectId }}
-                  search={{
-                    ...contentTopicSearch(r.keyword, r.page),
-                    brief: r.reason,
-                  }}
-                >
-                  {r.page ? "بررسی همین صفحه" : "بررسی پوشش موضوع"}
-                </Link>
+                <TopicTarget
+                  projectId={projectId}
+                  keyword={r.keyword}
+                  keywordId={r.keywordId}
+                  target={r.target}
+                  reason={r.reason}
+                />
               </div>
             ))}
             {!rows.length && (

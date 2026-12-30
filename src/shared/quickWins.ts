@@ -2,6 +2,18 @@ import { sort } from "remeda";
 import type { QueryPair } from "./queryInsights";
 
 export function actionFor(row: QueryPair) {
+  if (row.impressions < 10)
+    return {
+      label: "فقط پایش",
+      advice:
+        "کمتر از ۱۰ نمایش ثبت شده است. پیش از تغییر صفحه، دادهٔ بیشتری جمع کنید.",
+    };
+  if (row.position < 4)
+    return {
+      label: "حفاظت از صفحه",
+      advice:
+        "جایگاه صفحه بالاست. تغییرات را محدود نگه دارید و نتیجه را پس از اجرا بسنجید.",
+    };
   if (row.position > 10)
     return {
       label: "ورود به ۱۰ نتیجهٔ اول",
@@ -27,7 +39,12 @@ export function actionFor(row: QueryPair) {
   };
 }
 
-export function quickWins(pairs: QueryPair[], minimum: number) {
+export type Preset = "standard" | "small" | "protect" | "lowCtr" | "near";
+export function quickWins(
+  pairs: QueryPair[],
+  minimum: number,
+  preset: Preset = "standard",
+) {
   const seen = new Set<string>();
   const valid = pairs.filter((r) => {
     if (
@@ -47,13 +64,18 @@ export function quickWins(pairs: QueryPair[], minimum: number) {
     seen.add(key);
     return true;
   });
-  const selected = valid.filter(
-    (r) =>
-      r.position >= 4 &&
-      r.position <= 15 &&
-      r.impressions >= minimum &&
-      r.clicks < r.impressions,
-  );
+  const selected = valid.filter((r) => {
+    if (r.impressions < minimum || r.position <= 0 || r.clicks >= r.impressions)
+      return false;
+    if (preset === "protect") return r.position < 4;
+    if (preset === "small") return r.position >= 4 && r.position <= 20;
+    if (preset === "near") return r.position > 10 && r.position <= 20;
+    if (preset === "lowCtr")
+      return (
+        r.position >= 4 && r.position <= 10 && r.clicks / r.impressions <= 0.02
+      );
+    return r.position >= 4 && r.position <= 15;
+  });
   const rows = sort(
     selected,
     (a, b) =>

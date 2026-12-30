@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { keepStoredIssue } from "@/server/lib/audit/issues/storedCanonical";
-import { normalizeEscapes } from "@/shared/urlEscapes";
+export { pageIdentity } from "@/shared/urlEscapes";
+import { pageIdentity } from "@/shared/urlEscapes";
 import { z } from "zod";
 export const originSchema = z.object({
   issueId: z.string(),
@@ -19,15 +20,7 @@ type Issue = {
 };
 export const digest = (x: unknown) =>
   createHash("sha256").update(JSON.stringify(x)).digest("hex");
-export function pageIdentity(raw: string) {
-  try {
-    const u = new URL(raw);
-    u.hash = "";
-    return normalizeEscapes(u.href);
-  } catch {
-    return "";
-  }
-}
+
 export function evidenceFor(auditId: string, issue: Issue): Origin {
   const fields = {
     issueId: issue.id,

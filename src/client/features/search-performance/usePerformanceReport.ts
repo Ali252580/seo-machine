@@ -128,9 +128,11 @@ function exactPageFocus(
 export function usePerformanceReport({
   projectId,
   initialPage,
+  initialCountry,
 }: {
   projectId: string;
   initialPage?: string;
+  initialCountry?: string;
 }) {
   const queryClient = useQueryClient();
   const [range, setRange] =
@@ -138,7 +140,7 @@ export function usePerformanceReport({
   const [device, setDevice] = useState<SearchPerformanceDevice | typeof ALL>(
     ALL,
   );
-  const [country, setCountry] = useState<string>("irn");
+  const [country, setCountry] = useState<string>(initialCountry ?? "irn");
   const [showFilters, setShowFilters] = useState(false);
   const [pageRegex, setPageRegex] = useState<PageRegexFilter>();
   const [focusedPage, setFocusedPage] = useState(() =>

@@ -1,3 +1,4 @@
+import { scopeMeta } from "@/shared/searchViews";
 import { observeDay } from "@/server/billing/product-days";
 import type { z } from "zod";
 import { queryPatterns } from "@/shared/queryInsights";
@@ -196,6 +197,22 @@ export const getQuickWins = createServerFn({ method: "POST" })
     }
   });
 
+function queryPageDataset(
+  projectId: string,
+  range: { startDate: string; endDate: string },
+  filters: ReturnType<typeof buildGscFilters>["filters"],
+  startRow = 0,
+) {
+  return GscService.getPerformance({
+    projectId,
+    ...range,
+    filters,
+    dimensions: ["query", "page"],
+    dataState: "final",
+    ...(startRow ? { startRow } : {}),
+    rowLimit: STRIKING_DISTANCE_FETCH_LIMIT,
+  });
+}
 async function readQueryPairs(
   projectId: string,
   data: z.output<typeof queryInsightInputSchema>,
@@ -209,15 +226,12 @@ async function readQueryPairs(
       operator: "includingRegex",
       expression,
     });
-  const { rows, siteUrl } = await GscService.getPerformance({
+  const { rows, siteUrl } = await queryPageDataset(
     projectId,
-    ...current,
+    current,
     filters,
-    dimensions: ["query", "page"],
-    dataState: "final",
-    startRow: data.startRow,
-    rowLimit: 1000,
-  });
+    data.startRow,
+  );
   const entries = rows.flatMap((row) => {
     const [query, page] = row.keys ?? [];
     if (
@@ -240,6 +254,7 @@ async function readQueryPairs(
   });
   return {
     entries,
+    scope: scopeMeta(siteUrl, data, current, rows.length, 1000),
     siteUrl,
     range: current,
     next: rows.length === 1000 ? data.startRow + rows.length : null,
@@ -274,12 +289,7 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
           dimensions: ["date"],
           rowLimit: DAILY_ROW_LIMIT,
         }),
-        GscService.getPerformance({
-          ...input,
-          ...range,
-          dimensions: ["query", "page"],
-          rowLimit: STRIKING_DISTANCE_FETCH_LIMIT,
-        }),
+        queryPageDataset(context.projectId, range, filters),
         GscService.getPerformance({
           ...input,
           ...range,
@@ -293,6 +303,13 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
         await observeDay(context.userId, "report_completed");
       return {
         connected: true as const,
+        scope: scopeMeta(
+          current.siteUrl,
+          data,
+          range,
+          queryPages.rows.length,
+          STRIKING_DISTANCE_FETCH_LIMIT,
+        ),
         range: {
           ...range,
           prevStartDate: prev.startDate,

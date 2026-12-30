@@ -1,4 +1,4 @@
-import { contentTopicSearch } from "@/client/features/content/contentWorkspaceData";
+import { SavedTarget } from "../content/TopicTarget";
 import { ClickCost } from "@/client/components/ClickCost";
 import {
   createColumnHelper,
@@ -7,7 +7,7 @@ import {
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table";
-import { FilePenLine, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMemo } from "react";
 import {
   AppDataTable,
@@ -77,19 +77,7 @@ export function SavedKeywordsTable({
             return (
               <span className="text-xs opacity-70">نیاز به ویرایش کلمه</span>
             );
-          return (
-            <Link
-              className="btn btn-sm btn-soft btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 font-medium whitespace-nowrap focus-visible:outline-2"
-              aria-label={"ساخت مقاله از " + keyword}
-              to="/p/$projectId/content"
-              params={{ projectId }}
-              search={contentTopicSearch(keyword)}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <FilePenLine size={16} aria-hidden="true" />
-              ساخت مقاله
-            </Link>
-          );
+          return <SavedTarget projectId={projectId} row={row.original} />;
         },
       }),
       columnHelper.accessor("intent", {

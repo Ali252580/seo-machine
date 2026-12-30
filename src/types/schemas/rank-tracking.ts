@@ -27,6 +27,13 @@ export type RankCheckTriggerResult =
     };
 
 export interface RankTrackingDeviceResult {
+  observation?: {
+    status: "FOUND" | "NOT_IN_OBSERVED_DEPTH" | "INSUFFICIENT_RESULTS";
+    actualListings: number | null;
+    depth: number;
+    runId: string;
+    source: string | null;
+  };
   checkedAt?: string | null;
   position: number | null;
   previousPosition: number | null;

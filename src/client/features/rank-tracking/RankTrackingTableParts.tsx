@@ -62,39 +62,54 @@ export function DeviceRankCell({
 }: {
   result: RankTrackingDeviceResult;
 }) {
+  const obs = result.observation;
+  if (!obs) return <RankValue result={result} />;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <RankValue result={result} />
+      <details className="text-xs font-normal">
+        <summary className="cursor-pointer text-base-content/70 py-1">
+          {obs.actualListings == null
+            ? "عمق نامشخص"
+            : obs.actualListings.toLocaleString("fa") +
+              " از " +
+              obs.depth.toLocaleString("fa") +
+              " نتیجه"}
+        </summary>
+        <div className="whitespace-normal leading-6">
+          {obs.source ?? "منبع ثبت نشده"} ·{" "}
+          {result.checkedAt &&
+            new Date(result.checkedAt).toLocaleString("fa-IR", {
+              timeZone: "Asia/Tehran",
+            })}
+          <bdi className="block break-all" title={obs.runId}>
+            {obs.runId.slice(0, 8)}
+          </bdi>
+        </div>
+      </details>
+    </div>
+  );
+}
+function RankValue({ result }: { result: RankTrackingDeviceResult }) {
   const { position, previousPosition } = result;
-
   // No snapshot is different from a completed search with no matching URL.
   if (position === null && !result.checkedAt) {
     return <span className="text-xs text-base-content/50">بررسی نشده</span>;
   }
 
-  if (position === null && previousPosition === null) {
+  if (position === null) {
+    if (result.observation?.status !== "NOT_IN_OBSERVED_DEPTH")
+      return (
+        <span className="text-xs text-base-content/75">
+          دادهٔ کافی یافت نشد
+        </span>
+      );
     return (
-      <span
-        className="text-xs text-base-content/60"
-        title="در نتایج بررسی‌شده نشانی سایت پیدا نشد؛ این به معنی حذف از گوگل نیست."
-      >
-        یافت نشد
+      <span className="text-xs">
+        در {result.observation.depth.toLocaleString("fa")} نتیجه دیده نشد
       </span>
     );
   }
-
-  // Was ranking, now lost
-  if (position === null && previousPosition !== null) {
-    return (
-      <span className="inline-flex items-center gap-1.5">
-        <span className="font-mono text-xs text-base-content/40 w-6 text-right">
-          {previousPosition}
-        </span>
-        <span className="text-base-content/30">→</span>
-        <span className="font-mono rounded px-1.5 py-0.5 text-xs font-semibold bg-error/20 text-error">
-          یافت نشد
-        </span>
-      </span>
-    );
-  }
-
   // First check — no previous data
   if (previousPosition === null) {
     return <span className="font-mono">{position}</span>;

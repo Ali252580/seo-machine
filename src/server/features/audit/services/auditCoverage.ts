@@ -1,5 +1,20 @@
 import { storedField } from "../../storedFields";
 import { nodeCrawlStateSchema } from "./nodeCrawlState";
+export function savedCrawl(config: string) {
+  try {
+    return nodeCrawlStateSchema.safeParse(storedField(config, "crawl")).data;
+  } catch {
+    return undefined;
+  }
+}
+export function population(config: string) {
+  const crawl = savedCrawl(config);
+  return {
+    pending: crawl?.pending.length ?? null,
+    skipped: crawl?.skippedRobots ?? null,
+    discovered: crawl?.seen.length ?? null,
+  };
+}
 export function auditCoverage(
   config: string,
   pages: {
@@ -10,9 +25,7 @@ export function auditCoverage(
   }[],
   issues: { pageUrl: string; issueType: string; detailsJson: string | null }[],
 ) {
-  const crawl = nodeCrawlStateSchema.safeParse(
-    storedField(config, "crawl"),
-  ).data;
+  const crawl = savedCrawl(config);
   const broken = new Map(
     pages
       .filter((p) => p.fetchClass === "ok" && p.statusCode === 404)

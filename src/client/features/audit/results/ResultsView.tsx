@@ -1,3 +1,4 @@
+import { Retest } from "./Retest";
 import { useMemo, type ReactNode } from "react";
 import { AuditRepairs } from "./AuditRepairs";
 import { AuditProgressPanel } from "./AuditProgressPanel";
@@ -90,7 +91,12 @@ export function ResultsView({
       />
 
       {activeTab === "issues" && data.progress && (
-        <AuditProgressPanel report={data.progress} />
+        <>
+          <AuditProgressPanel report={data.progress} />
+          {data.progress.counts.unknown > 0 && (
+            <Retest key={audit.id} projectId={projectId} auditId={audit.id} />
+          )}
+        </>
       )}
       {activeTab === "issues" &&
         !data.progress &&

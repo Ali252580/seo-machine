@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { defaultFilters, positionTrend } from "@/shared/searchViews";
+import { ScopeNote } from "../search-performance/ScopeNote";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
@@ -30,15 +33,19 @@ import type {
 export function GscCard({
   projectId,
   connected,
+  initial = "irn",
 }: {
+  initial?: "irn" | "ALL";
   projectId: string;
   connected: boolean;
 }) {
+  const [market, setMarket] = useState<"irn" | "ALL">(initial);
+  const filters = defaultFilters(market);
   const reportQuery = useQuery({
-    queryKey: ["dashboardGscReport", projectId],
+    queryKey: ["searchPerformance", projectId, filters],
     queryFn: () =>
       getSearchPerformanceReport({
-        data: { projectId, dateRange: "last_28_days" },
+        data: { projectId, ...filters },
       }),
     enabled: connected,
   });
@@ -54,6 +61,10 @@ export function GscCard({
   }
 
   const report = reportQuery.data;
+  const trend =
+    report?.connected && report.hasPreviousData
+      ? positionTrend(report.prevTotals.position, report.totals.position)
+      : null;
 
   return (
     <CardShell
@@ -62,6 +73,7 @@ export function GscCard({
       action={
         <Link
           to="/p/$projectId/search-performance"
+          search={{ market }}
           params={{ projectId }}
           className={moreDetailsClass}
         >
@@ -69,6 +81,20 @@ export function GscCard({
         </Link>
       }
     >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <select
+          aria-label="کشور گزارش داشبورد"
+          className="select select-sm min-h-10 w-auto max-w-full"
+          value={market}
+          onChange={(e) => setMarket(e.target.value === "ALL" ? "ALL" : "irn")}
+        >
+          <option value="irn">ایران</option>
+          <option value="ALL">همهٔ کشورها</option>
+        </select>
+        {report?.connected && report.scope && (
+          <ScopeNote scope={report.scope} />
+        )}
+      </div>
       {reportQuery.isPending ? (
         <div className="grid grid-cols-2 gap-3" aria-busy>
           {Array.from({ length: 4 }, (_, i) => (
@@ -101,10 +127,36 @@ export function GscCard({
               />
             }
           />
-          <Stat label="CTR" value={formatCtr(report.totals.ctr)} />
+          <Stat
+            label="CTR"
+            value={
+              report.totals.impressions ? formatCtr(report.totals.ctr) : "—"
+            }
+          />
           <Stat
             label="میانگین جایگاه"
-            value={formatPosition(report.totals.position)}
+            value={
+              report.totals.impressions
+                ? formatPosition(report.totals.position)
+                : "—"
+            }
+            sub={
+              trend ? (
+                <span
+                  className={
+                    trend.direction === "down"
+                      ? "text-error"
+                      : "text-base-content/75"
+                  }
+                >
+                  {trend.direction === "flat"
+                    ? "بدون تغییر"
+                    : trend.delta.toLocaleString("fa") +
+                      " جایگاه " +
+                      (trend.direction === "down" ? "افت" : "بهبود")}
+                </span>
+              ) : undefined
+            }
           />
         </div>
       ) : null}
@@ -158,6 +210,18 @@ export function AuditHealthCard({
         </Link>
       }
     >
+      {audit.status === "completed" && audit.coverage && (
+        <p className="mb-3 text-sm leading-7">
+          {audit.coverage.discovered === null
+            ? "پوشش خزش نامشخص است."
+            : formatCount(audit.coverage.discovered) +
+              " نشانی کشف‌شده · " +
+              formatCount(audit.coverage.pending ?? 0) +
+              " بررسی‌نشده · " +
+              formatCount(audit.coverage.skipped ?? 0) +
+              " مستثنا"}
+        </p>
+      )}
       {audit.topIssues.length === 0 &&
       (audit.status !== "completed" ||
         !audit.pagesCrawled ||

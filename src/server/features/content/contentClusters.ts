@@ -60,7 +60,10 @@ export async function rememberDiscoveredPages(
 
 export async function readDiscoveredPages(projectId: string) {
   const rows = await db
-    .select({ content: projectContextSections.content })
+    .select({
+      content: projectContextSections.content,
+      observedAt: projectContextSections.updatedAt,
+    })
     .from(projectContextSections)
     .where(
       and(
@@ -73,7 +76,7 @@ export async function readDiscoveredPages(projectId: string) {
       const page = discoveredClusterPageSchema.safeParse(
         JSON.parse(row.content),
       );
-      return page.success ? [page.data] : [];
+      return page.success ? [{ ...page.data, observedAt: row.observedAt }] : [];
     } catch {
       return [];
     }

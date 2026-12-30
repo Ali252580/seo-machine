@@ -194,6 +194,13 @@ async function saveBatch({
   for (const d of docs)
     d.vector = usage?.vectors.get(d.text) ?? vectors.get(d.text);
   const updated = new Date().toISOString();
+  const prior = new Map(
+    old?.docs
+      .filter((d) => d.vector)
+      .map((d) => [d.text, d.indexedAt ?? old.updated]),
+  );
+  for (const d of docs)
+    if (d.vector) d.indexedAt = prior.get(d.text) ?? updated;
   const index: Index = {
     projectId: customer.projectId,
     domain,

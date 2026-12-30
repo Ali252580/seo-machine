@@ -150,7 +150,8 @@ describe("SearchOpportunityService", () => {
       googleSearch,
     });
     expect(result.rows).toHaveLength(2);
-    expect(result.coverage.matchedRows).toBe(0);
+    // ?view=1 is distinct. The unqualified page can be joined without ambiguity.
+    expect(result.coverage.matchedRows).toBe(1);
     expect(mocks.runGa4Report).toHaveBeenCalledWith(
       expect.objectContaining({ googleSearch }),
     );

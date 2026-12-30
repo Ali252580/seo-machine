@@ -1,3 +1,4 @@
+import { population } from "../../audit/services/auditCoverage";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { sort } from "remeda";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
@@ -51,6 +52,8 @@ type DashboardRankSummary = {
 };
 
 export type DashboardAuditSummary = {
+  id?: string;
+  coverage?: ReturnType<typeof population>;
   status: "running" | "completed" | "failed";
   pagesCrawled: number;
   startedAt: string;
@@ -202,6 +205,8 @@ async function getAuditSummary(
   );
 
   return {
+    id: audit.id,
+    coverage: population(audit.config),
     status: audit.status,
     pagesCrawled: audit.pagesCrawled,
     startedAt: audit.startedAt,

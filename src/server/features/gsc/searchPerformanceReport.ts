@@ -1,3 +1,4 @@
+import { googleDay } from "./searchSignals";
 import { sort } from "remeda";
 import type { GscSearchAnalyticsRow } from "@/server/lib/gscClient";
 import { resolveDateRange } from "@/server/features/gsc/searchAnalytics";
@@ -234,7 +235,7 @@ export function previousPeriod(
 
 export function searchPerformancePeriods(
   dateRange: SearchPerformanceDateRange,
-  today = new Date(),
+  today = new Date(googleDay(new Date()) + "T12:00:00Z"),
 ) {
   const current = resolveDateRange({ dateRange }, today);
   if (dateRange !== "last_3_months") {

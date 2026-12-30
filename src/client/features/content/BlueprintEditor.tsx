@@ -1,12 +1,11 @@
 import { ExternalUrlCell } from "@/client/components/table/url";
 
-import { Link } from "@tanstack/react-router";
 import { ArrowUp, Trash2, Download } from "lucide-react";
 import { type Blueprint } from "./buildBlueprint";
 import { identity, type Page } from "@/shared/clusterBlueprint";
 import type { ContentCluster } from "@/shared/contentClusters";
 import type { useClusterMap } from "./useClusterMap";
-import { contentTopicSearch } from "./contentWorkspaceData";
+import { SavedTarget } from "./TopicTarget";
 
 function RelatedPages({ result: r }: { result: Blueprint }) {
   return (
@@ -166,18 +165,10 @@ export function BlueprintEditor({ map }: { map: MapState }) {
         {pillar ? (
           row(pillar, -1)
         ) : (
-          <p className="py-2">
-            در «تنظیمات اختیاری» از فهرست صفحات سایت پیلار را انتخاب کنید یا{" "}
-            <Link
-              className="link link-primary"
-              to="/p/$projectId/content"
-              params={{ projectId: map.projectId }}
-              search={contentTopicSearch(topic)}
-            >
-              طرح نگارش پیلار را باز کنید
-            </Link>
-            .
-          </p>
+          <div className="flex flex-wrap items-center gap-2 py-2">
+            صفحهٔ پیلار را در تنظیمات اختیاری انتخاب کنید یا{" "}
+            <SavedTarget projectId={map.projectId} row={{ keyword: topic }} />
+          </div>
         )}
         {members.map(row)}
       </div>

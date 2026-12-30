@@ -44,7 +44,10 @@ export function RankTrackingDetailHeader({
   checkDisabled,
 }: {
   config: RankTrackingConfig;
-  run: { lastCheckedAt: string | null } | null | undefined;
+  run:
+    | { lastAttemptAt?: string; attempt?: string; lastCheckedAt: string | null }
+    | null
+    | undefined;
   hasBothDevices: boolean;
   activeDevice: "desktop" | "mobile";
   onActiveDeviceChange: (v: "desktop" | "mobile") => void;
@@ -85,14 +88,46 @@ export function RankTrackingDetailHeader({
           {run?.lastCheckedAt && (
             <>
               {" "}
-              &middot; آخرین بررسی:{" "}
+              &middot; آخرین نمونه{" "}
               {formatPersianDate(run.lastCheckedAt, {
                 timeZone: "Asia/Tehran",
+                dateStyle: "short",
+                timeStyle: "short",
               })}{" "}
               (به وقت تهران)
             </>
           )}
         </p>
+        {run?.lastAttemptAt && (
+          <p className="text-xs leading-6 mt-1">
+            آخرین تلاش{" "}
+            {formatPersianDate(run.lastAttemptAt, {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}{" "}
+            ·{" "}
+            {run.attempt === "CAPTCHA_REQUIRED"
+              ? "نیاز به تأیید گوگل"
+              : run.attempt === "PROVIDER_UNAVAILABLE"
+                ? "سرویس در دسترس نیست"
+                : run.attempt === "ERROR"
+                  ? "بررسی ناقص"
+                  : run.attempt === "completed"
+                    ? "پایان بررسی"
+                    : "در صف یا در حال بررسی"}
+          </p>
+        )}
+        {config.nextCheckAt && (
+          <p className="text-xs leading-6">
+            {Date.parse(config.nextCheckAt) < Date.now()
+              ? "موعد گذشته"
+              : "نوبت بعدی"}{" "}
+            {formatPersianDate(config.nextCheckAt, {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2 max-sm:border-t max-sm:border-base-300 max-sm:pt-3 max-sm:[&_button]:min-h-11 max-sm:[&_select]:min-h-11">
         {hasBothDevices && (

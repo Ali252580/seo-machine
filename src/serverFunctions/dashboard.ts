@@ -15,14 +15,15 @@ import {
 export const getDashboardActivation = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(dashboardProjectInputSchema)
-  .handler(({ context }) =>
-    DashboardService.getActivation({
+  .handler(async ({ context }) => ({
+    locationCode: context.project.locationCode,
+    ...(await DashboardService.getActivation({
       userId: context.userId,
       projectId: context.projectId,
       organizationId: context.organizationId,
       domain: context.project.domain,
-    }),
-  );
+    })),
+  }));
 
 export const getDashboardOverview = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

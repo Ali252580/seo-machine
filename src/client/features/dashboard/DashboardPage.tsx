@@ -1,3 +1,4 @@
+import { DashboardToday } from "./DashboardToday";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { SearchAlerts } from "@/client/features/search-performance/SearchAlerts";
 
@@ -89,7 +90,14 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           {
             key: "gsc",
             hasData: true,
-            node: <GscCard projectId={projectId} connected />,
+            node: (
+              <GscCard
+                key={projectId}
+                projectId={projectId}
+                connected
+                initial={activation.locationCode === 2364 ? "irn" : "ALL"}
+              />
+            ),
           },
         ]
       : []),
@@ -230,6 +238,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           )
         )}
 
+        <DashboardToday projectId={projectId} />
         {gscConnected && <SearchAlerts projectId={projectId} compact />}
         <WorkspaceMergeBanner />
 

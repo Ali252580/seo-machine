@@ -19,6 +19,7 @@ const record = z.object({
   kind: z.string(),
   topics: z.array(z.string()).optional(),
   eligible: z.boolean(),
+  indexedAt: z.string().optional(),
   vector: z.string().length(dimensions).optional(),
 });
 export const indexSchema = z.object({

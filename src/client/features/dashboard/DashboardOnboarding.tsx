@@ -63,6 +63,9 @@ export function DashboardOnboarding({
   );
 
   if (remaining.length === 0) return null;
+  const required = steps.filter((s) => s.id !== "team");
+  const done = required.filter((s) => completed.includes(s)).length;
+  const todo = remaining.filter((s) => s.id !== "team").length;
 
   return (
     <section
@@ -74,16 +77,16 @@ export function DashboardOnboarding({
           فضای کاری خود را راه‌اندازی کنید
         </h2>
         <p className="text-sm text-base-content/80">
-          {completed.length.toLocaleString("fa")} مرحله تکمیل شده ·{" "}
-          {remaining.length.toLocaleString("fa")} باقی‌مانده
+          {done.toLocaleString("fa")} مرحله تکمیل شده ·{" "}
+          {todo.toLocaleString("fa")} باقی‌مانده · دعوت هم‌تیمی اختیاری است
           {deferred.length > 0 &&
             " · " + deferred.length.toLocaleString("fa") + " موکول به بعد"}
         </p>
         <progress
           className="progress progress-primary w-full"
           aria-label="پیشرفت راه‌اندازی"
-          value={completed.length}
-          max={steps.length}
+          value={done}
+          max={required.length}
         />
       </header>
       {remaining.map((item) => {

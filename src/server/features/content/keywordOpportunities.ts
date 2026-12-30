@@ -1,9 +1,10 @@
 import { normalizeTopicText, sameSitePage } from "@/shared/contentClusters";
 import type { GscSearchAnalyticsRow } from "@/server/lib/gscClient";
 import { hostOf } from "@/server/features/rank-tracking/services/competitionSnapshot";
-import { pageMatcher, publicTitles } from "./opportunityPages";
+import { resolveKeywordTarget } from "@/shared/keywordTarget";
+import { publicTitles } from "./opportunityPages";
 import { sort } from "remeda";
-type Term = { keyword: string };
+type Term = { keyword: string; id?: string };
 type Rank = Term & {
   url: string | null;
   position: number | null;
@@ -90,28 +91,10 @@ export function prioritizeTopics(
     )
       entry.rank = rank;
   }
-  const match = pageMatcher(domain, pages);
-  function resolvePage(
-    keyword: string,
-    search?: GscSearchAnalyticsRow,
-    rank?: Rank,
-  ) {
-    const rankedUrl =
-      rank?.url && sameSitePage(rank.url, domain) ? rank.url : null;
-    const observed = search?.keys?.[1] ?? rankedUrl;
-    const candidate = observed ? undefined : match(keyword);
-    const page = observed ?? candidate?.url ?? null;
-    const source = search
-      ? "سرچ کنسول"
-      : rankedUrl
-        ? "ردیابی رتبه"
-        : candidate?.related
-          ? "تطبیق موضوعی، نیازمند بررسی"
-          : candidate
-            ? "عنوان یا نشانی صفحه"
-            : null;
-    return { page, source };
-  }
+  const resolvePage = resolveKeywordTarget(domain, pages, current, ranks);
+  const savedIds = new Map(
+    savedTerms.map((t) => [normalizeTopicText(t.keyword), t.id]),
+  );
   const sorted = sort(
     [...terms.entries()].flatMap(([key, { keyword, saved, search, rank }]) => {
       const newlySeen =
@@ -125,7 +108,8 @@ export function prioritizeTopics(
         (search.position > 5 || !search.clicks);
       const low = !!rank && (rank.position === null || rank.position > 10);
       if (!weak && !low && !newlySeen && !saved) return [];
-      const { page, source } = resolvePage(keyword, search, rank);
+      const target = resolvePage(keyword);
+      const { page, source } = target;
       // The Search Console position is a period average; the tracked rank is
       // a single-device snapshot. A strong snapshot alone doesn't justify a rewrite.
       const strongSnapshot = rank?.position != null && rank.position <= 3;
@@ -142,6 +126,8 @@ export function prioritizeTopics(
           keyword,
           page,
           source,
+          target,
+          keywordId: savedIds.get(key),
           reason,
           saved,
           impressions: search?.impressions ?? null,
@@ -169,15 +155,18 @@ export function prioritizeTopics(
     if (picks.size >= 30) break;
     picks.add(row);
   }
-  return sorted.filter((r) => picks.has(r) || (r.saved && !!r.page));
+  return sorted.filter((r) => picks.has(r) || r.saved);
 }
 
-export async function keywordOpportunities(project: {
-  id: string;
-  domain: string | null;
-  locationCode: number;
-  languageCode: string;
-}) {
+export async function keywordOpportunities(
+  project: {
+    id: string;
+    domain: string | null;
+    locationCode: number;
+    languageCode: string;
+  },
+  topic?: string,
+) {
   const { id: projectId, domain } = project;
   if (!domain)
     return { rows: [], search: false, history: false, tracking: false };
@@ -236,7 +225,7 @@ export async function keywordOpportunities(project: {
     KeywordResearchService.getSavedKeywords({
       projectId,
       page: 1,
-      pageSize: 50,
+      pageSize: 250,
       sort: "createdAt",
       order: "desc",
     }).catch(() => null),
@@ -289,15 +278,28 @@ export async function keywordOpportunities(project: {
   const previous =
     before && before.siteUrl === now?.siteUrl ? before.rows : null;
   return {
-    rows: prioritizeTopics(domain, saved, now?.rows ?? [], previous, ranks, [
-      ...titles,
-      ...keyPages.map((p) => ({ url: p.url, title: p.topic })),
-      ...pages,
-      ...clusters.flatMap((c) => [c.pillar, ...c.pages]),
-      ...(performancePages?.rows ?? []).flatMap((r) =>
-        r.keys?.[0] ? [{ url: r.keys[0] }] : [],
-      ),
-    ]),
+    rows: prioritizeTopics(
+      domain,
+      topic ? [...saved, { keyword: topic }] : saved,
+      now?.rows ?? [],
+      previous,
+      ranks,
+      [
+        ...titles,
+        ...keyPages.map((p) => ({ url: p.url, title: p.topic })),
+        ...pages.map((p) => ({
+          ...p,
+          url:
+            p.canonicalUrl && sameSitePage(p.canonicalUrl, domain)
+              ? p.canonicalUrl
+              : p.url,
+        })),
+        ...clusters.flatMap((c) => [c.pillar, ...c.pages]),
+        ...(performancePages?.rows ?? []).flatMap((r) =>
+          r.keys?.[0] ? [{ url: r.keys[0] }] : [],
+        ),
+      ],
+    ),
     search: !!now,
     history: !!previous?.length,
     tracking: !!ranks.length,

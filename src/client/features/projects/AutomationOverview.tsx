@@ -230,14 +230,39 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
                   <>
                     <p>
                       آخرین ممیزی · {date(s.latest.at)} · {fa(s.latest.read)}{" "}
-                      صفحه از {fa(s.latest.total)} نشانی ثبت‌شده ·{" "}
-                      {fa(s.latest.remaining)} بررسی‌نشده{" "}
+                      صفحه بررسی شد ·{" "}
+                      {s.latest.discovered === null
+                        ? "تعداد کشف‌شده نامشخص"
+                        : fa(s.latest.discovered) + " نشانی کشف‌شده"}{" "}
+                      ·{" "}
+                      {s.latest.pending === null
+                        ? "صف نامشخص"
+                        : fa(s.latest.pending) + " بررسی‌نشده"}
+                      {s.latest.skipped !== null &&
+                        " · " + fa(s.latest.skipped) + " مستثنا"}
                       {s.latest.limit ? " · سقف " + fa(s.latest.limit) : ""}
                     </p>
                     <p>
                       {fa(s.issueCount)} مورد در {fa(s.affected)} صفحه ·{" "}
                       {fa(s.latest.psi)} بررسی عملکرد
                     </p>
+                    {s.comparison && (
+                      <p>
+                        در مقایسه با {date(s.comparison.before)} ·{" "}
+                        {fa(s.comparison.matchedPages)} صفحه مشترک،{" "}
+                        {fa(s.comparison.counts.persistent)} ایراد تکراری،{" "}
+                        {fa(s.comparison.counts.unknown)} نیازمند بازآزمایی،{" "}
+                        {fa(s.comparison.counts.absent)} دیگر دیده نشد.
+                      </p>
+                    )}
+                    <Link
+                      className="btn btn-sm btn-outline min-h-11"
+                      to="/p/$projectId/audit"
+                      params={{ projectId }}
+                      search={{ tab: "issues", auditId: s.latest.id }}
+                    >
+                      مشاهده و بازآزمایی
+                    </Link>
                     {s.largest && s.latest.id !== s.largest.id && (
                       <Link
                         className="link text-primary"

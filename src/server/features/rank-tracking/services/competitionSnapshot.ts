@@ -78,7 +78,8 @@ export function encodeRankSnapshot(
       title: (title ?? "").trim().slice(0, 180),
       contentHash,
     }));
-  if (!hits.length) return tags.length ? JSON.stringify(tags) : null;
+  if (!hits.length && !result.provider && !result.organic)
+    return tags.length ? JSON.stringify(tags) : null;
   return JSON.stringify([
     ...tags,
     {
@@ -102,4 +103,33 @@ export function readRankSnapshot(raw: string | null, market: Market) {
   } catch {
     return null;
   }
+}
+
+export function observation(
+  raw: string | null,
+  market: Market,
+  position: number | null,
+  runId: string,
+) {
+  const sample = readRankSnapshot(raw, market);
+  const actualListings = sample
+    ? new Set(
+        sample.hits
+          .filter((h) => h.position <= market.serpDepth && !!hostOf(h.url))
+          .map((h) => h.position),
+      ).size
+    : null;
+  const status =
+    position != null && position > 0
+      ? ("FOUND" as const)
+      : actualListings === market.serpDepth && actualListings > 0
+        ? ("NOT_IN_OBSERVED_DEPTH" as const)
+        : ("INSUFFICIENT_RESULTS" as const);
+  return {
+    status,
+    actualListings,
+    runId,
+    depth: market.serpDepth,
+    source: sample?.source ?? null,
+  };
 }

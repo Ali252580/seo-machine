@@ -76,7 +76,13 @@ function normalizePageKey(value: string): string | null {
     if (url.port && !defaultPort) host += `:${url.port}`;
     let path = decodeURI(url.pathname || "/").normalize("NFC");
     if (path.length > 1) path = path.replace(/\/+$/, "");
-    return `${host}${path}`;
+    for (const key of new Set(url.searchParams.keys()))
+      if (
+        (key === "ref" && url.searchParams.get(key) === "gsc") ||
+        /^(utm_.*|gclid|fbclid|msclkid)$/i.test(key)
+      )
+        url.searchParams.delete(key);
+    return `${host}${path}${url.search}`;
   } catch {
     return null;
   }

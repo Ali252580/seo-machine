@@ -51,7 +51,10 @@ export function RankTrackingHistoryMatrix({
                 key={r.runId}
                 className="w-24 whitespace-nowrap text-right text-xs font-medium text-base-content/60"
               >
-                {formatDate(r.checkedAt)}
+                {formatDate(r.checkedAt)}{" "}
+                <bdi className="block text-xs font-normal" title={r.runId}>
+                  {r.runId.slice(0, 8)}
+                </bdi>
               </th>
             ))}
           </tr>
@@ -146,5 +149,7 @@ function formatDate(value: string): string {
   return formatPersianDate(value, {
     month: "short",
     day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }

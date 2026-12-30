@@ -1,3 +1,4 @@
+import { PageRegistry } from "./PageRegistry";
 import { ClickCost } from "@/client/components/ClickCost";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -111,6 +112,7 @@ export function ProjectBrainPanel({ projectId }: { projectId: string }) {
         <h2 className="font-bold text-base">مغز اختصاصی پروژه</h2>
         <bdi className="text-xs text-base-content/70">{data.domain}</bdi>
       </div>
+      <PageRegistry projectId={projectId} updated={data.updated} />
       {data.total > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-3">

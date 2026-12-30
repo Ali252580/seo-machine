@@ -1,3 +1,4 @@
+import { pageIdentity } from "@/shared/urlEscapes";
 import { storedField } from "../../storedFields";
 import { AUDIT_ISSUE_TYPES, type AuditIssueType } from "@/shared/audit-issues";
 
@@ -113,14 +114,14 @@ function indexSnapshot(snapshot: AuditSnapshot) {
     try {
       const url = new URL(page.url);
       if (url.origin === origin && !url.username && !url.password)
-        pages.set(page.url, page);
+        pages.set(pageIdentity(page.url), page);
     } catch {
       continue;
     }
   }
   const findings = new Map<string, Finding>();
   for (const issue of snapshot.issues) {
-    const page = pages.get(issue.pageUrl);
+    const page = pages.get(pageIdentity(issue.pageUrl));
     if (
       !page ||
       page.fetchClass !== "ok" ||
@@ -139,7 +140,11 @@ function indexSnapshot(snapshot: AuditSnapshot) {
     )
       continue;
     const type = issue.issueType;
-    const key = JSON.stringify([page.url, type, target]);
+    const key = JSON.stringify([
+      pageIdentity(page.url),
+      type,
+      target && (pageIdentity(target) || target),
+    ]);
     findings.set(key, {
       ...(issue.id
         ? { issueId: issue.id, detailsJson: issue.detailsJson }
@@ -165,7 +170,7 @@ function readable(page?: Page) {
 }
 
 function comparable(item: Finding, other: Map<string, Page>) {
-  const page = other.get(item.url);
+  const page = other.get(pageIdentity(item.url));
   if (!page || !readable(page) || crossPage.has(item.type)) return false;
   if (item.type === "server-error" || item.type === "broken-page") return true;
   // Older crawls don't persist isHtml. Require positive evidence of an HTML document.
@@ -197,7 +202,7 @@ export function auditProgress(
   const now = indexSnapshot(current);
   const prior =
     baseline &&
-    baseline.startUrl === current.startUrl &&
+    pageIdentity(baseline.startUrl) === pageIdentity(current.startUrl) &&
     baseline.startedAt < current.startedAt
       ? baseline
       : null;
@@ -224,13 +229,15 @@ export function auditProgress(
   active.sort(
     (a, b) =>
       findingPriority(a) - findingPriority(b) ||
-      pageOrder(now.pages.get(a.url)) - pageOrder(now.pages.get(b.url)) ||
+      pageOrder(now.pages.get(pageIdentity(a.url))) -
+        pageOrder(now.pages.get(pageIdentity(b.url))) ||
       a.url.localeCompare(b.url) ||
       a.type.localeCompare(b.type),
   );
   const matchedPages = [...now.pages.values()].filter(
     (p) =>
-      p.fetchClass === "ok" && previous?.pages.get(p.url)?.fetchClass === "ok",
+      p.fetchClass === "ok" &&
+      previous?.pages.get(pageIdentity(p.url))?.fetchClass === "ok",
   ).length;
   return {
     currentAt: current.startedAt,

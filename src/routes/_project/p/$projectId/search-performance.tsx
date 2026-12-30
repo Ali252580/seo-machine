@@ -7,6 +7,7 @@ export const Route = createFileRoute(
   "/_project/p/$projectId/search-performance",
 )({
   validateSearch: z.object({
+    market: z.enum(["irn", "ALL"]).optional().catch(undefined),
     focusPage: z
       .string()
       .url()
@@ -20,10 +21,11 @@ export const Route = createFileRoute(
 
 function SearchPerformanceRoute() {
   const { projectId } = Route.useParams();
-  const { focusPage } = Route.useSearch();
+  const { focusPage, market } = Route.useSearch();
   return (
     <SearchPerformancePage
-      key={`${projectId}:${focusPage ?? ""}`}
+      key={`${projectId}:${focusPage ?? ""}:${market ?? ""}`}
+      initialCountry={market}
       projectId={projectId}
       initialPage={focusPage}
     />

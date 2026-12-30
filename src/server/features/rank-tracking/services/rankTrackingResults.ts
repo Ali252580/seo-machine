@@ -1,3 +1,5 @@
+import { observation, readRankSnapshot } from "./competitionSnapshot";
+import { IRAN_GOOGLE_CHALLENGE_MESSAGE } from "@/shared/rank-tracking";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { toSqliteTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
 import { AppError } from "@/server/lib/errors";
@@ -26,6 +28,8 @@ export async function getLatestResults(
   rows: RankTrackingRow[];
   run: {
     id: string;
+    lastAttemptAt: string;
+    attempt: string;
     lastCheckedAt: string | null;
     completedAt: string | null;
     status: "pending" | "running" | "completed" | "failed";
@@ -61,11 +65,13 @@ export async function getLatestResults(
     throw new AppError("INTERNAL_ERROR", "Rank tracking config not found");
   }
 
+  const comparable = (snap: SnapshotRow) =>
+    !!readRankSnapshot(snap.serpFeatures, config);
   const previousPositions = new Map<string, number | null>();
   for (const snap of comparisonSnapshots) {
     previousPositions.set(
       `${snap.trackingKeywordId}:${snap.device}`,
-      snap.position,
+      comparable(snap) ? snap.position : null,
     );
   }
 
@@ -89,7 +95,7 @@ export async function getLatestResults(
     for (const snap of earliestSnapshots) {
       const key = `${snap.trackingKeywordId}:${snap.device}`;
       if (!previousPositions.has(key)) {
-        previousPositions.set(key, snap.position);
+        previousPositions.set(key, comparable(snap) ? snap.position : null);
       }
     }
   }
@@ -124,9 +130,12 @@ export async function getLatestResults(
     if (!row) continue;
     row[snapshot.device] = toDeviceResult(
       snapshot,
-      previousPositions.get(
-        `${snapshot.trackingKeywordId}:${snapshot.device}`,
-      ) ?? null,
+      config,
+      comparable(snapshot)
+        ? (previousPositions.get(
+            `${snapshot.trackingKeywordId}:${snapshot.device}`,
+          ) ?? null)
+        : null,
     );
 
     if (!latestStartedAt || snapshot.checkedAt > latestStartedAt) {
@@ -139,6 +148,19 @@ export async function getLatestResults(
     run: latestRun
       ? {
           id: latestRun.id,
+          lastAttemptAt: latestRun.startedAt,
+          attempt: latestRun.errorMessage?.includes(
+            IRAN_GOOGLE_CHALLENGE_MESSAGE,
+          )
+            ? "CAPTCHA_REQUIRED"
+            : latestRun.errorMessage &&
+                /provider|unavailable|timeout|در دسترس|اتصال/i.test(
+                  latestRun.errorMessage,
+                )
+              ? "PROVIDER_UNAVAILABLE"
+              : latestRun.status === "failed" || latestRun.errorMessage
+                ? "ERROR"
+                : latestRun.status,
           // Snapshot-derived: a run that saved zero snapshots leaves this
           // null even though it finished, so read completedAt for the run.
           lastCheckedAt: latestStartedAt,
@@ -177,10 +199,18 @@ function createEmptyDeviceResult(
 
 function toDeviceResult(
   snapshot: SnapshotRow,
+  config: Parameters<typeof observation>[1],
   previousPosition: number | null,
 ): RankTrackingDeviceResult {
   return {
-    position: snapshot.position,
+    observation: observation(
+      snapshot.serpFeatures,
+      config,
+      snapshot.position,
+      snapshot.runId,
+    ),
+    position:
+      snapshot.position && snapshot.position > 0 ? snapshot.position : null,
     checkedAt: snapshot.checkedAt,
     previousPosition,
     rankingUrl: snapshot.url,

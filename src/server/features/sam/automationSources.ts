@@ -1,3 +1,6 @@
+import { population } from "../audit/services/auditCoverage";
+import { completedSnapshot } from "../audit/repositories/completedSnapshot";
+import { auditProgress } from "../audit/services/auditProgress";
 import { and, eq, desc } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -43,7 +46,7 @@ const info = (
   } catch {
     /* legacy */
   }
-  return { ...rest, limit, remaining: Math.max(0, r.total - r.read) };
+  return { ...rest, limit, ...population(config) };
 };
 export async function sources(projectId: string) {
   const audit = () =>
@@ -69,7 +72,7 @@ export async function sources(projectId: string) {
       .from(projectKeyPages)
       .where(eq(projectKeyPages.projectId, projectId)),
   ]);
-  const [pages, issues] = latest
+  const [pages, issues, comparison] = latest
     ? await Promise.all([
         db
           .select({ url: auditPages.url })
@@ -79,8 +82,9 @@ export async function sources(projectId: string) {
           .select({ url: auditIssues.pageUrl, severity: auditIssues.severity })
           .from(auditIssues)
           .where(eq(auditIssues.auditId, latest.id)),
+        latestComparison(projectId, latest.id).catch(() => null),
       ])
-    : [[], []];
+    : [[], [], null];
   let state: z.infer<typeof monitor> | undefined;
   try {
     state = monitor.safeParse(JSON.parse(gsc?.state ?? "null")).data;
@@ -90,6 +94,7 @@ export async function sources(projectId: string) {
   const distinct = (rows: { url: string }[]) =>
     new Set(rows.map((r) => pageIdentity(r.url)).filter(Boolean));
   return {
+    comparison,
     latest: info(latest),
     largest: info(largest),
     monitor: gsc ? { ...state, next: gsc.next } : null,
@@ -104,4 +109,13 @@ export async function sources(projectId: string) {
     sitemap: inventory.filter((p) => p.sources?.includes("sitemap")).length,
     search: inventory.filter((p) => p.sources?.includes("gsc")).length,
   };
+}
+
+async function latestComparison(projectId: string, id: string) {
+  const current = await completedSnapshot(projectId);
+  if (!current || current.id !== id) return null;
+  const before = await completedSnapshot(projectId, current);
+  if (!before) return null;
+  const { counts, matchedPages } = auditProgress(current, before);
+  return { counts, matchedPages, before: before.startedAt };
 }

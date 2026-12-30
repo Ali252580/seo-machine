@@ -92,11 +92,16 @@ export const draftResearchOutline = createServerFn({ method: "POST" })
 
 export const getKeywordOpportunities = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(z.object({ projectId: z.string().min(1) }))
-  .handler(async ({ context }) => {
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      topic: z.string().trim().min(2).max(100).optional(),
+    }),
+  )
+  .handler(async ({ context, data }) => {
     const { keywordOpportunities } =
       await import("@/server/features/content/keywordOpportunities");
-    return keywordOpportunities(context.project);
+    return keywordOpportunities(context.project, data.topic);
   });
 
 export const generateWritingTopic = createServerFn({ method: "POST" })
