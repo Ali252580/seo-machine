@@ -68,13 +68,12 @@ test.each(["pass", "misquote", "failure"])(
                 ? {
                     verdict: "pass",
                     findings: [],
-                    ratings: axes.map((axis) => ({
-                      axis,
-                      score: "5",
-                      block: "B1",
-                      quote: "intro",
-                      reason: "example",
-                    })),
+                    ratings: Object.fromEntries(
+                      axes.map((axis) => [
+                        axis,
+                        { quote: "B1.1", score: "4", reason: "example" },
+                      ]),
+                    ),
                   }
                 : {
                     verdict: "revise",
@@ -144,7 +143,7 @@ test("empty review cannot approve an article", async () => {
   const call = vi
     .fn()
     .mockResolvedValueOnce(
-      reply("gpt-5.4-mini", { verdict: "pass", findings: [], ratings: [] }),
+      reply("gpt-5.4", { verdict: "pass", findings: [], ratings: [] }),
     );
   vi.stubGlobal("fetch", call);
   const result = await compose(
@@ -176,13 +175,12 @@ test("notification is not consent, patch keeps block identity and review excerpt
     .mockResolvedValueOnce(reply("gpt-5.4", draft))
     .mockResolvedValueOnce(
       reply("gpt-5.4-mini", {
-        ratings: axes.map((axis) => ({
-          axis,
-          block: "B1",
-          quote: "B1.1",
-          score: "4",
-          reason: "example",
-        })),
+        ratings: Object.fromEntries(
+          axes.map((axis) => [
+            axis,
+            { quote: "B1.1", score: "4", reason: "example" },
+          ]),
+        ),
         verdict: "pass",
         findings: [],
       }),

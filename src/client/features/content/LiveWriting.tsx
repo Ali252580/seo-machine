@@ -56,6 +56,10 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
     retry: false,
     mutationFn: async (patch: boolean = false) => {
       const requestId = crypto.randomUUID();
+      if (saved && !patch)
+        return writeReviewedArticle({
+          data: liveInput.parse({ ...input, requestId }),
+        });
       setRunId(requestId);
       try {
         localStorage.setItem(key + ":run", requestId);
@@ -268,7 +272,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
               <p>{f.reason}</p>
             </div>
           ))}
-          {runId && (
+          {canRequestPatch(runId, key) && (
             <details>
               <summary className="cursor-pointer">
                 اصلاح پیشنهادی نویسنده و نقد دوباره
@@ -309,11 +313,11 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
               className="btn btn-outline btn-sm"
               onClick={() => setRerun(true)}
             >
-              نقد سریع نسخهٔ اولیه
+              نقد سریع متن تولیدشده
             </button>
           ) : (
             <p>
-              فقط نقد مجدد نسخهٔ اولیه با شواهد ذخیره‌شده انجام می‌شود. سقف{" "}
+              فقط متن تولیدشده با GPT-5.4 و شواهد ذخیره‌شده نقد می‌شود. سقف{" "}
               {Math.ceil(
                 applyBillingMarkupUsd(liveCap) *
                   AUTUMN_SEO_DATA_CREDITS_PER_USD,
@@ -350,4 +354,12 @@ function parseSourceNotes(source: string) {
     const [url, ...rest] = row.trim().split(/\s+/);
     return { url, note: rest.join(" ") };
   });
+}
+
+function canRequestPatch(runId: string, key: string) {
+  try {
+    return !!runId && !localStorage.getItem(key + ":beforePatch");
+  } catch {
+    return false;
+  }
 }

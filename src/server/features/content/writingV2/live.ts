@@ -63,22 +63,69 @@ const instructions = {
     audit +
     " نقش داور مستقل سخت‌گیر را داری. متن بی‌نام، عنوان و متا را با اصل شواهد بسنج. کاربرد واقعی، مقدمه، اصالت مثال، محاسبات، تناقض، ادعاهای بی‌پشتوانه حتی بدون شناسه، فارسی ترجمه‌ای، حشو، نکته تکراری و ایمنی را بررسی کن. گزارهٔ فنی خطرناک یا جعل را block کن. هر ایراد باید با block برابر شناسه یا title یا meta و quote دقیقاً کلید سطر excerpts و reason حاوی دلیل و یک پیشنهاد دقیق همراه باشد. حداکثر شش مورد. اگر ایرادی نیست pass و آرایه خالی، برای اصلاح سبک revise و برای مانع block.",
 };
+function wireReview(refs: string[]) {
+  const quote = z.enum(refs.length ? refs : ["title.1"]);
+  const choice = z.strictObject({
+    quote,
+    reason: z.string(),
+    score: z.enum(["0", "1", "2", "3", "4", "5"]),
+  });
+  return z.strictObject({
+    ratings: z.strictObject({
+      هدف: choice,
+      صحت: choice,
+      فارسی: choice,
+      اصالت: choice,
+      ساختار: choice,
+      سئو: choice,
+    }),
+    verdict: z.enum(["pass", "revise", "block"]),
+    findings: z.array(
+      z.strictObject({
+        quote,
+        rule: z.string(),
+        reason: z.string(),
+        severity: z.enum(["warn", "block"]),
+      }),
+    ),
+  });
+}
+function resolveReview(raw: unknown, refs: string[]) {
+  const response = wireReview(refs).parse(raw);
+  return {
+    verdict: response.verdict,
+    ratings: axes.map((axis) => ({
+      ...response.ratings[axis],
+      axis,
+      block: response.ratings[axis].quote.split(".")[0],
+    })),
+    findings: response.findings.map((f) => ({
+      ...f,
+      block: f.quote.split(".")[0],
+    })),
+  };
+}
 export async function invoke(
   role: keyof typeof route,
   input: unknown,
   key: string,
   receipts: Receipt[],
+  { refs, highReview = false }: { refs?: string[]; highReview?: boolean } = {},
 ) {
-  const model = route[role],
+  const model = highReview ? stageModels.article_write : route[role],
     max = limits[role];
   if (!key || !["gpt-5.4", "gpt-5.4-mini"].includes(model))
     throw Error("route");
   const { $schema: _schema, ...schema } = z.toJSONSchema(
-    role === "write" ? article : assessment,
+    role === "write" ? article : wireReview(refs ?? []),
   );
   const body = JSON.stringify({
     model,
-    instructions: instructions[role],
+    instructions:
+      instructions[role] +
+      (role === "write"
+        ? " نام شخصیت فرضی را فقط در معرفی و نقطه تصمیم به کار ببر و هرگز به متا یا پیام مشتری نبر. به جای جمله‌های هم‌شکل و تکرار فاعل از پرسش‌های واقعی استفاده کن. نام مشتری در پیام خود او طبیعی نیست. کلیدواژه را به پیام استعلام تحمیل نکن."
+        : " قرارداد نهایی پاسخ: برای هر شش کلید در ratings یک امتیاز، دلیل و quote از فهرست مجاز شناسه سطرها بده. block از روی شناسه استخراج می‌شود. در ارزیابی، نیت واقعی عبارت جست‌وجو را مستقل از یادداشت سردبیر بسنج. تطابق ظاهری کلمه کلیدی با عنوان لزوماً پاسخ به نیت آموزش نیست. اگر نثر طبیعی نیست، نام فرد در متا راه یافته، چند جمله با عبارت واحد شروع می‌شود، توصیف جدول چیزی به تصمیم اضافه نمی‌کند، یا درخواست مشتری تبلیغاتی و مصنوعی است شاهد بده و امتیاز کم کن. نمره ۵ یعنی بدون ویرایش قابل استفاده. امتیازدهی مستقل از نویسنده است."),
     input: JSON.stringify(input),
     tools: [],
     store: false,
@@ -136,6 +183,7 @@ export async function invoke(
     throw Error("incomplete");
   try {
     const parsed: unknown = JSON.parse(parts[0].text);
+    if (role !== "write" && refs) return resolveReview(parsed, refs);
     return parsed;
   } catch {
     throw Error("schema");
@@ -260,6 +308,7 @@ export async function compose(
           },
           key,
           receipts,
+          { refs: Object.keys(excerpts), highReview: input.mode === "quick" },
         ),
       );
       const matches = (f: { block: string; quote: string; reason: string }) => {
