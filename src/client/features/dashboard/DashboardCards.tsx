@@ -158,10 +158,19 @@ export function AuditHealthCard({
         </Link>
       }
     >
-      {audit.topIssues.length === 0 ? (
+      {audit.topIssues.length === 0 &&
+      (audit.status !== "completed" ||
+        !audit.pagesCrawled ||
+        audit.totalIssueTypes > 0) ? (
+        <p className="text-sm">
+          {audit.status === "running"
+            ? "نتیجه پس از پایان بررسی نمایش داده می‌شود."
+            : "جزئیات بررسی در دسترس نیست."}
+        </p>
+      ) : audit.topIssues.length === 0 ? (
         <div className="flex items-center gap-2 text-sm text-base-content/70">
           <Check className="size-4 text-success" />
-          مشکلی پیدا نشد؛ وضعیت سایت مناسب است.
+          در صفحات بررسی‌شده ایرادی پیدا نشد.
         </div>
       ) : (
         <ul className="space-y-2">

@@ -271,6 +271,7 @@ export function QuickWins({ projectId }: { projectId: string }) {
       void fetchNextPage();
   }, [hasNextPage, isFetching, isError, batches, fetchNextPage]);
   const first = pages[0];
+  const pairs = pages.flatMap((p) => (p.connected ? p.entries : []));
   const disconnected = pages.some((p) => !p.connected);
   const mixed =
     first?.connected &&
@@ -284,7 +285,23 @@ export function QuickWins({ projectId }: { projectId: string }) {
   return (
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6">
       <main className="mx-auto max-w-7xl space-y-4" dir="rtl">
-        <WorkspaceTitle kind="performance" title="فرصت‌های رشد سریع">
+        <WorkspaceTitle
+          kind="performance"
+          title="فرصت‌های رشد سریع"
+          detail={
+            isError
+              ? "گزارش کامل نشد"
+              : disconnected
+                ? "اتصال به سرچ کنسول لازم است"
+                : mixed
+                  ? "بازه یا سایت تغییر کرد"
+                  : isFetching
+                    ? "در حال بررسی عبارت‌ها…"
+                    : first
+                      ? pairs.length.toLocaleString("fa") + " ردیف دریافت شد"
+                      : undefined
+          }
+        >
           <button
             className={headerAction}
             disabled={isFetching}
@@ -369,7 +386,7 @@ export function QuickWins({ projectId }: { projectId: string }) {
                 key={dateRange + country}
                 projectId={projectId}
                 partial={hasNextPage}
-                pairs={pages.flatMap((p) => (p.connected ? p.entries : []))}
+                pairs={pairs}
               />
             </>
           )

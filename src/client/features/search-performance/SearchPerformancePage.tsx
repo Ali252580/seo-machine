@@ -53,7 +53,33 @@ export function SearchPerformancePage({
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <WorkspaceTitle kind="performance" title="عملکرد جست‌وجو">
+        <WorkspaceTitle
+          kind="performance"
+          title="عملکرد جست‌وجو"
+          detail={
+            reportQuery.isError
+              ? "گزارش دریافت نشد"
+              : reportQuery.isPending
+                ? "در حال دریافت گزارش…"
+                : !report?.connected
+                  ? "اتصال به سرچ کنسول لازم است"
+                  : "invalidPageRegex" in report && report.invalidPageRegex
+                    ? "الگوی نشانی را اصلاح کنید"
+                    : !report.hasCurrentData
+                      ? "داده‌ای برای این بازه و فیلترها نیست"
+                      : !report.hasPreviousData
+                        ? "دادهٔ دورهٔ قبل موجود نیست"
+                        : report.totals.clicks === report.prevTotals.clicks
+                          ? "تعداد کلیک‌ها نسبت به دورهٔ قبل ثابت ماند"
+                          : Math.abs(
+                              report.totals.clicks - report.prevTotals.clicks,
+                            ).toLocaleString("fa") +
+                            (report.totals.clicks > report.prevTotals.clicks
+                              ? " کلیک بیشتر"
+                              : " کلیک کمتر") +
+                            " از دورهٔ قبل"
+          }
+        >
           <div className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0">
             <button
               type="button"
@@ -82,7 +108,6 @@ export function SearchPerformancePage({
             )}
           </div>
         </WorkspaceTitle>
-        {report?.connected && <SearchAlerts projectId={projectId} />}
 
         <SearchFilters state={state} />
         {focusedPage && (
@@ -129,25 +154,30 @@ export function SearchPerformancePage({
           </div>
         ) : (
           <>
-            <p className="text-sm text-base-content/65">
-              بازهٔ گزارش{" "}
-              <time dateTime={report.range.startDate}>
-                {formatPersianDate(report.range.startDate)}
-              </time>
-              {" تا "}
-              <time dateTime={report.range.endDate}>
-                {formatPersianDate(report.range.endDate)}
-              </time>
-              {" · دورهٔ مقایسه "}
-              <time dateTime={report.range.prevStartDate}>
-                {formatPersianDate(report.range.prevStartDate)}
-              </time>
-              {" تا "}
-              <time dateTime={report.range.prevEndDate}>
-                {formatPersianDate(report.range.prevEndDate)}
-              </time>
-            </p>
+            <div className="text-xs leading-6 text-base-content/80 flex flex-wrap gap-x-4">
+              <span>
+                بازهٔ گزارش{" "}
+                <time dateTime={report.range.startDate}>
+                  {formatPersianDate(report.range.startDate)}
+                </time>
+                {" تا "}
+                <time dateTime={report.range.endDate}>
+                  {formatPersianDate(report.range.endDate)}
+                </time>
+              </span>
+              <span>
+                دورهٔ مقایسه{" "}
+                <time dateTime={report.range.prevStartDate}>
+                  {formatPersianDate(report.range.prevStartDate)}
+                </time>
+                {" تا "}
+                <time dateTime={report.range.prevEndDate}>
+                  {formatPersianDate(report.range.prevEndDate)}
+                </time>
+              </span>
+            </div>
             <TotalsCards report={report} />
+            <SearchAlerts projectId={projectId} />
             <p className="text-sm leading-7 text-base-content/70">
               دادهٔ نهایی جست‌وجوی وب ·{" "}
               {country === ALL

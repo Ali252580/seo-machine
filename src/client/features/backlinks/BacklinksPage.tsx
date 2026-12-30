@@ -191,7 +191,19 @@ export function BacklinksPage({
   return (
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <WorkspaceTitle kind="backlinks" title="بک‌لینک‌ها" />
+        <WorkspaceTitle
+          kind="backlinks"
+          title="بک‌لینک‌ها"
+          detail={
+            overviewQuery.isFetching ? (
+              "در حال بررسی لینک‌ها…"
+            ) : overviewQuery.isError ? (
+              "گزارش دریافت نشد"
+            ) : overviewQuery.data?.displayTarget ? (
+              <bdi className="truncate">{overviewQuery.data.displayTarget}</bdi>
+            ) : undefined
+          }
+        />
 
         <BacklinksSearchCard
           errorMessage={null}

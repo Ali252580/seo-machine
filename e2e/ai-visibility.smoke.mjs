@@ -94,7 +94,22 @@ try {
   await page.getByRole("button", { name: "بررسی آمادگی سایت" }).press("Enter");
   await page.getByRole("heading", { name: /نام .*در سایت پیدا شد/ }).waitFor();
   await page.getByText(/۴ از ۵ خزنده/).waitFor();
-  await page.getByRole("button", { name: "گزارش Perplexity" }).click();
+  const permissions = page.getByRole("region", {
+    name: "مجوز دسترسی هوش مصنوعی",
+  });
+  assert.equal(
+    await permissions.getByText("دسترسی مجاز", { exact: true }).count(),
+    4,
+  );
+  assert.equal(
+    await permissions
+      .getByRole("listitem")
+      .filter({ hasText: "ChatGPT Search" })
+      .getByText(/محدود|مسدود/)
+      .count(),
+    1,
+  );
+  await permissions.getByRole("button", { name: /Perplexity/ }).click();
   await page
     .locator("#visibility-results")
     .filter({ hasText: "Perplexity" })
@@ -115,8 +130,17 @@ try {
   await history.locator("option").nth(1).waitFor({ state: "attached" });
   await page.getByText(/مانع بحرانی/).waitFor({ state: "detached" });
   await page.getByText(/۵ از ۵ خزنده/).waitFor();
+  assert.equal(
+    await permissions.getByText("دسترسی مجاز", { exact: true }).count(),
+    5,
+  );
   assert.equal(await history.inputValue(), input.latest.id);
   await history.selectOption(input.first.id);
+  await permissions
+    .getByRole("listitem")
+    .filter({ hasText: "ChatGPT Search" })
+    .getByText("مسدود")
+    .waitFor();
   await page.getByText(/مانع بحرانی/).waitFor();
   await barrier.waitFor();
   await page.getByRole("button", { name: "اطلاعات برند", exact: true }).click();

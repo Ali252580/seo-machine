@@ -105,6 +105,15 @@ function useAdminSection() {
     tab: requested.get("tab") ?? "",
   };
 }
+function updatedAtLabel(time: number) {
+  return time
+    ? "آخرین دریافت · " +
+        new Date(time).toLocaleString("fa-IR", {
+          dateStyle: "short",
+          timeStyle: "short",
+        })
+    : undefined;
+}
 export function AdminBillingPage() {
   const { active, subject, requested, directoryQuery, tab } = useAdminSection();
   const directory = isDirectory(active);
@@ -251,7 +260,11 @@ export function AdminBillingPage() {
       className="mx-auto h-full overflow-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6"
       dir="rtl"
     >
-      <WorkspaceTitle kind="admin" title={adminTitle(active)}>
+      <WorkspaceTitle
+        kind="admin"
+        title={adminTitle(active)}
+        detail={updatedAtLabel(query.dataUpdatedAt)}
+      >
         <button
           className={headerAction}
           disabled={query.isFetching}

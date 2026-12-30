@@ -98,6 +98,15 @@ export function RankTrackingDomainList({
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
           <div>
             <h2 className="text-sm font-semibold">دامنه‌های تحت ردیابی</h2>
+            {!isPending && !isError && allSummaries.length > 0 && (
+              <p className="mt-1 text-sm font-medium text-primary">
+                {filteredSummaries.length.toLocaleString("fa")} ردیف ·{" "}
+                {filteredSummaries
+                  .reduce((n, s) => n + s.keywordCount, 0)
+                  .toLocaleString("fa")}{" "}
+                کلمهٔ تحت ردیابی
+              </p>
+            )}
             <p className="mt-1 flex items-center gap-1 text-xs text-base-content/70">
               <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
               پیش‌فرض دامنه‌های جدید
@@ -105,7 +114,7 @@ export function RankTrackingDomainList({
             </p>
           </div>
           <button
-            className="btn btn-primary btn-sm gap-1"
+            className="btn btn-primary min-h-11 gap-1"
             onClick={onAddDomain}
           >
             <Plus className="size-3.5" />
@@ -275,7 +284,9 @@ function DomainRow({
             <p className="text-xs uppercase tracking-wide text-base-content/60">
               کلمات کلیدی
             </p>
-            <p className="font-mono font-medium">{summary.keywordCount}</p>
+            <p className="font-mono font-medium">
+              {summary.keywordCount.toLocaleString("fa")}
+            </p>
           </div>
         )}
       </div>

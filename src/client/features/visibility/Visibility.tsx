@@ -188,6 +188,7 @@ function Workspace({
             </p>
           )}
           <Recognition
+            onSelect={onSelect}
             report={report}
             name={
               report.profile === profile.id ? profile.profile.name : undefined

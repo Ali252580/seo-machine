@@ -213,7 +213,7 @@ function ReportDetailPage() {
             <Link
               to="/p/$projectId/reports"
               params={{ projectId }}
-              className="inline-flex items-center gap-1 min-h-7 font-semibold text-white"
+              className="inline-flex items-center gap-1 min-h-7 font-semibold text-primary"
             >
               <ChevronRight className="size-4" />
               گزارش‌ها

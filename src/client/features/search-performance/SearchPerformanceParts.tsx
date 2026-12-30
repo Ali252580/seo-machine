@@ -77,7 +77,7 @@ export function TotalsCards({ report }: { report: Report }) {
     comparable && totals.impressions > 0 && prevTotals.impressions > 0;
   const ctrChange = ((totals.ctr - prevTotals.ctr) * 100).toFixed(2);
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-px rounded-2xl overflow-hidden border border-base-300 bg-base-300 lg:grid-cols-4">
       <TotalCard
         label="کلیک‌ها"
         value={hasCurrentData ? formatCount(totals.clicks) : "—"}
@@ -135,10 +135,13 @@ function TotalCard({
   deltaTitle: string;
 }) {
   return (
-    <div className="min-w-0 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4">
+    <div className="min-w-0 bg-base-100 p-3 sm:p-4">
       <div className="text-xs leading-6 text-base-content/75">{label}</div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <bdi dir="ltr" className="text-xl font-bold tabular-nums sm:text-2xl">
+        <bdi
+          dir="ltr"
+          className="text-lg font-bold tabular-nums wrap-anywhere sm:text-2xl"
+        >
           {value}
         </bdi>
         {delta ? (
@@ -288,7 +291,7 @@ export function StrikingDistanceTable({
       />
       <TableBulkActionBar
         selectedCount={selectedQueries.length}
-        selectedLabel={selectedQueries.length === 1 ? "query" : "queries"}
+        selectedLabel={selectedQueries.length === 1 ? "عبارت" : "عبارت‌ها"}
         onClear={() => setRowSelection({})}
         actions={
           <div className="flex items-center gap-1 px-1.5">

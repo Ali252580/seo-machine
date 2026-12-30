@@ -43,7 +43,18 @@ function ReportsPage() {
   return (
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:pb-8">
       <div className="mx-auto max-w-5xl space-y-4">
-        <WorkspaceTitle kind="reports" title="گزارش‌ها">
+        <WorkspaceTitle
+          kind="reports"
+          title="گزارش‌ها"
+          detail={
+            reportsQuery.isPending
+              ? "در حال دریافت…"
+              : reportsQuery.isError
+                ? "دریافت ناموفق"
+                : reportsQuery.data.reports.length.toLocaleString("fa") +
+                  " گزارش"
+          }
+        >
           <div className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0">
             <Link
               to="/p/$projectId/sam"

@@ -1,4 +1,4 @@
-import { PageLink, pageLabel } from "./Recognition";
+import { AgentAccess, PageLink, pageLabel } from "./Recognition";
 import { useState, type ReactNode } from "react";
 import type { Report } from "@/server/features/visibility/audits";
 import { catalog, agents } from "@/shared/visibility/catalog";
@@ -43,15 +43,10 @@ export function Cards({
                     <h3 className="font-bold text-base">
                       <bdi>{surface}</bdi>
                     </h3>
-                    <span className="text-xs text-base-content/70">
-                      {run?.critical
-                        ? "مانع بحرانی"
-                        : access?.blocked
-                          ? "دسترسی محدود"
-                          : !access?.allowed || access.unknown
-                            ? "دسترسی نامشخص"
-                            : "دسترسی مجاز"}
-                    </span>
+                    <AgentAccess agent={agent} report={report} />
+                    {run?.critical ? (
+                      <p className="text-xs font-medium">مانع بحرانی</p>
+                    ) : null}
                   </div>
                   <div className="row-start-2 col-span-2 sm:row-auto sm:col-span-1">
                     {access && (

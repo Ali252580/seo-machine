@@ -42,7 +42,7 @@ export function ContentEditorHeader({
     >
       <nav
         aria-label="ابزارهای مرتبط با محتوا"
-        className="flex flex-wrap items-center gap-2 *:grow @[43rem]:shrink-0"
+        className="grid grid-cols-2 gap-2 @[26rem]:flex @[26rem]:flex-wrap items-center *:grow"
       >
         {mode && (
           <Link
@@ -66,7 +66,7 @@ export function ContentEditorHeader({
             className={headerAction}
           >
             <ExternalLink size={15} aria-hidden />
-            <span className="hidden @[26rem]:inline">مشاهدهٔ صفحه</span>
+            <span>مشاهدهٔ صفحه</span>
           </a>
         )}
         <Link
@@ -77,9 +77,7 @@ export function ContentEditorHeader({
           className={headerAction}
         >
           <Network size={16} aria-hidden />
-          <span className={mode ? "hidden @[52rem]:inline" : ""}>
-            پیلار و کلاستر
-          </span>
+          <span className="@[26rem]:text-xs">پیلار و کلاستر</span>
         </Link>
         <Link
           to="/p/$projectId/sam"
@@ -89,9 +87,7 @@ export function ContentEditorHeader({
           className={headerAction}
         >
           <MessagesSquare size={16} aria-hidden />
-          <span className={mode ? "hidden @[52rem]:inline" : ""}>
-            دستیار سئو
-          </span>
+          <span className="@[26rem]:text-xs">دستیار سئو</span>
         </Link>
       </nav>
     </WorkspaceTitle>

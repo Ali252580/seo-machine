@@ -24,9 +24,9 @@ export function ClusterOverview({
               </bdi>
               <span
                 aria-hidden
-                className="hidden md:inline size-1 shrink-0 rounded-full bg-sky-200/75"
+                className="hidden md:inline size-1 shrink-0 rounded-full bg-primary/50"
               />
-              <span className="shrink-0">
+              <span className="font-medium">
                 {pages.length.toLocaleString("fa")} صفحه در فهرست
               </span>
             </>
@@ -34,16 +34,16 @@ export function ClusterOverview({
         }
       >
         {query.data && (
-          <dl className="grid grid-cols-3 rounded-xl bg-slate-950/20 py-2 ring-1 ring-white/15 backdrop-blur-sm @[43rem]:w-80 @[43rem]:shrink-0">
+          <dl className="grid grid-cols-3 rounded-xl bg-base-200/70 py-2.5 @[43rem]:w-80 @[43rem]:shrink-0">
             {(
               [
-                ["پیلار", clusters.length, Layers, "text-blue-200"],
+                ["پیلار", clusters.length, Layers, "text-primary"],
                 [
                   "پشتیبان",
                   new Set(clusters.flatMap((g) => g.pages.map((p) => p.url)))
                     .size,
                   Files,
-                  "text-cyan-200",
+                  "text-primary",
                 ],
                 [
                   "موضوع نگارش",
@@ -52,15 +52,15 @@ export function ClusterOverview({
                     0,
                   ),
                   NotebookPen,
-                  "text-emerald-200",
+                  "text-primary",
                 ],
               ] as const
             ).map(([label, count, Icon, tone]) => (
               <div
                 key={label}
-                className="flex flex-col-reverse items-center gap-0.5 px-1 border-e last:border-0 border-white/20"
+                className="flex flex-col-reverse items-center gap-0.5 px-1 border-e last:border-0 border-base-300"
               >
-                <dt className="text-xs text-blue-50">{label}</dt>
+                <dt className="text-xs text-base-content/80">{label}</dt>
                 <dd className="flex items-center gap-1.5 font-bold tabular-nums text-lg leading-6">
                   <Icon aria-hidden size={16} className={tone} />
                   {count.toLocaleString("fa")}

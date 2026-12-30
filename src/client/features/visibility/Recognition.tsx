@@ -1,5 +1,8 @@
 import {
   BadgeCheck,
+  CircleCheck,
+  CircleMinus,
+  CircleAlert,
   CircleHelp,
   ScanSearch,
   ScanFace,
@@ -9,9 +12,62 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { Report } from "@/server/features/visibility/audits";
-import { agents } from "@/shared/visibility/catalog";
+import { agents, catalog } from "@/shared/visibility/catalog";
 import { formatPersianDate } from "@/shared/format";
 
+function permitted(a: Report["access"][string] | undefined, total: number) {
+  return (
+    !!a &&
+    total > 0 &&
+    a.allowed === total &&
+    a.blocked === 0 &&
+    a.unknown === 0
+  );
+}
+export function AgentAccess({
+  report,
+  agent,
+}: {
+  report: Report;
+  agent: string;
+}) {
+  const access = report.access[agent];
+  const full = permitted(access, report.urls.length);
+  const blocked = !!access?.blocked && access.blocked === report.urls.length;
+  const partial = !!access?.blocked && !blocked;
+  const Icon = full
+    ? CircleCheck
+    : blocked
+      ? CircleMinus
+      : partial
+        ? CircleAlert
+        : CircleHelp;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+      <Icon
+        size={18}
+        strokeWidth={2.5}
+        aria-hidden
+        className={
+          full
+            ? "text-emerald-600"
+            : blocked
+              ? "text-red-500"
+              : partial
+                ? "text-amber-600"
+                : "text-base-content/60"
+        }
+      />
+      {full
+        ? "دسترسی مجاز"
+        : blocked
+          ? "مسدود"
+          : partial
+            ? "دسترسی محدود"
+            : "نامشخص"}
+    </span>
+  );
+}
 function signal(report: Pick<Report, "runs">, rule: number) {
   // Identity checks are shared across crawlers. Count each page once.
   const rows =
@@ -55,7 +111,9 @@ export function PageLink({ url }: { url: string }) {
 export function Recognition({
   report,
   name,
+  onSelect,
 }: {
+  onSelect: (agent: string) => void;
   report: Report;
   name?: string;
 }) {
@@ -67,14 +125,7 @@ export function Recognition({
       ? ScanSearch
       : CircleHelp;
   const counts = agents.map((agent) => report.access[agent]);
-  const full = counts.filter(
-    (a) =>
-      a &&
-      a.allowed > 0 &&
-      a.allowed === report.urls.length &&
-      !a.blocked &&
-      !a.unknown,
-  ).length;
+  const full = counts.filter((a) => permitted(a, report.urls.length)).length;
   const blocked = counts.filter((a) => a?.blocked > 0).length;
   return (
     <section
@@ -147,6 +198,36 @@ export function Recognition({
           </div>
         </div>
       </div>
+      <section
+        className="px-4 sm:px-6 pt-4"
+        aria-label="مجوز دسترسی هوش مصنوعی"
+      >
+        <p className="text-xs mb-2 text-base-content/80">
+          مجوز خزنده‌ها طبق <bdi>robots.txt</bdi> در صفحات بررسی‌شده
+        </p>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {catalog
+            .filter((item) => item.localAudit)
+            .map(({ agent, surface }) => (
+              <li
+                key={agent}
+                className="min-w-0 max-sm:last:col-span-2 max-sm:last:[&>button]:flex-row max-sm:last:[&>button]:items-center max-sm:last:[&>button]:justify-between"
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelect(agent)}
+                  title={"نمایش گزارش " + surface}
+                  className="h-full w-full cursor-pointer rounded-xl border border-base-300 p-2.5 flex flex-col gap-1.5 min-w-0 hover:bg-primary/5 hover:border-primary focus-visible:outline-primary"
+                >
+                  <bdi className="text-sm font-bold text-end">{surface}</bdi>
+                  <span className="mt-auto inline-flex">
+                    <AgentAccess agent={agent} report={report} />
+                  </span>
+                </button>
+              </li>
+            ))}
+        </ul>
+      </section>
       <div className="grid gap-3 p-4 sm:px-6 sm:grid-cols-3 text-sm">
         {[
           { rule: 6, label: "نام برند", Icon: ScanFace },

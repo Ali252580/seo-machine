@@ -10,7 +10,7 @@ import {
 } from "@/client/features/dashboard/DashboardCards";
 import { Ga4Card } from "@/client/features/dashboard/Ga4Card";
 import { Link } from "@tanstack/react-router";
-import { Globe2, Plug } from "lucide-react";
+import { CircleCheck, CircleMinus, ArrowLeft } from "lucide-react";
 import { WorkspaceMergeBanner } from "@/client/features/dashboard/WorkspaceMergeBanner";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
@@ -138,6 +138,10 @@ export function DashboardPage({ projectId }: { projectId: string }) {
         ]
       : []),
   ];
+  const cleanAudit =
+    overview?.audit?.status === "completed" &&
+    overview.audit.pagesCrawled > 0 &&
+    !overview.audit.totalIssueTypes;
   const dataCards = cards.filter((card) => card.hasData);
   const setupCards = cards.filter((card) => !card.hasData);
 
@@ -147,32 +151,84 @@ export function DashboardPage({ projectId }: { projectId: string }) {
         <WorkspaceTitle
           kind="dashboard"
           title="داشبورد"
-          detail="نمای کلی پروژه"
+          detail={<bdi dir="auto">{activation.domain ?? "دامنه ثبت نشده"}</bdi>}
         >
-          <dl className="grid min-w-0 grid-cols-2 gap-2 rounded-xl bg-slate-950/20 p-2.5 text-xs ring-1 ring-white/15 backdrop-blur-sm @[26rem]:text-sm @[43rem]:w-96 @[43rem]:shrink-0">
-            <div className="min-w-0">
-              <dt className="flex items-center gap-1.5 text-xs text-blue-100">
-                <Globe2 className="size-4" aria-hidden="true" />
-                دامنهٔ پروژه
-              </dt>
-              <dd className="mt-1 font-medium wrap-anywhere">
-                <bdi>{activation.domain ?? "ثبت نشده"}</bdi>
-              </dd>
-            </div>
-            <div className="border-s border-white/20 ps-2.5">
-              <dt className="flex items-center gap-1.5 text-xs text-blue-100">
-                <Plug className="size-4" aria-hidden="true" />
-                اتصال‌های گوگل
-              </dt>
-              <dd className="mt-1 font-medium">
-                {[gscConnected, ga4Connected]
-                  .filter(Boolean)
-                  .length.toLocaleString("fa-IR")}{" "}
-                از ۲ فعال
-              </dd>
-            </div>
-          </dl>
+          <Link
+            to="/p/$projectId/settings/integrations"
+            params={{ projectId }}
+            className="flex flex-wrap gap-3 items-center min-h-11 rounded-xl bg-base-200/60 px-3 py-2 text-xs hover:bg-primary/10 focus-visible:outline-primary"
+            title="مدیریت اتصال‌های گوگل"
+          >
+            {(
+              [
+                ["سرچ کنسول", gscConnected],
+                ["آنالیتیکس", ga4Connected],
+              ] as const
+            ).map(([label, connected]) => {
+              const Icon = connected ? CircleCheck : CircleMinus;
+              return (
+                <span key={label} className="flex items-center gap-1.5">
+                  <Icon
+                    size={16}
+                    aria-hidden
+                    className={
+                      connected
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-base-content/60"
+                    }
+                  />
+                  {label} · {connected ? "متصل" : "متصل نیست"}
+                </span>
+              );
+            })}
+            <ArrowLeft size={16} className="text-primary ms-auto" aria-hidden />
+          </Link>
         </WorkspaceTitle>
+        {!activation.domain ? (
+          <Link
+            to="/p/$projectId/settings"
+            params={{ projectId }}
+            className="btn btn-primary self-start"
+          >
+            ثبت دامنهٔ پروژه
+          </Link>
+        ) : (
+          overview && (
+            <Link
+              to={
+                cleanAudit
+                  ? "/p/$projectId/recommendations"
+                  : "/p/$projectId/audit"
+              }
+              params={{ projectId }}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary/5 p-4 text-sm hover:bg-primary/10 focus-visible:outline-primary"
+            >
+              <span className="font-semibold">
+                {!overview.audit
+                  ? "هنوز ممیزی ثبت نشده است"
+                  : overview.audit.status === "running"
+                    ? "ممیزی در حال اجراست"
+                    : overview.audit.status !== "completed"
+                      ? "ممیزی کامل نشد"
+                      : !overview.audit.pagesCrawled
+                        ? "صفحه‌ای بررسی نشد"
+                        : overview.audit.totalIssueTypes
+                          ? overview.audit.totalIssueTypes.toLocaleString(
+                              "fa",
+                            ) + " نوع ایراد در آخرین ممیزی"
+                          : "در صفحات بررسی‌شده ایرادی پیدا نشد"}
+              </span>
+              <span className="flex items-center gap-2 text-primary font-medium">
+                {cleanAudit
+                  ? "فرصت‌های بهبود"
+                  : overview.audit
+                    ? "مشاهدهٔ ممیزی"
+                    : "شروع ممیزی"}
+                <ArrowLeft size={16} aria-hidden />
+              </span>
+            </Link>
+          )
+        )}
 
         {gscConnected && <SearchAlerts projectId={projectId} compact />}
         <WorkspaceMergeBanner />
