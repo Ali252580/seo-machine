@@ -67,6 +67,13 @@ export default defineConfig(({ mode }) => {
     },
     environments: isVercel
       ? {
+          // Both builds resolve the root document's CSS ?url imports. Using
+          // different hash alphabets makes SSR refer to files that do not exist.
+          ssr: {
+            build: {
+              rollupOptions: { output: { hashCharacters: "hex" } },
+            },
+          },
           client: {
             build: {
               rollupOptions: {

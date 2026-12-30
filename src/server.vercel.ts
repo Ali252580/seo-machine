@@ -24,6 +24,19 @@ function createVercelContext(): ExecutionContext {
 // Worker entrypoint is replaced for the Vercel deployment.
 export default {
   fetch(request: Request): Promise<Response> {
+    // Static assets are served before the application. An asset reaching this
+    // handler is missing and must never be replaced by the HTML app shell.
+    if (/^\/assets\/[^/]+\.(?:css|js)$/.test(new URL(request.url).pathname)) {
+      return Promise.resolve(
+        new Response(null, {
+          status: 404,
+          headers: {
+            "Cache-Control": "no-store",
+            "Vercel-CDN-Cache-Control": "no-store",
+          },
+        }),
+      );
+    }
     return withPgClient(async () => {
       const response = await oauthProvider.fetch(
         request,
@@ -41,6 +54,7 @@ export default {
         return response;
       }
       const headers = new Headers(response.headers);
+      headers.set("Cache-Control", "private, no-store");
       headers.set("Content-Security-Policy", "frame-ancestors 'self'");
       return new Response(response.body, {
         status: response.status,

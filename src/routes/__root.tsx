@@ -13,6 +13,10 @@ import * as React from "react";
 import { mountSpotlight } from "../../web/src/react-bits";
 import bitsCss from "../../web/src/react-bits/theme.css?url";
 import { DefaultCatchBoundary } from "@/client/components/DefaultCatchBoundary";
+import {
+  StartupScreen,
+  startupScript,
+} from "@/client/components/StartupScreen";
 import { captureGoogleLinkError } from "@/client/features/integrations/googleLinkError";
 import { ExportToSheetsModal } from "@/client/components/table/ExportToSheetsModal";
 import { themePreferenceInitScript } from "@/client/lib/theme";
@@ -132,10 +136,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <script
           dangerouslySetInnerHTML={{ __html: themePreferenceInitScript }}
         />
+        <script dangerouslySetInnerHTML={{ __html: startupScript }} />
         <HeadContent />
       </head>
       <body data-bits="app">
-        <ClientOnly>
+        <ClientOnly fallback={<StartupScreen />}>
           <QueryClientProvider client={queryClient}>
             <>
               <PostHogBootstrap />
