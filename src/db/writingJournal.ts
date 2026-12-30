@@ -12,6 +12,8 @@ const revision = z.object({
   at: z.string(),
 });
 const payload = z.object({
+  parent: z.string().optional(),
+  patchedBy: z.string().optional(),
   version: z.number(),
   phase: z.string(),
   cancelled: z.boolean(),
@@ -57,6 +59,7 @@ export function journal(a: Access, id: string) {
       let created = false;
       if (initial) {
         const body: Run = {
+          parent: initial.parent,
           version: 0,
           phase: "reserved",
           cancelled: false,
@@ -93,6 +96,25 @@ export function journal(a: Access, id: string) {
   }
   return {
     start: (input: LiveInput) => transact(undefined, input),
+    reservePatch: (input: LiveInput) =>
+      transact((run) => {
+        const latest = run.history.at(-1);
+        if (
+          run.parent ||
+          run.patchedBy ||
+          !run.result ||
+          run.version !== 1 ||
+          !latest ||
+          latest.locked.length ||
+          fingerprint(latest.draft) !== fingerprint(input.existing) ||
+          run.title !== input.title ||
+          run.keyword !== input.keyword ||
+          run.sources !==
+            input.sources.map((s) => s.url + " " + s.note).join("\n")
+        )
+          throw Error("stale");
+        run.patchedBy = input.requestId;
+      }),
     get: async () => (await transact()).run,
     cancel: () =>
       transact((run) => {

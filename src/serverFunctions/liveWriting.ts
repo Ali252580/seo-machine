@@ -61,6 +61,16 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
       .returning({ stamp: adminLocks.stamp });
     if (!claimed.length)
       return { error: "این درخواست قبلاً ثبت شده است." } as const;
+    if (data.mode === "patch" && data.parent) {
+      try {
+        await journal(context, data.parent).reservePatch(data);
+      } catch {
+        await log.step("paused");
+        return {
+          error: "نسخه تغییر کرده، بخش قفل شده یا نوبت اصلاح استفاده شده است.",
+        } as const;
+      }
+    }
     if (!admin) await hold(customer, cap, id);
     const receipts: Receipt[] = [];
     let result: Awaited<ReturnType<typeof compose>> | undefined;

@@ -1,58 +1,14 @@
 import { WritingHistory } from "./WritingHistory";
-import { z } from "zod";
+import { ReportDetails, restore, savedSchema } from "./ReportDetails";
 import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
-import {
-  article,
-  assessment,
-  grade,
-  critique,
-  liveInput,
-  toEditor,
-  liveCap,
-} from "@/shared/liveWriting";
+import { grade, liveInput, toEditor, liveCap } from "@/shared/liveWriting";
 import {
   applyBillingMarkupUsd,
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
 } from "@/shared/billing";
 import { writeReviewedArticle } from "@/serverFunctions/liveWriting";
 import type { ProjectEditorState } from "./useProjectEditor";
-type Success = Extract<
-  Awaited<ReturnType<typeof writeReviewedArticle>>,
-  { result: unknown }
->;
-type Saved = { answer: Success; source: string; html: string };
-
-const savedSchema = z.object({
-  source: z.string(),
-  html: z.string(),
-  answer: z.object({
-    credits: z.number(),
-    result: critique.extend({
-      draft: article,
-      uncertain: z.boolean(),
-      reviews: z.array(assessment).default([]),
-    }),
-    receipts: z.array(
-      z.object({
-        id: z.string(),
-        model: z.string(),
-        role: z.enum(["write", "critic", "specialist"]),
-        input: z.number(),
-        output: z.number(),
-        cached: z.number(),
-        usd: z.number(),
-      }),
-    ),
-  }),
-});
-function restore(k: string): Saved | undefined {
-  try {
-    return savedSchema.parse(JSON.parse(localStorage.getItem(k) ?? "null"));
-  } catch {
-    return undefined;
-  }
-}
 export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const key = e.storageKey + ":review-v2";
   const [runId, setRunId] = useState(() => {
@@ -66,6 +22,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const [source, change] = useState(saved?.source ?? "");
   const [notice, setNotice] = useState("");
   const [deep, setDeep] = useState(false);
+  const [revisionNote, note] = useState("");
   const [rerun, setRerun] = useState(false);
   const current = useRef(e);
   current.current = e;
@@ -92,7 +49,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
     }).success;
   const mutation = useMutation({
     retry: false,
-    mutationFn: async () => {
+    mutationFn: async (patch: boolean = false) => {
       const requestId = crypto.randomUUID();
       setRunId(requestId);
       try {
@@ -101,19 +58,30 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
         setNotice("ذخیرهٔ محلی در دسترس نیست.");
       }
       return writeReviewedArticle({
-        data: liveInput.parse({ ...input, requestId }),
+        data: liveInput.parse({
+          ...input,
+          requestId,
+          ...(patch ? { mode: "patch", parent: runId, revisionNote } : {}),
+        }),
       });
     },
-    onSuccess(answer) {
+    onSuccess(answer, patch) {
       if (!answer.result) {
+        if (patch) {
+          setRunId(runId);
+          localStorage.setItem(key + ":run", runId);
+        }
         setNotice(answer.error);
         return;
       }
       const html = toEditor(answer.result.draft);
       const value = { answer, source, html };
+
       save(value);
       setRerun(false);
       try {
+        if (patch && saved)
+          localStorage.setItem(key + ":beforePatch", JSON.stringify(saved));
         if (saved)
           localStorage.setItem(
             key + ":archive:" + Date.now(),
@@ -125,7 +93,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       }
       if (
         answer.result.verdict !== "block" &&
-        !saved &&
+        (!saved || patch) &&
         !current.current.content &&
         current.current.brief === input.brief &&
         current.current.keyword === input.keyword &&
@@ -229,7 +197,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             }
             onClick={() => {
               setNotice("");
-              mutation.mutate();
+              mutation.mutate(false);
             }}
           >
             {mutation.isPending
@@ -294,6 +262,41 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
               <p>{f.reason}</p>
             </div>
           ))}
+          {runId && (
+            <details>
+              <summary className="cursor-pointer">
+                اصلاح پیشنهادی نویسنده و نقد دوباره
+              </summary>
+              <p>
+                یک نوبت برای نسخهٔ اولیه و بدون تغییر بخش قفل‌شده. حداکثر{" "}
+                {Math.ceil(
+                  applyBillingMarkupUsd(liveCap) *
+                    AUTUMN_SEO_DATA_CREDITS_PER_USD,
+                )}{" "}
+                اعتبار. متن فعلی ویرایشگر جایگزین نمی‌شود.
+              </p>
+              <textarea
+                aria-label="راهنمای اصلاح"
+                className="textarea w-full"
+                rows={5}
+                value={revisionNote}
+                maxLength={500}
+                onChange={(ev) => note(ev.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={
+                  !ready ||
+                  revisionNote.trim().length < 12 ||
+                  mutation.isPending
+                }
+                onClick={() => mutation.mutate(true)}
+              >
+                {mutation.isPending ? "در حال اصلاح…" : "اصلاح و نقد همین نسخه"}
+              </button>
+            </details>
+          )}
           {!rerun ? (
             <button
               type="button"
@@ -314,34 +317,13 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
                 type="button"
                 className="btn btn-sm"
                 disabled={!ready || mutation.isPending}
-                onClick={() => mutation.mutate()}
+                onClick={() => mutation.mutate(false)}
               >
                 {mutation.isPending ? "در حال نقد…" : "اجرای نقد مستقل"}
               </button>
             </p>
           )}
-          <details>
-            <summary className="cursor-pointer">
-              نسخهٔ اولیه، شواهد و گزارش مصرف
-            </summary>
-            {saved.answer.receipts.map((r) => (
-              <p key={r.id}>
-                <bdi>{r.model}</bdi> · ورودی {r.input} · خروجی {r.output} ·
-                هزینهٔ خام <bdi>{r.usd.toFixed(6)} USD</bdi>
-              </p>
-            ))}
-            <p className="whitespace-pre-line [overflow-wrap:anywhere]">
-              {saved.source}
-            </p>
-            {report.draft.blocks.map((b) => (
-              <div key={b.id}>
-                <strong>
-                  {b.id} · {b.claimIds.join("، ")}
-                </strong>
-                <p className="whitespace-pre-line">{b.text}</p>
-              </div>
-            ))}
-          </details>
+          <ReportDetails saved={saved} storage={key} />
         </>
       )}
     </section>

@@ -15,9 +15,11 @@ export const article = z.strictObject({
 export const liveInput = z
   .strictObject({
     projectId: z.literal(pilotProject),
-    mode: z.enum(["standard", "quick", "deep"]).optional(),
+    mode: z.enum(["standard", "quick", "deep", "patch"]).optional(),
     deepOptIn: z.boolean().optional(),
     existing: article.optional(),
+    parent: z.string().uuid().optional(),
+    revisionNote: z.string().trim().min(12).max(500).optional(),
     requestId: z.string().uuid(),
     title: z.string().trim().min(5).max(160),
     keyword: z.string().trim().min(2).max(100),
@@ -45,7 +47,8 @@ export const liveInput = z
   .refine(
     (v) =>
       (v.mode !== "deep" || v.deepOptIn === true) &&
-      (v.mode === "quick"
+      (v.mode !== "patch" || (!!v.parent && !!v.revisionNote)) &&
+      (v.mode === "quick" || v.mode === "patch"
         ? !!v.existing && JSON.stringify(v.existing).length < 18000
         : !v.existing) &&
       v.sources.length === 2 &&

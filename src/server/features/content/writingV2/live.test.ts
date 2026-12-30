@@ -155,3 +155,50 @@ test("empty review cannot approve an article", async () => {
   expect(call).toHaveBeenCalledTimes(1);
   expect(result.verdict).toBe("block");
 });
+test("notification is not consent, patch keeps block identity and review excerpts use actual text", async () => {
+  const example = {
+    ...draft,
+    blocks: [
+      {
+        ...draft.blocks[0],
+        text: "|هزینه اضافه|نامعلوم|وابسته به تأیید شما|\nهزینه اعلام خواهد شد.",
+      },
+      ...draft.blocks.slice(1),
+    ],
+  };
+  expect(
+    writingChecks(example, liveInput.parse(data)).some(
+      (f) => f.rule === "consent",
+    ),
+  ).toBe(true);
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(reply("gpt-5.4", draft))
+    .mockResolvedValueOnce(
+      reply("gpt-5.4-mini", {
+        ratings: axes.map((axis) => ({
+          axis,
+          block: "B1",
+          quote: "B1.1",
+          score: "4",
+          reason: "example",
+        })),
+        verdict: "pass",
+        findings: [],
+      }),
+    );
+  vi.stubGlobal("fetch", mock);
+  const result = await compose(
+    liveInput.parse({
+      ...data,
+      mode: "patch",
+      existing: example,
+      parent: crypto.randomUUID(),
+      revisionNote: "revise ambiguous language",
+    }),
+    "fake",
+    [],
+  );
+  expect(result.reviews[0].ratings[0].quote).toBe("intro");
+  expect(result.uncertain).toBe(false);
+});
