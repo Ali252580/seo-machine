@@ -80,15 +80,36 @@ export function PageRegistry({
                     more(10);
                   }}
                 >
-                  {label} {n(list.length)}
+                  {label}{" "}
+                  {label === "سرچ کنسول" && !data.search && !list.length
+                    ? "نامشخص"
+                    : n(list.length)}
                 </button>
               ))}
             </div>
-            <p className="text-xs leading-6">
-              خزش و خواندن مربوط به آخرین ممیزی کامل‌شده است. مشاهده در سرچ
-              کنسول، وضعیت فعلی ایندکس را تضمین نمی‌کند. صفحهٔ کلیدی یعنی در
-              فهرست پروژه ثبت شده است. حافظه پس از ۳۰ روز قدیمی محسوب می‌شود.
-            </p>
+            <details className="text-xs leading-6">
+              <summary className="cursor-pointer py-1">
+                منبع و تاریخ داده‌ها
+              </summary>
+              <p>
+                {data.search
+                  ? "سرچ کنسول وب در همهٔ کشورها از " +
+                    date(data.search.startDate) +
+                    " تا " +
+                    date(data.search.endDate) +
+                    "، " +
+                    n(data.search.count) +
+                    " صفحه در نمونه" +
+                    (data.search.limited ? " (محدود به هزار ردیف)" : "") +
+                    ". فهرست شامل سوابق قبلی پروژه نیز هست."
+                  : "دادهٔ تازهٔ سرچ کنسول در دسترس نیست. فقط شواهد ذخیره‌شده نمایش داده می‌شود."}
+              </p>
+              <p>
+                خزش و خواندن مربوط به آخرین ممیزی کامل‌شده است. مشاهده در سرچ
+                کنسول، وضعیت فعلی ایندکس را تضمین نمی‌کند. صفحهٔ کلیدی یعنی در
+                فهرست پروژه ثبت شده است. حافظه پس از ۳۰ روز قدیمی محسوب می‌شود.
+              </p>
+            </details>
             <details>
               <summary className="cursor-pointer py-2">
                 {n(data.saved)} عبارت ذخیره‌شده · {n(data.keywords.length)}{" "}

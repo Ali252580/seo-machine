@@ -41,12 +41,15 @@ export function resolveKeywordTarget(
     }
     for (const item of observed.get(normalizeTopicText(keyword)) ?? [])
       add(item);
-    match(keyword, (url, weight) =>
+    match(keyword, (url, weight, focused) =>
       add({
         url,
-        weight,
-        source:
-          weight < 65 ? "تطبیق موضوعی، نیازمند بررسی" : "عنوان یا نشانی صفحه",
+        weight: focused ? weight + 150 : weight,
+        source: focused
+          ? "عنوان یا نشانی اختصاصی"
+          : weight < 65
+            ? "تطبیق موضوعی، نیازمند بررسی"
+            : "عنوان یا نشانی صفحه",
       }),
     );
     const options = sort(
@@ -55,7 +58,8 @@ export function resolveKeywordTarget(
     );
     const first = options[0];
     const status =
-      options.length > 1
+      options.length > 1 &&
+      !(first.weight >= 150 && first.weight < 500 && options[1].weight < 150)
         ? "MULTIPLE_CANDIDATES"
         : first
           ? "EXISTING_APPROPRIATE"

@@ -1,3 +1,5 @@
+import { GscService } from "@/server/features/gsc/services/GscService";
+import { searchPerformancePeriods } from "@/server/features/gsc/searchPerformanceReport";
 import { createHash } from "node:crypto";
 import { and, eq, desc } from "drizzle-orm";
 import { db } from "@/db";
@@ -22,7 +24,8 @@ type Row = {
   reason: string;
 };
 export async function pageRegistry(projectId: string, domain: string) {
-  const [stored, index, keys, [last], terms] = await Promise.all([
+  const { current } = searchPerformancePeriods("last_28_days");
+  const [stored, index, keys, [last], terms, gsc] = await Promise.all([
     readDiscoveredPages(projectId),
     readBrain(projectId, domain),
     db
@@ -44,6 +47,14 @@ export async function pageRegistry(projectId: string, domain: string) {
       sort: "createdAt",
       order: "desc",
     }),
+    GscService.getPerformance({
+      projectId,
+      ...current,
+      dimensions: ["page"],
+      dataState: "final",
+      type: "web",
+      rowLimit: 1000,
+    }).catch(() => null),
   ]);
   const rows = new Map<string, Row>();
   function add(url: string, label: string, at: string | null = null) {
@@ -68,23 +79,36 @@ export async function pageRegistry(projectId: string, domain: string) {
     rows.set(id, row);
     return row;
   }
-  for (const p of stored) {
-    const row = add(p.url, "کشف", p.observedAt);
-    if (!row) continue;
-    row.title = p.title;
-    for (const k of p.sources ?? [])
-      add(
-        p.url,
-        discoveryLabels[k],
-        p.gsc && k === "gsc" ? p.gsc.end : p.observedAt,
-      );
-    row.gsc = row.gsc || !!p.gsc || !!p.sources?.includes("gsc");
-    if (
-      p.canonicalUrl &&
-      sameSitePage(p.canonicalUrl, domain) &&
-      pageIdentity(p.canonicalUrl) !== pageIdentity(p.url)
-    )
-      add(p.canonicalUrl, "نشانی معیار اعلام‌شده", p.observedAt);
+  function addDiscovered() {
+    for (const p of stored) {
+      const row = add(p.url, "کشف", p.observedAt);
+      if (!row) continue;
+      row.title = p.title;
+      for (const k of p.sources ?? [])
+        add(
+          p.url,
+          discoveryLabels[k],
+          p.gsc && k === "gsc" ? p.gsc.end : p.observedAt,
+        );
+      row.gsc = row.gsc || !!p.gsc || !!p.sources?.includes("gsc");
+      if (
+        p.canonicalUrl &&
+        sameSitePage(p.canonicalUrl, domain) &&
+        pageIdentity(p.canonicalUrl) !== pageIdentity(p.url)
+      )
+        add(p.canonicalUrl, "نشانی معیار اعلام‌شده", p.observedAt);
+    }
+  }
+  addDiscovered();
+  const observed = new Set<string>();
+  for (const p of gsc?.rows ?? []) {
+    const url = p.keys?.[0];
+    if (!url || p.impressions <= 0) continue;
+    const row = add(url, "سرچ کنسول · وب", current.endDate);
+    if (row) {
+      row.gsc = true;
+      observed.add(pageIdentity(url));
+    }
   }
   for (const p of keys) {
     const row = add(p.url, "صفحهٔ کلیدی");
@@ -143,5 +167,8 @@ export async function pageRegistry(projectId: string, domain: string) {
     pages: Array.from(rows.values()),
     keywords,
     saved: terms.totalCount,
+    search: gsc
+      ? { ...current, count: observed.size, limited: gsc.rows.length === 1000 }
+      : null,
   };
 }

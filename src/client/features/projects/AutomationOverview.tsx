@@ -262,7 +262,7 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
                       search={{ tab: "issues", auditId: s.latest.id }}
                     >
                       مشاهده و بازآزمایی
-                    </Link>
+                    </Link>{" "}
                     {s.largest && s.latest.id !== s.largest.id && (
                       <Link
                         className="link text-primary"
@@ -279,13 +279,13 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
                   <p>ممیزی کامل ثبت نشده است.</p>
                 )}
                 <p>
-                  نشانی‌های کشف‌شده و ثبت‌شده · {fa(s.inventory)} · صفحات کلیدی{" "}
+                  فهرست خزش و کشف پروژه · {fa(s.inventory)} · صفحات کلیدی{" "}
                   {fa(s.curated)}
                 </p>
                 <p>
                   نقشهٔ سایت {fa(s.sitemap)} · وردپرس {fa(s.wordpress)} · سرچ
-                  کنسول {fa(s.search)} · منابع هم‌پوشانی دارند و نمونه ممکن است
-                  ناقص باشد.
+                  کنسول {s.search ? fa(s.search) : "بدون سابقهٔ ثبت‌شده"} ·
+                  منابع ذخیره‌شده هم‌پوشانی دارند و نمونه ممکن است ناقص باشد.
                 </p>
               </>
             )}

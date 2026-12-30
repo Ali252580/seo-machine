@@ -109,26 +109,40 @@ export function GscCard({
         <div className="grid grid-cols-2 gap-3">
           <Stat
             label="کلیک‌ها"
-            value={formatCount(report.totals.clicks)}
+            value={
+              report.hasCurrentData ? formatCount(report.totals.clicks) : "—"
+            }
             sub={
               <PercentDelta
                 current={report.totals.clicks}
-                previous={report.prevTotals.clicks}
+                previous={
+                  report.hasCurrentData && report.hasPreviousData
+                    ? report.prevTotals.clicks
+                    : 0
+                }
               />
             }
           />
           <Stat
             label="نمایش‌ها"
-            value={formatCount(report.totals.impressions)}
+            value={
+              report.hasCurrentData
+                ? formatCount(report.totals.impressions)
+                : "—"
+            }
             sub={
               <PercentDelta
                 current={report.totals.impressions}
-                previous={report.prevTotals.impressions}
+                previous={
+                  report.hasCurrentData && report.hasPreviousData
+                    ? report.prevTotals.impressions
+                    : 0
+                }
               />
             }
           />
           <Stat
-            label="CTR"
+            label="نرخ کلیک"
             value={
               report.totals.impressions ? formatCtr(report.totals.ctr) : "—"
             }
@@ -149,6 +163,11 @@ export function GscCard({
                       : "text-base-content/75"
                   }
                 >
+                  قبلی{" "}
+                  {report.prevTotals.position.toLocaleString("fa", {
+                    maximumFractionDigits: 1,
+                  })}{" "}
+                  ·{" "}
                   {trend.direction === "flat"
                     ? "بدون تغییر"
                     : trend.delta.toLocaleString("fa") +

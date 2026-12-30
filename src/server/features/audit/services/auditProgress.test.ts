@@ -197,3 +197,16 @@ it("prefers service pages to author archives for equal issues", () => {
     ).top[0].url,
   ).toBe(urls[1]);
 });
+
+it("preserves broken-link evidence across Persian URL spellings", () => {
+  const url = root + "صفحه",
+    escaped = encodeURI(url).toLowerCase();
+  const old = prior(
+    [issue("broken-internal-link", root, url)],
+    [page(), page(escaped, 404)],
+  );
+  expect(auditProgress(snapshot([]), old).counts.unknown).toBe(1);
+  expect(
+    auditProgress(snapshot([], [page(), page(url)]), old).counts.absent,
+  ).toBe(1);
+});

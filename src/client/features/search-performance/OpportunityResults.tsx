@@ -262,7 +262,7 @@ export function Results({
       <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:gap-4">
         {[
           ["عبارت و صفحهٔ بررسی‌شده", count],
-          ["فرصت رشد", rows.length],
+          [minimum < 10 ? "نامزد بررسی" : "فرصت رشد", rows.length],
           ["صفحهٔ متمایز", new Set(rows.map((r) => r.page)).size],
         ].map(([label, n]) => (
           <div

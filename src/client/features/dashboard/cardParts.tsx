@@ -75,11 +75,12 @@ export function PercentDelta({
   if (previous <= 0) return null;
   const pct = ((current - previous) / previous) * 100;
   if (!Number.isFinite(pct)) return null;
-  const rounded = Math.round(pct);
+  const rounded = Math.round(pct * 10) / 10;
   const tone = rounded > 0 ? "text-success" : rounded < 0 ? "text-error" : "";
   return (
     <p className={`text-xs tabular-nums ${tone}`}>
-      {rounded > 0 ? "▲" : rounded < 0 ? "▼" : ""} {Math.abs(rounded)}%
+      {rounded > 0 ? "▲" : rounded < 0 ? "▼" : ""}{" "}
+      {Math.abs(rounded).toLocaleString("fa")}٪
     </p>
   );
 }

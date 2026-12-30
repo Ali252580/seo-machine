@@ -53,11 +53,13 @@ export function TopicTarget({
   loading?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const label = target?.page
-    ? target.options.length > 1
-      ? "مقایسهٔ صفحات"
-      : "بررسی همین صفحه"
-    : "بررسی پوشش موضوع";
+  const label = loading
+    ? "بررسی صفحات…"
+    : target?.page
+      ? target.status === "MULTIPLE_CANDIDATES"
+        ? "مقایسهٔ صفحات"
+        : "بررسی همین صفحه"
+      : "بررسی پوشش موضوع";
   const search = (url?: string) => ({
     ...contentTopicSearch(keyword, url),
     keywordId,
@@ -86,14 +88,14 @@ export function TopicTarget({
         aria-label={label}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-box max-w-md space-y-4 text-sm leading-7">
+        <div className="modal-box flex flex-col max-h-[90dvh] max-w-md gap-3 overflow-hidden p-4 sm:p-6 text-sm leading-6">
           <h3 className="font-bold text-lg break-words">{keyword}</h3>
           {loading ? (
             <p role="status">در حال تطبیق با صفحات پروژه…</p>
           ) : target?.page ? (
             <p>
               پیش از ساخت مقاله، این{" "}
-              {target.options.length > 1
+              {target.status === "MULTIPLE_CANDIDATES"
                 ? "صفحه‌ها را مقایسه کنید."
                 : "صفحه را بررسی کنید."}
             </p>
@@ -104,30 +106,45 @@ export function TopicTarget({
                 : "برای تعیین صفحهٔ هدف شواهد کافی در دسترس نیست."}
             </p>
           )}
-          {target?.options.map((item) => (
-            <Link
-              key={item.url}
-              className="block rounded-xl border border-base-300 p-3 hover:bg-base-200"
-              to="/p/$projectId/content"
-              params={{ projectId }}
-              search={search(item.url)}
-              onClick={() => ref.current?.close()}
-            >
-              <bdi className="block truncate" title={item.url}>
-                {shortPageLabel(item.url)}
-              </bdi>
-              <span className="text-xs">
-                {item.source} · <span className="text-primary">بررسی صفحه</span>
-              </span>
-            </Link>
-          ))}
-          <p className="border-t border-base-300 pt-3">
-            مقالهٔ جدید ممکن است با محتوای فعلی هم‌پوشانی داشته باشد. برای آن
-            هدف جست‌وجوی متفاوتی انتخاب کنید.
+          {target?.options.length ? (
+            <div className="min-h-0 overflow-y-auto overscroll-contain space-y-2 pe-1">
+              {target.options.map((item, i) => (
+                <Link
+                  key={item.url}
+                  className={
+                    "block rounded-xl border p-3 hover:bg-base-200 " +
+                    (i === 0 && target.status === "EXISTING_APPROPRIATE"
+                      ? "border-primary bg-primary/5"
+                      : "border-base-300")
+                  }
+                  to="/p/$projectId/content"
+                  params={{ projectId }}
+                  search={search(item.url)}
+                  onClick={() => ref.current?.close()}
+                >
+                  {i === 0 && target.status === "EXISTING_APPROPRIATE" && (
+                    <span className="block text-primary text-xs font-medium">
+                      صفحهٔ پیشنهادی
+                    </span>
+                  )}
+                  <bdi className="block truncate" title={item.url}>
+                    {shortPageLabel(item.url)}
+                  </bdi>
+                  <span className="text-xs">
+                    {item.source} ·{" "}
+                    <span className="text-primary">بررسی صفحه</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : null}
+          <p className="border-t border-base-300 pt-2 text-xs leading-6">
+            برای جلوگیری از هم‌پوشانی با صفحات فعلی، مقالهٔ جدید باید هدف
+            متفاوتی داشته باشد.
           </p>
           <div className="flex gap-2 flex-wrap">
             <Link
-              className="btn btn-outline min-h-11"
+              className="btn btn-outline min-h-11 px-2 text-sm"
               to="/p/$projectId/content"
               params={{ projectId }}
               search={search()}
@@ -137,7 +154,7 @@ export function TopicTarget({
             </Link>
             <button
               type="button"
-              className="btn btn-ghost min-h-11"
+              className="btn btn-ghost min-h-11 px-2"
               onClick={() => ref.current?.close()}
             >
               بستن

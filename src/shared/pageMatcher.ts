@@ -46,7 +46,10 @@ export function pageMatcher(domain: string, pages: Page[]) {
       return text ? [{ url: p.url, text, words: tokens(text) }] : [];
     });
   });
-  return (keyword: string, onMatch?: (url: string, score: number) => void) => {
+  return (
+    keyword: string,
+    onMatch?: (url: string, score: number, focused: boolean) => void,
+  ) => {
     const key = normalizeTopicText(keyword);
     const query = tokens(key);
     const core = query.filter((t) => !cities.has(t));
@@ -67,7 +70,7 @@ export function pageMatcher(domain: string, pages: Page[]) {
         (exact ? 100 : direct ? 70 : 40) +
         query.filter((t) => p.words.includes(t)).length * 3 -
         p.words.length;
-      onMatch?.(p.url, score);
+      onMatch?.(p.url, score, exact || p.text.startsWith(key + " در "));
       if (!best || score > best.score) best = { url: p.url, score, related };
     }
     return best;

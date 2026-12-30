@@ -26,18 +26,21 @@ export type SearchPerformanceTableRow = Extract<
 type DimensionRow = SearchPerformanceTableRow;
 type StrikingRow = Report["strikingDistance"][number];
 
-const numberFormat = new Intl.NumberFormat("en-US");
+const numberFormat = new Intl.NumberFormat("fa-IR");
 
 export function formatCount(value: number): string {
   return numberFormat.format(Math.round(value));
 }
 
 export function formatCtr(value: number): string {
-  return `${(value * 100).toFixed(1)}%`;
+  return formatPosition(value * 100) + "٪";
 }
 
 export function formatPosition(value: number): string {
-  return value.toFixed(1);
+  return value.toLocaleString("fa-IR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 }
 
 const rightAligned = {

@@ -1,3 +1,4 @@
+import { positionTrend } from "@/shared/searchViews";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Copy, Loader2, Save } from "lucide-react";
@@ -55,17 +56,20 @@ type Delta = { text: string; improved: boolean } | null;
 function percentDelta(current: number, previous: number): Delta {
   if (previous <= 0) return null;
   const change = (current - previous) / previous;
-  const pct = (change * 100).toFixed(1);
-  return { text: `${change >= 0 ? "+" : ""}${pct}%`, improved: change >= 0 };
+  const pct = (change * 100).toLocaleString("fa", { maximumFractionDigits: 1 });
+  return { text: `${change >= 0 ? "+" : ""}${pct}٪`, improved: change >= 0 };
 }
 
-/** Position falls as rankings improve, so the delta is inverted. */
 function positionDelta(current: number, previous: number): Delta {
-  if (previous <= 0 || current <= 0) return null;
-  const change = previous - current;
+  const trend = positionTrend(previous, current);
+  if (!trend) return null;
   return {
-    text: `${change >= 0 ? "+" : ""}${change.toFixed(1)}`,
-    improved: change >= 0,
+    text:
+      trend.direction === "flat"
+        ? "بدون تغییر"
+        : trend.delta.toLocaleString("fa") +
+          (trend.direction === "down" ? " افت" : " بهبود"),
+    improved: trend.direction !== "down",
   };
 }
 
@@ -102,7 +106,7 @@ export function TotalsCards({ report }: { report: Report }) {
         delta={
           comparableRates
             ? {
-                text: `${Number(ctrChange) > 0 ? "+" : ""}${ctrChange} pp`,
+                text: `${Number(ctrChange) > 0 ? "+" : ""}${Number(ctrChange).toLocaleString("fa", { maximumFractionDigits: 2 })} واحد درصد`,
                 improved: Number(ctrChange) >= 0,
               }
             : null
@@ -110,7 +114,8 @@ export function TotalsCards({ report }: { report: Report }) {
         deltaTitle={`${deltaTitle} بر حسب واحد درصد`}
       />
       <TotalCard
-        label="میانگین رتبه"
+        label="میانگین جایگاه"
+        previous={comparableRates ? prevTotals.position : undefined}
         value={totals.position > 0 ? formatPosition(totals.position) : "—"}
         delta={
           comparableRates
@@ -128,7 +133,9 @@ function TotalCard({
   value,
   delta,
   deltaTitle,
+  previous,
 }: {
+  previous?: number;
   label: string;
   value: string;
   delta: Delta;
@@ -146,7 +153,7 @@ function TotalCard({
         </bdi>
         {delta ? (
           <span
-            dir="ltr"
+            dir="auto"
             className={`rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums ${delta.improved ? "bg-success/10 text-base-content" : "bg-error/10 text-base-content"}`}
             title={deltaTitle}
           >
@@ -154,6 +161,12 @@ function TotalCard({
           </span>
         ) : null}
       </div>
+      {!!previous && (
+        <p className="text-xs text-base-content/75 mt-1">
+          دورهٔ قبل{" "}
+          {previous.toLocaleString("fa", { maximumFractionDigits: 1 })}
+        </p>
+      )}
     </div>
   );
 }

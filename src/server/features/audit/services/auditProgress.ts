@@ -131,7 +131,7 @@ function indexSnapshot(snapshot: AuditSnapshot) {
     )
       continue;
     const target = targetOf(issue);
-    const destination = target ? pages.get(target) : null;
+    const destination = target ? pages.get(pageIdentity(target)) : null;
     if (
       issue.issueType === "broken-internal-link" &&
       (!destination ||
@@ -175,7 +175,7 @@ function comparable(item: Finding, other: Map<string, Page>) {
   if (item.type === "server-error" || item.type === "broken-page") return true;
   // Older crawls don't persist isHtml. Require positive evidence of an HTML document.
   if (!page.title && !page.wordCount) return false;
-  return !item.target || readable(other.get(item.target));
+  return !item.target || readable(other.get(pageIdentity(item.target)));
 }
 
 export function findingPriority(item: AuditFinding) {

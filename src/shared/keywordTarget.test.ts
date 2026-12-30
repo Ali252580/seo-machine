@@ -22,3 +22,14 @@ it("distinguishes a regional page, a competing page, a sample miss and unknown",
     )(keyword).status,
   ).toBe("MULTIPLE_CANDIDATES");
 });
+
+it("prioritizes a dedicated service page over a broad category", () => {
+  const result = resolveKeywordTarget(
+    "aramax24.ir",
+    [page, { url: url + "-group", title: "خدمات پکیج و نصب رادیاتور" }],
+    [],
+    [],
+  )(keyword);
+  expect(result).toMatchObject({ status: "EXISTING_APPROPRIATE", page: url });
+  expect(result.options.length).toBe(2);
+});
