@@ -34,6 +34,8 @@ export const Route = createFileRoute("/_project/p/$projectId")({
   // Everything under this subtree fetches its data client-side with
   // react-query, so SSR would only render empty chrome.
   ssr: false,
+  // Keep the shared access gate in the initial bundle. Individual screens remain lazy.
+  codeSplitGroupings: [],
   component: ProjectLayout,
 });
 
@@ -195,3 +197,4 @@ function ProjectOutlet() {
     </ClickCostRate.Provider>
   );
 }
+

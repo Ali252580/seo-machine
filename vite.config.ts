@@ -65,6 +65,21 @@ export default defineConfig(({ mode }) => {
       allowedHosts,
       port,
     },
+    environments: isVercel
+      ? {
+          client: {
+            build: {
+              rollupOptions: {
+                output: {
+                  hashCharacters: "hex",
+                  chunkFileNames: "assets/[name].[hash:16].js",
+                  entryFileNames: "assets/[name].[hash:16].js",
+                },
+              },
+            },
+          },
+        }
+      : undefined,
     build: {
       sourcemap: emitSourcemaps,
       outDir: emitSourcemaps ? "dist-sourcemaps" : "dist",
