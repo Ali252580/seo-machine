@@ -82,17 +82,19 @@ export function ProfileForm({
     },
   });
   return (
-    <details open={!p} className="rounded-xl border border-base-300 p-4">
+    <details
+      id="visibility-brand"
+      open={!p}
+      className="rounded-xl border border-base-300 p-4"
+    >
       <summary className="cursor-pointer font-bold">
         {p
-          ? p.name + " · نسخهٔ " + data.current?.version
-          : "تکمیل شناخت‌نامهٔ برند"}
+          ? "اطلاعات برند · " + p.name + " · نسخهٔ " + data.current?.version
+          : "تأیید اطلاعات برند"}
       </summary>
       {!p && data.initial && (
         <p className="my-3 text-sm" role="status">
-          اطلاعات موجود از تنظیمات پروژه، شناخت‌نامه، آخرین ممیزی و صفحات کلیدی
-          به‌صورت خودکار وارد شد. موارد خالی شاهد کافی ندارند. قبل از ذخیره
-          بازبینی کنید.
+          اطلاعات پیشنهادی را بررسی کنید و بخش‌های خالی را تکمیل کنید.
         </p>
       )}
       <p className="my-3 text-sm">
@@ -142,23 +144,32 @@ export function ProfileForm({
       >
         <fieldset
           disabled={!data.manage || save.isPending}
-          className="grid gap-3 md:grid-cols-2"
+          className="grid min-w-0 gap-4 md:grid-cols-2"
         >
           {fields.map(([key, label]) => {
             const v = initial[key];
             return (
-              <label key={key} className="grid gap-1 text-sm">
+              <label
+                key={key}
+                className={
+                  "grid min-w-0 gap-1 text-sm " +
+                  (["description", "pages"].includes(key)
+                    ? "md:col-span-2"
+                    : "")
+                }
+              >
                 {label}
                 {lists.has(key) || key === "description" ? (
                   <textarea
                     dir="auto"
-                    className="textarea w-full"
+                    className="textarea min-w-0 w-full"
+                    rows={key === "pages" ? 4 : 2}
                     name={key}
                     defaultValue={Array.isArray(v) ? v.join("\n") : (v ?? "")}
                   />
                 ) : (
                   <input
-                    className="input w-full"
+                    className="input min-w-0 w-full"
                     dir={
                       ["about", "contact", "latin", "locale"].includes(key)
                         ? "ltr"
@@ -172,7 +183,7 @@ export function ProfileForm({
             );
           })}
           {data.manage && (
-            <button className="btn btn-outline">بازبینی اطلاعات</button>
+            <button className="btn btn-primary">بازبینی اطلاعات</button>
           )}
         </fieldset>
       </form>
@@ -193,7 +204,7 @@ export function ProfileForm({
             onClick={() => save.mutate(draft)}
             className="btn btn-primary"
           >
-            تأیید و ذخیرهٔ نسخه
+            {save.isPending ? "در حال ذخیره…" : "تأیید و ذخیرهٔ نسخه"}
           </button>
         </div>
       )}

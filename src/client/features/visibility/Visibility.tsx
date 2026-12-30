@@ -1,3 +1,5 @@
+import { Recognition, PageLink } from "./Recognition";
+import { ShieldCheck, LoaderCircle, RefreshCw } from "lucide-react";
 import { Export } from "./Export";
 import { Tools } from "./Tools";
 import { useState } from "react";
@@ -12,9 +14,8 @@ import {
 } from "@/serverFunctions/visibility";
 import { ProfileForm, type Data } from "./Profile";
 import { AccessHelp } from "./AccessHelp";
-import { Cards, Findings, Evidence } from "./Findings";
-import { guidance } from "@/shared/visibility/messages";
-import type { Report } from "@/server/features/visibility/audits";
+import { Cards, Findings, Barrier } from "./Findings";
+
 const date = (v: string) =>
   formatPersianDate(v, { dateStyle: "medium", timeStyle: "short" });
 export function Visibility({ projectId }: { projectId: string }) {
@@ -30,13 +31,42 @@ export function Visibility({ projectId }: { projectId: string }) {
     <main
       dir="rtl"
       data-ph-mask=""
-      className="mx-auto max-w-6xl w-full overflow-auto space-y-5 px-4 py-6"
+      className="mx-auto max-w-6xl min-w-0 w-full overflow-auto space-y-4 px-3 py-4 sm:px-6 sm:py-6 text-sm leading-7 [overflow-wrap:anywhere] [&_button]:min-h-11 [&_summary]:min-h-11 [&_summary]:content-center"
     >
-      <h1 className="text-xl font-bold">معرفی سایت به هوش مصنوعی</h1>
-      <p>
-        این بررسی آمادگی صفحات را می‌سنجد. مجوز robots حضور خزنده، ایندکس یا
-        معرفی در پاسخ‌ها را تضمین نمی‌کند. پایش پاسخ و ارسال مستقیم غیرفعال است.
-      </p>
+      <header className="flex items-center justify-between flex-wrap gap-2">
+        <h1 className="text-lg sm:text-2xl font-bold">
+          معرفی سایت به هوش مصنوعی
+        </h1>
+        {profile.data && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {profile.data.current && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm text-primary"
+                onClick={() => {
+                  const panel = document.getElementById("visibility-brand");
+                  if (panel instanceof HTMLDetailsElement) {
+                    panel.open = true;
+                    panel.querySelector("summary")?.focus();
+                    panel.scrollIntoView({ block: "start" });
+                  }
+                }}
+              >
+                اطلاعات برند
+              </button>
+            )}
+            <ShieldCheck
+              size={17}
+              className="text-emerald-600"
+              aria-hidden="true"
+            />
+            دامنهٔ تأییدشده{" "}
+            <bdi dir="ltr" className="font-semibold">
+              {profile.data.host}
+            </bdi>
+          </div>
+        )}
+      </header>
       {profile.isPending ? (
         <p role="status">بررسی دسترسی…</p>
       ) : profile.isError ? (
@@ -51,18 +81,9 @@ export function Visibility({ projectId }: { projectId: string }) {
           }
           className="space-y-4"
         >
-          <p>
-            دامنهٔ تأییدشده · <bdi dir="ltr">{profile.data.host}</bdi> · موقعیت
-            تأیید نشده
-          </p>
           {!profile.data.manage && (
             <p>فقط مشاهده · ویرایش و خروجی در اختیار مدیر پروژه است.</p>
           )}
-          <ProfileForm
-            data={profile.data}
-            projectId={projectId}
-            onSaved={() => void profile.refetch()}
-          />
           {profile.data.current ? (
             <Workspace
               projectId={projectId}
@@ -70,8 +91,21 @@ export function Visibility({ projectId }: { projectId: string }) {
               account={account}
             />
           ) : (
-            <Cards />
+            <section className="bg-base-200 rounded-xl p-5">
+              <h2 className="text-lg font-bold">
+                شناسایی برند هنوز بررسی نشده است
+              </h2>
+              <p>
+                ابتدا اطلاعات برند را تأیید کنید. سپس نام برند، راه تماس و
+                دسترسی خزنده‌ها را در صفحات سایت بررسی کنید.
+              </p>
+            </section>
           )}
+          <ProfileForm
+            data={profile.data}
+            projectId={projectId}
+            onSaved={() => void profile.refetch()}
+          />
         </div>
       )}
     </main>
@@ -123,6 +157,19 @@ function Workspace({
     },
   });
   const report = record.isError ? undefined : record.data;
+  const [focus, choose] = useState<{
+    agent: string;
+    id?: string;
+    turn: number;
+  }>();
+  const onSelect = (agent: string) => {
+    choose((prev) => ({ agent, id: selected, turn: (prev?.turn ?? 0) + 1 }));
+    requestAnimationFrame(() => {
+      const title = document.getElementById("visibility-results");
+      title?.focus();
+      title?.scrollIntoView({ block: "start" });
+    });
+  };
   return (
     <>
       {preview.isError || record.isError || audit.isError ? (
@@ -130,88 +177,53 @@ function Workspace({
           ممیزی در دسترس نیست. دسترسی، نسخهٔ برند و وضعیت سرویس را بررسی کنید.
         </p>
       ) : null}
-      <section className="rounded-xl border border-base-300 p-4 space-y-3">
-        <h2 className="font-bold">بررسی آمادگی سایت</h2>
-        {preview.isPending && <p>در حال دریافت نمونه…</p>}
-        {preview.data?.status === "running" && (
-          <p>خزش فنی هنوز در حال اجراست.</p>
-        )}
-        {preview.data?.status === "failed" && (
-          <p>آخرین خزش ناموفق بود. نتیجهٔ جدیدی از آن ساخته نمی‌شود.</p>
-        )}
-        {latest ? (
-          <>
-            <details>
-              <summary className="cursor-pointer">
-                پیش‌نمایش {latest.urls.length.toLocaleString("fa-IR")} صفحه ·{" "}
-                {date(latest.at)}
-              </summary>
-              {latest.urls.map((url) => (
-                <p key={url} className="break-all" dir="ltr">
-                  {url}
-                </p>
-              ))}
-            </details>
-            {Date.now() - Date.parse(latest.at) > 7 * 86400000 && (
-              <p className="text-warning">دادهٔ خزش قدیمی است.</p>
-            )}
-            {data.manage && (
-              <button
-                className="btn btn-primary"
-                disabled={audit.isPending}
-                onClick={() => audit.mutate()}
-              >
-                {audit.isPending
-                  ? "در حال بررسی…"
-                  : report
-                    ? "بررسی دوباره"
-                    : "بررسی آمادگی سایت"}
-              </button>
-            )}
-          </>
-        ) : (
-          preview.data && <p>خزش کامل برای این دامنه موجود نیست.</p>
-        )}
-        <a
-          className="link mx-2"
-          href={"/p/" + encodeURIComponent(projectId) + "/audit"}
-        >
-          ممیزی فنی برای خزش تازه
-        </a>
-        <p className="text-sm">
-          بررسی از دادهٔ ذخیره‌شده · بدون مصرف اعتبار یا درخواست خارجی. برای
-          اثبات رفع خطا، خزش تازه لازم است.
-        </p>
-      </section>
-      {previous.length > 0 && (
-        <label>
-          تاریخچهٔ ممیزی{" "}
-          <select
-            className="select"
-            value={selected}
-            onChange={(e) => select(e.target.value)}
-          >
-            {previous.map((r) => (
-              <option key={r.id} value={r.id}>
-                {date(r.at)} · نسخهٔ {r.version}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {report && <Barrier report={report} />}
-      <h2 className="font-bold">معرفی و دسترسی</h2>
-      <Cards report={report} />
       {report && (
         <>
-          <p>
-            خزندهٔ پروژه · مجاز {report.access["OpenSEO-Audit"].allowed} · مسدود{" "}
-            {report.access["OpenSEO-Audit"].blocked} · نامشخص{" "}
-            {report.access["OpenSEO-Audit"].unknown}
-          </p>
-          {report.profile !== profile.id && (
-            <p>این گزارش متعلق به نسخهٔ قبلی برند است.</p>
+          {(report.profile !== profile.id || selected !== previous[0]?.id) && (
+            <p className="bg-amber-100 text-amber-900 rounded-lg px-4 py-2">
+              در حال مشاهدهٔ گزارش قبلی هستید.{" "}
+              {report.profile !== profile.id
+                ? "اطلاعات برند از آن زمان تغییر کرده است."
+                : ""}
+            </p>
           )}
+          <Recognition
+            report={report}
+            name={
+              report.profile === profile.id ? profile.profile.name : undefined
+            }
+          />
+        </>
+      )}
+      {selected && record.isPending && (
+        <p role="status">در حال دریافت گزارش…</p>
+      )}
+      <AuditControls
+        projectId={projectId}
+        preview={preview.data}
+        loading={preview.isPending}
+        busy={audit.isPending}
+        manage={data.manage}
+        selected={selected}
+        select={select}
+        run={() => audit.mutate()}
+        report={!!report}
+      />
+      {report && <Barrier key={"priority-" + selected} report={report} />}
+
+      {report && (
+        <Cards key={"access-" + selected} report={report} onSelect={onSelect} />
+      )}
+      {report && (
+        <>
+          <p className="text-xs text-base-content/70">
+            خزندهٔ پروژه · مجاز{" "}
+            {report.access["OpenSEO-Audit"].allowed.toLocaleString("fa")} ·
+            مسدود {report.access["OpenSEO-Audit"].blocked.toLocaleString("fa")}{" "}
+            · نامشخص{" "}
+            {report.access["OpenSEO-Audit"].unknown.toLocaleString("fa")}
+          </p>
+
           {report.urls.join() !== latest?.urls.join() && (
             <p>نمونه با آخرین خزش تفاوت دارد.</p>
           )}
@@ -229,7 +241,12 @@ function Workspace({
           )}
           <AccessHelp report={report} />
           <Findings
-            key={"findings-" + selected}
+            initialAgent={focus?.id === selected ? focus?.agent : undefined}
+            key={
+              "findings-" +
+              selected +
+              (focus?.id === selected ? focus?.turn : "")
+            }
             report={report}
             download={
               data.manage
@@ -248,24 +265,118 @@ function Workspace({
     </>
   );
 }
-function Barrier({ report }: { report: Report }) {
-  const rows = report.runs.flatMap((r) =>
-    r.rows.map((row) => ({ row, agent: r.agent })),
-  );
-  const issue =
-    rows.find((i) => i.row.severity === "critical") ??
-    rows.find((i) => i.row.state === "fail");
-  if (!issue)
-    return (
-      <p>مانعی در شواهد قطعی پیدا نشد. موارد نامشخص را جداگانه بررسی کنید.</p>
-    );
+function AuditControls({
+  projectId,
+  preview,
+  loading,
+  busy,
+  manage,
+  selected,
+  select,
+  run,
+  report,
+}: {
+  projectId: string;
+  preview?: Awaited<ReturnType<typeof previewVisibility>>;
+  loading: boolean;
+  busy: boolean;
+  manage: boolean;
+  selected?: string;
+  select: (id: string) => void;
+  run: () => void;
+  report: boolean;
+}) {
+  const latest = preview?.latest,
+    previous = preview?.previous ?? [];
   return (
-    <section className="rounded-xl border border-warning p-4">
-      <h2 className="font-bold">
-        مهم‌ترین مانع · {guidance[issue.row.rule - 1][0]} ·{" "}
-        <bdi>{issue.agent}</bdi>
-      </h2>
-      <Evidence row={issue.row} at={report.at} action />
+    <section className="flex items-center flex-wrap gap-x-4 gap-y-2 rounded-xl border border-base-300 p-3">
+      {!report && !selected && !loading && preview && (
+        <div className="basis-full">
+          <h2 className="font-bold text-base">اطلاعات برند تأیید شد</h2>
+          <p>
+            {latest
+              ? "اکنون بررسی کنید که نشان‌های برند در متن سایت پیدا می‌شوند یا خیر."
+              : "برای بررسی نام برند و دسترسی خزنده‌ها، ابتدا ممیزی فنی را اجرا کنید."}
+          </p>
+        </div>
+      )}
+      {loading && <p>در حال دریافت نمونه…</p>}
+      {preview?.status === "running" && <p>خزش فنی هنوز در حال اجراست.</p>}
+      {preview?.status === "failed" && (
+        <p>آخرین خزش ناموفق بود. نتیجهٔ جدیدی از آن ساخته نمی‌شود.</p>
+      )}
+      {latest ? (
+        <>
+          <details className="order-3 min-w-0 open:basis-full">
+            <summary className="cursor-pointer">
+              پیش‌نمایش {latest.urls.length.toLocaleString("fa-IR")} صفحه ·{" "}
+              {date(latest.at)}
+            </summary>
+            {latest.urls.map((url) => (
+              <p key={url}>
+                <PageLink url={url} />
+              </p>
+            ))}
+          </details>
+          {Date.now() - Date.parse(latest.at) > 7 * 86400000 && (
+            <p className="bg-amber-100 text-amber-900 rounded-lg px-2 text-xs py-1">
+              خزش بیش از ۷ روز پیش
+            </p>
+          )}
+          {manage && (
+            <button
+              className="btn btn-primary w-full sm:w-auto"
+              disabled={busy}
+              onClick={() => run()}
+            >
+              {busy ? (
+                <LoaderCircle
+                  className="animate-spin motion-reduce:animate-none"
+                  size={17}
+                />
+              ) : (
+                <RefreshCw size={17} />
+              )}
+              {busy
+                ? "در حال بررسی…"
+                : report
+                  ? "بررسی دوباره"
+                  : "بررسی آمادگی سایت"}
+            </button>
+          )}
+        </>
+      ) : (
+        preview && <p>خزش کامل برای این دامنه موجود نیست.</p>
+      )}
+      <a
+        className="link link-primary order-4"
+        href={"/p/" + encodeURIComponent(projectId) + "/audit"}
+      >
+        خزش تازه
+      </a>
+
+      {previous.length > 0 && (
+        <label className="flex flex-wrap gap-2 items-center min-w-0">
+          تاریخچهٔ ممیزی{" "}
+          <select
+            className="select w-auto max-w-full"
+            value={selected}
+            onChange={(e) => select(e.target.value)}
+          >
+            {previous.map((r) => (
+              <option key={r.id} value={r.id}>
+                {date(r.at)} · نسخهٔ {r.version}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {latest && (
+        <p className="basis-full order-last text-xs text-base-content/70">
+          بررسی از آخرین خزش، رایگان است. برای دیدن تغییرات سایت ابتدا خزش تازه
+          بگیرید.
+        </p>
+      )}
     </section>
   );
 }

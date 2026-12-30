@@ -92,6 +92,17 @@ try {
   await page.getByRole("button", { name: "بازبینی اطلاعات" }).click();
   await page.getByRole("button", { name: "تأیید و ذخیرهٔ نسخه" }).click();
   await page.getByRole("button", { name: "بررسی آمادگی سایت" }).press("Enter");
+  await page.getByRole("heading", { name: /نام .*در سایت پیدا شد/ }).waitFor();
+  await page.getByText(/۴ از ۵ خزنده/).waitFor();
+  await page.getByRole("button", { name: "گزارش Perplexity" }).click();
+  await page
+    .locator("#visibility-results")
+    .filter({ hasText: "Perplexity" })
+    .waitFor();
+  assert.equal(
+    await page.getByLabel("عامل", { exact: true }).inputValue(),
+    "PerplexityBot",
+  );
   const barrier = page.getByText(/مشاهده راه رفع/);
   await barrier.press("Enter");
   await page
@@ -103,10 +114,13 @@ try {
   const history = page.getByLabel(/تاریخچهٔ ممیزی/);
   await history.locator("option").nth(1).waitFor({ state: "attached" });
   await page.getByText(/مانع بحرانی/).waitFor({ state: "detached" });
+  await page.getByText(/۵ از ۵ خزنده/).waitFor();
   assert.equal(await history.inputValue(), input.latest.id);
   await history.selectOption(input.first.id);
   await page.getByText(/مانع بحرانی/).waitFor();
   await barrier.waitFor();
+  await page.getByRole("button", { name: "اطلاعات برند", exact: true }).click();
+  await pages.waitFor();
   assert.equal(external, 0);
 } finally {
   await browser?.close();
