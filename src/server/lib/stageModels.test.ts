@@ -63,3 +63,10 @@ it.each([
     );
   },
 );
+it("never falls back to a third party for article text", async () => {
+  vi.stubEnv("OPENAI_API_KEY", " ");
+  vi.stubEnv("APINEX_API_KEY", "test");
+  vi.stubEnv("OPENROUTER_API_KEY", "test");
+  expect(await getTextModel({ article: true })).toBeNull();
+  expect(await getTextModel()).toBeTruthy();
+});

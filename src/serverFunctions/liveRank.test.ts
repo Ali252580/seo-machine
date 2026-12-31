@@ -363,7 +363,11 @@ it("limits delegation to verified admins and records role transitions", async ()
   await expect(
     changeAccess(actor, "u", "account", { enabled: false, reason: "test" }),
   ).rejects.toThrow();
-  await assignRole(manager, "other", "finance", "finance test");
+  await expect(
+    assignRole(manager, "other", "finance", "stale change", "user"),
+  ).rejects.toThrow();
+  expect(await platformRole(actor)).toBe("support");
+  await assignRole(manager, "other", "finance", "finance test", "support");
   expect(canCredit(await platformRole(actor))).toBe(true);
   expect(await platformRole({ ...actor, emailVerified: false })).toBe("user");
   await changeAccess(manager, "other", "account", {

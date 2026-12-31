@@ -112,7 +112,7 @@ export async function researchWritingTopic(
     project.domain,
     evidence.savedKeywords,
   );
-  const textModel = await getTextModel();
+  const textModel = await getTextModel({ article: true });
   if (!textModel) throw new AppError("INTERNAL_ERROR");
   const useProjectIdeas = textModel.provider === "openai";
   const beforeCall = async () => {

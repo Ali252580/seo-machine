@@ -1,3 +1,4 @@
+vi.mock("@/serverFunctions/finance", () => ({}));
 vi.mock("@/serverFunctions/recovery", () => ({
   changeRecovery: vi.fn(),
   fetchWalletAlerts: vi.fn(),
@@ -173,6 +174,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
         memberEmails: ["admin@example.com"],
         memberCount: 2,
         projectCount: 0,
+        walletExists: true,
         balanceUsd: 12,
         topupsUsd: 0,
         successfulPayments: 0,

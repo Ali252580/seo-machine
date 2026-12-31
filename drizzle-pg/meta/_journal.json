@@ -330,6 +330,20 @@
       "when": 1798625000000,
       "tag": "0046_ai_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798626000000,
+      "tag": "0047_payment_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798627000000,
+      "tag": "0048_usage_evidence",
+      "breakpoints": true
     }
   ]
 }

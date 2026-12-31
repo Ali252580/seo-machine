@@ -22,7 +22,7 @@ export function LaunchView(props: LaunchViewProps) {
 
 function HostedLaunchView(props: LaunchViewProps) {
   const account = useBillingAccount();
-  const isFreePlan = account.data ? !account.data.isPaying : false;
+  const isFreePlan = account.data ? !account.data.hasCreditAccess : false;
 
   return <LaunchContent {...props} isFreePlan={isFreePlan} />;
 }

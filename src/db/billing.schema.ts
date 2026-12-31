@@ -41,13 +41,25 @@ export const billingPayments = sqliteTable(
       enum: ["nextpay", "zarinpal", "usdt_trc20", "admin_credit"],
     }).notNull(),
     status: text("status", {
-      enum: ["pending", "verified", "credited", "failed"],
+      enum: ["quoted", "pending", "verified", "credited", "failed"],
     })
       .notNull()
       .default("pending"),
     amountCredits: integer("amount_credits").notNull(),
     amountIrt: integer("amount_irt"),
     amountUsdtMicros: integer("amount_usdt_micros"),
+    retryAt: text("retry_at"),
+    settlementAttempts: integer("settlement_attempts").notNull().default(0),
+    verifiedAt: text("verified_at"),
+    settledAt: text("settled_at"),
+    refundedAt: text("refunded_at"),
+    balanceAfter: integer("balance_after"),
+    paymentKind: text("payment_kind"),
+    rateRials: integer("rate_rials"),
+    rateSource: text("rate_source"),
+    quotedAt: text("quoted_at"),
+    quoteExpiresAt: text("quote_expires_at"),
+    receipt: text("receipt"),
     providerRef: text("provider_ref"),
     createdAt: text("created_at")
       .notNull()
@@ -57,6 +69,8 @@ export const billingPayments = sqliteTable(
       .default(sql`(current_timestamp)`),
   },
   (table) => [
+    index("payment_settled_idx").on(table.settledAt, table.id),
+    index("payment_review_idx").on(table.status, table.verifiedAt),
     index("billing_payments_organization_created_idx").on(
       table.organizationId,
       table.createdAt,
@@ -70,6 +84,15 @@ export const billingPayments = sqliteTable(
 
 // Persistent billing audit trail; costs use integer microdollars to avoid
 // floating-point accumulation. The wallet remains denominated in credits.
+export const billingSettlements = sqliteTable("billing_settlements", {
+  paymentId: text("payment_id")
+    .primaryKey()
+    .references(() => billingPayments.id, { onDelete: "cascade" }),
+  organizationId: text("organization_id").notNull(),
+  amountCredits: integer("amount_credits").notNull(),
+  balanceAfter: integer("balance_after").notNull(),
+  settledAt: text("settled_at").notNull(),
+});
 export const billingUsage = sqliteTable(
   "billing_usage",
   {
@@ -81,15 +104,38 @@ export const billingUsage = sqliteTable(
     projectId: text("project_id"),
     feature: text("feature").notNull(),
     provider: text("provider").notNull(),
+    tariff: text("tariff"),
+    device: text("device"),
+    estimatedCredits: integer("estimated_credits"),
     rawCostMicros: integer("raw_cost_micros").notNull(),
     chargedCredits: integer("charged_credits").notNull(),
     balanceAfter: integer("balance_after").notNull(),
     createdAt: text("created_at").notNull(),
   },
   (table) => [
+    index("usage_actor_time_idx").on(table.userId, table.createdAt, table.id),
+    index("usage_time_idx").on(table.createdAt, table.id),
+    index("usage_project_time_idx").on(table.projectId, table.createdAt),
+    index("usage_service_time_idx").on(table.provider, table.createdAt),
     index("billing_usage_org_created_idx").on(
       table.organizationId,
       table.createdAt,
     ),
   ],
+);
+
+export const billingReversals = sqliteTable(
+  "billing_reversals",
+  {
+    paymentId: text("payment_id")
+      .primaryKey()
+      .references(() => billingPayments.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id").notNull(),
+    amountCredits: integer("amount_credits").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    reference: text("reference").notNull().unique(),
+    eventId: text("event_id").notNull().unique(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("reversal_org_date").on(t.organizationId, t.createdAt)],
 );

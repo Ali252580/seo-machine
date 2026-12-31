@@ -1,3 +1,9 @@
+import {
+  projectDetails,
+  directoryProjects,
+  applyDirectoryProjects,
+} from "./directory-projects";
+import { manualCash, readCash, paymentEvents } from "./payment-report";
 import { groupRestrictions, creditedTotal } from "./admin-http";
 import {
   projectStages,
@@ -10,7 +16,7 @@ import { usageIdentity } from "@/shared/adminActions";
 import { platformAdminCheck } from "@/server/features/liveRankAccess";
 import { openAIProjects } from "./openAIProjects";
 import { getWalletQuote } from "./wallet-exchange-rate";
-import { and, desc, eq, gte, lt, max } from "drizzle-orm";
+import { and, desc, eq, gte, lt } from "drizzle-orm";
 import type { z } from "zod";
 import { db } from "@/db";
 import {
@@ -19,20 +25,16 @@ import {
   accountRestrictions,
   liveRankGrants,
   billingCustomerStatus,
-  billingPayments,
-  billingUsage,
-  ga4Connections,
-  gscConnections,
   member,
   organization,
-  projects,
-  rankTrackingConfigs,
   user,
 } from "@/db/schema";
 import { asAppError } from "@/server/lib/errors";
 
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD } from "@/shared/billing";
 
+import { groupedUsage } from "./group-usage";
+import { financeBounds } from "@/shared/financeRange";
 import { summarizeBilling } from "@/server/billing/usage-report";
 
 import { reportRange, adminResponse, getAdminIdentity } from "./admin-http";
@@ -48,6 +50,7 @@ export async function handleAdminBillingRequest(request: Request) {
     if (!allowed) return adminResponse({ error: "FORBIDDEN" }, 403);
 
     const range = reportRange.safeParse({
+      zone: search.get("zone") ?? undefined,
       from: search.get("from"),
       to: search.get("to"),
     });
@@ -67,7 +70,17 @@ export async function handleAdminBillingRequest(request: Request) {
         return adminResponse({ error: "VALIDATION_ERROR" }, 400);
       return adminResponse(
         await buildDirectory(
-          await getAdminBillingOverview(range.data, !!options.data.id),
+          await getAdminBillingOverview(
+            range.data,
+            !!options.data.id,
+            options.data.id
+              ? {
+                  id: options.data.id,
+                  org: options.data.view === "organizations",
+                }
+              : undefined,
+            options.data.id ? undefined : options.data.q,
+          ),
           options.data,
         ),
       );
@@ -93,22 +106,19 @@ export type AdminBillingOverview = Awaited<
 export async function getAdminBillingOverview(
   data: z.infer<typeof reportRange>,
   fullUsage = false,
+  detail?: { id: string; org: boolean },
+  listQuery?: string,
 ) {
-  // ponytail: in-memory joins are sufficient for the current small admin
-  // dataset; add database pagination when this reaches thousands of rows.
-  // Date-only boundaries cover both D1's space-separated and PG's ISO dates.
+  const listing = listQuery !== undefined;
   const adminCheck = await platformAdminCheck();
-  const from = data.from;
-  const to = new Date(Date.parse(data.to) + 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  const { from, to } = financeBounds(data);
   const [
     users,
     organizations,
     memberships,
     statuses,
-    payments,
-    usage,
+    eventsInRange,
+    grouped,
     projectRows,
     rankRows,
     restrictions,
@@ -116,6 +126,7 @@ export async function getAdminBillingOverview(
     walletQuote,
     health,
     paid,
+    projectTotals,
   ] = await Promise.all([
     db
       .select({
@@ -155,68 +166,9 @@ export async function getAdminBillingOverview(
         plan: billingCustomerStatus.paidPlanId,
       })
       .from(billingCustomerStatus),
-    db
-      .select({
-        id: billingPayments.id,
-        organizationId: billingPayments.organizationId,
-        provider: billingPayments.provider,
-        status: billingPayments.status,
-        amountCredits: billingPayments.amountCredits,
-        amountIrt: billingPayments.amountIrt,
-        amountUsdtMicros: billingPayments.amountUsdtMicros,
-        createdAt: billingPayments.createdAt,
-      })
-      .from(billingPayments)
-      .where(
-        and(
-          gte(billingPayments.createdAt, from),
-          lt(billingPayments.createdAt, to),
-        ),
-      )
-      .orderBy(desc(billingPayments.createdAt)),
-    db
-      .select()
-      .from(billingUsage)
-      .where(
-        and(gte(billingUsage.createdAt, from), lt(billingUsage.createdAt, to)),
-      )
-      .orderBy(desc(billingUsage.createdAt)),
-    db
-      .select({
-        id: projects.id,
-        organizationId: projects.organizationId,
-        name: projects.name,
-        domain: projects.domain,
-        createdAt: projects.createdAt,
-        archivedAt: projects.archivedAt,
-        searchConsoleSite: gscConnections.siteUrl,
-        analyticsProperty: ga4Connections.propertyDisplayName,
-        analyticsPropertyId: ga4Connections.propertyId,
-      })
-      .from(projects)
-      .leftJoin(
-        gscConnections,
-        and(
-          eq(gscConnections.projectId, projects.id),
-          eq(gscConnections.organizationId, projects.organizationId),
-        ),
-      )
-      .leftJoin(
-        ga4Connections,
-        and(
-          eq(ga4Connections.projectId, projects.id),
-          eq(ga4Connections.organizationId, projects.organizationId),
-        ),
-      )
-      .orderBy(desc(projects.createdAt)),
-    db
-      .select({
-        projectId: rankTrackingConfigs.projectId,
-        lastCheckedAt: max(rankTrackingConfigs.lastCheckedAt),
-      })
-      .from(rankTrackingConfigs)
-      .where(eq(rankTrackingConfigs.isActive, true))
-      .groupBy(rankTrackingConfigs.projectId),
+    paymentEvents(from, to),
+    groupedUsage(from, to, fullUsage, detail),
+    ...projectDetails(listing),
     db
       .select({
         userId: accountRestrictions.userId,
@@ -225,17 +177,22 @@ export async function getAdminBillingOverview(
         resumeAt: accountRestrictions.resumeAt,
       })
       .from(accountRestrictions),
-    db
-      .select()
-      .from(adminEvents)
-      .where(
-        and(gte(adminEvents.createdAt, from), lt(adminEvents.createdAt, to)),
-      )
-      .orderBy(desc(adminEvents.createdAt))
-      .limit(200),
+    listing
+      ? []
+      : db
+          .select()
+          .from(adminEvents)
+          .where(
+            and(
+              gte(adminEvents.createdAt, from),
+              lt(adminEvents.createdAt, to),
+            ),
+          )
+          .orderBy(desc(adminEvents.createdAt), desc(adminEvents.id)),
     getWalletQuote(),
-    customerHealth(),
+    customerHealth(listing),
     paidOrganizations(),
+    listing ? directoryProjects(listQuery) : [],
   ]);
 
   const accountAccess = groupRestrictions(restrictions);
@@ -244,15 +201,19 @@ export async function getAdminBillingOverview(
   const trackingByProject = new Map(
     rankRows.map((row) => [row.projectId, row]),
   );
-  const report = summarizeBilling(usage, payments);
+  const payments = eventsInRange.filter(
+    (p) => p.settledAt && p.settledAt >= from && p.settledAt < to,
+  );
+  const refunds = eventsInRange.filter(
+    (p) => p.refundedAt && p.refundedAt >= from && p.refundedAt < to,
+  );
+  const report = { ...summarizeBilling([], payments), ...grouped.report };
   const usageByOrganization = new Map(
     report.byOrganization.map((row) => [row.id, row]),
   );
   const usageByUser = new Map(report.byUser.map((row) => [row.id, row]));
   const membersByOrganization = new Map<string, typeof memberships>();
-  const latestUsage = new Map<string, (typeof usage)[number]>();
-  for (const entry of usage)
-    if (!latestUsage.has(entry.userId)) latestUsage.set(entry.userId, entry);
+  const latestUsage = new Map(grouped.latest.map((r) => [r.userId, r]));
   const workspacesByUser = new Map<
     string,
     { id: string; name: string; role: string }[]
@@ -282,8 +243,19 @@ export async function getAdminBillingOverview(
   }
 
   const { stages, projectCountByOrganization } = projectStages(
-    projectRows,
+    listing
+      ? Array.from(health, ([id, h]) => ({
+          id,
+          organizationId: h.org,
+          archivedAt: null,
+        }))
+      : projectRows,
     health,
+  );
+  const matchedProjects = applyDirectoryProjects(
+    projectTotals,
+    stages,
+    projectCountByOrganization,
   );
   const workspaces = organizations.map((row) => {
     const orgMembers = membersByOrganization.get(row.id) ?? [];
@@ -307,6 +279,8 @@ export async function getAdminBillingOverview(
       ),
       memberCount: orgMembers.length,
       projectCount: projectCountByOrganization.get(row.id) ?? 0,
+      projectMatch: matchedProjects.has(row.id),
+      walletExists: statusByOrganization.has(row.id),
       balanceUsd: balanceCredits / AUTUMN_SEO_DATA_CREDITS_PER_USD,
       topupsUsd: topupCredits / AUTUMN_SEO_DATA_CREDITS_PER_USD,
       successfulPayments: credited.filter(
@@ -330,11 +304,10 @@ export async function getAdminBillingOverview(
 
   return {
     events,
-    actorCounts: usage.reduce(
+    actorCounts: report.byUser.reduce(
       (counts, row) => {
-        counts[
-          usageIdentity(row.userId, userById.get(row.userId)?.email).actorType
-        ]++;
+        counts[usageIdentity(row.id, userById.get(row.id)?.email).actorType] +=
+          row.calls;
         return counts;
       },
       { system: 0, user: 0, unknown: 0 },
@@ -343,6 +316,14 @@ export async function getAdminBillingOverview(
     walletQuote,
     canSetRate: process.env.VERCEL === "1",
     summary: {
+      refunded: refunds.reduce((n, r) => n + r.amountCredits, 0),
+      refundedIrt: refunds.reduce((n, r) => n + (r.amountIrt ?? 0), 0),
+      manualRefund: manualCash(refunds),
+      manual: manualCash(payments),
+      undated: eventsInRange.filter(
+        (p) => p.status === "credited" && !p.settledAt,
+      ).length,
+      missingWallets: workspaces.filter((w) => !w.walletExists).length,
       users: users.length,
       organizations: organizations.length,
       activeProjects: activeProjects.length,
@@ -360,9 +341,9 @@ export async function getAdminBillingOverview(
     report,
     range: data,
     // Return only a bounded detail feed. Totals above cover the full range.
-    openAIProjects: openAIProjects(usage, projectRows),
-    usageCount: usage.length,
-    usage: (fullUsage ? usage : usage.slice(0, 500)).map((row) => ({
+    openAIProjects: openAIProjects(grouped.openAI, projectRows),
+    usageCount: report.calls,
+    usage: grouped.rows.map((row) => ({
       ...row,
       ...usageIdentity(row.userId, userById.get(row.userId)?.email),
       organizationName: organizationById.get(row.organizationId)?.name ?? "—",
@@ -399,8 +380,11 @@ export async function getAdminBillingOverview(
       health: health.get(row.id),
       rankTracking: trackingByProject.get(row.id) ?? null,
     })),
-    payments: payments.map((row) => ({
+    payments: eventsInRange.map(({ ref, receipt, ...row }) => ({
+      cash:
+        row.paymentKind === "manual_cash_received" ? readCash(receipt) : null,
       ...row,
+      maskedRef: ref ? "••••" + ref.slice(-4) : null,
       organizationName: organizationById.get(row.organizationId)?.name ?? "—",
       amountUsd: row.amountCredits / AUTUMN_SEO_DATA_CREDITS_PER_USD,
     })),

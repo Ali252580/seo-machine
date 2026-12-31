@@ -162,6 +162,7 @@ function readTextModelSettings() {
 
 export async function getTextModel({ article = false } = {}) {
   const [apinex, router, model, openai] = await readTextModelSettings();
+  if (article && !openai?.trim()) return null;
   return selectModel(
     apinex,
     router,
@@ -173,11 +174,11 @@ export async function getTextModel({ article = false } = {}) {
 
 export async function listTextModels() {
   const [apinex, router, routerModel, openai] = await readTextModelSettings();
-  const active = selectModel(apinex, router, routerModel, openai)?.provider;
+  const active = openai?.trim() ? "openai" : null;
   return [
     {
       provider: "openai",
-      model: OPENAI_TEXT_MODEL,
+      model: stageModels.article_write,
       configured: Boolean(openai?.trim()),
     },
     { provider: "apinex", model: APINEX_MODEL, configured: Boolean(apinex) },
@@ -199,7 +200,7 @@ export function getTextModelSync(env: object) {
 }
 
 export async function inspectTextModel() {
-  const config = await getTextModel();
+  const config = await getTextModel({ article: true });
   if (!config) return { status: "unconfigured" as const };
   const { provider } = config;
   const model = config.model("low").modelId;

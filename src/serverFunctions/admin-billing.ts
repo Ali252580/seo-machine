@@ -1,6 +1,7 @@
+import { creditInput } from "@/shared/creditRequest";
 import { reasonSchema, canCredit } from "@/shared/adminActions";
-import { platformRole, event } from "@/server/billing/admin-actions";
-import { sql } from "drizzle-orm";
+import { platformRole } from "@/server/billing/admin-actions";
+
 import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
@@ -158,36 +159,55 @@ export const previewAdminSeoSkill = createServerFn({ method: "POST" })
 
 export const saveAdminSeoSkill = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
-  .validator(seoSkillInput.extend({ reason: reasonSchema }))
+  .validator(
+    seoSkillInput.extend({
+      reason: reasonSchema,
+      source: z
+        .union([
+          z.literal("manual"),
+          z
+            .string()
+            .max(500)
+            .regex(
+              /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/blob\/[\w./-]+SKILL\.md$/,
+            ),
+        ])
+        .default("manual"),
+    }),
+  )
   .handler(async ({ context, data }) => {
     if (!(await canAccessAdminBilling(context)))
       throw new AppError("FORBIDDEN");
-    if (process.env.VERCEL !== "1")
-      throw new Error("Vercel deployment required");
-    const { pgDb } = await import("@/db/pg/client");
-    const { adminEvents } = await import("@/db/pg/schema");
-    await pgDb.transaction(async (tx) => {
-      await tx.execute(
-        sql`LOCK TABLE seo_skill_updates IN SHARE ROW EXCLUSIVE MODE`,
-      );
-      await tx.insert(adminEvents).values(
-        event({
-          actor: context.userId,
-          target: data.name,
-          action: "skill",
-          reason: data.reason,
-          previous: sql`case when exists(select 1 from seo_skill_updates where name=${data.name}) then 'installed' else 'absent' end`,
-          result: "installed",
-        }),
-      );
-      await tx.execute(sql`
-      INSERT INTO seo_skill_updates (name, description, body)
-      VALUES (${data.name}, ${data.description}, ${data.body})
-      ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description, body = EXCLUDED.body
-    `);
-    });
+    return (await import("@/server/billing/skill-release")).stageSkill(
+      data,
+      context.userId,
+    );
   });
-
+export const listSkillVersions = createServerFn({ method: "GET" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async ({ context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    return (await import("@/server/billing/skill-release")).skillLog();
+  });
+export const activateSkillVersion = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    z.object({
+      id: z.uuid(),
+      reason: reasonSchema,
+      rollback: z.boolean(),
+      digest: z.string().length(64),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    await (
+      await import("@/server/billing/skill-release")
+    ).releaseSkill(data, context.userId);
+  });
 export const updateAdminWalletRate = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(
@@ -206,36 +226,89 @@ export const updateAdminWalletRate = createServerFn({ method: "POST" })
 
 export const addAdminWalletCredit = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
+  .validator(creditInput)
+  .handler(async ({ context, data }) => {
+    const role = await platformRole(context);
+    if (!canCredit(role)) throw new AppError("FORBIDDEN");
+    return (await import("@/server/billing/credit-requests")).submitCredit(
+      context.userId,
+      role,
+      data,
+    );
+  });
+export const reviewCredit = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
   .validator(
-    z.object({
-      reason: reasonSchema,
-      expectedBalance: z.number().int().min(0).max(2147483647),
-      id: z.uuid(),
-      organizationId: z.string().min(1),
-      amount: z.number().positive().max(10_000_000_000),
-      currency: z.enum(["USD", "IRR"]),
-      expectedRate: z.number().int().positive().max(1_000_000_000).optional(),
-    }),
+    z.object({ id: z.uuid(), approve: z.boolean(), reason: reasonSchema }),
   )
   .handler(async ({ context, data }) => {
-    if (!canCredit(await platformRole(context)))
+    if ((await platformRole(context)) !== "owner")
       throw new AppError("FORBIDDEN");
-    const { grantAdminWalletCredit } =
-      await import("@/server/billing/payments");
-    await grantAdminWalletCredit({ ...data, adminId: context.userId });
+    return (await import("@/server/billing/credit-requests")).decideCredit(
+      context.userId,
+      data,
+    );
   });
-
-export const exportAdminUsage = createServerFn({ method: "POST" })
+export const pendingCredits = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
-  .validator(z.object({ range: reportRange, search: z.string().max(512) }))
+  .handler(async ({ context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if ((await platformRole(context)) !== "owner")
+      throw new AppError("FORBIDDEN");
+    return (await import("@/server/billing/credit-requests")).pending();
+  });
+const usageFilters = z.object({
+  range: reportRange,
+  search: z.string().max(512),
+  asOf: z.iso.datetime().optional(),
+});
+export const adminUsagePage = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    usageFilters.extend({ page: z.number().int().min(0).max(1000000) }),
+  )
   .handler(async ({ context, data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!(await canAccessAdminBilling(context)))
       throw new AppError("FORBIDDEN");
-    const { billingUsageCsv, matchesUsage } =
-      await import("@/shared/adminUsage");
-    const { usage } = await loadOverview(data.range, true);
-    return billingUsageCsv(
-      usage.filter((row) => matchesUsage(row, data.search)),
-    );
+    return (await import("@/server/billing/ledger-query")).usagePage(data);
+  });
+export const exportAdminUsage = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(usageFilters)
+  .handler(async ({ context, data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (!(await canAccessAdminBilling(context)))
+      throw new AppError("FORBIDDEN");
+    const { billingUsageCsv } = await import("@/shared/adminUsage");
+    const { items } = await (
+      await import("@/server/billing/ledger-query")
+    ).usagePage(data);
+    return billingUsageCsv(items);
+  });
+
+export const getOperationalIssues = createServerFn({ method: "GET" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async ({ context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if ((await platformRole(context)) !== "owner")
+      throw new AppError("FORBIDDEN");
+    return (await import("@/server/billing/operations")).operationalIssues();
+  });
+export const changeOperationalIssue = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    z.object({
+      id: z.string().max(512),
+      version: z.uuid().nullable(),
+      reason: reasonSchema,
+      action: z.enum(["assigned", "snooze", "resolved", "open"]),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    if ((await platformRole(context)) !== "owner")
+      throw new AppError("FORBIDDEN");
+    await (
+      await import("@/server/billing/operations")
+    ).manageAlert(context.userId, data);
   });

@@ -1,4 +1,5 @@
-import { it, expect, vi, describe } from "vitest";
+import { noteBalance } from "./availability";
+import { beforeEach, it, expect, vi, describe } from "vitest";
 import { input, organicPage, mocks } from "./rank-fixtures";
 import {
   fetchSerpApiRankCheck,
@@ -7,6 +8,9 @@ import {
 import { checkIranRankServiceHealth } from "./iran-playwright-client";
 
 describe("SerpApi rank tracking", () => {
+  beforeEach(() => {
+    noteBalance("SERPAPI_API_KEY", 1);
+  });
   it("extracts the first related block during the existing organic lookup without another search", async () => {
     const send = vi
       .fn<(url: URL, options?: RequestInit) => Promise<Response>>()

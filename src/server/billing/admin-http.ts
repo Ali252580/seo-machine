@@ -33,7 +33,11 @@ const day = z
       new Date(value).toISOString().slice(0, 10) === value,
   );
 export const reportRange = z
-  .object({ from: day, to: day })
+  .object({
+    from: day,
+    to: day,
+    zone: z.enum(["UTC", "Asia/Tehran"]).optional(),
+  })
   .refine(({ from, to }) => {
     const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
     return days >= 0 && days <= 366;

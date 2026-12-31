@@ -39,6 +39,11 @@ function Cohorts({ rows }: { rows: GrowthRow[] }) {
         هفتهٔ اول روزهای ۷ تا ۱۳ پس از ثبت‌نام است. فقط دوره‌های کامل تا پایان
         بازه محاسبه می‌شوند. خط تیره یعنی هنوز دوره‌ای کامل نشده.
       </p>
+      <p className="text-xs leading-6">
+        هفتهٔ اول، دوم و چهارم از روزهای ۷، ۱۴ و ۲۸ پس از ثبت‌نام شروع می‌شوند.
+        درصد بازگشت از میان کسانی محاسبه می‌شود که تا پایان بازه یک هفتهٔ کامل
+        فرصت بازگشت داشته‌اند.
+      </p>
       <AdminGrid
         title="بازگشت به تفکیک ماه ثبت‌نام"
         columns={[
@@ -64,7 +69,12 @@ function Cohorts({ rows }: { rows: GrowthRow[] }) {
                   const { base, back } = retention(list, i);
                   return (
                     <td key={i}>
-                      {ratio(back, base)}{" "}
+                      {base ? ratio(back, base) : "هنوز کامل نشده"}{" "}
+                      {base < list.length && base > 0 && (
+                        <small className="block">
+                          {n(list.length - base)} نفر در انتظار تکمیل هفته
+                        </small>
+                      )}
                       {base > 0 && (
                         <small>
                           ({n(back)} از {n(base)})

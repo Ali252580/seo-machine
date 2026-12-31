@@ -37,20 +37,32 @@ export function googleState(
   const end = m?.snapshot?.end ?? null;
   const success = m?.status === "ok" ? checked : (m?.successAt ?? null);
   const stale = !!end && now - Date.parse(end) > 14 * day;
-  const status = !connected
+  const samples = m?.snapshot?.compared ?? null;
+  const access = !connected
     ? "missing"
     : !valid || m?.status === "access"
       ? "reconnect"
+      : "configured";
+  const sampleState =
+    samples === null ? "unknown" : samples > 0 ? "ok" : "incomplete";
+  const status =
+    access !== "configured"
+      ? access
       : m?.status === "failed"
         ? "failed"
         : stale
           ? "stale"
           : m?.status === "incomplete"
             ? "incomplete"
-            : m?.status === "ok" && end && m.snapshot?.compared
-              ? "ok"
-              : "unknown";
+            : m?.status === "ok" && end && samples === 0
+              ? "incomplete"
+              : m?.status === "ok" && end && m.snapshot?.compared
+                ? "ok"
+                : "unknown";
   return {
+    access,
+    samples,
+    sampleState,
     checked,
     end,
     success,
@@ -59,11 +71,14 @@ export function googleState(
     report: !!m?.snapshot?.compared && !!end,
   };
 }
-export async function customerHealth() {
+export async function customerHealth(summaryOnly = false) {
   const [links, grants, ranks, checks] = await Promise.all([
     db
       .select({
         id: projects.id,
+        projectName: projects.name,
+        archived: projects.archivedAt,
+        org: projects.organizationId,
         domain: projects.domain,
         connector: g.connectedByUserId,
         grant: g.gscAccountId,
@@ -85,6 +100,11 @@ export async function customerHealth() {
           eq(ga.projectId, projects.id),
           eq(ga.organizationId, projects.organizationId),
         ),
+      )
+      .where(
+        summaryOnly
+          ? sql`${projects.archivedAt} is null and (${g.projectId} is not null or ${ga.projectId} is not null or ${projects.id} in (select ${audits.projectId} from ${audits} where ${audits.status}='completed') or ${projects.id} in (select ${rank.projectId} from ${rank} where ${rank.status}='completed'))`
+          : undefined,
       ),
     db
       .select({
@@ -127,6 +147,7 @@ export async function customerHealth() {
   ]);
   const now = Date.now();
   function valid(uid: string | null, key: string | null, provider: string) {
+    if (!uid) return false;
     const options = grants.filter(
       (a) =>
         a.uid === uid && a.provider === provider && (!key || key === a.key),
@@ -175,6 +196,9 @@ export async function customerHealth() {
       return [
         p.id,
         {
+          org: p.org,
+          archived: !!p.archived,
+          projectName: p.projectName,
           domain,
           connected,
           gsc,

@@ -282,6 +282,9 @@ export function CustomerDetail({
               </dl>
               {org && <Attribution data={data} />}
               <WalletCreditForm
+                walletExists={w.walletExists}
+                owner={w.ownerEmail}
+                projects={w.projectCount}
                 expectedBalance={Math.round(w.balanceUsd * credits)}
                 organizationId={w.id}
                 organizationName={w.name}

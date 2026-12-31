@@ -61,11 +61,18 @@ async function actorFor(s: Scope, id: string) {
 }
 type Actor = NonNullable<Awaited<ReturnType<typeof actorFor>>>;
 const receipt = (id: string) => "speed:" + id;
-async function paid(j: Job) {
+async function paid(j: Job, actor: Actor) {
   const [row] = await db
     .select({ amount: billingUsage.chargedCredits })
     .from(billingUsage)
-    .where(eq(billingUsage.id, receipt(j.id)));
+    .where(
+      and(
+        eq(billingUsage.id, receipt(j.id)),
+        eq(billingUsage.organizationId, actor.organizationId),
+        eq(billingUsage.projectId, actor.projectId),
+        eq(billingUsage.userId, actor.userId),
+      ),
+    );
   return row?.amount;
 }
 async function reserve(actor: Actor, j: Job) {
@@ -82,7 +89,7 @@ async function reserve(actor: Actor, j: Job) {
   return true;
 }
 async function settle(actor: Actor, j: Job) {
-  const previous = await paid(j);
+  const previous = await paid(j, actor);
   if (previous !== undefined) return previous;
   await trackUsageCreditSpend({
     customer: actor,
@@ -97,7 +104,7 @@ async function settle(actor: Actor, j: Job) {
       strategy: j.device,
     },
   });
-  return (await paid(j)) ?? 0;
+  return (await paid(j, actor)) ?? 0;
 }
 function historyIds(v: Control, k: string) {
   return [
@@ -286,8 +293,8 @@ async function execute(s: Scope, j: Job, v: Control, c: Config, actor: Actor) {
 }
 async function processJob(s: Scope, j: Job, c: Config) {
   const v = await load(s);
+  const actor = await actorFor(s, j.actor);
   try {
-    const actor = await actorFor(s, j.actor);
     const expired = j.week && j.week !== weekAt(Date.now(), v.settings.zone);
     if (
       !actor ||
@@ -316,7 +323,7 @@ async function processJob(s: Scope, j: Job, c: Config) {
       return await defer(s, j, out);
     await finish(s, j, out, v);
   } finally {
-    await release(receipt(j.id));
+    if (actor) await release(receipt(j.id), actor);
   }
 }
 export async function drain(

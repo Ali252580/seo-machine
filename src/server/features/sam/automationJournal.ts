@@ -22,7 +22,7 @@ import {
   withRunCredits,
   inReservation,
 } from "@/server/billing/runCredits";
-import { hold, release } from "@/server/billing/spend-controls";
+import { hold, release, withLease } from "@/server/billing/spend-controls";
 import {
   getAutomationEnabled,
   SKILL_AUTOMATION_KEY,
@@ -281,7 +281,7 @@ export async function controlled(
         charged: runCredits() ?? 0,
       });
       if (!uncertain) {
-        if (job.reserved) await release(job.id);
+        if (job.reserved) await release(job.id, customer);
         await setStage(job, { stage: limited || !ok ? "skipped" : "complete" });
       }
       return ok;
@@ -291,15 +291,15 @@ export async function controlled(
         charged: runCredits() ?? 0,
         note: "اجرا کامل نشد. پیش از هزینهٔ دوباره، رسید را بررسی کنید.",
       }).catch(() => {});
-      if (job.stage === "failed" && job.reserved) await release(job.id);
+      if (job.stage === "failed" && job.reserved)
+        await release(job.id, customer);
       throw error;
     }
   };
   return withRunCredits(() =>
     job.reserved
-      ? inReservation(
-          { id: job.id, customer, cap: job.reserved, seq: 0 },
-          execute,
+      ? inReservation({ id: job.id, customer, cap: job.reserved, seq: 0 }, () =>
+          withLease(job.id, customer, execute),
         )
       : execute(),
   );

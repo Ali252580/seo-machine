@@ -134,6 +134,7 @@ type ScheduledRankTrackingInterval = Exclude<
 // the schema; this union keeps writers and UI comparisons in sync).
 export type RankTrackingSkipReason =
   | "plan_required"
+  | "invalid_target"
   | "no_keywords"
   | "insufficient_credits";
 

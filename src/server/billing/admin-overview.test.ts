@@ -1,3 +1,4 @@
+import { reportCases } from "./reportCases.fixtures";
 import type { DirectoryResult } from "./admin-directory";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -75,7 +76,7 @@ import {
 
 const accessRequest = new Request("https://example.com/api/admin/billing");
 const overviewRequest = new Request(
-  `${accessRequest.url}?from=2026-12-01&to=2026-12-03`,
+  `${accessRequest.url}?from=2026-12-01&to=2026-12-04`,
 );
 
 describe("admin billing overview", () => {
@@ -89,8 +90,8 @@ describe("admin billing overview", () => {
         VALUES ('g', 'p', 'o', 'sc-domain:example.com', 'u');
       INSERT INTO billing_customer_status (organization_id, credit_balance, customer_json, synced_at)
         VALUES ('o', 5000, '{}', '2026-12-03');
-      INSERT INTO billing_payments (id, organization_id, provider, status, amount_credits, amount_irt, created_at)
-        VALUES ('pay', 'o', 'nextpay', 'credited', 10000, 250000, '2026-12-03 14:30:00');
+      INSERT INTO billing_payments (id, organization_id, provider, status, amount_credits, amount_irt, created_at,settled_at,balance_after)
+        VALUES ('pay', 'o', 'nextpay', 'credited', 10000, 250000, '2026-12-03 14:30:00','2026-12-04T00:01:00.000Z',14000);
     `);
   });
 
@@ -117,6 +118,7 @@ describe("admin billing overview", () => {
     expect(state.resolveOrgContext).not.toHaveBeenCalled();
   });
 
+  reportCases(state);
   it("rejects workspace owners and unverified users before reading records", async () => {
     for (const user of [
       { email: "owner@example.com", emailVerified: true },
@@ -189,22 +191,6 @@ INSERT INTO billing_usage (id,organization_id,user_id,feature,provider,raw_cost_
   expect(report.usage).toContainEqual(
     expect.objectContaining({ actorType: "system" }),
   );
-});
-
-it("exports filtered system usage beyond the visible page", async () => {
-  state.sqlite!.exec(
-    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<502) INSERT INTO billing_usage(id,organization_id,user_id,feature,provider,raw_cost_micros,charged_credits,balance_after,created_at) SELECT 'run'||i,'o','system','scheduled','fixture',0,1,100,'2026-12-09' FROM n;`,
-  );
-  const range = { from: "2026-12-09", to: "2026-12-09" };
-  const { billingUsageCsv, matchesUsage } = await import("@/shared/adminUsage");
-  expect((await getAdminBillingOverview(range)).usage).toHaveLength(500);
-  const full = await getAdminBillingOverview(range, true);
-  expect(full.actorCounts.system).toBe(full.usageCount);
-  expect(
-    billingUsageCsv(
-      full.usage.filter((row) => matchesUsage(row, "سیستم")),
-    ).split("\r\n"),
-  ).toHaveLength(503);
 });
 
 describe("owner directory", () => {
@@ -342,7 +328,13 @@ describe("customer operations and growth", () => {
       status: "resolved" as const,
       reason: "fixed fixture",
     };
-    await saveTicket(admin, next);
+    await expect(
+      saveTicket(support, { ...next, assigned: "agent1" }),
+    ).rejects.toThrow();
+    await expect(
+      saveTicket(support, { ...next, priority: "high", dueDate: "2027-01-01" }),
+    ).rejects.toThrow();
+    await saveTicket(support, next);
     await expect(saveTicket(admin, next)).rejects.toThrow();
     const cap = {
       org: "o",

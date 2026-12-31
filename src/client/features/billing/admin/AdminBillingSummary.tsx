@@ -1,5 +1,6 @@
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import { AdminRow, AdminTable, EmptyRow } from "./AdminTable";
+import { AUTUMN_SEO_DATA_CREDITS_PER_USD as units } from "@/shared/billing";
 import { usd, money, featureLabel } from "./format";
 export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
   return (
@@ -36,6 +37,37 @@ export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
       </div>
 
       <h2 className="text-base font-bold">فروش و موجودی</h2>
+      <p className="text-sm">
+        فروش بر اساس زمان شارژ موفق به وقت{" "}
+        {data.range?.zone === "Asia/Tehran" ? "تهران" : "جهانی"} محاسبه می‌شود.
+        معادل ریالی اعتبار با نرخ امروز تقریبی است.
+      </p>
+      {data.summary.undated > 0 && (
+        <p>
+          تاریخ شارژ {data.summary.undated.toLocaleString("fa")} سفارش قدیمی
+          مشخص نیست و در فروش محاسبه نشده‌اند.
+        </p>
+      )}
+      {data.summary.missingWallets > 0 && (
+        <p>
+          کیف پول {data.summary.missingWallets.toLocaleString("fa")} اکانت ثبت
+          نشده است.
+        </p>
+      )}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Stat
+          label="دریافت بانکی"
+          value={(data.report.paidIrt * 10).toLocaleString("fa") + " ریال"}
+        />
+        <Stat
+          label="دریافت تتر"
+          value={
+            data.report.paidUsdt?.toLocaleString("fa", {
+              maximumFractionDigits: 6,
+            }) ?? "—"
+          }
+        />
+      </div>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="موجودی کل فضاهای کاری"
@@ -58,6 +90,32 @@ export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
         />
       </div>
 
+      {data.summary.refunded > 0 && (
+        <p>
+          برگشت اعتبار {data.summary.refunded.toLocaleString("fa")} · خالص بانکی{" "}
+          {(
+            (data.report.paidIrt - data.summary.refundedIrt) *
+            10
+          ).toLocaleString("fa")}{" "}
+          ریال · برگشت دستی {data.summary.manualRefund.IRR.toLocaleString("fa")}{" "}
+          ریال و {usd(data.summary.manualRefund.USD)}
+        </p>
+      )}
+      {data.summary.manual && (
+        <details className="text-sm leading-7">
+          <summary>تفکیک شارژ دستی</summary>
+          <p>
+            وجه ثبت‌شده {data.summary.manual.IRR.toLocaleString("fa")} ریال و{" "}
+            {usd(data.summary.manual.USD)}
+          </p>
+          <p>
+            هدیه {data.summary.manual.grants.toLocaleString("fa")} اعتبار ·
+            اصلاح افزایشی {data.summary.manual.adjustments.toLocaleString("fa")}{" "}
+            اعتبار · نوع نامشخص{" "}
+            {data.summary.manual.unknown.toLocaleString("fa")} رسید
+          </p>
+        </details>
+      )}
       <h2 className="text-base font-bold">هزینه و مصرف</h2>
       <div className="grid gap-2 grid-cols-2 xl:grid-cols-5 max-xl:[&>div:last-child]:col-span-2">
         <Stat
@@ -118,31 +176,46 @@ export function AdminBillingBreakdown({
           ))}
         </tbody>
       </AdminTable>
-      <AdminTable
-        title="مصرف به تفکیک ابزار و ارائه‌دهنده"
-        columns={[
-          "ابزار / ارائه‌دهنده",
-          "تعداد ثبت",
-          "هزینهٔ پایه",
-          "مصرف اعتبار",
-          "حاشیهٔ مصرف",
-        ]}
-      >
-        <tbody>
-          {!report.byFeature.length && !report.byProvider.length && (
-            <EmptyRow columns={5}>در این بازه مصرفی ثبت نشده است.</EmptyRow>
-          )}
-          {[...report.byFeature, ...report.byProvider].map((row, index) => (
-            <AdminRow key={`${index}-${row.id}`}>
-              <td>{featureLabel(row.id)}</td>
-              <td>{row.calls.toLocaleString("fa-IR")}</td>
-              <td dir="ltr">{usd(row.rawCostUsd)}</td>
-              <td dir="ltr">{usd(row.chargedUsd)}</td>
-              <td dir="ltr">{usd(row.marginUsd)}</td>
-            </AdminRow>
-          ))}
-        </tbody>
-      </AdminTable>
+      <p className="text-sm">
+        هر دو جدول همان مصرف را از دو زاویه نشان می‌دهند. جمع آن‌ها را با هم
+        حساب نکنید.
+      </p>
+      {(["byFeature", "byProvider"] as const).map((group) => (
+        <AdminTable
+          key={group}
+          title={
+            group === "byFeature"
+              ? "مصرف به تفکیک ابزار"
+              : "مصرف به تفکیک ارائه‌دهنده"
+          }
+          columns={[
+            "ابزار / ارائه‌دهنده",
+            "کل ثبت‌ها",
+            "دارای هزینه",
+            "هزینهٔ پایه",
+            "مصرف اعتبار",
+            "حاشیهٔ مصرف",
+          ]}
+        >
+          <tbody>
+            {!report[group].length && (
+              <EmptyRow columns={6}>در این بازه مصرفی ثبت نشده است.</EmptyRow>
+            )}
+            {report[group].map((row, index) => (
+              <AdminRow key={`${index}-${row.id}`}>
+                <td>{featureLabel(row.id)}</td>
+                <td>{row.calls.toLocaleString("fa-IR")}</td>
+                <td>{row.billable?.toLocaleString("fa-IR") ?? "—"}</td>
+                <td dir="ltr">{usd(row.rawCostUsd)}</td>
+                <td dir="ltr">
+                  {Math.round(row.chargedUsd * units).toLocaleString("fa-IR")}
+                </td>
+                <td dir="ltr">{usd(row.marginUsd)}</td>
+              </AdminRow>
+            ))}
+          </tbody>
+        </AdminTable>
+      ))}
     </>
   );
 }

@@ -24,10 +24,12 @@ async function requireOwner(actor: Actor) {
   if ((await platformRole(actor)) !== "owner") throw new AppError("FORBIDDEN");
 }
 export async function saveTicket(actor: Actor, input: Ticket) {
-  await requireOwner(actor);
+  const role = await platformRole(actor);
   const {
     id,
     customer,
+    priority,
+    dueDate,
     category,
     status,
     assigned,
@@ -35,6 +37,29 @@ export async function saveTicket(actor: Actor, input: Ticket) {
     reason,
     version,
   } = ticketSchema.parse(input);
+  if (role !== "owner") {
+    if (role !== "support" || version === 0 || assigned !== actor.userId)
+      throw new AppError("FORBIDDEN");
+    const [existing] = await db
+      .select()
+      .from(cases)
+      .where(
+        and(
+          eq(cases.id, id),
+          eq(cases.assigned, actor.userId),
+          eq(cases.customer, customer),
+          eq(cases.version, version),
+        ),
+      );
+    if (
+      !existing ||
+      existing.category !== category ||
+      (existing.priority ?? "normal") !== (priority ?? "normal") ||
+      (existing.dueDate ?? "") !== (dueDate ?? "") ||
+      existing.reference !== reference
+    )
+      throw new AppError("FORBIDDEN");
+  }
   const [agent] = await db
     .select({
       userId: user.id,
@@ -46,6 +71,8 @@ export async function saveTicket(actor: Actor, input: Ticket) {
   if (!agent || !["owner", "support"].includes(await platformRole(agent)))
     throw new AppError("FORBIDDEN");
   const change = {
+    priority: priority ?? "normal",
+    dueDate: dueDate || null,
     category,
     status,
     assigned,

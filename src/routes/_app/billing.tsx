@@ -2,6 +2,7 @@ import {
   WorkspaceTitle,
   headerAction,
 } from "@/client/components/WorkspaceTitle";
+import { WalletHistory } from "@/client/features/billing/WalletHistory";
 import { walletLabel, rateLabels } from "@/shared/wallet";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { useBillingAccount } from "@/client/features/billing/useBillingAccount";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { CREDIT_PACKAGES_USD } from "@/shared/billing";
 import {
-  confirmUsdtTopup,
+  requestCheckoutQuote,
   createNextPayCheckout,
   createZarinpalCheckout,
 } from "@/serverFunctions/billing";
@@ -28,7 +29,8 @@ export const Route = createFileRoute("/_app/billing")({
 function BillingPage() {
   const account = useBillingAccount();
   const [amount, setAmount] = useState<PackageAmount>(10);
-  const [txId, setTxId] = useState("");
+  const [offer, setOffer] =
+    useState<Awaited<ReturnType<typeof requestCheckoutQuote>>>();
   const [busy, setBusy] = useState(false);
 
   if (account.isError && !account.data)
@@ -63,35 +65,36 @@ function BillingPage() {
   const zarinpalEnabled = account.data.zarinpalEnabled;
   const rialEnabled = zarinpalEnabled || account.data.nextPayEnabled;
 
-  const usdtEnabled = account.data.usdtEnabled && !!account.data.usdtWallet;
+  const organizationId = account.data.organizationId;
+  const provider = zarinpalEnabled ? "zarinpal" : "nextpay";
+  const confirmed =
+    offer?.organizationId === organizationId &&
+    offer.provider === provider &&
+    offer.amountCredits === amount * 1000
+      ? offer
+      : undefined;
   async function payInRials() {
     setBusy(true);
     try {
+      if (!confirmed) {
+        setOffer(
+          await requestCheckoutQuote({
+            data: { organizationId, provider, amountUsd: amount },
+          }),
+        );
+        setBusy(false);
+        return;
+      }
       const createCheckout = zarinpalEnabled
         ? createZarinpalCheckout
         : createNextPayCheckout;
       const result = await createCheckout({
-        data: { amountUsd: amount },
+        data: { amountUsd: amount, quoteId: confirmed.id },
       });
       window.location.assign(result.url);
     } catch {
-      toast.error("ساخت پرداخت ریالی انجام نشد.");
-      setBusy(false);
-    }
-  }
-
-  async function confirmUsdt() {
-    setBusy(true);
-    try {
-      await confirmUsdtTopup({
-        data: { amountUsd: amount, transactionId: txId.trim() },
-      });
-      await account.refetch();
-      setTxId("");
-      toast.success("پرداخت تتر تأیید و اعتبار اضافه شد.");
-    } catch {
-      toast.error("تراکنش تأیید نشد یا قبلاً استفاده شده است.");
-    } finally {
+      setOffer(undefined);
+      toast.error("پرداخت انجام نشد. مبلغ را دوباره بررسی کنید.");
       setBusy(false);
     }
   }
@@ -118,10 +121,13 @@ function BillingPage() {
       )}
       <section className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-6">
         <p className="text-sm">
-          {unlimited ? "دسترسی مدیر سامانه" : "موجودی اکانت"}
+          {account.data.name} ·{" "}
+          {unlimited ? "دسترسی مدیر سامانه" : "اعتبار قابل استفاده"}
         </p>
         <div className="text-2xl text-primary font-bold tabular-nums wrap-anywhere sm:text-3xl">
-          {unlimited ? "نامحدود" : walletLabel(balanceUsd, quote.rials)}
+          {unlimited
+            ? "نامحدود"
+            : account.data.spendable.toLocaleString("fa-IR") + " اعتبار"}
         </div>
         {unlimited ? (
           <>
@@ -136,14 +142,20 @@ function BillingPage() {
           <>
             {quote.rials ? (
               <p className="text-xs leading-6">
-                {credits.toLocaleString("fa-IR")} اعتبار ·{" "}
+                موجودی کل {credits.toLocaleString("fa-IR")} اعتبار · رزرو{" "}
+                {account.data.reserved.toLocaleString("fa-IR")} · ارزش تقریبی{" "}
+                {walletLabel(balanceUsd, quote.rials)} · غیرقابل برداشت ·{" "}
                 {rateLabels[quote.source]} · هر ۱٬۰۰۰ اعتبار معادل{" "}
                 {walletLabel(1, quote.rials)}
               </p>
             ) : (
               <p className="text-xs">
-                نرخ ریال در دسترس نیست. موجودی به اعتبار نمایش داده می‌شود.
+                موجودی کل {credits.toLocaleString("fa")} اعتبار · رزرو{" "}
+                {account.data.reserved.toLocaleString("fa")} اعتبار
               </p>
+            )}
+            {account.data.spendable < credits - account.data.reserved && (
+              <p>سقف مصرف ماهانه، اعتبار قابل استفاده را محدود کرده است.</p>
             )}
             <p className="text-sm text-base-content/70">
               شارژ اکانت بین اعضای این فضای کاری مشترک است. هزینهٔ نگارش و
@@ -156,7 +168,7 @@ function BillingPage() {
         <p className="text-sm">
           برای افزایش اعتبار، با مالک فضای کاری تماس بگیرید.
         </p>
-      ) : !rialEnabled && !usdtEnabled ? (
+      ) : !rialEnabled ? (
         <p
           role="status"
           className="rounded-xl border border-base-300 p-4 text-sm leading-7"
@@ -199,18 +211,14 @@ function BillingPage() {
             )}
           </section>
 
-          <div
-            className={
-              rialEnabled && usdtEnabled ? "grid gap-5 md:grid-cols-2" : ""
-            }
-          >
+          <div>
             {rialEnabled && (
               <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-5">
                 <h2 className="font-semibold">پرداخت ریالی</h2>
                 <p className="text-sm text-base-content/60">
-                  {zarinpalEnabled
-                    ? "پرداخت با زرین‌پال با نرخ تتر هنگام سفارش."
-                    : "پرداخت با کارت بانکی."}
+                  {confirmed
+                    ? `${confirmed.amountIrt.toLocaleString("fa-IR")} تومان · ${rateLabels[confirmed.rateSource]} · معتبر تا ${new Date(confirmed.quoteExpiresAt).toLocaleTimeString("fa-IR")}`
+                    : "پیش از پرداخت، مبلغ نهایی را بررسی کنید."}
                 </p>
                 <button
                   type="button"
@@ -218,44 +226,59 @@ function BillingPage() {
                   disabled={busy}
                   onClick={() => void payInRials()}
                 >
-                  پرداخت ریالی
-                </button>
-              </section>
-            )}
-            {usdtEnabled && (
-              <section className="space-y-3 rounded-xl border border-base-300 bg-base-100 p-5">
-                <h2 className="font-semibold">پرداخت با تتر</h2>
-                <p className="text-sm text-base-content/60">
-                  {`برای بستهٔ انتخابی ${amount.toLocaleString("fa-IR")} تتر روی شبکهٔ TRC20 بفرستید و شناسهٔ تراکنش را ثبت کنید.`}
-                </p>
-
-                <code
-                  className="block break-all rounded bg-base-200 p-2 text-xs"
-                  dir="ltr"
-                >
-                  {account.data.usdtWallet}
-                </code>
-                <input
-                  className="input input-bordered w-full"
-                  dir="ltr"
-                  placeholder="شناسهٔ تراکنش"
-                  aria-label="شناسهٔ تراکنش"
-                  disabled={busy}
-                  value={txId}
-                  onChange={(event) => setTxId(event.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-primary w-full"
-                  disabled={busy || !/^[a-f0-9]{64}$/i.test(txId.trim())}
-                  onClick={() => void confirmUsdt()}
-                >
-                  بررسی و شارژ
+                  {confirmed ? "تأیید و پرداخت" : "بررسی مبلغ نهایی"}
                 </button>
               </section>
             )}
           </div>
         </>
+      )}
+      {account.data.limits &&
+        (account.data.limits.active.length > 0 ||
+          account.data.limits.limits.length > 0) && (
+          <details className="rounded-xl border border-base-300 p-3 text-sm leading-7">
+            <summary className="cursor-pointer font-semibold">
+              سقف ماهانه و رزروها
+            </summary>
+            <p>
+              دورهٔ مصرف از ابتدای ماه میلادی به وقت جهانی است. زمان انقضا به
+              وقت تهران نمایش داده می‌شود.
+            </p>
+            {account.data.limits.limits.map((l, i) => (
+              <div className="border-t border-base-200 py-2" key={i}>
+                <strong>
+                  {l.scope === "org"
+                    ? "اکانت"
+                    : l.scope === "user"
+                      ? "سهم شما"
+                      : l.project}
+                </strong>{" "}
+                · مانده{" "}
+                {Math.max(0, l.amount - l.spent - l.held).toLocaleString("fa")}{" "}
+                از {l.amount.toLocaleString("fa")} اعتبار · مصرف{" "}
+                {l.spent.toLocaleString("fa")} · رزرو{" "}
+                {l.held.toLocaleString("fa")}
+              </div>
+            ))}
+            {account.data.limits.active.map((h) => (
+              <div key={h.id}>
+                {h.project ?? "اکانت"} · {h.amount.toLocaleString("fa")} اعتبار
+                تا{" "}
+                {new Date(h.expires).toLocaleString("fa-IR", {
+                  timeZone: "Asia/Tehran",
+                })}{" "}
+                · <bdi className="select-all wrap-anywhere">{h.id}</bdi>
+              </div>
+            ))}
+          </details>
+        )}
+      {account.data.asOf && (
+        <WalletHistory
+          key={organizationId}
+          organizationId={organizationId}
+          stamp={account.data.asOf}
+          manager={canManage}
+        />
       )}
     </main>
   );

@@ -1,3 +1,4 @@
+import { financeBounds, type FinanceRange } from "@/shared/financeRange";
 import { customerHealth } from "./customer-health";
 import { max, and, desc, eq, gte, lt, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -17,7 +18,7 @@ import { getWalletQuote } from "./wallet-exchange-rate";
 export type StaffView = Awaited<ReturnType<typeof staffView>>;
 export async function staffView(
   role: "support" | "finance",
-  range: { from: string; to: string },
+  range: FinanceRange,
   viewer: string,
 ) {
   if (role === "support") {
@@ -31,8 +32,14 @@ export async function staffView(
     const last = new Map(recent.map((row) => [row.uid, row.at?.toISOString()]));
     const assigned = await db
       .select({
+        id: supportCases.id,
+        version: supportCases.version,
+        assigned: supportCases.assigned,
+        reference: supportCases.reference,
         customer: supportCases.customer,
         status: supportCases.status,
+        priority: supportCases.priority,
+        dueDate: supportCases.dueDate,
         category: supportCases.category,
         updated: supportCases.updated,
       })
@@ -72,21 +79,13 @@ export async function staffView(
       customers: customers.map(({ uid, ...r }) => ({
         ...r,
         lastSession: last.get(uid) ?? null,
-        cases: assigned
-          .filter((c) => c.customer === uid)
-          .map((c) => ({
-            status: c.status,
-            category: c.category,
-            updated: c.updated,
-          })),
+        cases: assigned.filter((c) => c.customer === uid),
         health: r.projectId ? health.get(r.projectId) : undefined,
         connected: !!r.connected,
       })),
     };
   }
-  const to = new Date(Date.parse(range.to) + 86400000)
-    .toISOString()
-    .slice(0, 10);
+  const { from, to } = financeBounds(range);
   const [wallets, usage, quote, events] = await Promise.all([
     db
       .select({
@@ -108,10 +107,7 @@ export async function staffView(
       })
       .from(billingUsage)
       .where(
-        and(
-          gte(billingUsage.createdAt, range.from),
-          lt(billingUsage.createdAt, to),
-        ),
+        and(gte(billingUsage.createdAt, from), lt(billingUsage.createdAt, to)),
       )
       .groupBy(billingUsage.organizationId),
     getWalletQuote(),
@@ -121,7 +117,7 @@ export async function staffView(
       .where(
         and(
           eq(adminEvents.action, "credit"),
-          gte(adminEvents.createdAt, range.from),
+          gte(adminEvents.createdAt, from),
           lt(adminEvents.createdAt, to),
         ),
       )

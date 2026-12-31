@@ -209,7 +209,7 @@ export function walletRows(id?: string) {
       left join admin_events e on e.id=p.id and e.target=p.organization_id and e.action='credit'
       where p.organization_id=${org} and p.status='credited' order by p.updated_at,p.id limit 1)`,
       credits:
-        sql<number>`(select coalesce(sum(${billingPayments.amountCredits}),0) from ${billingPayments} where ${billingPayments.organizationId}=${org} and ${billingPayments.status}='credited')`.mapWith(
+        sql<number>`(select coalesce(sum(${billingPayments.amountCredits}),0) from ${billingPayments} where ${billingPayments.organizationId}=${org} and ${billingPayments.status}='credited') - (select coalesce(sum(amount_credits),0) from billing_reversals where organization_id=${org})`.mapWith(
           Number,
         ),
       debits:

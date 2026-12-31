@@ -56,6 +56,15 @@ export function UserDetails({
                   </span>
                 )}
               </div>
+              {wallet && wallet.projectCount > projects.length && (
+                <a
+                  className="link link-primary text-sm"
+                  href={"/admin/organizations/" + encodeURIComponent(w.id)}
+                >
+                  مشاهدهٔ هر {wallet.projectCount.toLocaleString("fa")} پروژهٔ
+                  فعال
+                </a>
+              )}
               {projects.length ? (
                 <ul className="divide-y divide-base-200">
                   {projects.map((p) => (
@@ -78,7 +87,7 @@ export function UserDetails({
                     </li>
                   ))}
                 </ul>
-              ) : (
+              ) : wallet?.projectCount ? null : (
                 <p className="text-xs text-base-content/60">
                   پروژهٔ فعالی ندارد.
                 </p>
@@ -102,6 +111,9 @@ export function UserDetails({
                   )}
                   <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
                     <WalletCreditForm
+                      walletExists={wallet.walletExists}
+                      owner={wallet.ownerEmail}
+                      projects={wallet.projectCount}
                       expectedBalance={Math.round(
                         wallet.balanceUsd * creditsPerDollar,
                       )}

@@ -26,7 +26,13 @@ export function AccountControls({ account }: { account: Account }) {
     mutationFn: async (edit: Edit) => {
       const data = { accountId: account.id, reason, days };
       if ("role" in edit)
-        await setStaffRole({ data: { ...data, role: edit.role } });
+        await setStaffRole({
+          data: {
+            ...data,
+            role: edit.role,
+            expected: account.staffRole ?? "user",
+          },
+        });
       else if (edit.scope === "live-rank")
         await setLiveAccess({ data: { ...data, enabled: edit.enabled } });
       else
@@ -108,7 +114,12 @@ export function AccountControls({ account }: { account: Account }) {
               update.mutate(confirm);
           }}
         >
-          <bdi className="break-all">{account.email}</bdi>
+          <div className="break-all">
+            {account.name} · <bdi>{account.email}</bdi>
+            <p>
+              شناسهٔ کاربر <bdi className="select-all">{account.id}</bdi>
+            </p>
+          </div>
           <strong>
             {"role" in confirm
               ? staffRoles[role] + " ← " + staffRoles[confirm.role]

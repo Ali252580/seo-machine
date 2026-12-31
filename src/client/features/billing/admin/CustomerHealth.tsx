@@ -33,9 +33,20 @@ export function HealthInfo({ h }: { h: Health }) {
         }
       >
         سرچ کنسول · {states[g.status]}
+        {g.samples != null && (
+          <span className="block">
+            دسترسی · {states[g.access]} ·{" "}
+            {g.samples > 0
+              ? number(g.samples) + " مورد قابل مقایسه"
+              : "نمونه برای مقایسه کافی نیست"}
+          </span>
+        )}
       </span>
       {g.stale && g.status !== "stale" && " · دادهٔ قدیمی"}
-      <span className="block">آنالیتیکس · {states[h.analytics]}</span>
+      <span className="block">
+        آنالیتیکس · {states[h.analytics]}{" "}
+        {h.analytics === "configured" ? " · دریافت آمار بررسی نشده" : ""}
+      </span>
       {g.checked && <span className="block">آخرین تلاش {date(g.checked)}</span>}
       {g.success && (
         <span className="block">آخرین دریافت موفق {date(g.success)}</span>
@@ -85,7 +96,7 @@ export function CustomerHealth({ data }: { data: AdminBillingOverview }) {
   const attention = projects.filter(
     (p) =>
       p.health?.domain &&
-      (p.health.gsc.status !== "ok" ||
+      (["failed", "stale", "reconnect"].includes(p.health.gsc.status) ||
         p.health.analytics === "reconnect" ||
         p.health.rankStale ||
         p.health.tracking?.status === "failed" ||
@@ -105,6 +116,14 @@ export function CustomerHealth({ data }: { data: AdminBillingOverview }) {
           فقط کاربران ثبت‌نام‌شده در بازه
         </label>
       </div>
+      <p className="text-sm">
+        اتصال ثبت‌شده با دادهٔ ناکافی برای مقایسه ·{" "}
+        {number(
+          projects.filter((p) => p.health?.gsc.sampleState === "incomplete")
+            .length,
+        )}{" "}
+        پروژه
+      </p>
       <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
         {(
           [

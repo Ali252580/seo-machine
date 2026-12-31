@@ -32,11 +32,18 @@ export const setStaffRole = createServerFn({ method: "POST" })
   .validator(
     z.object({
       accountId: z.string().min(1).max(255),
+      expected: z.enum(["user", "support", "finance"]),
       role: z.enum(["user", "support", "finance"]),
       reason: reasonSchema,
     }),
   )
   .handler(async ({ context, data }) => {
     const { assignRole } = await import("@/server/billing/admin-actions");
-    await assignRole(context, data.accountId, data.role, data.reason);
+    await assignRole(
+      context,
+      data.accountId,
+      data.role,
+      data.reason,
+      data.expected,
+    );
   });

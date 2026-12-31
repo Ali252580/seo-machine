@@ -3,6 +3,7 @@ import {
   applyBillingMarkupUsd,
 } from "@/shared/billing";
 
+export const usageTariffVersion = "markup-128-round5-ceil1000-v1";
 /** Keep the charged amount identical to estimates, including credit rounding. */
 export function calculateUsageCharge(costUsd: number) {
   if (!Number.isFinite(costUsd) || costUsd < 0 || costUsd > 2_000) {

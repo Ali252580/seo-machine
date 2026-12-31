@@ -1,3 +1,4 @@
+import { noteBalance, backupSlot } from "@/server/lib/serpapi/availability";
 import { serpApiBackups } from "@/server/lib/serpapi/backup-keys";
 import { fetchUserData } from "@/server/lib/dataforseo/appendix";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
@@ -25,6 +26,7 @@ export async function getProviderBalances() {
     name: string;
     env: string;
     requires?: string;
+    slot?: string;
     backupKey?: string;
     uses: string;
     unit: "usd" | "search" | "credit";
@@ -90,7 +92,7 @@ export async function getProviderBalances() {
     {
       name: "OpenRouter",
       env: "OPENROUTER_API_KEY",
-      uses: "نگارش و دستیار سئو، تولید تصویر مقاله",
+      uses: "خدمات جانبی و تولید تصویر مقاله",
       unit: "usd",
       scope: "مصرف کلید / ماندهٔ سقف کلید",
       read: async (key, signal) => {
@@ -185,6 +187,7 @@ export async function getProviderBalances() {
     0,
     ...backups.map((backupKey, i) => ({
       ...serp,
+      slot: backupSlot(i),
       backupKey,
       name: "SerpApi · پشتیبان " + (i + 1).toLocaleString("fa-IR"),
       env: "SERPAPI_FALLBACK_KEYS",
@@ -193,7 +196,17 @@ export async function getProviderBalances() {
   );
   return Promise.all(
     providers.map(
-      async ({ name, env, requires, uses, unit, scope, read, backupKey }) => {
+      async ({
+        name,
+        env,
+        slot,
+        requires,
+        uses,
+        unit,
+        scope,
+        read,
+        backupKey,
+      }) => {
         const row = {
           name,
           uses,
@@ -213,6 +226,7 @@ export async function getProviderBalances() {
             key,
             AbortSignal.timeout(6000),
           );
+          noteBalance(slot ?? env, remaining);
           if (!Number.isFinite(used) && !Number.isFinite(remaining))
             return { ...row, status: "unavailable" as const };
           return {

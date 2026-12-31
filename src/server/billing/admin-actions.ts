@@ -72,6 +72,7 @@ export async function assignRole(
   target: string,
   role: Exclude<AdminRole, "owner">,
   reason: string,
+  expected?: Exclude<AdminRole, "owner">,
 ) {
   const owner = await platformAdminCheck();
   if (!owner(actor) || actor.userId === target) throw new AppError("FORBIDDEN");
@@ -83,13 +84,16 @@ export async function assignRole(
   if (!row) throw new AppError("NOT_FOUND");
   if (owner(row) || (!row.emailVerified && role !== "user"))
     throw new AppError("FORBIDDEN");
+  const current = sql`coalesce((select role from admin_staff where user_id=${target}), 'user')`;
   await auditedChange(
     {
       actor: actor.userId,
       action: "role",
       target,
       reason,
-      previous: sql`coalesce((select role from admin_staff where user_id=${target}), 'user')`,
+      previous: expected
+        ? sql`case when ${current}=${expected} then ${current} end`
+        : current,
       result: role,
     },
     (tx) =>

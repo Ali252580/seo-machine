@@ -57,7 +57,7 @@ export function RankTrackingDomainDetail({
 }) {
   const account = useBillingAccount();
   const isFreePlan =
-    isHostedClientAuthMode() && account.data?.isPaying === false;
+    isHostedClientAuthMode() && account.data?.hasCreditAccess === false;
 
   const queryClient = useQueryClient();
   const rate = useClickRate();

@@ -1,3 +1,5 @@
+import { previewProjects } from "./directory-projects";
+import { financeBounds } from "@/shared/financeRange";
 import { activeSessions, reconcile } from "./recovery";
 import { listGuests } from "./project-guest";
 import { pendingTransfer } from "./team-admin";
@@ -41,7 +43,7 @@ export function directoryPage(data: Overview, input: Filters, all = false) {
     for (const p of data.projects)
       if (matches(p.id, p.name, p.domain)) matched.add(p.organizationId);
     for (const w of data.workspaces)
-      if (matches(w.name, w.id)) matched.add(w.id);
+      if (w.projectMatch || matches(w.name, w.id)) matched.add(w.id);
     if (orgView)
       for (const u of data.users)
         if (matches(u.name, u.email, u.id))
@@ -155,12 +157,11 @@ export async function buildDirectory(data: Overview, input: Filters) {
   const userView = view === "users";
   const uid = subset.users.map((u) => u.id);
   const orgIds = subset.workspaces.map((w) => w.id);
+  if (userView && !id && orgIds.length)
+    subset.projects = await previewProjects(orgIds);
   const subject = userView ? subset.users[0] : undefined;
   const detail = !!id && subset.directory.total === 1;
-  const end = new Date(Date.parse(data.range.to) + 86400000)
-    .toISOString()
-    .slice(0, 10);
-
+  const { from, to: end } = financeBounds(data.range);
   const [sessions, invites, runs, events, ops, logins, ledger] =
     await Promise.all([
       userView && uid.length
@@ -216,7 +217,7 @@ export async function buildDirectory(data: Overview, input: Filters) {
             .from(adminEvents)
             .where(
               and(
-                gte(adminEvents.createdAt, data.range.from),
+                gte(adminEvents.createdAt, from),
                 lt(adminEvents.createdAt, end),
                 or(
                   and(

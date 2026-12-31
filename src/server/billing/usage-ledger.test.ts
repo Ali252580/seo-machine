@@ -1,3 +1,4 @@
+import { settlementCases } from "./settlementCases.fixtures";
 import type { SQLInputValue } from "node:sqlite";
 function sqlValue(value: unknown): SQLInputValue {
   if (
@@ -47,7 +48,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
       : undefined,
 }));
 vi.mock("./wallet-exchange-rate", () => ({
-  getWalletQuote: async () => ({ rials: 1000000 }),
+  getWalletQuote: async () => ({ rials: 1000000, source: "manual" }),
 }));
 import { grantAdminWalletCredit, verifyNextPayTopup } from "./payments";
 vi.mock("@/db/runBatch", async () => {
@@ -111,10 +112,13 @@ describe("atomic usage ledger", () => {
       INSERT INTO user VALUES ('admin','admin@example.com',1);
       DROP TABLE IF EXISTS billing_usage;
       DROP TABLE IF EXISTS billing_customer_status;
+      DROP TABLE IF EXISTS billing_reversals;DROP TABLE IF EXISTS billing_settlements;
       DROP TABLE IF EXISTS billing_payments;
       CREATE TABLE billing_customer_status (organization_id TEXT PRIMARY KEY, opening_credits INTEGER,credit_balance INTEGER, updated_at TEXT, is_paying INTEGER,paid_plan_id TEXT,paid_plan_status TEXT,customer_json TEXT,synced_at TEXT,created_at TEXT);
       CREATE TABLE billing_payments (id TEXT PRIMARY KEY,organization_id TEXT,provider TEXT,status TEXT,amount_credits INTEGER,amount_irt INTEGER,amount_usdt_micros INTEGER,provider_ref TEXT,created_at TEXT,updated_at TEXT);
-      CREATE TABLE billing_usage (id TEXT PRIMARY KEY, organization_id TEXT, user_id TEXT, project_id TEXT, feature TEXT, provider TEXT, raw_cost_micros INTEGER, charged_credits INTEGER, balance_after INTEGER, created_at TEXT);
+      ${readFileSync("drizzle/0066_payment_evidence.sql", "utf8")}
+      CREATE TABLE billing_usage (id TEXT PRIMARY KEY, organization_id TEXT, user_id TEXT, project_id TEXT, feature TEXT, provider TEXT, tariff TEXT,device TEXT,estimated_credits INTEGER,raw_cost_micros INTEGER, charged_credits INTEGER, balance_after INTEGER, created_at TEXT);
+      CREATE TABLE billing_reversals(payment_id TEXT PRIMARY KEY,organization_id TEXT,amount_credits INTEGER,balance_after INTEGER,reference TEXT UNIQUE,event_id TEXT UNIQUE,created_at TEXT);
       INSERT INTO billing_customer_status(organization_id,credit_balance,updated_at) VALUES ('o', 100, '2026-10-06');
     `);
   });
@@ -137,6 +141,7 @@ describe("atomic usage ledger", () => {
       user_id: "admin",
       provider: "openai",
       charged_credits: 0,
+      tariff: "markup-128-round5-ceil1000-v1",
       raw_cost_micros: 25000,
       balance_after: 100,
     });
@@ -209,6 +214,7 @@ describe("atomic usage ledger", () => {
       conn.prepare("select credit_balance from billing_customer_status").get(),
     ).toMatchObject({ credit_balance: 100 });
   });
+  settlementCases(state);
   it("resumes a verified callback once without requesting a second payment", async () => {
     state.sqlite!.exec(
       "INSERT INTO billing_payments(id,organization_id,provider,status,amount_credits,amount_irt,provider_ref) VALUES ('p','o','nextpay','verified',300,1000,'trans')",
@@ -248,7 +254,7 @@ describe("atomic usage ledger", () => {
         .get(id),
     ).toMatchObject({ amount: 4 });
     expect(await available(customer)).toBe(51);
-    await release(id);
+    await release(id, customer);
     expect(await available(customer)).toBe(55);
     expect(
       state.sqlite!.prepare("select * from billing_usage").all(),
@@ -266,7 +272,9 @@ describe("atomic usage ledger", () => {
     await expect(charge()).rejects.toMatchObject({
       code: "INSUFFICIENT_CREDITS",
     });
-    await release("r1");
+    await release("r1", { ...customer, userId: "other" });
+    expect(await available(customer)).toBe(18);
+    await release("r1", customer);
     await hold(customer, 32, "r2");
     const settle = () =>
       trackUsageCreditSpend({

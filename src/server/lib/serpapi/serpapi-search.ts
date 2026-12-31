@@ -15,6 +15,7 @@ import {
   collectSerpFeatures,
   classifyHttpError,
 } from "./rank-results";
+import { available, backupSlot, noteBalance } from "./availability";
 import { serpApiBackups } from "./backup-keys";
 import { type OrganicHit } from "@/server/features/rank-tracking/services/competitionSnapshot";
 import { z } from "zod";
@@ -73,25 +74,30 @@ async function fetchPage(
         signal,
       });
     };
-    response = await request(apiKey);
-    // Only an explicit empty account permits a backup. Never replay a timeout,
-    // a generic rate limit, or a request made with a project-supplied key.
-    if (
-      response.status === 429 &&
-      apiKey === (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim()
-    ) {
-      for (const key of await serpApiBackups(apiKey)) {
-        if (response.status !== 429) break;
+    // Only an explicit empty account permits a backup. Never replay ambiguous failures.
+    const managed =
+      apiKey === (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
+    if (!managed) response = await request(apiKey);
+    else {
+      const keys = [apiKey, ...(await serpApiBackups(apiKey))];
+      let last: Response | undefined;
+      for (const [i, key] of keys.entries()) {
+        const slot = i === 0 ? "SERPAPI_API_KEY" : backupSlot(i - 1);
+        if (!available(slot)) continue;
+        last = await request(key);
+        if (last.status !== 429) break;
         const body = z
           .object({ error: z.string() })
-          .safeParse(await response.json().catch(() => null)).data;
+          .safeParse(await last.json().catch(() => null)).data;
         if (
-          typeof body?.error !== "string" ||
+          !body ||
           !/^Your account has run out of searches\b/i.test(body.error)
         )
           break;
-        response = await request(key);
+        noteBalance(slot, 0);
       }
+      if (!last) throw new Error("Search quota exhausted");
+      response = last;
     }
   } catch {
     throw new AppError("UPSTREAM_UNAVAILABLE", "SerpApi request failed");

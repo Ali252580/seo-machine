@@ -1,3 +1,4 @@
+import type { FinanceRange } from "@/shared/financeRange";
 import { AdminReportFilters } from "./AdminReportFilters";
 import { WalletReviewPanel } from "./WalletReviewPanel";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
@@ -23,6 +24,9 @@ import {
   AdminBillingBreakdown,
 } from "@/client/features/billing/admin/AdminBillingSummary";
 import { AdminDirectory } from "@/client/features/billing/admin/AdminDirectory";
+import { Today } from "./Today";
+import { CreditPolicy } from "./FinanceControls";
+import { PendingCredits } from "./PendingCredits";
 import { AdminLedger } from "@/client/features/billing/admin/AdminLedger";
 import { filterAdminBilling } from "@/client/features/billing/admin/filterAdminBilling";
 
@@ -149,7 +153,9 @@ export function AdminBillingPage() {
   const hosted = isHostedClientAuthMode();
   const hasSession = !hosted || Boolean(accountId);
 
-  const [range, setRange] = useState(() => initialRange(subject, requested));
+  const [range, setRange] = useState<FinanceRange>(() =>
+    initialRange(subject, requested),
+  );
   const [draft, setDraft] = useState(range);
   const [filter, setFilter] = useState({ section: active, value: "" });
   const search = filter.section === active ? filter.value : "";
@@ -308,11 +314,15 @@ export function AdminBillingPage() {
         />
       )}
       {active === "admin-accounts" && (
-        <WalletRateSettings
-          enabled={data.canSetRate}
-          quote={data.walletQuote}
-          onSaved={refreshWallet}
-        />
+        <>
+          <CreditPolicy refresh={refreshWallet} />
+          <PendingCredits refresh={refreshWallet} />
+          <WalletRateSettings
+            enabled={data.canSetRate}
+            quote={data.walletQuote}
+            onSaved={refreshWallet}
+          />
+        </>
       )}
       {active === "admin-history" && (
         <AdminHistory
@@ -330,6 +340,7 @@ export function AdminBillingPage() {
       {active === "admin-health" && <CustomerHealth data={data} />}
       {active === "admin-report" && (
         <section className="space-y-4">
+          <Today accountId={accountId} />
           <AdminBillingSummary data={data} />
           <AdminBillingBreakdown report={data.report} />
         </section>
@@ -341,7 +352,6 @@ export function AdminBillingPage() {
         <AdminLedger
           key={JSON.stringify([active, search, range])}
           section={active}
-          usage={rows.usage}
           visiblePayments={rows.visiblePayments}
           search={search}
           usageCount={data.usageCount}

@@ -151,6 +151,26 @@ describe("runScheduledRankChecks", () => {
     expect(mocks.beginRankCheckRun).not.toHaveBeenCalled();
   });
 
+  it("does not spend on an invalid target, and continues to the valid one", async () => {
+    mocks.getDueConfigsWithOrganization.mockResolvedValue([
+      { ...dueConfig({ id: "bad" }), domain: " " },
+      dueConfig({ id: "valid" }),
+    ]);
+    mocks.getKeywordCountsForConfigs.mockResolvedValue(
+      new Map([
+        ["bad", 5],
+        ["valid", 5],
+      ]),
+    );
+    await runTick();
+    expect(mocks.claimDueConfig).toHaveBeenCalledWith(
+      expect.objectContaining({
+        configId: "bad",
+        lastSkipReason: "invalid_target",
+      }),
+    );
+    expect(mocks.beginRankCheckRun).toHaveBeenCalledTimes(1);
+  });
   it("advances a zero-keyword config with no_keywords without consuming budget", async () => {
     mocks.getDueConfigsWithOrganization.mockResolvedValue([
       dueConfig({ id: "config_empty" }),

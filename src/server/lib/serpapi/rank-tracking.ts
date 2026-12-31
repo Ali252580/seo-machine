@@ -161,7 +161,7 @@ export function createSerpApiRankClient(customer: BillingCustomerContext) {
         throw error;
       } finally {
         if (holdId)
-          await release(holdId).catch(() =>
+          await release(holdId, customer).catch(() =>
             console.warn("Credit hold will expire automatically"),
           );
       }

@@ -141,6 +141,8 @@ export const {
   invitation,
   billingCustomerStatus,
   billingPayments,
+  billingSettlements,
+  billingReversals,
   billingUsage,
   ga4Connections,
   gscConnections,

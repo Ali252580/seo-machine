@@ -76,7 +76,8 @@ export function PageSpeedQuota({ accountId }: { accountId?: string }) {
       </header>
       <div className="flex flex-wrap items-center gap-2 rounded-lg bg-base-200 p-3 text-sm">
         <strong>
-          امروز {fa(data.used)} از {fa(data.psi)} درخواست
+          امروز به وقت جهانی · {fa(data.used)} از {fa(data.psi)} تلاش برای
+          دریافت نتیجه
         </strong>
         <span>
           · {fa(Math.max(0, data.psi - data.used))} باقی‌مانده در کل سامانه
@@ -93,6 +94,36 @@ export function PageSpeedQuota({ accountId }: { accountId?: string }) {
           به‌روزرسانی مصرف
         </button>
       </div>
+      {data.receipts && (
+        <p className="text-sm">
+          اجراهای دارای رسید {fa(data.receipts.runs)} · کسر از شارژ اکانت‌ها{" "}
+          {fa(data.receipts.credits)} اعتبار. تلاش ناموفق می‌تواند سهمیهٔ گوگل
+          مصرف کند.
+        </p>
+      )}
+      {!!data.receipts?.rows?.length && (
+        <details className="text-sm leading-7">
+          <summary className="cursor-pointer py-2">
+            مصرف به تفکیک دستگاه از ابتدای ماه میلادی
+          </summary>
+          <ul>
+            {data.receipts.rows.map((r) => (
+              <li key={r.provider + ":" + r.device} className="py-1">
+                <strong>
+                  {r.provider === "pagespeed" ? "PageSpeed" : "پاسخ سرور"} ·{" "}
+                  {r.device === "mobile"
+                    ? "موبایل"
+                    : r.device === "desktop"
+                      ? "دسکتاپ"
+                      : "دستگاه ثبت نشده"}
+                </strong>{" "}
+                · امروز {fa(r.today)} اجرا و {fa(r.todayCredits)} اعتبار · این
+                ماه {fa(r.runs)} اجرا و {fa(r.credits)} اعتبار
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {data.retryAt && (
         <p role="status">
           محدودیت گوگل تا{" "}

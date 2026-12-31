@@ -113,7 +113,7 @@ export async function growthFacts(actor: Actor) {
       db
         .select({
           org: billingPayments.organizationId,
-          at: min(billingPayments.updatedAt),
+          at: min(billingPayments.settledAt),
         })
         .from(billingPayments)
         .where(

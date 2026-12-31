@@ -106,7 +106,7 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
         !admin &&
         (code || reason === "cap" || reason === "cancelled")
       )
-        await release(id);
+        await release(id, customer);
     }
     const usd = receipts.reduce((v, r) => v + r.usd, 0);
     if (usd > liveCap) return { error: "هزینه نیازمند تطبیق است." } as const;

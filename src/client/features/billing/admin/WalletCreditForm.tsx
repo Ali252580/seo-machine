@@ -1,3 +1,4 @@
+import { creditKinds } from "@/shared/creditRequest";
 import { reasonSchema } from "@/shared/adminActions";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -7,18 +8,26 @@ import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/bi
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { usd } from "./format";
 export function WalletCreditForm({
+  walletExists = true,
+  owner,
+  projects,
   expectedBalance,
   organizationId,
   organizationName,
   rate,
   onSaved,
 }: {
+  walletExists?: boolean;
+  owner?: string | null;
+  projects?: number;
   expectedBalance: number;
   organizationId: string;
   organizationName: string;
   rate?: number | null;
   onSaved: () => void;
 }) {
+  const [kind, setKind] = useState<keyof typeof creditKinds>("manual_grant"),
+    [reference, setReference] = useState("");
   const [reason, setReason] = useState("");
   const [id, setId] = useState("");
   const [amount, setAmount] = useState("");
@@ -30,6 +39,8 @@ export function WalletCreditForm({
       addAdminWalletCredit({
         data: {
           id: operationId,
+          kind,
+          reference: kind === "manual_cash_received" ? reference : "",
           reason,
           expectedBalance,
           organizationId,
@@ -40,15 +51,30 @@ export function WalletCreditForm({
       }),
     onSuccess: () => {
       setReason("");
+      setReference("");
       setAmount("");
       setId("");
       onSaved();
     },
   });
+  const identity = [
+    organizationName,
+    organizationId,
+    owner?.replace(/^(.).+@/, "$1•••@"),
+    projects == null ? null : projects.toLocaleString("fa") + " پروژه",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  if (!walletExists)
+    return (
+      <span className="text-warning-content">
+        کیف پول ثبت نشده · نیازمند بررسی
+      </span>
+    );
   return (
     <details className="mt-1 min-w-0">
       <summary className="cursor-pointer text-primary font-medium">
-        افزایش موجودی
+        افزایش موجودی · <bdi>{organizationId.slice(-8)}</bdi>
       </summary>
       <form
         className="mt-2 grid gap-2 p-2 rounded-lg bg-base-200/60 text-start"
@@ -59,8 +85,19 @@ export function WalletCreditForm({
             !credits ||
             !reasonSchema.safeParse(reason).success ||
             !window.confirm(
-              "افزایش موجودی " +
-                organizationName +
+              creditKinds[kind] +
+                " " +
+                reference +
+                " · افزایش موجودی " +
+                identity +
+                "\n" +
+                reason +
+                " · " +
+                parsed +
+                " " +
+                currency +
+                (currency === "IRR" ? " · نرخ " + rate : "") +
+                "\n" +
                 " از " +
                 expectedBalance +
                 " به " +
@@ -74,7 +111,49 @@ export function WalletCreditForm({
           save.mutate(operationId);
         }}
       >
-        <span className="text-xs">کیف پول {organizationName}</span>
+        <span className="text-xs">
+          کیف پول <bdi className="wrap-anywhere">{identity}</bdi>
+        </span>
+        <label className="grid gap-1">
+          نوع شارژ
+          <select
+            className="select select-sm w-full"
+            value={kind}
+            onChange={(e) => {
+              const value = e.target.value;
+              setKind(
+                value === "adjustment" || value === "manual_cash_received"
+                  ? value
+                  : "manual_grant",
+              );
+              setId("");
+              save.reset();
+            }}
+          >
+            {Object.entries(creditKinds).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {kind === "manual_cash_received" && (
+          <input
+            className="input input-sm w-full"
+            aria-label="شماره رسید"
+            placeholder="شماره رسید پرداخت"
+            required
+            minLength={4}
+            maxLength={96}
+            pattern="[a-zA-Z0-9._\-]+"
+            value={reference}
+            onChange={(e) => {
+              setReference(e.target.value);
+              setId("");
+              save.reset();
+            }}
+          />
+        )}
         <label className="grid gap-1">
           واحد مبلغ
           <select
@@ -170,7 +249,13 @@ export function WalletCreditForm({
         >
           ثبت افزایش اعتبار
         </button>
-        {save.isSuccess && <p role="status">اعتبار اضافه شد.</p>}
+        {save.isSuccess && (
+          <p role="status">
+            {save.data?.queued
+              ? "درخواست برای تأیید مدیر دیگر ثبت شد."
+              : "اعتبار اضافه شد."}
+          </p>
+        )}
         {save.isError && (
           <p role="alert">{getStandardErrorMessage(save.error)}</p>
         )}

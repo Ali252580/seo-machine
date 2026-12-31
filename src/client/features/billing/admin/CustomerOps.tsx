@@ -5,6 +5,7 @@ import { changeTicket, changeLimit } from "@/serverFunctions/customerOps";
 import {
   categories,
   statuses,
+  ticketTarget,
   ticketSchema,
   capSchema,
   capKey,
@@ -62,7 +63,7 @@ export function Cases({
           <strong>
             {label(categories, c.category)} · {label(statuses, c.status)}
           </strong>{" "}
-          · {date(c.updated)} ·{" "}
+          · {ticketTarget(c)} · {date(c.updated)} ·{" "}
           {data.agents.find((a) => a.id === c.assigned)?.name ?? "مسئول قبلی"}{" "}
           <bdi>{c.reference}</bdi>
           {data.ops?.notes
@@ -99,7 +100,32 @@ export function Cases({
             if (result.success && !save.isPending) save.mutate(result.data);
           }}
         >
-          <p>فقط برای مدیر سامانه · برای کاربر پیامی ارسال نمی‌شود.</p>
+          <p>
+            این یادداشت در پنل مدیریت ثبت می‌شود. برای کاربر پیامی ارسال
+            نمی‌شود.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <label>
+              اولویت
+              <select
+                className="select"
+                name="priority"
+                defaultValue={row?.priority ?? "normal"}
+              >
+                <option value="normal">عادی</option>
+                <option value="high">فوری</option>
+              </select>
+            </label>
+            <label>
+              مهلت پیگیری به وقت تهران
+              <input
+                className="input"
+                type="date"
+                name="dueDate"
+                defaultValue={row?.dueDate ?? ""}
+              />
+            </label>
+          </div>
           <div className="flex flex-wrap gap-2">
             <select
               className="select w-auto"

@@ -20,6 +20,14 @@ function Snapshot({ run }: { run: Run }) {
         {num(run.total)} کیف پول · {num(run.issues.length)} اختلاف ·{" "}
         {num(run.unknown)} نیازمند بررسی
       </p>
+      {run.stats && (
+        <p className="text-sm leading-7">
+          فاقد کیف پول {num(run.stats.missing)} · ماندهٔ منفی{" "}
+          {num(run.stats.negative)} · پرداخت تأییدشده بدون شارژ{" "}
+          {num(run.stats.verified)} · رزرو منقضی {num(run.stats.expired)} ·
+          برآورد بر پایهٔ اعتبار اولیهٔ قدیمی {num(run.stats.legacy)}
+        </p>
+      )}
       {run.issues.length > 0 && (
         <ul className="list-disc ps-5">
           {run.issues.map((i) => (

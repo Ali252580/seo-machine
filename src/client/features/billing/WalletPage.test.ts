@@ -17,6 +17,9 @@ function render(overrides: Record<string, unknown> = {}) {
   account.mockReturnValue({
     data: {
       credits: 17,
+      organizationId: "org",
+      spendable: 12,
+      reserved: 5,
       balanceUsd: 0.017,
       canManage: true,
       walletQuote: { rials: 2934090, source: "nobitex" },
@@ -35,10 +38,12 @@ it("shows only the rial wallet and manual help when payments are offline", () =>
 });
 it("keeps unavailable payment methods out of checkout", () => {
   const rial = render({ zarinpalEnabled: true });
-  expect(rial).toContain("پرداخت ریالی");
+  expect(rial).toContain("بررسی مبلغ نهایی");
+  expect(rial).toContain("۱۲ اعتبار");
   expect(rial).not.toContain("پرداخت با تتر");
   const usdt = render({ usdtEnabled: true, usdtWallet: "test-address" });
-  expect(usdt).toContain("پرداخت با تتر");
+  expect(usdt).not.toContain("پرداخت با تتر");
+  expect(usdt).not.toContain("test-address");
   expect(usdt).not.toContain("پرداخت ریالی");
   expect(render({ usdtEnabled: true })).not.toContain("انتخاب بسته");
 });

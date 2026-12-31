@@ -48,6 +48,10 @@ function AdminWritingModel({ accountId }: { accountId?: string }) {
   return (
     <section className="space-y-2 rounded-lg border border-base-300 p-4">
       <h2 className="font-semibold">وضعیت سرویس نگارش مقاله</h2>
+      <p className="text-sm">
+        نگارش مقاله فقط با OpenAI انجام می‌شود. مدل‌های دیگر برای ابزارهای دیگر
+        هستند.
+      </p>
       {models.isPending && <p role="status">در حال دریافت مدل‌ها…</p>}
       {models.isError && <p role="alert">فهرست مدل‌ها دریافت نشد.</p>}
       {models.data && (
@@ -134,6 +138,15 @@ function AdminApiBalances({
     <>
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-semibold">موجودی سرویس‌ها</h2>
+        {query.dataUpdatedAt > 0 && (
+          <small>
+            آخرین بررسی{" "}
+            {new Date(query.dataUpdatedAt).toLocaleString("fa-IR", {
+              timeZone: "Asia/Tehran",
+            })}{" "}
+            تهران
+          </small>
+        )}
         <button
           className="btn btn-sm btn-outline"
           disabled={query.isFetching}
@@ -173,7 +186,8 @@ function AdminApiBalances({
                       {row.remaining.toLocaleString("fa-IR", {
                         maximumFractionDigits: 6,
                       })}{" "}
-                      {unitLabel[row.unit]} باقی‌مانده
+                      {unitLabel[row.unit]} باقی‌مانده{" "}
+                      {row.remaining <= 0 ? " · تمام شده" : ""}
                     </span>
                   ) : row.name === "OpenAI" ? (
                     <a

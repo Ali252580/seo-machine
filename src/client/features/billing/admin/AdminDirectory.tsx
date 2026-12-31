@@ -4,6 +4,7 @@ import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import type { AdminBillingRows } from "./filterAdminBilling";
 import { AdminRow, AdminTable, EmptyRow } from "./AdminTable";
 import { date, usd } from "./format";
+import { useState } from "react";
 import { WalletCreditForm } from "./WalletCreditForm";
 export function AdminDirectory({
   section,
@@ -22,8 +23,73 @@ export function AdminDirectory({
     visibleProjects,
     visibleWorkspaces,
   } = rows;
+  const [page, setPage] = useState(0),
+    [size, setSize] = useState(25),
+    [wallet, setWallet] = useState("");
+  const wallets = visibleWorkspaces.filter(
+    (w) =>
+      !wallet ||
+      (wallet === "missing"
+        ? !w.walletExists
+        : w.walletExists &&
+          (wallet === "empty" ? w.balanceUsd === 0 : w.balanceUsd > 0)),
+  );
+  const start =
+    Math.min(page, Math.max(0, Math.ceil(wallets.length / size) - 1)) * size;
   return (
     <>
+      {section === "admin-accounts" && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <select
+            className="select select-sm w-auto"
+            aria-label="وضعیت کیف پول"
+            value={wallet}
+            onChange={(e) => {
+              setPage(0);
+              setWallet(e.target.value);
+            }}
+          >
+            <option value="">همهٔ اکانت‌ها</option>
+            <option value="missing">فاقد کیف پول</option>
+            <option value="empty">موجودی صفر</option>
+            <option value="active">دارای اعتبار</option>
+          </select>
+          <select
+            className="select select-sm w-auto"
+            aria-label="تعداد ردیف"
+            value={size}
+            onChange={(e) => {
+              setPage(0);
+              setSize(Number(e.target.value));
+            }}
+          >
+            {[25, 50, 100].map((n) => (
+              <option key={n} value={n}>
+                {n.toLocaleString("fa")} ردیف
+              </option>
+            ))}
+          </select>
+          {wallets.length.toLocaleString("fa")} اکانت
+          {wallets.length > size && (
+            <div className="flex gap-2">
+              <button
+                className="btn btn-sm"
+                disabled={!start}
+                onClick={() => setPage(start / size - 1)}
+              >
+                قبلی
+              </button>
+              <button
+                className="btn btn-sm"
+                disabled={start + size >= wallets.length}
+                onClick={() => setPage(start / size + 1)}
+              >
+                بعدی
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {section === "admin-accounts" && (
         <AdminTable
           title="فضاهای کاری و موجودی"
@@ -39,10 +105,10 @@ export function AdminDirectory({
           ]}
         >
           <tbody>
-            {visibleWorkspaces.length === 0 && (
+            {wallets.length === 0 && (
               <EmptyRow columns={8}>فضای کاری پیدا نشد.</EmptyRow>
             )}
-            {visibleWorkspaces.map((row) => (
+            {wallets.slice(start, start + size).map((row) => (
               <AdminRow
                 key={row.id}
                 id={`workspace-${row.id}`}
@@ -55,6 +121,9 @@ export function AdminDirectory({
                   >
                     {row.name}
                   </a>
+                  <small className="block">
+                    <bdi>{row.id.slice(-8)}</bdi>
+                  </small>
                 </td>
                 <td dir="ltr">{row.ownerEmail ?? "—"}</td>
                 <td>{row.memberCount.toLocaleString("fa-IR")}</td>
@@ -73,16 +142,26 @@ export function AdminDirectory({
                   </div>
                 </td>
                 <td>
-                  <div dir="ltr">{usd(row.balanceUsd)}</div>
-                  {data.walletRialsPerDollar ? (
+                  {row.walletExists && (
+                    <div>
+                      {Math.round(
+                        row.balanceUsd * creditsPerDollar,
+                      ).toLocaleString("fa")}{" "}
+                      اعتبار · <bdi>{usd(row.balanceUsd)}</bdi>
+                    </div>
+                  )}
+                  {row.walletExists && data.walletRialsPerDollar ? (
                     <div>
                       {Math.round(
                         row.balanceUsd * data.walletRialsPerDollar,
                       ).toLocaleString("fa-IR")}{" "}
-                      ریال
+                      ریال تقریبی
                     </div>
                   ) : null}
                   <WalletCreditForm
+                    walletExists={row.walletExists}
+                    owner={row.ownerEmail}
+                    projects={row.projectCount}
                     expectedBalance={Math.round(
                       row.balanceUsd * creditsPerDollar,
                     )}

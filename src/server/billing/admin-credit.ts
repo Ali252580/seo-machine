@@ -6,6 +6,7 @@ import {
   adminEvents,
   billingCustomerStatus,
   billingPayments,
+  billingSettlements,
 } from "@/db/schema";
 import { runBatch } from "@/db/runBatch";
 import { AppError } from "@/server/lib/errors";
@@ -18,6 +19,8 @@ export async function grantAdminWalletCredit(args: {
   amount: number;
   currency: "USD" | "IRR";
   expectedRate?: number;
+  kind?: "manual_grant" | "manual_cash_received" | "adjustment";
+  reference?: string;
 }) {
   const { event } = await import("./admin-actions");
   const { id, organizationId, adminId, expectedBalance } = args;
@@ -26,6 +29,7 @@ export async function grantAdminWalletCredit(args: {
     args.currency,
     args.expectedRate ?? null,
     expectedBalance,
+    ...(args.kind ? [args.kind, args.reference ?? ""] : []),
   ]);
   const replay = async () => {
     const [entry] = await db
@@ -73,34 +77,41 @@ export async function grantAdminWalletCredit(args: {
   );
   try {
     await runBatch((tx) => [
-      tx
-        .insert(billingCustomerStatus)
-        .values({
-          organizationId,
-          creditBalance: 0,
-          openingCredits: 0,
-          customerJson: "{}",
-          syncedAt: now,
-        })
-        .onConflictDoNothing(),
       tx.insert(billingPayments).values({
         id,
         organizationId,
         provider: "admin_credit",
-        providerRef: adminId + ":" + id,
+        providerRef:
+          args.kind === "manual_cash_received"
+            ? "cash:" + args.reference
+            : adminId + ":" + id,
         status: "credited",
+        paymentKind: args.kind ?? "manual_grant",
+        verifiedAt: now,
+        settledAt: now,
+        balanceAfter: expectedBalance + amountCredits,
+        rateRials: rate,
+        receipt: JSON.stringify({
+          amount: args.amount,
+          currency: args.currency,
+        }),
         amountCredits,
       }),
       tx
         .update(billingCustomerStatus)
         .set({
           creditBalance: sql`${billingCustomerStatus.creditBalance} + ${amountCredits}`,
-          isPaying: true,
-          paidPlanId: "wallet",
-          paidPlanStatus: "active",
+
           updatedAt: now,
         })
         .where(eq(billingCustomerStatus.organizationId, organizationId)),
+      tx.insert(billingSettlements).values({
+        paymentId: id,
+        organizationId,
+        amountCredits,
+        balanceAfter: expectedBalance + amountCredits,
+        settledAt: now,
+      }),
       // NULL violates the history constraint if the balance moved since preview. The entire batch rolls back.
       tx.insert(adminEvents).values({
         ...record,
@@ -114,7 +125,7 @@ export async function grantAdminWalletCredit(args: {
       .select({ credits: billingCustomerStatus.creditBalance })
       .from(billingCustomerStatus)
       .where(eq(billingCustomerStatus.organizationId, organizationId));
-    if ((balance?.credits ?? 0) !== expectedBalance)
+    if (balance?.credits !== expectedBalance)
       throw new AppError(
         "VALIDATION_ERROR",
         "موجودی تغییر کرده است. گزارش را تازه کنید.",

@@ -1,6 +1,12 @@
 import { db } from "@/db";
-import { walletChecks, organization } from "@/db/schema";
-import { desc, eq, inArray } from "drizzle-orm";
+import {
+  walletChecks,
+  organization,
+  billingPayments,
+  spendHolds,
+  adminEvents,
+} from "@/db/schema";
+import { desc, eq, inArray, count, lt } from "drizzle-orm";
 import { z } from "zod";
 import { walletRows, compareWallet } from "./recovery";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
@@ -8,6 +14,13 @@ import { platformRole } from "./admin-actions";
 import type { Actor } from "@/shared/teamAdmin";
 import { AppError } from "@/server/lib/errors";
 
+const statsSchema = z.object({
+  missing: z.number(),
+  negative: z.number(),
+  verified: z.number(),
+  expired: z.number(),
+  legacy: z.number(),
+});
 const issuesSchema = z.array(
   z.object({ id: z.string(), difference: z.number().int() }),
 );
@@ -16,17 +29,52 @@ export async function checkWalletsOnce(
   origin: "cron" | "panel",
   now = new Date(),
 ) {
+  try {
+    await snapshot(origin, now);
+  } catch (error) {
+    await db
+      .insert(adminEvents)
+      .values({
+        id: crypto.randomUUID(),
+        action: "wallet_check_failed",
+        actor: "system",
+        target: origin,
+        previous: "pending",
+        result: "failed",
+        reason: "بررسی کیف پول کامل نشد",
+        createdAt: now.toISOString(),
+      })
+      .catch(() => console.error("Wallet check log unavailable"));
+    throw error;
+  }
+}
+async function snapshot(origin: "cron" | "panel", now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const [existing] = await db
     .select({ day: walletChecks.day })
     .from(walletChecks)
     .where(eq(walletChecks.day, day));
   if (existing) return;
-  const rows = await walletRows();
+  const [rows, accounts, [verified], [expired]] = await Promise.all([
+    walletRows(),
+    db.select({ id: organization.id }).from(organization),
+    db
+      .select({ n: count() })
+      .from(billingPayments)
+      .where(eq(billingPayments.status, "verified")),
+    db
+      .select({ n: count() })
+      .from(spendHolds)
+      .where(lt(spendHolds.expires, now.toISOString())),
+  ]);
+  const known = new Set(rows.map((w) => w.id));
+  const missing = accounts.filter((a) => !known.has(a.id)).length;
   const issues: z.infer<typeof issuesSchema> = [];
-  let unknown = 0;
+  let unknown = missing,
+    legacy = 0;
   for (const row of rows) {
-    const { difference } = compareWallet(row);
+    const { difference, source } = compareWallet(row);
+    if (source === "standard" && difference !== null) legacy++;
     if (difference === null) unknown++;
     else if (difference !== 0) issues.push({ id: row.id, difference });
   }
@@ -36,8 +84,15 @@ export async function checkWalletsOnce(
     .values({
       day,
       origin,
-      total: rows.length,
+      total: rows.length + missing,
       unknown,
+      stats: JSON.stringify({
+        missing,
+        legacy,
+        negative: rows.filter((r) => r.balance < 0).length,
+        verified: verified?.n ?? 0,
+        expired: expired?.n ?? 0,
+      }),
       checkedAt: now.toISOString(),
       issues: JSON.stringify(issues),
     })
@@ -45,6 +100,12 @@ export async function checkWalletsOnce(
 }
 
 export async function scheduledWalletCheck() {
+  try {
+    await (await import("./settlement")).resumeSettlements();
+  } catch {
+    console.error("Bank settlement retry failed");
+  }
+
   try {
     await checkWalletsOnce("cron");
   } catch {
@@ -73,6 +134,9 @@ export async function walletAlerts(actor: Actor, now = new Date()) {
   }
   const runs = history.map((row) => ({
     ...row,
+    stats: row.stats
+      ? (statsSchema.safeParse(JSON.parse(row.stats)).data ?? null)
+      : null,
     issues: issuesSchema.parse(JSON.parse(row.issues)),
   }));
   const ids = [...new Set(runs.flatMap((row) => row.issues.map((i) => i.id)))];

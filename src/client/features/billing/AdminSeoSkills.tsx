@@ -3,6 +3,8 @@ import { reasonSchema } from "@/shared/adminActions";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
+  activateSkillVersion,
+  listSkillVersions,
   checkAdminSeoSkillUpdates,
   getAdminSeoSkills,
   saveAdminSeoSkill,
@@ -27,12 +29,31 @@ export function AdminSeoSkills() {
       previewAdminSeoSkill({ data: source }),
     onSuccess: setDraft,
   });
+  const versions = useQuery({
+    queryKey: ["admin-skill-versions"],
+    queryFn: () => listSkillVersions(),
+    retry: false,
+  });
+  const release = useMutation({
+    mutationFn: (data: { id: string; digest: string; rollback: boolean }) =>
+      activateSkillVersion({ data: { ...data, reason } }),
+    onSuccess: async () => {
+      setReason("");
+      save.reset();
+      await Promise.all([skills.refetch(), versions.refetch()]);
+    },
+  });
   const save = useMutation({
     mutationFn: (skill: { name: string; description: string; body: string }) =>
-      saveAdminSeoSkill({ data: { ...skill, reason } }),
+      saveAdminSeoSkill({
+        data: {
+          ...skill,
+          reason,
+          source: preview.data === draft && sourceUrl ? sourceUrl : "manual",
+        },
+      }),
     onSuccess: () => {
-      setReason("");
-      return skills.refetch();
+      return versions.refetch();
     },
   });
 
@@ -114,8 +135,7 @@ export function AdminSeoSkills() {
         >
           <h3 className="font-medium">افزودن یا به‌روزرسانی مهارت</h3>
           <p className="text-sm">
-            ذخیره، مهارت را فعال می‌کند. برای به‌روزرسانی، شناسهٔ قبلی را وارد
-            کنید.
+            پیش‌نویس را بررسی کنید. تا تأیید نهایی، نسخهٔ فعال تغییر نمی‌کند.
           </p>
           <label className="grid gap-1 text-sm">
             شناسه
@@ -181,9 +201,86 @@ export function AdminSeoSkills() {
             className="btn btn-primary btn-sm"
             disabled={save.isPending || !reasonSchema.safeParse(reason).success}
           >
-            {save.isPending ? "در حال ذخیره…" : "ذخیره و فعال‌سازی"}
+            {save.isPending ? "در حال ذخیره…" : "ذخیرهٔ پیش‌نویس"}
           </button>
-          {save.isSuccess && <p role="status">مهارت فعال شد.</p>}
+          {save.data && (
+            <section className="grid gap-2">
+              <h4>مقایسهٔ بدون اجرا · {save.data.proposed.name}</h4>
+              <div className="grid gap-2 md:grid-cols-2">
+                {[save.data.previous, save.data.proposed].map((item, i) => (
+                  <article key={i} className="rounded-lg border p-3">
+                    <strong>{i ? "پیشنهادی" : "نسخهٔ سفارشی فعال"}</strong>
+                    <p>{item?.description}</p>
+                    <pre
+                      dir="auto"
+                      className="max-h-56 overflow-auto whitespace-pre-wrap wrap-anywhere"
+                    >
+                      {item?.body ?? "ندارد"}
+                    </pre>
+                  </article>
+                ))}
+              </div>
+              <code className="break-all">{save.data.digest}</code>
+              <button
+                className="btn btn-primary"
+                type="button"
+                disabled={
+                  release.isPending ||
+                  save.isPending ||
+                  !reasonSchema.safeParse(reason).success
+                }
+                onClick={() => {
+                  if (save.data && window.confirm("نسخهٔ بررسی‌شده فعال شود؟"))
+                    release.mutate({
+                      id: save.data.id,
+                      digest: save.data.digest,
+                      rollback: false,
+                    });
+                }}
+              >
+                تأیید و فعال‌سازی نسخهٔ بالا
+              </button>
+            </section>
+          )}
+          <details>
+            <summary>تاریخچهٔ نسخه‌ها</summary>
+            {versions.data?.map((v) => (
+              <div key={v.id} className="wrap-anywhere py-2">
+                {v.name} · {v.source} · {v.digest.slice(0, 10)} ·{" "}
+                {v.reverted
+                  ? "بازگردانی شد"
+                  : v.publisher
+                    ? "فعال‌سازی توسط " + v.publisher
+                    : "پیش‌نویس"}{" "}
+                {v.publisher && !v.reverted && (
+                  <button
+                    className="btn btn-sm"
+                    type="button"
+                    disabled={
+                      release.isPending ||
+                      !reasonSchema.safeParse(reason).success
+                    }
+                    onClick={() => {
+                      if (
+                        window.confirm("نسخهٔ قبلی " + v.name + " بازیابی شود؟")
+                      )
+                        release.mutate({
+                          id: v.id,
+                          digest: v.digest,
+                          rollback: true,
+                        });
+                    }}
+                  >
+                    بازگردانی
+                  </button>
+                )}
+              </div>
+            ))}
+          </details>
+          {release.isError && (
+            <p role="alert">نسخه قابل تغییر نیست. دوباره بررسی کنید.</p>
+          )}
+          {release.isSuccess && <p role="status">تغییر نسخه ثبت شد.</p>}
           {save.isError && <p role="alert">ذخیرهٔ مهارت انجام نشد.</p>}
         </form>
         <button

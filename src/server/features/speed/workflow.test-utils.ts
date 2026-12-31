@@ -114,7 +114,7 @@ const schemaSql = `
  CREATE TABLE audit_pages(id TEXT,audit_id TEXT,url TEXT,status_code INTEGER,redirect_url TEXT,robots_meta TEXT);
  CREATE TABLE audit_lighthouse_results(page_id TEXT,audit_id TEXT,strategy TEXT,performance_score INTEGER,lcp_ms REAL,cls REAL,r2_key TEXT,error_message TEXT);
  CREATE TABLE billing_customer_status(organization_id TEXT PRIMARY KEY,is_paying INTEGER,paid_plan_id TEXT,paid_plan_status TEXT,opening_credits INTEGER,credit_balance INTEGER,customer_json TEXT,synced_at TEXT,created_at TEXT,updated_at TEXT);
- CREATE TABLE billing_usage(id TEXT PRIMARY KEY,organization_id TEXT,user_id TEXT,project_id TEXT,feature TEXT,provider TEXT,raw_cost_micros INTEGER,charged_credits INTEGER,balance_after INTEGER,created_at TEXT);
+ CREATE TABLE billing_usage(id TEXT PRIMARY KEY,organization_id TEXT,user_id TEXT,project_id TEXT,feature TEXT,provider TEXT,tariff TEXT,device TEXT,estimated_credits INTEGER,raw_cost_micros INTEGER,charged_credits INTEGER,balance_after INTEGER,created_at TEXT);
  CREATE TABLE spend_holds(id TEXT PRIMARY KEY,org TEXT,actor TEXT,project TEXT,amount INTEGER,expires TEXT);
  CREATE TABLE spend_caps(id TEXT,org TEXT,scope TEXT,subject TEXT,amount INTEGER);
  INSERT INTO projects VALUES ('p','org','example.org',NULL),('other','org','other.org',NULL);

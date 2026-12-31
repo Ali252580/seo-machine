@@ -32,6 +32,8 @@ export const supportCases = sqliteTable("support_cases", {
   customer: text("customer")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
+  priority: text("priority"),
+  dueDate: text("due_date"),
   category: text("category").notNull(),
   status: text("status").notNull(),
   assigned: text("assigned").notNull(),
@@ -143,5 +145,6 @@ export const walletChecks = sqliteTable("wallet_checks", {
   origin: text("origin").notNull(),
   total: integer("total").notNull(),
   unknown: integer("unknown").notNull(),
+  stats: text("stats"),
   issues: text("issues").notNull(),
 });

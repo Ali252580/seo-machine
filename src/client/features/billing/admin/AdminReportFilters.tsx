@@ -1,4 +1,4 @@
-type DateRange = { from: string; to: string };
+import type { FinanceRange as DateRange } from "@/shared/financeRange";
 export function AdminReportFilters({
   showDates,
   showSearch,
@@ -29,7 +29,7 @@ export function AdminReportFilters({
       {showDates && (
         <>
           <label className="min-w-0 text-sm">
-            از تاریخ (UTC)
+            از تاریخ
             <input
               type="date"
               required
@@ -42,7 +42,7 @@ export function AdminReportFilters({
             />
           </label>
           <label className="min-w-0 text-sm">
-            تا تاریخ (UTC)
+            تا تاریخ
             <input
               type="date"
               required
@@ -54,7 +54,23 @@ export function AdminReportFilters({
               }
             />
           </label>
-          <button className="btn btn-primary col-span-2" type="submit">
+          <label className="text-sm">
+            منطقهٔ زمانی
+            <select
+              className="select w-full mt-1"
+              value={draft.zone ?? "UTC"}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  zone: e.target.value === "UTC" ? "UTC" : "Asia/Tehran",
+                })
+              }
+            >
+              <option value="UTC">جهانی</option>
+              <option value="Asia/Tehran">تهران</option>
+            </select>
+          </label>
+          <button className="btn btn-primary" type="submit">
             اعمال بازه
           </button>
         </>

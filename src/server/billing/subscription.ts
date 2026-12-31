@@ -13,7 +13,7 @@ import {
   spendHolds,
 } from "@/db/schema";
 import { runBatch } from "@/db/runBatch";
-import { calculateUsageCharge } from "./usage-cost";
+import { usageTariffVersion, calculateUsageCharge } from "./usage-cost";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD } from "@/shared/billing";
 import type { CreditFeature } from "@/shared/billing-credit-features";
@@ -164,8 +164,21 @@ export async function trackUsageCreditSpend(args: {
   const { credits, rawCostMicros } = args.speedTest
     ? { credits: 1, rawCostMicros: 0 }
     : calculateUsageCharge(args.costUsd);
+  const tariff = args.speedTest ? "speed-1-v1" : usageTariffVersion;
+  const strategy = args.properties?.strategy;
+  const device =
+    strategy === "mobile" || strategy === "desktop" ? strategy : null;
+  const estimate = args.properties?.estimatedCredits;
+  const estimatedCredits = args.speedTest
+    ? 1
+    : typeof estimate === "number" &&
+        Number.isSafeInteger(estimate) &&
+        estimate >= 0 &&
+        estimate <= 2147483647
+      ? estimate
+      : null;
   const totalCostUsd = credits / AUTUMN_SEO_DATA_CREDITS_PER_USD;
-  if (credits <= 0) {
+  if (credits <= 0 && rawCostMicros === 0) {
     recordDebit(0);
     return { monthlyCredits: 0, topupCredits: 0 };
   }
@@ -188,6 +201,9 @@ export async function trackUsageCreditSpend(args: {
         typeof args.properties?.provider === "string"
           ? args.properties.provider
           : "unknown",
+      tariff,
+      device,
+      estimatedCredits,
       rawCostMicros,
       chargedCredits: 0,
       balanceAfter: await getCreditBalance(args.customerId),
@@ -216,7 +232,7 @@ export async function trackUsageCreditSpend(args: {
             ? sql`not exists(select 1 from billing_usage where id=${chargeId})`
             : undefined,
           args.holdId || run
-            ? sql`exists(select 1 from spend_holds where id=${run?.id ?? chargeId} and org=${args.customerId} and actor=${args.customer.userId} and coalesce(project,'')=${args.customer.projectId ?? ""} and amount>=${credits})`
+            ? sql`exists(select 1 from spend_holds where id=${run?.id ?? chargeId} and org=${args.customerId} and actor=${args.customer.userId} and coalesce(project,'')=${args.customer.projectId ?? ""} and expires>${now} and amount>=${credits})`
             : undefined,
         ),
       ),
@@ -234,6 +250,11 @@ export async function trackUsageCreditSpend(args: {
             sql<string>`${typeof args.properties?.provider === "string" ? args.properties.provider : "unknown"}`.as(
               "provider",
             ),
+          tariff: sql<string>`${tariff}`.as("tariff"),
+          device: sql<string | null>`${device}`.as("device"),
+          estimatedCredits: sql<number | null>`${estimatedCredits}`.as(
+            "estimated_credits",
+          ),
           rawCostMicros: sql<number>`${rawCostMicros}`.as("raw_cost_micros"),
           chargedCredits: sql<number>`${credits}`.as("charged_credits"),
           balanceAfter: billingCustomerStatus.creditBalance,
@@ -251,7 +272,10 @@ export async function trackUsageCreditSpend(args: {
       ? [
           tx
             .update(spendHolds)
-            .set({ amount: sql`${spendHolds.amount}-${credits}` })
+            .set({
+              amount: sql`${spendHolds.amount}-${credits}`,
+              expires: new Date(Date.now() + 120 * 60000).toISOString(),
+            })
             .where(
               and(
                 eq(spendHolds.id, run.id),
@@ -296,6 +320,7 @@ export async function trackUsageCreditSpend(args: {
     organizationId: args.customer.organizationId,
     properties: {
       project_id: args.customer.projectId,
+      tariff_version: args.speedTest ? "speed-1-v1" : usageTariffVersion,
       credit_feature: args.creditFeature,
       monthly_credits: credits,
       topup_credits: 0,

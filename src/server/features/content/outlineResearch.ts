@@ -50,7 +50,7 @@ export async function runResearchModel(
   system: string,
   kind?: "cluster" | "profile",
 ) {
-  const model = await getTextModel();
+  const model = await getTextModel({ article: true });
   if (!model || (kind === "profile" && model.provider !== "openai"))
     return null;
   const balance = await checkUsageCreditsDepleted(customer);

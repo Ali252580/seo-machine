@@ -60,9 +60,9 @@ export async function hold(
     throw new Error("Invalid hold");
   const org = c.organizationId,
     now = new Date().toISOString();
-  const expires = limits
-    ? "9999-12-31T00:00:00Z"
-    : new Date(Date.now() + 15 * 60000).toISOString();
+  const expires = new Date(
+    Date.now() + (limits ? 120 : 15) * 60000,
+  ).toISOString();
   await runBatch((tx) => [
     lockWallet(tx, org),
     tx
@@ -91,12 +91,20 @@ export async function hold(
   const [row] = await db
     .select({ id: spendHolds.id })
     .from(spendHolds)
-    .where(eq(spendHolds.id, id));
+    .where(
+      and(
+        eq(spendHolds.id, id),
+        eq(spendHolds.org, org),
+        eq(spendHolds.actor, c.userId),
+        eq(spendHolds.amount, amount),
+        sql`coalesce(project,'')=${c.projectId ?? ""} and expires>${now}`,
+      ),
+    );
   if (!row) throw new AppError("INSUFFICIENT_CREDITS");
   return id;
 }
-export async function release(id: string) {
-  await db.delete(spendHolds).where(eq(spendHolds.id, id));
+export async function release(id: string, customer: Customer) {
+  await clearHold(db, id, customer);
 }
 export function clearHold(tx: typeof db, id: string, c: Customer) {
   return tx
@@ -109,4 +117,36 @@ export function clearHold(tx: typeof db, id: string, c: Customer) {
         sql`coalesce(project,'')=${c.projectId ?? ""}`,
       ),
     );
+}
+
+export async function renewHold(id: string, c: Customer, now = new Date()) {
+  const [row] = await db
+    .update(spendHolds)
+    .set({ expires: new Date(now.getTime() + 120 * 60000).toISOString() })
+    .where(
+      and(
+        eq(spendHolds.id, id),
+        eq(spendHolds.org, c.organizationId),
+        eq(spendHolds.actor, c.userId),
+        sql`coalesce(project,'')=${c.projectId ?? ""} and expires>${now.toISOString()}`,
+      ),
+    )
+    .returning({ id: spendHolds.id });
+  return Boolean(row);
+}
+export async function withLease<T>(
+  id: string,
+  c: Customer,
+  task: () => Promise<T>,
+) {
+  const timer = setInterval(() => {
+    void renewHold(id, c).catch(() =>
+      console.warn("Reservation renewal unavailable"),
+    );
+  }, 5 * 60000);
+  try {
+    return await task();
+  } finally {
+    clearInterval(timer);
+  }
 }

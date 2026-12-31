@@ -11,6 +11,13 @@ export function featureLabel(id: string) {
   return (
     (
       {
+        direct_speed: "سرعت سایت",
+        pagespeed: "سرعت صفحه",
+        speed: "سرعت سایت",
+        admin_credit: "شارژ دستی",
+        zarinpal: "شارژ زرین‌پال",
+        nextpay: "شارژ نکست‌پی",
+        usdt_trc20: "شارژ تتر",
         keyword_research: "تحقیق کلمات کلیدی",
         domain_overview: "بررسی دامنه",
         backlinks: "بک‌لینک",

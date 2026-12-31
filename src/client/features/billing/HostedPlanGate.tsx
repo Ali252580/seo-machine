@@ -33,6 +33,6 @@ function HostedPlanGateContent({
 
   return children({
     isLoading: account.isLoading,
-    isFreePlan: account.data ? !account.data.isPaying : false,
+    isFreePlan: account.data ? !account.data.hasCreditAccess : false,
   });
 }

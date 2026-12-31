@@ -218,6 +218,16 @@ export function OrganizationTeam({
             {teamLabels[draft.command.op]} · <bdi>{draft.who}</bdi> ·{" "}
             {data.workspaces[0].name}
           </strong>
+          <p className="break-all">
+            شناسهٔ اکانت <bdi className="select-all">{org}</bdi>
+            {"uid" in draft.command && (
+              <>
+                {" "}
+                · شناسهٔ کاربر{" "}
+                <bdi className="select-all">{draft.command.uid}</bdi>
+              </>
+            )}
+          </p>
           <p>{draft.effect}</p>
           <input
             className="input w-full"

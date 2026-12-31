@@ -119,7 +119,12 @@ export async function sendVercelSamMessage(
   const session = await requireSession(sessionId, caller);
   const textModel = await getTextModel({ article });
   if (!textModel)
-    throw new AppError("INTERNAL_ERROR", "کلید سرویس مدل متنی تنظیم نشده است.");
+    throw new AppError(
+      "INTERNAL_ERROR",
+      article
+        ? "برای تولید مقاله کلید رسمی OpenAI را تنظیم کنید."
+        : "کلید سرویس مدل متنی تنظیم نشده است.",
+    );
 
   // A claim serializes turns across tabs and Vercel instances. It is released
   // even when OpenRouter or a tool fails; a killed function expires in 2 min.

@@ -90,6 +90,19 @@ export async function runScheduledRankChecks(env: Env | "vercel") {
       if (!interval || !config.nextCheckAt) continue;
 
       const kwCount = keywordCounts.get(config.id) ?? 0;
+      // A dedicated rank target can be valid before the project website is set.
+      if (kwCount > 0 && !validRankTarget(config.domain)) {
+        const claimed = await RankTrackingRepository.claimDueConfig({
+          configId: config.id,
+          projectId: config.projectId,
+          observedNextCheckAt: config.nextCheckAt,
+          nextCheckAt: computeNextCheckAt(interval, config.nextCheckAt),
+          lastSkipReason: "invalid_target",
+        });
+        if (claimed) configErrors++;
+        else concurrentChangeSkips++;
+        continue;
+      }
       const taskUnits = kwCount * devicesCount(config.devices);
       // Projected stop: admit only what fits the budget. The first start of a
       // tick is exempt so an oversized config can never starve, and zero-unit
@@ -266,4 +279,20 @@ export async function runScheduledRankChecks(env: Env | "vercel") {
   };
   logSummary(summary);
   return summary;
+}
+
+function validRankTarget(value: string) {
+  try {
+    const url = new URL(
+      /^https?:\/\//i.test(value) ? value : "https://" + value,
+    );
+    return Boolean(
+      url.hostname.includes(".") &&
+      !url.username &&
+      !url.password &&
+      !url.hostname.includes(".."),
+    );
+  } catch {
+    return false;
+  }
 }

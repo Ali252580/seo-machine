@@ -49,8 +49,10 @@ export function filterAdminBilling(
         ...row.workspaces.map((workspace) => workspace.name),
       ) || row.workspaces.some((w) => projectMatches.has(w.id)),
   );
-  const visiblePayments = data.payments.filter((row) =>
-    matchesWorkspace(row.organizationId),
+  const visiblePayments = data.payments.filter(
+    (row) =>
+      matchesWorkspace(row.organizationId) ||
+      matches(row.id, row.organizationId, row.maskedRef ?? ""),
   );
   const usage = data.usage.filter((row) => matchesUsage(row, search));
   return {

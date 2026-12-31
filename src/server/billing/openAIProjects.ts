@@ -1,5 +1,6 @@
 import { sort } from "remeda";
 type Usage = {
+  calls?: number;
   provider: string;
   projectId: string | null;
   organizationId: string;
@@ -40,7 +41,7 @@ export function openAIProjects(usage: Usage[], projects: Project[]) {
       credits: 0,
       last: row.createdAt,
     };
-    group.calls++;
+    group.calls += row.calls ?? 1;
     group.micros += row.rawCostMicros;
     group.credits += row.chargedCredits;
     if (row.createdAt > group.last) group.last = row.createdAt;

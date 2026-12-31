@@ -14,6 +14,8 @@ export const statuses = {
   resolved: "حل‌شده",
 };
 export const ticketSchema = z.object({
+  priority: z.enum(["normal", "high"]).nullish(),
+  dueDate: z.iso.date().or(z.literal("")).nullish(),
   customer: id,
   id: z.uuid(),
   version: z.number().int().min(0),
@@ -38,3 +40,23 @@ export type Cap = z.infer<typeof capSchema>;
 export type Ticket = z.infer<typeof ticketSchema>;
 export const capKey = (c: Pick<Cap, "org" | "scope" | "subject">) =>
   JSON.stringify([c.org, c.scope, c.subject]);
+
+export function ticketTarget(c: {
+  priority: string | null;
+  dueDate: string | null;
+  status: string;
+}) {
+  const date = c.dueDate;
+  const priority = c.priority === "high" ? "فوری" : "عادی";
+  if (!date || c.status === "resolved") return priority;
+  const deadline = new Date(date + "T23:59:59.999+03:30");
+  return (
+    priority +
+    " · " +
+    (c.status === "open" && deadline.getTime() < Date.now()
+      ? "مهلت گذشته"
+      : "مهلت پیگیری") +
+    " " +
+    deadline.toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" })
+  );
+}

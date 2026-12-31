@@ -9,7 +9,7 @@ export function FreePlanBanner() {
   if (
     !data ||
     data.unlimited ||
-    (data.balanceUsd > LOW_CREDITS_THRESHOLD_USD && data.isPaying)
+    (data.balanceUsd > LOW_CREDITS_THRESHOLD_USD && data.hasCreditAccess)
   )
     return null;
   const empty = data.balanceUsd <= 0;
