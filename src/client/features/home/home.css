@@ -3,7 +3,7 @@
   --seo-ink: var(--color-base-content);
   --seo-muted: color-mix(
     in oklab,
-    var(--color-base-content) 65%,
+    var(--color-base-content) 78%,
     var(--color-base-100)
   );
   --seo-accent: var(--color-primary);
@@ -210,7 +210,7 @@
   flex-wrap: wrap;
   gap: 21px;
   margin-top: 22px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--seo-muted);
 }
 .seo-hero-notes span {
@@ -296,7 +296,7 @@
   padding: 17px 20px;
   background: var(--seo-soft);
   border-bottom: 1px solid var(--seo-line);
-  font-size: 11px;
+  font-size: 12px;
 }
 .seo-preview-bar > span {
   display: flex;
@@ -305,7 +305,7 @@
 }
 .seo-example {
   color: var(--seo-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .seo-preview-tabs {
   display: flex;
@@ -344,10 +344,10 @@
   gap: 10px;
 }
 .seo-preview-title small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--seo-muted);
 }
-.seo-preview-title h3 {
+.seo-home .seo-preview-title h2 {
   font-size: 14px;
   margin-top: 5px;
 }
@@ -367,7 +367,7 @@
 .seo-chart-label {
   display: flex;
   justify-content: space-between;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--seo-muted);
 }
 .seo-chart-label b {
@@ -379,14 +379,16 @@
   margin-top: 12px;
 }
 .seo-table-scroll {
-  overflow-x: auto;
+  min-width: 0;
 }
 .seo-preview table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
   text-align: right;
-  white-space: nowrap;
+  table-layout: fixed;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .seo-preview th {
   font-weight: 400;
@@ -399,6 +401,8 @@
   border-bottom: 1px solid var(--seo-line);
 }
 .seo-table-tag {
+  display: inline-block;
+  max-width: 100%;
   background: #edf6f3;
   color: #276b58;
   padding: 3px 7px;
@@ -408,7 +412,7 @@
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 16px !important;
 }
 .seo-preview-note svg {
@@ -485,7 +489,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 23px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--seo-muted);
 }
 .seo-icon {
@@ -505,7 +509,7 @@
   line-height: 2.1;
 }
 .seo-footnote {
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 21px !important;
 }
 .seo-ai-section {
@@ -559,7 +563,7 @@
 }
 .seo-ai-section small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--seo-muted);
   margin-top: 16px;
   max-width: 400px;
@@ -575,7 +579,7 @@
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  font-size: 11px;
+  font-size: 12px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--seo-line);
 }
@@ -585,7 +589,7 @@
   gap: 7px;
 }
 .seo-chat-header > span:last-child {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--seo-muted);
 }
 .seo-chat-user {
@@ -610,7 +614,7 @@
   border-radius: 9px;
 }
 .seo-chat-reply p {
-  font-size: 11px;
+  font-size: 12px;
   margin: 0 0 13px;
 }
 .seo-outline {
@@ -626,7 +630,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--seo-muted);
 }
 .seo-outline b {
@@ -637,7 +641,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--seo-muted);
   border-top: 1px solid var(--seo-line);
   padding-top: 16px;
@@ -729,7 +733,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--seo-muted);
   margin-top: 23px;
 }
@@ -740,14 +744,14 @@
   margin-top: 26px;
 }
 .seo-data-note p {
-  font-size: 11px;
+  font-size: 12px;
   flex: 1;
 }
 .seo-data-note a {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .seo-audience {
@@ -845,9 +849,16 @@
   display: block;
   width: fit-content;
   margin: 17px auto 0;
-  font-size: 11px;
+  font-size: 12px;
+}
+.seo-final-cta {
+  isolation: isolate;
+}
+.seo-final-cta .seo-button {
+  margin-top: 22px;
 }
 .seo-cta-decoration {
+  z-index: -1;
   position: absolute;
   left: 6%;
   bottom: -25px;
@@ -857,6 +868,11 @@
 .seo-cta-decoration svg {
   height: 250px;
   width: 250px;
+}
+@media (max-width: 1100px) {
+  .seo-cta-decoration {
+    display: none;
+  }
 }
 .seo-footer {
   border-top: 1px solid var(--seo-line);
@@ -892,7 +908,7 @@
   border-top: 1px solid var(--seo-line);
   padding: 21px 0;
   color: var(--seo-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 @media (min-width: 900px) {
   .seo-hero-visual {
@@ -955,13 +971,18 @@
     display: flex;
   }
   .seo-mobile-nav nav {
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 8px;
     position: absolute;
     left: 0;
     top: 40px;
-    width: 190px;
+    width: min(226px, calc(100vw - 40px));
     display: grid;
     gap: 4px;
-    padding: 20px;
+    padding: 10px 16px;
     background: var(--seo-surface);
     border: 1px solid var(--seo-line);
     border-radius: 10px;
@@ -1109,20 +1130,20 @@
     flex-direction: column;
   }
   .seo-eyebrow {
-    font-size: 11px;
+    font-size: 12px;
   }
   .seo-preview-body {
     padding: 14px;
   }
-  .seo-preview-title h3 {
+  .seo-home .seo-preview-title h2 {
     font-size: 16px;
   }
   .seo-preview-bar {
     padding: 13px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .seo-example {
-    font-size: 9px;
+    font-size: 12px;
   }
   .seo-preview-tabs {
     padding: 8px;
@@ -1142,7 +1163,7 @@
     height: 100px;
   }
   .seo-preview-note {
-    font-size: 9px;
+    font-size: 12px;
     align-items: flex-start;
   }
   .seo-preview th,
@@ -1197,7 +1218,7 @@
   }
   .seo-outline span {
     gap: 8px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .seo-steps {
     grid-template-columns: 1fr;
@@ -1227,9 +1248,7 @@
     padding: 48px 20px;
     margin-block: 45px;
   }
-  .seo-cta-decoration {
-    left: -90px;
-  }
+
   .seo-footer-main {
     grid-template-columns: 1fr 1fr;
     gap: 30px 20px;
@@ -1242,7 +1261,7 @@
     gap: 8px;
   }
   .seo-footer nav {
-    font-size: 11px;
+    font-size: 12px;
   }
   .seo-centered-heading > p {
     font-size: 16px;
@@ -1300,5 +1319,123 @@
 @media (prefers-reduced-motion: reduce) {
   .seo-preview-guide svg {
     animation: none;
+  }
+}
+
+.seo-footer nav a,
+.seo-home .seo-cta-login,
+.seo-home .seo-brand,
+.seo-footer-bottom a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.seo-home .seo-cta-login {
+  display: flex;
+  font-size: 14px;
+}
+.seo-footer nav,
+.seo-footer nav a,
+.seo-footer-bottom,
+.seo-home .seo-button-small,
+.seo-login,
+.seo-home .seo-text-link {
+  font-size: 14px;
+}
+.seo-footer nav {
+  gap: 4px;
+}
+.seo-preview-tabs button,
+.seo-hero-visual,
+.seo-preview,
+.seo-hero-copy {
+  min-width: 0;
+}
+.seo-preview-tabs button,
+.seo-preview-next button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.seo-preview-guide,
+.seo-preview-next,
+.seo-preview-bar,
+.seo-chart-label {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.seo-preview-bar {
+  column-gap: 10px;
+}
+.seo-preview-bar > span {
+  flex-wrap: wrap;
+}
+.seo-chart {
+  min-height: fit-content;
+}
+.seo-preview-title h2 {
+  line-height: 1.85;
+}
+@media (max-width: 560px) {
+  .seo-home .seo-preview-bar,
+  .seo-home .seo-preview-title small,
+  .seo-home .seo-chart-label,
+  .seo-home .seo-example,
+  .seo-home .seo-preview-note {
+    font-size: 13px;
+  }
+  .seo-preview-tabs button {
+    padding: 6px 3px;
+    font-size: 13px;
+  }
+  .seo-preview th,
+  .seo-preview td {
+    padding: 10px 4px;
+    font-size: 13px;
+  }
+  .seo-table-tag {
+    padding: 3px 4px;
+  }
+  .seo-preview-next,
+  .seo-preview-guide {
+    padding: 10px 12px;
+  }
+  .seo-home .seo-button-small,
+  .seo-home .seo-login {
+    font-size: 14px;
+  }
+  .seo-home .seo-final-cta h2 {
+    font-size: clamp(22px, 6.4vw, 32px);
+  }
+  .seo-home .seo-final-cta .seo-button {
+    max-width: 100%;
+    gap: 0.5rem;
+    padding-inline: 12px;
+    flex-wrap: wrap;
+    text-align: center;
+  }
+  .seo-home .seo-footer nav {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .seo-header .seo-brand span {
+    display: none;
+  }
+  .seo-header .seo-brand,
+  .seo-header .seo-login {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .seo-header .seo-brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .seo-header .seo-nav-actions {
+    gap: 8px;
+  }
+  .seo-footer-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 }

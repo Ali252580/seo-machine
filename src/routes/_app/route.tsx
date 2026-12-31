@@ -1,8 +1,12 @@
 import { ArrowLeft } from "lucide-react";
 import { Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
-import { AuthenticatedAppLayout } from "@/client/layout/AppShell";
+import { lazy, Suspense } from "react";
 import { useOnboardingRedirect } from "@/client/features/onboarding/useOnboardingRedirect";
+
+const AuthenticatedAppLayout = lazy(async () => ({
+  default: (await import("@/client/layout/AppShell")).AuthenticatedAppLayout,
+}));
 
 export const Route = createFileRoute("/_app")({
   component: AppRouteLayout,
@@ -64,8 +68,16 @@ function AppRouteLayout() {
       </div>
     );
   return (
-    <AuthenticatedAppLayout>
-      <Outlet />
-    </AuthenticatedAppLayout>
+    <Suspense
+      fallback={
+        <main className="grid min-h-dvh place-items-center" role="status">
+          در حال بارگذاری پنل…
+        </main>
+      }
+    >
+      <AuthenticatedAppLayout>
+        <Outlet />
+      </AuthenticatedAppLayout>
+    </Suspense>
   );
 }

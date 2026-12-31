@@ -7,6 +7,8 @@ interface ViteTypeOptions {
 
 interface ImportMetaEnv {
   readonly VITE_SHOW_DEVTOOLS?: string;
+  readonly VITE_PUBLIC_SITE_ORIGIN?: string;
+  readonly VITE_SITE_PREVIEW?: string;
   readonly BYPASS_EMAIL_VERIFICATION?: string;
   // more env variables...
 }

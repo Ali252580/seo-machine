@@ -120,7 +120,7 @@ export function AuthPageCard({
       {children}
 
       {footer ? (
-        <div className="border-t border-base-300 pt-5 text-center text-sm">
+        <div className="border-t border-base-300 pt-5 text-center text-sm [&_a]:inline-flex [&_a]:items-center [&_a]:min-h-11">
           {footer}
         </div>
       ) : null}
@@ -134,8 +134,11 @@ export function AuthPageShell({ children }: { children: React.ReactNode }) {
     // auto-margin child centers when it fits but stays fully reachable (top and
     // bottom) when it's taller than the viewport. Plain `justify-center` clips
     // the overflow with no way to scroll to it.
-    <div className="public-page-canvas flex h-dvh flex-col items-center overflow-y-auto px-3 py-4 sm:py-8">
+    <main className="public-page-canvas flex h-dvh flex-col items-center overflow-y-auto px-3 py-4 sm:py-8">
+      <noscript>
+        برای ورود یا ساخت حساب، جاوااسکریپت مرورگر را فعال کنید.
+      </noscript>
       <div className="m-auto flex w-full flex-col items-center">{children}</div>
-    </div>
+    </main>
   );
 }

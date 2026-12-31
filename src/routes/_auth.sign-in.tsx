@@ -1,3 +1,4 @@
+import { pageHead } from "@/shared/publicSite";
 import { useForm } from "@tanstack/react-form";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -23,6 +24,12 @@ const signInSchema = z.object({
 });
 
 export const Route = createFileRoute("/_auth/sign-in")({
+  head: () =>
+    pageHead(
+      "/sign-in",
+      "ورود | SEO Machine",
+      "ورود در SEO Machine برای مدیریت پروژه‌های سئو.",
+    ),
   validateSearch: authRedirectSearchSchema,
   component: SignInPage,
 });
@@ -133,15 +140,15 @@ function SignInPage() {
           <div
             className={
               showEmailForm
-                ? "flex justify-between text-sm text-base-content/50"
-                : "text-sm text-base-content/50"
+                ? "flex justify-between text-sm text-base-content/80"
+                : "text-sm text-base-content/80"
             }
           >
             {showEmailForm ? (
               <Link
                 to="/forgot-password"
                 search={getSignInSearch(redirectTo)}
-                className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+                className="text-base-content underline underline-offset-2 hover:text-base-content/80"
               >
                 گذرواژه را فراموش کرده‌اید؟
               </Link>
@@ -149,7 +156,7 @@ function SignInPage() {
             <Link
               to="/sign-up"
               search={getSignInSearch(redirectTo)}
-              className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+              className="text-base-content underline underline-offset-2 hover:text-base-content/80"
             >
               ساخت حساب
             </Link>

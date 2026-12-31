@@ -1,3 +1,4 @@
+import { pageHead } from "@/shared/publicSite";
 import { useForm } from "@tanstack/react-form";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -48,6 +49,12 @@ const signUpSchema = z
   });
 
 export const Route = createFileRoute("/_auth/sign-up")({
+  head: () =>
+    pageHead(
+      "/sign-up",
+      "ساخت حساب | SEO Machine",
+      "ساخت حساب در SEO Machine برای مدیریت پروژه‌های سئو.",
+    ),
   validateSearch: authRedirectSearchSchema,
   component: SignUpPage,
 });
@@ -91,7 +98,7 @@ function SignUpPage() {
           redirect_to: redirectTo,
         });
         const resolvedName =
-          value.name.trim() || email.split("@")[0] || "OpenSEO User";
+          value.name.trim() || email.split("@")[0] || "SEO Machine User";
         const verificationCallbackURL = new URL(
           "/verify-email",
           window.location.origin,
@@ -160,7 +167,7 @@ function SignUpPage() {
           showEmailForm ? (
             <button
               type="button"
-              className="text-sm text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+              className="text-sm text-base-content underline underline-offset-2 hover:text-base-content/80"
               onClick={() => {
                 setShowEmailForm(false);
                 google.clearError();
@@ -170,34 +177,34 @@ function SignUpPage() {
             </button>
           ) : (
             <div className="space-y-4">
-              <p className="text-sm leading-relaxed text-base-content/60">
+              <p className="text-sm leading-relaxed text-base-content/80">
                 با ساخت حساب، با{" "}
                 <a
-                  href="https://seomachine.ir/terms-and-conditions"
+                  href="/terms-and-conditions"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+                  className="text-base-content underline underline-offset-2 hover:text-base-content/80"
                 >
                   شرایط استفاده
                 </a>{" "}
                 و{" "}
                 <a
-                  href="https://seomachine.ir/privacy"
+                  href="/privacy"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+                  className="text-base-content underline underline-offset-2 hover:text-base-content/80"
                 >
                   سیاست حفظ حریم خصوصی
                 </a>{" "}
                 موافقت می‌کنید.
               </p>
 
-              <p className="text-sm text-base-content/50">
+              <p className="text-sm text-base-content/80">
                 قبلاً حساب ساخته‌اید؟{" "}
                 <Link
                   to="/sign-in"
                   search={getSignInSearch(redirectTo)}
-                  className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+                  className="text-base-content underline underline-offset-2 hover:text-base-content/80"
                 >
                   وارد شوید
                 </Link>

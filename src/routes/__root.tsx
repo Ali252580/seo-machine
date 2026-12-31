@@ -2,6 +2,7 @@
 import {
   ClientOnly,
   HeadContent,
+  useLocation,
   Outlet,
   Scripts,
   createRootRoute,
@@ -18,7 +19,6 @@ import {
   startupScript,
 } from "@/client/components/StartupScreen";
 import { captureGoogleLinkError } from "@/client/features/integrations/googleLinkError";
-import { ExportToSheetsModal } from "@/client/components/table/ExportToSheetsModal";
 import { themePreferenceInitScript } from "@/client/lib/theme";
 import {
   identifyAnalyticsUser,
@@ -38,6 +38,11 @@ import { getActiveOrganizationId } from "@/lib/auth-session";
 // Capture Google link error params before the router starts — a route loader
 // redirect would otherwise replace the URL and lose them. See googleLinkError.ts.
 captureGoogleLinkError();
+
+const ExportToSheetsModal = React.lazy(async () => ({
+  default: (await import("@/client/components/table/ExportToSheetsModal"))
+    .ExportToSheetsModal,
+}));
 
 export const Route = createRootRoute({
   head: () => ({
@@ -127,6 +132,10 @@ function PostHogBootstrap() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   React.useEffect(mountSpotlight, []);
+  const path = useLocation({ select: (l) => l.pathname });
+  const isPublic =
+    ["/privacy", "/terms-and-conditions"].includes(path) ||
+    (isHostedClientAuthMode() && ["/", "/sign-in", "/sign-up"].includes(path));
   const showDevtools =
     import.meta.env.DEV && import.meta.env.VITE_SHOW_DEVTOOLS !== "false";
 
@@ -140,12 +149,20 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body data-bits="app">
-        <ClientOnly fallback={<StartupScreen />}>
-          <QueryClientProvider client={queryClient}>
+        <QueryClientProvider client={queryClient}>
+          {isPublic ? (
+            children
+          ) : (
+            <ClientOnly fallback={<StartupScreen />}>{children}</ClientOnly>
+          )}
+          <ClientOnly>
             <>
               <PostHogBootstrap />
-              {children}
-              <ExportToSheetsModal />
+              {!isPublic && (
+                <React.Suspense fallback={null}>
+                  <ExportToSheetsModal />
+                </React.Suspense>
+              )}
               <Toaster position="bottom-right" mobileOffset={{ bottom: 100 }} />
               {showDevtools ? (
                 <TanStackDevtools
@@ -161,8 +178,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                 />
               ) : null}
             </>
-          </QueryClientProvider>
-        </ClientOnly>
+          </ClientOnly>
+        </QueryClientProvider>
         <Scripts />
       </body>
     </html>

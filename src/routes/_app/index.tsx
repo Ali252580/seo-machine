@@ -1,3 +1,4 @@
+import { pageHead } from "@/shared/publicSite";
 import { PublicHomePage } from "@/client/features/home/PublicHomePage";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -22,23 +23,19 @@ import { useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
 export const Route = createFileRoute("/_app/")({
-  head: () => ({
-    meta: [
-      { title: "OpenSEO | پلتفرم تحلیل و مدیریت سئو" },
-      {
-        name: "description",
-        content:
-          "با SEO Machine کلمات کلیدی، رتبه و وضعیت فنی سایت را بررسی و داده‌های سرچ کنسول و گوگل آنالیتیکس را تحلیل کنید.",
-      },
-    ],
-  }),
+  head: () =>
+    pageHead(
+      "/",
+      "SEO Machine | پلتفرم تحلیل و مدیریت سئو",
+      "با SEO Machine کلمات کلیدی، رتبه و وضعیت فنی سایت را بررسی و داده‌های سرچ کنسول و گوگل آنالیتیکس را تحلیل کنید.",
+    ),
   component: IndexRedirect,
 });
 
 function IndexRedirect() {
   const navigate = useNavigate();
   const hosted = isHostedClientAuthMode();
-  const { data: session, isPending: isSessionPending } = useSession();
+  const { data: session } = useSession();
 
   const { data, error, isError, refetch } = useQuery({
     queryKey: projectLandingKey(session?.user?.id),
@@ -79,7 +76,7 @@ function IndexRedirect() {
   }, [error, navigate]);
 
   if (hosted && !session?.user?.id) {
-    return isSessionPending ? null : <PublicHomePage />;
+    return <PublicHomePage />;
   }
 
   if (isError) {

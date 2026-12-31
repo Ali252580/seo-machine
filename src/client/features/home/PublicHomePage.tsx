@@ -129,7 +129,7 @@ export function PublicHomePage() {
               }
             }}
           >
-            <summary aria-label="باز کردن منو">
+            <summary aria-label="منوی اصلی">
               <ChevronDown size={22} />
             </summary>
             <nav

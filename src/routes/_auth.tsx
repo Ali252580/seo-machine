@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_auth")({
 function AuthPageLayout() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { data: session, isPending } = useSession();
+  const { data: session } = useSession();
   const isHostedMode = isHostedClientAuthMode();
   const redirectTo = getCurrentAuthRedirect(search.redirect);
 
@@ -38,7 +38,7 @@ function AuthPageLayout() {
     });
   }, [navigate, redirectTo, session?.user?.id]);
 
-  if (isHostedMode && (isPending || session?.user?.id)) {
+  if (isHostedMode && session?.user?.id) {
     return null;
   }
 

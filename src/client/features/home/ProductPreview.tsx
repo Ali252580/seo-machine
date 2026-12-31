@@ -97,7 +97,7 @@ export function ProductPreview() {
         <div className="seo-preview-title">
           <div>
             <small>پروژهٔ نمونه / آموزش سئو</small>
-            <h3>{preview.heading}</h3>
+            <h2 id="sample-heading">{preview.heading}</h2>
           </div>
           <BarChart3 size={22} />
         </div>
@@ -149,11 +149,13 @@ export function ProductPreview() {
           </svg>
         </div>
         <div className="seo-table-scroll">
-          <table>
+          <table aria-labelledby="sample-heading">
             <thead>
               <tr>
                 {preview.columns.map((column) => (
-                  <th key={column}>{column}</th>
+                  <th scope="col" key={column}>
+                    {column}
+                  </th>
                 ))}
               </tr>
             </thead>

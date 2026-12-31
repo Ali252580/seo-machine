@@ -1,17 +1,14 @@
+import { pageHead, origin } from "@/shared/publicSite";
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/client/components/LegalPage";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "حریم خصوصی | OpenSEO" },
-      {
-        name: "description",
-        content:
-          "نحوه جمع‌آوری، استفاده، نگهداری و حذف اطلاعات کاربران در OpenSEO.",
-      },
-    ],
-  }),
+  head: () =>
+    pageHead(
+      "/privacy",
+      "حریم خصوصی | SEO Machine",
+      "نحوهٔ جمع‌آوری، استفاده، نگهداری و حذف اطلاعات کاربران در SEO Machine.",
+    ),
   component: PrivacyPage,
 });
 
@@ -19,17 +16,17 @@ function PrivacyPage() {
   return (
     <LegalPage
       title="سیاست حریم خصوصی"
-      description="این سیاست توضیح می‌دهد OpenSEO چه اطلاعاتی را دریافت می‌کند، چرا از آن‌ها استفاده می‌کند و چگونه می‌توانید دسترسی یا اطلاعات خود را حذف کنید."
+      description="این سیاست توضیح می‌دهد SEO Machine چه اطلاعاتی را دریافت می‌کند، چرا از آن‌ها استفاده می‌کند و چگونه می‌توانید دسترسی یا اطلاعات خود را حذف کنید."
     >
       <section>
         <h2>۱. دامنه این سیاست</h2>
         <p>
-          این سیاست برای سرویس OpenSEO در نشانی{" "}
-          <a href="https://seo-machine-api-lyart.vercel.app/" dir="ltr">
-            https://seo-machine-api-lyart.vercel.app/
+          این سیاست برای سرویس SEO Machine در نشانی{" "}
+          <a href="/" dir="ltr">
+            {origin}
           </a>{" "}
-          اعمال می‌شود. OpenSEO یک ابزار تحقیق کلمات کلیدی، پایش رتبه، تحلیل سئو
-          و نمایش داده‌های Google Search Console و Google Analytics است.
+          اعمال می‌شود. SEO Machine یک ابزار تحقیق کلمات کلیدی، پایش رتبه، تحلیل
+          سئو و نمایش داده‌های Google Search Console و Google Analytics است.
         </p>
       </section>
 
@@ -49,8 +46,8 @@ function PrivacyPage() {
             رویدادهای استفاده برای امنیت، رفع اشکال و بهبود سرویس.
           </li>
           <li>
-            شناسه‌های پرداخت و سوابق اعتبار حساب. اطلاعات کامل کارت بانکی در
-            OpenSEO ذخیره نمی‌شود و توسط ارائه‌دهنده پرداخت پردازش می‌شود.
+            شناسه‌های پرداخت و سوابق اعتبار حساب. اطلاعات کامل کارت بانکی در SEO
+            Machine ذخیره نمی‌شود و توسط ارائه‌دهنده پرداخت پردازش می‌شود.
           </li>
         </ul>
       </section>
@@ -59,8 +56,8 @@ function PrivacyPage() {
         <h2>۳. داده‌های دریافتی از سرویس‌های گوگل</h2>
         <p>
           اتصال هر سرویس گوگل اختیاری است و فقط پس از اجازه صریح کاربر انجام
-          می‌شود. بسته به سرویسی که متصل می‌کنید، OpenSEO ممکن است موارد زیر را
-          دریافت کند:
+          می‌شود. بسته به سرویسی که متصل می‌کنید، SEO Machine ممکن است موارد زیر
+          را دریافت کند:
         </p>
         <ul>
           <li>
@@ -82,9 +79,9 @@ function PrivacyPage() {
           </li>
         </ul>
         <p className="mt-3">
-          OpenSEO تنها Scopeهای لازم برای قابلیت انتخاب‌شده را درخواست می‌کند.
-          دسترسی‌های Search Console و Analytics فقط‌خواندنی هستند و سرویس امکان
-          تغییر اطلاعات این حساب‌ها را ندارد.
+          SEO Machine تنها Scopeهای لازم برای قابلیت انتخاب‌شده را درخواست
+          می‌کند. دسترسی‌های Search Console و Analytics فقط‌خواندنی هستند و
+          سرویس امکان تغییر اطلاعات این حساب‌ها را ندارد.
         </p>
       </section>
 
@@ -106,9 +103,9 @@ function PrivacyPage() {
       <section>
         <h2>۵. اشتراک‌گذاری و انتقال اطلاعات</h2>
         <p>
-          OpenSEO اطلاعات شخصی یا داده‌های Google API را نمی‌فروشد و از آن‌ها
-          برای تبلیغات شخصی‌سازی‌شده استفاده نمی‌کند. اطلاعات فقط در حد لازم با
-          ارائه‌دهندگان زیر پردازش می‌شود:
+          SEO Machine اطلاعات شخصی یا داده‌های Google API را نمی‌فروشد و از
+          آن‌ها برای تبلیغات شخصی‌سازی‌شده استفاده نمی‌کند. اطلاعات فقط در حد
+          لازم با ارائه‌دهندگان زیر پردازش می‌شود:
         </p>
         <ul>
           <li>زیرساخت میزبانی، پایگاه‌داده و پایش خطا؛</li>
@@ -120,7 +117,7 @@ function PrivacyPage() {
           <li>مراجع قانونی، فقط در صورت وجود الزام معتبر قانونی.</li>
         </ul>
         <p className="mt-3">
-          استفاده OpenSEO از اطلاعات دریافت‌شده از APIهای گوگل مطابق{" "}
+          استفاده SEO Machine از اطلاعات دریافت‌شده از APIهای گوگل مطابق{" "}
           <a
             href="https://developers.google.com/terms/api-services-user-data-policy"
             target="_blank"
@@ -164,7 +161,7 @@ function PrivacyPage() {
             قطع کنید.
           </li>
           <li>
-            می‌توانید دسترسی OpenSEO را از{" "}
+            می‌توانید دسترسی SEO Machine را از{" "}
             <a
               href="https://myaccount.google.com/permissions"
               target="_blank"

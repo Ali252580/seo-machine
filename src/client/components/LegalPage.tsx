@@ -35,8 +35,8 @@ export function LegalPage({
         <div className="public-page-card rounded-box border border-base-300 bg-base-100 p-5 sm:p-9">
           <header className="mb-8 border-b border-base-300 pb-6">
             <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-            <p className="mt-3 leading-7 text-base-content/70">{description}</p>
-            <p className="mt-3 text-sm text-base-content/55">
+            <p className="mt-3 leading-7 text-base-content/80">{description}</p>
+            <p className="mt-3 text-sm text-base-content/80">
               آخرین به‌روزرسانی: ۳ اکتبر ۲۰۲۶
             </p>
           </header>
@@ -46,7 +46,7 @@ export function LegalPage({
           </div>
         </div>
 
-        <footer className="flex flex-wrap justify-center gap-4 py-6 text-sm text-base-content/65">
+        <footer className="flex flex-wrap justify-center gap-4 py-6 text-sm text-base-content/80 [&_a]:min-h-11 [&_a]:inline-flex [&_a]:items-center">
           <Link to="/privacy" className="hover:text-base-content">
             حریم خصوصی
           </Link>
