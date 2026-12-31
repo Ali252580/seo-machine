@@ -85,7 +85,9 @@ export function ReportsList({
                       {report.templateName ??
                         (report.skill === "search-performance"
                           ? "عملکرد جست‌وجوی گوگل"
-                          : report.skill)}
+                          : report.skill === "seo-final"
+                            ? "جامع"
+                            : report.skill)}
                     </p>
                   ) : null}
                   <p className="wrap-anywhere">

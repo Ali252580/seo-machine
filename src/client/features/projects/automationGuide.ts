@@ -56,12 +56,6 @@ export const groups = [
     ],
   },
 ] as const;
-export const statuses = {
-  reviewed: "بررسی شد",
-  partial: "بررسی ناقص",
-  needs_input: "نیاز به اطلاعات",
-  error: "اجرا نشد",
-};
 export function guide(runs: SkillRun[]) {
   const byName = new Map(runs.map((r) => [r.name, r]));
   const order = groups.flatMap((g) => [...g.skills]);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 export const devices = ["mobile", "desktop"] as const;
 export type Device = (typeof devices)[number];
-export const localZone = (zone: string) => {
+const localZone = (zone: string) => {
   try {
     new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions();
     return true;
@@ -45,7 +45,7 @@ export type Page = {
 };
 export type Member = Page & { why: "pin" | "key" | "audit" | "gsc" | "home" };
 export type Metric = "score" | "lcp" | "cls";
-export type Vital = "lcp" | "inp" | "cls";
+type Vital = "lcp" | "inp" | "cls";
 export type Reading = Record<Vital, number | null>;
 export type Field = Reading & {
   scope: "page" | "origin";

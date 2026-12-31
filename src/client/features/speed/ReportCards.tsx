@@ -2,7 +2,7 @@ import { Activity, FlaskConical, ChevronDown } from "lucide-react";
 import { grade, scoreLabel, verdict, type Lab } from "@/shared/speed/model";
 import { comparable } from "@/shared/speed/monitor";
 import {
-  type Report,
+  type View,
   fa,
   deviceName,
   when,
@@ -11,7 +11,7 @@ import {
   hint,
   explain,
 } from "./format";
-export function Status({ label }: { label: string }) {
+function Status({ label }: { label: string }) {
   return (
     <span className="sp-status" data-grade={label}>
       {label}
@@ -42,7 +42,10 @@ function Metric({
     </div>
   );
 }
-export function ReportCards({ r }: { r: Report }) {
+export function ReportCards({
+  r,
+  archive,
+}: Pick<View, "r"> & { archive: boolean }) {
   const lab = r.current?.lab,
     f = r.field,
     issue = r.last?.fieldError;
@@ -108,64 +111,130 @@ export function ReportCards({ r }: { r: Report }) {
             </details>
           </>
         ) : (
-          <p className="sp-empty">
-            {!r.enabled
-              ? "تست آزمایشگاهی در این محیط غیرفعال است."
-              : "برای این صفحه و دستگاه امتیازی ثبت نشده است."}
-          </p>
-        )}
-      </section>
-      <section className="sp-box">
-        <header>
-          <h3>
-            <Activity size={19} aria-hidden />
-            تجربهٔ کاربران واقعی
-          </h3>
-          {f && <Status label={verdict(f)} />}
-        </header>
-        {f ? (
           <>
-            <p className="sp-muted">
-              CrUX · {deviceName(f.device)} ·{" "}
-              {f.scope === "origin" ? "کل مبدأ سایت، نه این صفحه" : "همین صفحه"}{" "}
-              · صدک ۷۵
+            <p className="sp-empty">
+              {!r.enabled
+                ? "تست آزمایشگاهی در این محیط غیرفعال است."
+                : "برای این صفحه و دستگاه امتیازی ثبت نشده است."}
             </p>
-            <dl className="sp-vitals">
-              {(["lcp", "inp", "cls"] as const).map((m) => (
-                <Metric key={m} m={m} n={f[m]} field />
-              ))}
-            </dl>
-            <p className="sp-muted">
-              {short(f.start)} تا {short(f.end)}
-            </p>
-            {f.inp === null && f.lcp !== null && f.cls !== null && (
-              <p>دادهٔ تعامل کافی نیست. ارزیابی با LCP و CLS انجام شده است.</p>
+            {r.page && (
+              <a
+                className="sp-link"
+                href={
+                  "https://pagespeed.web.dev/analysis?url=" +
+                  encodeURIComponent(r.page.url) +
+                  "&form_factor=" +
+                  r.device
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                تحلیل در PageSpeed گوگل ↗
+              </a>
             )}
-            <p className="sp-muted">دریافت {when(f.at)}</p>
           </>
-        ) : (
-          <p className="sp-empty">
-            {issue
-              ? explain(issue)
-              : r.crux
-                ? "هنوز گزارشی از کاربران واقعی دریافت نشده است."
-                : "اتصال CrUX تنظیم نشده"}
-          </p>
         )}
-        {!r.crux && (
-          <a
-            className="sp-link"
-            href="https://pagespeed.web.dev/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            بررسی دستی در PageSpeed Insights
-          </a>
-        )}
-        <p className="sp-muted">
-          دورهٔ ۲۸ روزهٔ کاربران واقعی با بازآزمایی فوری تغییر نمی‌کند.
-        </p>
       </section>
+      {!f && !r.crux && !archive && r.page ? (
+        <section className="sp-box">
+          <header>
+            <h3>
+              <Activity size={19} aria-hidden />
+              پاسخ سرور
+            </h3>
+            <span>رایگان</span>
+          </header>
+          {r.probe ? (
+            <>
+              <dl className="sp-detail">
+                <div>
+                  <dt>زمان پاسخ</dt>
+                  <dd>{fa(r.probe.ms)} میلی‌ثانیه</dd>
+                </div>
+                <div>
+                  <dt>دریافت کامل HTML</dt>
+                  <dd>{fa(r.probe.download)} میلی‌ثانیه</dd>
+                </div>
+                <div>
+                  <dt>حجم HTML</dt>
+                  <dd>{fa(Math.round(r.probe.bytes / 102.4) / 10)} کیلوبایت</dd>
+                </div>
+                <div>
+                  <dt>تغییر مسیر</dt>
+                  <dd>{fa(r.probe.redirects)}</dd>
+                </div>
+              </dl>
+              <p className="sp-muted">
+                {when(r.probe.at)} · سنجش از سرور SEO Machine، مستقل از دستگاه
+              </p>
+            </>
+          ) : (
+            <p>با «سنجش سریع» زمان پاسخ سرور و حجم صفحه را ببینید.</p>
+          )}
+          <div className="sp-flex">
+            <a
+              className="sp-link"
+              href={
+                "https://cruxvis.withgoogle.com/#/?view=cwvsummary&url=" +
+                encodeURIComponent(new URL(r.page.url).origin) +
+                "&identifier=origin&device=ALL&periodStart=0&periodEnd=-1&display=p75s"
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              تجربهٔ کاربران در گوگل ↗
+            </a>
+          </div>
+        </section>
+      ) : (
+        <section className="sp-box">
+          <header>
+            <h3>
+              <Activity size={19} aria-hidden />
+              تجربهٔ کاربران واقعی
+            </h3>
+            {f && <Status label={verdict(f)} />}
+          </header>
+          {f ? (
+            <>
+              <p className="sp-muted">
+                CrUX · {deviceName(f.device)} ·{" "}
+                {f.scope === "origin"
+                  ? "کل مبدأ سایت، نه این صفحه"
+                  : "همین صفحه"}{" "}
+                · صدک ۷۵
+              </p>
+              <dl className="sp-vitals">
+                {(["lcp", "inp", "cls"] as const).map((m) => (
+                  <Metric key={m} m={m} n={f[m]} field />
+                ))}
+              </dl>
+              <p className="sp-muted">
+                {short(f.start)} تا {short(f.end)}
+              </p>
+              {f.inp === null && f.lcp !== null && f.cls !== null && (
+                <p>
+                  دادهٔ تعامل کافی نیست. ارزیابی با LCP و CLS انجام شده است.
+                </p>
+              )}
+              <p className="sp-muted">دریافت {when(f.at)}</p>
+            </>
+          ) : (
+            <p className="sp-empty">
+              {issue
+                ? explain(issue)
+                : r.crux
+                  ? "هنوز گزارشی از کاربران واقعی دریافت نشده است."
+                  : "برای این نمونه دادهٔ کاربران واقعی ثبت نشده است."}
+            </p>
+          )}
+          {r.crux && (
+            <p className="sp-muted">
+              دورهٔ ۲۸ روزهٔ کاربران واقعی با بازآزمایی فوری تغییر نمی‌کند.
+            </p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

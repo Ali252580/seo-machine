@@ -21,6 +21,21 @@ import { SlowReport } from "./SlowReport";
 import { Weekly } from "./Weekly";
 import { useSpeedChange } from "./SpeedToday";
 import { Picker } from "./Picker";
+function QuickButton({ r, send, busy }: View) {
+  const { page } = r;
+  if (!page || page.source === "history" || !r.canManage || r.crux || r.field)
+    return null;
+  return (
+    <button
+      type="button"
+      className="btn btn-primary"
+      disabled={busy}
+      onClick={() => send({ op: "quick", page: page.id })}
+    >
+      سنجش سریع · رایگان
+    </button>
+  );
+}
 function RunButton({ r, send, busy }: View) {
   const modal = useRef<HTMLDialogElement>(null);
   const page = r.page;
@@ -43,7 +58,7 @@ function RunButton({ r, send, busy }: View) {
     <>
       <button
         type="button"
-        className="btn btn-primary"
+        className={!r.psi && !r.crux ? "btn btn-outline" : "btn btn-primary"}
         disabled={
           busy ||
           !!r.job ||
@@ -54,11 +69,11 @@ function RunButton({ r, send, busy }: View) {
         onClick={() => modal.current?.showModal()}
       >
         <RefreshCw size={16} aria-hidden />
-        {label}
+        {label === "شروع بررسی" ? "تست آزمایشگاهی" : label}
       </button>
       {cooldown && <small>نوبت مجاز بعدی {when(r.retryAt)}</small>}
       <dialog ref={modal} className="modal" aria-labelledby="sp-confirm">
-        <div className="modal-box text-start">
+        <div className="modal-box max-w-md text-start">
           <header>
             <h3 id="sp-confirm">
               {label} · {deviceName(r.device)}
@@ -72,18 +87,25 @@ function RunButton({ r, send, busy }: View) {
               <X size={18} />
             </button>
           </header>
-          <p>برای بررسی سرعت، نشانی عمومی این صفحه به گوگل ارسال می‌شود.</p>
           <bdi className="sp-file" dir="ltr">
             {page.url}
           </bdi>
-          <p>
-            {fee
-              ? "برای یک تست آزمایشگاهی موفق، یک اعتبار از شارژ اکانت مشترک کم می‌شود."
-              : "هزینهٔ این اجرا برای شما صفر است."}
-          </p>
-          <p className="sp-muted">
-            مشاهدهٔ نتایج، کش، خطا و دریافت داده‌های CrUX رایگان است.
-          </p>
+          <div className="sp-flex justify-between">
+            <strong>{fee ? "هر تست موفق ۱ اعتبار" : "رایگان"}</strong>
+            <details className="sp-cost-details">
+              <summary className="cursor-pointer text-sm text-primary">
+                جزئیات بررسی
+              </summary>
+              <p className="sp-muted">
+                گوگل نشانی عمومی صفحه را بررسی می‌کند.{" "}
+                {fee
+                  ? "فقط نتیجهٔ آزمایشگاهی تازه و موفق از شارژ اکانت کم می‌شود. "
+                  : ""}
+                مشاهده، نتیجهٔ ذخیره‌شده، خطا و داده‌های کاربران واقعی
+                رایگان‌اند.
+              </p>
+            </details>
+          </div>
           <div className="sp-flex mt-4">
             <button
               className="btn btn-primary"
@@ -101,7 +123,7 @@ function RunButton({ r, send, busy }: View) {
                 });
               }}
             >
-              تأیید و شروع
+              شروع تست
             </button>
             <button
               type="button"
@@ -135,7 +157,7 @@ function Notice({ r }: { r: Report }) {
       )}
       {!j && l && l.lab?.engine !== "audit" && (
         <div className="sp-note">
-          <strong>آخرین تلاش · {phaseText[l.phase]}</strong> · {when(l.at)}
+          <strong>تست آزمایشگاهی · {phaseText[l.phase]}</strong> · {when(l.at)}
           {l.cached
             ? " · استفاده از کش"
             : l.charged !== undefined
@@ -277,6 +299,10 @@ export function SpeedPanel({
               );
             })}
           </div>
+          {!data.shot && <QuickButton {...view} />}
+          {change.isPending && change.variables.op === "quick" && (
+            <span role="status">در حال سنجش…</span>
+          )}
           {data.shot && page ? (
             <a
               className="btn btn-outline"
@@ -293,17 +319,7 @@ export function SpeedPanel({
           {r.unlimited
             ? "اکانت مدیر با دسترسی نامحدود"
             : "موجودی اکانت " + fa(r.balance) + " اعتبار"}{" "}
-          ·{" "}
-          {r.enabled && !r.unlimited ? "هر تست موفق ۱ اعتبار" : "بدون کسر شارژ"}
         </p>
-        {!r.psi && r.enabled && (
-          <p className="sp-muted">
-            PageSpeed بدون کلید اختصاصی، با سهمیهٔ محدود کار می‌کند.
-          </p>
-        )}
-        {!r.current && !r.job && !data.shot && (
-          <p>یک صفحهٔ عمومی از پروژه را انتخاب کنید و «شروع بررسی» را بزنید.</p>
-        )}
         {data.shot && (
           <p className="sp-note">
             {r.current?.id === data.shot
@@ -314,13 +330,15 @@ export function SpeedPanel({
       </section>
       {change.isError && (
         <p role="alert" className="sp-note">
-          درخواست ثبت نشد. دسترسی، زمان مجاز و نسخهٔ تنظیمات را بررسی کنید.{" "}
+          {change.variables?.op === "quick"
+            ? "پاسخ معتبر دریافت نشد. چند لحظه بعد یک بار دیگر بررسی کنید."
+            : "درخواست ثبت نشد. دسترسی، زمان مجاز و نسخهٔ تنظیمات را بررسی کنید."}{" "}
           <button className="btn" onClick={() => void q.refetch()}>
             به‌روزرسانی
           </button>
         </p>
       )}
-      {change.isSuccess && (
+      {change.isSuccess && change.variables.op !== "quick" && (
         <p role="status" className="sp-muted">
           {change.variables.op === "run"
             ? "درخواست بررسی ثبت شد."
@@ -332,7 +350,7 @@ export function SpeedPanel({
       {page && (
         <>
           <Notice r={r} />
-          <ReportCards r={r} />
+          <ReportCards r={r} archive={!!data.shot} />
           {r.current?.lab && r.before?.lab && (
             <Compare before={r.before.lab} after={r.current.lab} />
           )}

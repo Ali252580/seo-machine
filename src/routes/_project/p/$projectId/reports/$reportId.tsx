@@ -194,7 +194,7 @@ function ReportDetailPage() {
   return (
     <div
       dir="rtl"
-      className="flex h-full min-h-0 flex-col gap-2 p-2 md:p-4 pb-20 md:pb-4"
+      className="flex h-full min-h-0 flex-col gap-2 p-2 md:p-4 pb-[max(.5rem,env(safe-area-inset-bottom))] md:pb-4"
     >
       <WorkspaceTitle
         kind="performance"
@@ -218,8 +218,17 @@ function ReportDetailPage() {
               <ChevronRight className="size-4" />
               گزارش‌ها
             </Link>
-            {report.skill !== "search-performance" && (
-              <span>{report.templateName ?? report.skill ?? "گزارش سایت"}</span>
+            {report.skill === "seo-final" ? (
+              <span className="inline-flex items-center gap-1 text-sm">
+                {report.shareToken ? <Globe size={15} /> : <Lock size={15} />}
+                {report.shareToken ? "اشتراک با لینک" : "گزارش خصوصی"}
+              </span>
+            ) : (
+              report.skill !== "search-performance" && (
+                <span>
+                  {report.templateName ?? report.skill ?? "گزارش سایت"}
+                </span>
+              )
             )}
             <span className="hidden @[43rem]:inline">
               <bdi>{formatCreatedBy(report)}</bdi> · آخرین تغییر{" "}
@@ -238,7 +247,7 @@ function ReportDetailPage() {
       >
         <div className="flex flex-wrap gap-1.5 items-center *:grow @[43rem]:shrink-0 max-w-full">
           <button
-            className={headerAction}
+            className="btn btn-primary min-h-11 gap-2"
             onClick={exportPdf}
             aria-label="خروجی PDF"
           >

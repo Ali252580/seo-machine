@@ -94,9 +94,30 @@
   }
   .app-data-table :where(.checkbox),
   .saved-compact-list .checkbox {
-    width: 1.375rem;
-    height: 1.375rem;
+    width: 44px;
+    height: 44px;
     flex: none;
+    border: 11px solid transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+    outline: 1px solid currentColor;
+    outline-offset: -11px;
+  }
+  .app-shell :is(.checkbox, button, summary):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .app-data-table th button,
+  .app-shell .sam-quick-actions a,
+  .app-shell .select,
+  .app-shell .input,
+  .app-shell dialog .btn-square {
+    min-height: 44px;
+  }
+  .app-shell .sam-quick-actions a {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.875rem;
   }
   .app-shell :where(.overflow-x-auto) {
     overscroll-behavior-inline: contain;

@@ -28,7 +28,7 @@ const payload = z.object({
 });
 type Run = z.infer<typeof payload>;
 const now = () => new Date().toISOString();
-export const fingerprint = (v: unknown) =>
+const fingerprint = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
 async function setup() {
   await pgDb.transaction(async (t) => {

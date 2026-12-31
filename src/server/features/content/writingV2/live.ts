@@ -105,7 +105,7 @@ function resolveReview(raw: unknown, refs: string[]) {
     })),
   };
 }
-export async function invoke(
+async function invoke(
   role: keyof typeof route,
   input: unknown,
   key: string,
@@ -189,7 +189,7 @@ export async function invoke(
     throw Error("schema");
   }
 }
-export function checkDraft(draft: Article) {
+function checkDraft(draft: Article) {
   const ids = new Set(draft.blocks.map((b) => b.id));
   if (
     !draft.title.trim() ||

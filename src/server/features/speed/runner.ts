@@ -35,7 +35,7 @@ import {
 } from "./provider";
 import { attachEvidence } from "./actions";
 import { publicPage } from "./evidence";
-export async function actorFor(s: Scope, id: string) {
+async function actorFor(s: Scope, id: string) {
   const [who] = await db
     .select({
       userId: user.id,
@@ -96,7 +96,7 @@ async function settle(actor: Actor, j: Job) {
   });
   return (await paid(j)) ?? 0;
 }
-export function historyIds(v: Control, k: string) {
+function historyIds(v: Control, k: string) {
   return [
     ...(v.recent[k] ?? []),
     v.lastLab[k],

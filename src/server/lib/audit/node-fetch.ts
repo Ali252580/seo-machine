@@ -21,7 +21,7 @@ export function nodeAuditFetch(raw: string): Promise<Response> {
 /** Resolve once and connect to the checked IP, so DNS rebinding cannot bypass validation. */
 export async function nodePageFetch(
   raw: string,
-  options?: { timeoutMs: number; attempt: number },
+  options?: { timeoutMs: number; attempt: number; onHeaders?: () => void },
 ): Promise<Response> {
   const deadline = options ? Date.now() + options.timeoutMs : undefined;
   const url = new URL(raw);
@@ -72,6 +72,7 @@ export async function nodePageFetch(
         },
       },
       (res) => {
+        options?.onHeaders?.();
         const chunks: Buffer[] = [];
         let size = 0;
         res.on("data", (chunk: Buffer) => {

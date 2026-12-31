@@ -13,6 +13,7 @@ import { Sidebar } from "@/client/components/Sidebar";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getProjects } from "@/serverFunctions/projects";
+import { selectedSkillsProject } from "@/client/lib/skills-project";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
@@ -56,7 +57,12 @@ export function AuthenticatedAppLayout({
   // remembered id so the project nav renders immediately; a stale id here only
   // builds links that self-correct via the route guard once data arrives.
   const sidebarProjectId =
-    projectId ?? fallbackProjectId ?? rememberedProjectId;
+    location.pathname.replace(/\/$/, "") === "/ai"
+      ? selectedSkillsProject(
+          location.searchStr,
+          projectsQuery.isError ? undefined : projectsQuery.data,
+        )
+      : (projectId ?? fallbackProjectId ?? rememberedProjectId);
   const activeProject = fallbackProjects.find(
     (project) => project.id === sidebarProjectId,
   );

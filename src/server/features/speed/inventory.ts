@@ -15,7 +15,7 @@ import { projectSearch } from "../content/pillarSearchConsole";
 import { type Scope, type Control, quota, type Caps } from "./storage";
 import { publicPage, extract } from "./evidence";
 import { type Page, type Lab, type Device } from "@/shared/speed/model";
-export function pageFor(
+function pageFor(
   s: Scope,
   raw: string,
   source: Page["source"],

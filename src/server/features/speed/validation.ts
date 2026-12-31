@@ -102,6 +102,20 @@ export const sampleSchema: z.ZodType<Shot> = job.extend({
 const map = z.record(str, str);
 export const controlSchema: z.ZodType<Control> = z.object({
   scope: str,
+  probes: z
+    .array(
+      z.object({
+        page: str,
+        at: str,
+        ms: n,
+        download: n,
+        bytes: n,
+        redirects: n,
+      }),
+    )
+    .max(30)
+    .optional(),
+  probeAfter: n.optional(),
   settings: schedule,
   owner: str,
   next: str.nullable(),

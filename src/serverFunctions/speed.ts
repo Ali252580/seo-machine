@@ -34,6 +34,7 @@ const op = z.discriminatedUnion("op", [
     consent: z.literal(true),
   }),
   z.object({ op: z.literal("preview") }),
+  z.object({ op: z.literal("quick"), page: ref }),
   z.object({
     op: z.literal("settings"),
     settings: schedule,
@@ -102,6 +103,12 @@ export const speedCommand = createServerFn({ method: "POST" })
       cmd = data.command;
     const c = await config();
     const now = Date.now();
+    if (cmd.op === "quick") {
+      const { quickCheck } =
+        await import("@/server/features/speed/directProbe");
+      await quickCheck(s, cmd.page);
+      return { id: cmd.page };
+    }
     if (cmd.op === "run") {
       const inv = await catalog(s, await load(s));
       const page = inv.pages.find((p) => p.id === cmd.page);

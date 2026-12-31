@@ -2,7 +2,8 @@ import { formatPersianDate } from "@/shared/format";
 import { copyTextToClipboard } from "@/client/lib/clipboard";
 import { useMemo, useState } from "react";
 import { Copy, Download, Loader2 } from "lucide-react";
-import { reverse, sortBy } from "remeda";
+import { buildHistoryRows } from "./keywordHistory";
+import { sortBy } from "remeda";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { Modal } from "@/client/components/Modal";
@@ -125,18 +126,42 @@ export function KeywordTrendModal({
       new Date(r.checkedAt).toISOString(),
       DEVICE_STYLE[r.device].label,
       r.position ?? "",
-      csvChange(r.position, r.previousPosition),
+      r.position === null || r.previousPosition === null
+        ? ""
+        : csvChange(r.position, r.previousPosition),
+      r.runId,
+      "rank-tracking",
+      r.position === null ? "NOT_FOUND_WITHIN_DEPTH" : "FOUND",
+      serpDepth,
     ]);
 
   const handleCopy = async () => {
-    const headers = ["Date", "Device", "Position", "Change vs previous"];
+    const headers = [
+      "Date",
+      "Device",
+      "Position",
+      "Change vs previous",
+      "Run ID",
+      "Source",
+      "Status",
+      "Configured depth",
+    ];
     if (!(await copyTextToClipboard(buildCsv(headers, exportRows())))) return;
     toast.success("در کلیپ‌بورد کپی شد");
     captureClientEvent("rank_tracking:keyword_trend_copy");
   };
 
   const handleExport = () => {
-    const headers = ["Date", "Device", "Position", "Change vs previous"];
+    const headers = [
+      "Date",
+      "Device",
+      "Position",
+      "Change vs previous",
+      "Run ID",
+      "Source",
+      "Status",
+      "Configured depth",
+    ];
     downloadCsv(
       `rank-history-${slugify(target.keyword)}.csv`,
       buildCsv(headers, exportRows()),
@@ -212,12 +237,17 @@ export function KeywordTrendModal({
             </button>
           </div>
 
-          <div className="max-h-64 overflow-auto rounded-lg border border-base-300">
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label="تاریخچهٔ رتبه"
+            className="max-h-80 overflow-auto rounded-lg border border-base-300"
+          >
             <table className="table table-sm">
               <thead className="sticky top-0 bg-base-100">
                 <tr>
-                  <th>تاریخ</th>
-                  {devices.length > 1 && <th>دستگاه</th>}
+                  <th>زمان به وقت تهران و شناسهٔ بررسی</th>
+                  {<th>دستگاه</th>}
                   <th>رتبه</th>
                   <th>تغییر نسبت به بررسی قبل</th>
                 </tr>
@@ -235,37 +265,42 @@ export function KeywordTrendModal({
                       <td className="whitespace-nowrap text-xs">
                         {formatPersianDate(r.checkedAt, {
                           timeZone: "Asia/Tehran",
+                          dateStyle: "medium",
+                          timeStyle: "medium",
                         })}
+                        <details>
+                          <summary className="min-h-11 cursor-pointer content-center text-primary">
+                            جزئیات اجرا
+                          </summary>
+                          <div>
+                            ردیابی رتبه · عمق تنظیم‌شده{" "}
+                            {serpDepth.toLocaleString("fa-IR")}
+                          </div>
+                          <bdi dir="ltr">{r.runId}</bdi>
+                        </details>
                       </td>
-                      {devices.length > 1 && (
+                      {
                         <td className="text-xs">
                           {DEVICE_STYLE[r.device].label}
                         </td>
-                      )}
+                      }
                       <td>
                         {r.position === null ? (
                           <span className="text-base-content/40 text-xs">
-                            خارج از {serpDepth} نتیجهٔ بررسی‌شده
+                            در محدودهٔ بررسی دیده نشد
                           </span>
                         ) : (
                           <span className="font-mono text-sm">
-                            {r.position}
+                            {r.position?.toLocaleString("fa-IR")}
                           </span>
                         )}
                       </td>
                       <td>
-                        {noPrevious ? (
-                          // Invisible placeholders matching the "before → after"
-                          // layout so the lone pill lines up under the position
-                          // badge column instead of floating.
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="w-6" aria-hidden />
-                            <span aria-hidden className="opacity-0">
-                              →
-                            </span>
-                            <span className="font-mono rounded bg-base-200 px-1.5 py-0.5 text-xs font-semibold text-base-content/70">
-                              {r.position}
-                            </span>
+                        {noPrevious || r.position === null ? (
+                          <span className="text-xs text-base-content/75">
+                            {r.position === null
+                              ? "برای این نمونه رتبه‌ای ثبت نشد"
+                              : "رتبهٔ قبلی در دسترس نیست"}
                           </span>
                         ) : (
                           <DeviceRankCell
@@ -324,6 +359,8 @@ function ChartTooltip({
           month: "short",
           day: "numeric",
           year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
         })}
       </p>
       {entries.map((e) => {
@@ -337,7 +374,7 @@ function ChartTooltip({
             {device}:{" "}
             {inBottomBand ? (
               <span className="text-base-content/60">
-                Not in top {serpDepth}
+                خارج از {serpDepth.toLocaleString("fa-IR")} نتیجه
               </span>
             ) : (
               e.value
@@ -383,36 +420,6 @@ function buildChartData(
     byTime.set(ts, row);
   }
   return sortBy([...byTime.values()], (row) => row.checkedAt);
-}
-
-interface HistoryRow {
-  device: "desktop" | "mobile";
-  checkedAt: string;
-  position: number | null;
-  previousPosition: number | null;
-}
-
-/**
- * One row per snapshot (newest first) with the previous-check position for the
- * same device, so the Δ column can reuse DeviceRankCell's 4-case logic.
- */
-function buildHistoryRows(points: RankKeywordHistoryPoint[]): HistoryRow[] {
-  const prevByDevice = new Map<"desktop" | "mobile", number | null>();
-  const rows: HistoryRow[] = [];
-  // points are oldest-first; walk forward to capture the prior position.
-  for (const p of points) {
-    const hadPrevious = prevByDevice.has(p.device);
-    rows.push({
-      device: p.device,
-      checkedAt: p.checkedAt,
-      position: p.position,
-      previousPosition: hadPrevious
-        ? (prevByDevice.get(p.device) ?? null)
-        : null,
-    });
-    prevByDevice.set(p.device, p.position);
-  }
-  return reverse(rows);
 }
 
 function slugify(value: string): string {

@@ -10,7 +10,7 @@ import { comparable } from "@/shared/speed/monitor";
 import { raw, shots, speedDecisions, type Scope } from "./storage";
 import type { z } from "zod";
 type Entry = z.infer<typeof decisionEntry>;
-export const actionId = (s: Scope, shot: Shot, finding: string) =>
+const actionId = (s: Scope, shot: Shot, finding: string) =>
   digest([s.id, s.stamp, shot.page.id, shot.device, finding]);
 async function write(
   s: Scope,
@@ -52,7 +52,7 @@ async function write(
   }
   throw new AppError("CONFLICT");
 }
-export type Proof = { shot: string; finding: string };
+type Proof = { shot: string; finding: string };
 export async function saveActions(s: Scope, proof: Proof[], actor: string) {
   const results = await shots(
     s,
@@ -118,6 +118,7 @@ export async function saveActions(s: Scope, proof: Proof[], actor: string) {
     });
   }
 }
+/** @public Used by the evidence regression suite. */
 export function observation(before: Lab, next: Lab, rule: string, id: string) {
   if (!comparable(before, next)) return "قابل مقایسه نیست";
   if (next.findings.some((f) => f.id === id)) return "ایراد همچنان دیده شد";

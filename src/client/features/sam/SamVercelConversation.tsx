@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { Markdown } from "@/client/components/Markdown";
@@ -24,7 +24,9 @@ export function SamVercelConversation({
   projectId,
   sessionId,
   initialTask,
+  takeFirstMessage,
 }: {
+  takeFirstMessage?: (sessionId: string) => string | undefined;
   projectId: string;
   sessionId: string;
   initialTask?: SamTask;
@@ -60,10 +62,19 @@ export function SamVercelConversation({
     if (pane) pane.scrollTop = pane.scrollHeight;
   }, [messages, pendingText]);
 
-  const sendText = (text: string) => {
-    setPendingText(text);
-    send.mutate(text);
-  };
+  const sendText = useCallback(
+    (text: string) => {
+      setPendingText(text);
+      send.mutate(text);
+    },
+    [send],
+  );
+
+  // Only an explicit submit in this mounted project supplies a message. Never replay on reload.
+  useEffect(() => {
+    const first = takeFirstMessage?.(sessionId);
+    if (first) sendText(first);
+  }, [takeFirstMessage, sessionId, sendText]);
 
   return (
     <div dir="rtl" className="flex min-w-0 flex-1 flex-col">

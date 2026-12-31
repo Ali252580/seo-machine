@@ -1,3 +1,4 @@
+import { finalDocument, section } from "./finalDocument";
 import { it, expect } from "vitest";
 import { snapshotView } from "./snapshotView";
 import { buildSearchSnapshot, snapshotPeriods } from "./searchSnapshot";
@@ -43,4 +44,41 @@ it("does not mistake missing comparisons for zero or restyle other documents", (
   const report = buildSearchSnapshot({ ...input, previous: [] })!;
   expect(snapshotView(report.html)).toContain("بدون مقایسه");
   expect(snapshotView("<p>other</p>")).toBe("<p>other</p>");
+});
+
+it("restyles saved final reports with embedded Persian typography and safe chapter navigation", () => {
+  const { html } = finalDocument(
+    "example.org",
+    "2026-12-31T11:00:00Z",
+    [
+      section(
+        "سرعت سایت",
+        "سرعت صفحهٔ اصلی در موبایل افت کرده است.",
+        "تصاویر بزرگ صفحه را بررسی کنید.",
+        null,
+        "critical",
+      ),
+      section(
+        "سئوی فنی و خزش",
+        "سه صفحه نیاز به بازبینی دارند.",
+        "عنوان‌های تکراری را بازبینی کنید.",
+        null,
+        "review",
+      ),
+      section(
+        "رتبهٔ کلمات کلیدی",
+        "برای این دوره داده‌ای ثبت نشده است.",
+        "<script>نمونه</script>",
+        null,
+        "missing",
+      ),
+    ],
+    null,
+  );
+  const result = snapshotView(html);
+  expect(result).toContain("font/woff2;base64,");
+  expect(result).toContain('href="#section-1"');
+  expect(result).toContain('id="section-3"');
+  expect(result).toContain("&lt;script&gt;");
+  expect(result).not.toContain("<script>");
 });

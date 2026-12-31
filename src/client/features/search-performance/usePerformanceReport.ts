@@ -364,11 +364,4 @@ export function usePerformanceReport({
   };
 }
 export type PerformanceState = ReturnType<typeof usePerformanceReport>;
-export {
-  ALL,
-  DEVICE_LABELS,
-  DEVICE_OPTIONS,
-  RANGE_OPTIONS,
-  isDateRange,
-  isDevice,
-};
+export { ALL, DEVICE_OPTIONS, RANGE_OPTIONS, isDateRange, isDevice };

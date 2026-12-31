@@ -21,7 +21,7 @@ import {
   type Field,
 } from "@/shared/speed/model";
 import { publicPage } from "./evidence";
-export const root = "system:speed:v1";
+const root = "system:speed:v1";
 export type Scope = {
   id: string;
   domain: string;
@@ -43,6 +43,15 @@ export type Job = Pick<
 };
 export type Control = {
   scope: string;
+  probes?: {
+    page: string;
+    at: string;
+    ms: number;
+    download: number;
+    bytes: number;
+    redirects: number;
+  }[];
+  probeAfter?: number;
   settings: Schedule;
   owner: string;
   next: string | null;
@@ -61,7 +70,7 @@ export type Control = {
   requests: Record<string, string>;
   version: number;
 };
-export const blank = (scope: string): Control => ({
+const blank = (scope: string): Control => ({
   scope,
   settings: { ...defaults },
   owner: "",
@@ -222,7 +231,7 @@ export type Bucket = {
   projects: Record<string, number>;
   until: Record<string, number>;
 };
-export function bucket(v: string | undefined, t: number): Bucket {
+function bucket(v: string | undefined, t: number): Bucket {
   const day = new Date(t).toISOString().slice(0, 10),
     minute = Math.floor(t / 60000);
   const prev = v ? quotaSchema.parse(JSON.parse(v)) : undefined;
@@ -248,14 +257,8 @@ export async function usage(id: string) {
   return bucket(await readBucket(), Date.now()).projects[digest(id)] ?? 0;
 }
 export type Caps = { project: number; psi: number; crux: number; gsc: number };
-export type Provider = "psi" | "crux" | "gsc";
-export function take(
-  b: Bucket,
-  p: Provider,
-  id: string,
-  caps: Caps,
-  t: number,
-) {
+type Provider = "psi" | "crux" | "gsc";
+function take(b: Bucket, p: Provider, id: string, caps: Caps, t: number) {
   if (b.until[p] > t) return b.until[p];
   const n = b.projects[id] ?? 0;
   if (b[p] >= caps[p] || (p === "psi" && n >= caps.project))

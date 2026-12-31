@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileText,
   Globe,
+  Gauge,
   LayoutDashboard,
   Link2,
   MessageSquare,
@@ -153,7 +154,7 @@ const synonyms: Record<string, string> = {
   "rank-tracking": "افت جایگاه رتبه رقبا موبایل دسکتاپ serp",
   domain: "ترافیک سایت دامنه رقیب",
   audit:
-    "فنی تکنیکال سرعت موبایل کراول ایندکس اسکیما نقشه سایت canonical robots sitemap schema crawl https core web vitals",
+    "فنی تکنیکال موبایل کراول ایندکس اسکیما نقشه سایت canonical robots sitemap schema crawl https core web vitals",
   backlinks: "لینک خارجی رپورتاژ دامنه ارجاع",
   "brand-lookup": "اعتبار برند اشاره",
   reports: "گزارش ماهانه آمار آنالیتیکس GA4",
@@ -161,7 +162,11 @@ const synonyms: Record<string, string> = {
   "prompt-explorer": "پرامپت دستور prompt",
   ai: "اسکیل مهارت skills",
 };
-export function menuTerms(path: string) {
+export function menuTerms(item: { to: string; label: string } | string) {
+  const path = typeof item === "string" ? item : item.to;
+  if (typeof item !== "string" && "hash" in item && item.hash === "speed")
+    return "سرعت عملکرد موبایل دسکتاپ lighthouse psi crux core web vitals lcp cls inp";
+
   return synonyms[path.split("/").pop() ?? ""] ?? "";
 }
 export function getProjectNavGroups(
@@ -173,7 +178,7 @@ export function getProjectNavGroups(
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
     all.find((i) => i.to === path)!;
 
-  return [
+  const groups = [
     {
       label: "پروژه و برنامه",
       items: [
@@ -206,6 +211,13 @@ export function getProjectNavGroups(
       label: "سلامت و اعتبار سایت",
       items: [
         byPath("/p/$projectId/audit"),
+        {
+          ...byPath("/p/$projectId/recommendations"),
+          label: "سرعت سایت",
+          icon: Gauge,
+          hash: "speed",
+          hashScrollIntoView: false,
+        },
         byPath("/p/$projectId/backlinks"),
 
         byPath("/p/$projectId/brand-lookup"),
@@ -217,10 +229,15 @@ export function getProjectNavGroups(
         ...(visibility ? [byPath("/p/$projectId/ai-visibility")] : []),
         byPath("/p/$projectId/sam"),
         byPath("/p/$projectId/prompt-explorer"),
-        aiNavItem,
+        { ...aiNavItem, search: { projectId } },
       ],
     },
   ];
+  type Item = (typeof groups)[number]["items"][number];
+  return groups.map(({ label, items }): { label: string; items: Item[] } => ({
+    label,
+    items,
+  }));
 }
 
 export const dataforseoHelpLinkOptions = linkOptions({

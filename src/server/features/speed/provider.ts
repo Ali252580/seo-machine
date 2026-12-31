@@ -47,7 +47,7 @@ export async function config() {
 export type Config = Awaited<ReturnType<typeof config>>;
 type RequestContext = { id: string; caps: Caps; alive: () => Promise<boolean> };
 type Result<T> = { data: T; error?: never } | { error: Issue; data?: never };
-export function retryAt(h: string | null, now: number) {
+function retryAt(h: string | null, now: number) {
   if (!h) return now + 60000;
   const n = /^\d+$/.test(h) ? now + Number(h) * 1000 : Date.parse(h);
   return Number.isFinite(n) && n > now && n < 8.64e15 ? n : now + 60000;
@@ -123,7 +123,7 @@ export function labRequest(ctx: RequestContext, c: Config, s: Scope, j: Job) {
     parseLab(data, s.domain, j.device),
   );
 }
-export const fieldKey = (url: string, d: Device) => digest([url, d]);
+const fieldKey = (url: string, d: Device) => digest([url, d]);
 export async function fieldRequest(
   ctx: RequestContext,
   c: Config,

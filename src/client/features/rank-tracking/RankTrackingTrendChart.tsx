@@ -66,7 +66,7 @@ export function RankTrendChart({
       <div className="flex items-center justify-between text-[11px] text-base-content/50">
         <span>رتبه گوگل (۱ بهترین است)</span>
         <span className="inline-flex items-center gap-1">
-          Better <span aria-hidden>↑</span>
+          رتبهٔ بهتر <span aria-hidden>↑</span>
         </span>
       </div>
       <div ref={containerRef} className="w-full min-w-0" style={{ height }}>
@@ -107,6 +107,7 @@ export function RankTrendChart({
             <YAxis
               reversed
               domain={[1, serpDepth]}
+              tickFormatter={(value: number) => value.toLocaleString("fa-IR")}
               allowDecimals={false}
               tick={{ fontSize: 10, fill: "#888" }}
               tickLine={false}
@@ -157,6 +158,8 @@ export function formatDateTick(value: number): string {
   return formatPersianDate(value, {
     month: "short",
     day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 

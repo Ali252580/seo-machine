@@ -84,7 +84,7 @@ export function configure(v: Control, s: Schedule, actor: string, now: number) {
       j.due = 0;
     }
 }
-export function plan(v: Control, pages: Page[], now: number, revision: number) {
+function plan(v: Control, pages: Page[], now: number, revision: number) {
   const s = v.settings;
   if (
     !s.enabled ||

@@ -77,7 +77,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
       items: group.items.filter(
         (item) =>
           allowedPath(item.to, blocked) &&
-          matchesFilter(filter, item.label, group.label, menuTerms(item.to)),
+          matchesFilter(filter, item.label, group.label, menuTerms(item)),
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -242,7 +242,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
                     const { icon, label, ...linkProps } = item;
                     return (
                       <SidebarNavLink
-                        key={linkProps.to}
+                        key={label}
                         icon={icon}
                         label={label}
                         onNavigate={onNavigate}

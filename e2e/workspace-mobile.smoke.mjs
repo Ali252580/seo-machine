@@ -17,11 +17,11 @@ import {Layout} from "@/client/features/live-rank/Layout"
 import {ReportTemplatesList} from "@/client/features/reports/ReportTemplatesList"
 import {AuditHistorySection} from "@/client/features/audit/launch/AuditHistorySection"
 import {PromptExplorerResults} from "@/client/features/ai-search/components/PromptExplorerResults"
-import {AdminTable} from "@/client/features/billing/admin/AdminTable"
+import {AdminTable,AdminRow} from "@/client/features/billing/admin/AdminTable"
 import {MemberRow} from "@/client/features/team/TeamTableRows"
 import {AuthPageCard} from "@/client/features/auth/AuthPage"
 import {Route as Agent} from "@/routes/_app/ai"
-import {AdminNavigation} from "@/client/features/billing/admin/AdminNavigation"
+import {AdminWorkspace} from "@/client/features/billing/admin/AdminNavigation"
 import {RankTrackingDetailHeader} from "@/client/features/rank-tracking/RankTrackingDetailHeader"
 import {LegalPage} from "@/client/components/LegalPage"
 import {Route as Support} from "@/routes/_app/support"
@@ -40,7 +40,7 @@ const cases={
 competition:<Competition/>,
 
 agent:<Agent.component/>,
-adminNav:<AdminNavigation active="admin-users"/>,
+adminNav:<AdminWorkspace active="admin-users" title="کاربران" refreshing={false} onRefresh={()=>{}}><div>کاربران</div></AdminWorkspace>,
 rank:<RankTrackingDetailHeader config={{languageCode:"fa",domain:long,locationCode:2364,devices:["mobile","desktop"],serpDepth:10,scheduleInterval:"weekly"}} activeDevice="mobile" comparePeriod="7d" hasBothDevices/>,
 legal:<LegalPage title="حریم خصوصی" description="توضیحات"><p>متن</p></LegalPage>,
 content:<ContentWorkspace projectId="demo" search={{mode:"article"}}/>,
@@ -51,7 +51,7 @@ tracking:<Layout/>,
 templates:<ReportTemplatesList templates={[{name:long,description:"تحلیل ماهانه",updatedAt:when,id:"x"}]}/>,
 audit:<AuditHistorySection history={[{id:"x",status:"completed",pagesCrawled:120,startUrl:"https://example.com",startedAt:when,ranLighthouse:true}]}/>,
 answers:<PromptExplorerResults result={{results:[{model:"chat_gpt",status:"success",text:"پاسخ",brandMentioned:true,citations:[],fanOutQueries:[]},{model:"claude",status:"error",message:"خطا"}],highlightBrand:"نمونه"}}/>,
-admin:<AdminTable title="اعضا"><tbody><tr><td>{long}</td><td>۱۲۰</td></tr></tbody></AdminTable>,
+admin:<AdminTable title="اعضا" columns={["کاربر","اعتبار"]}><tbody><AdminRow><td>{long}</td><td>۱۲۰</td></AdminRow></tbody></AdminTable>,
 team:<table className="table table-sm max-md:block max-md:[&_tbody]:block"><tbody><MemberRow member={{role:"member",user:{email:long}}}/></tbody></table>,
 login:<AuthPageCard title="ورود به حساب کاربری"><button>ورود</button></AuthPageCard>,
 support:<Support.component/>,projects:<Projects.component/>,setup:<Setup.component/>,help:<Help.component/>,settings:<Settings.component/>
@@ -192,7 +192,7 @@ try {
         assert.equal(await page.getByText("نمونه", { exact: true }).count(), 0);
       }
       if (name === "adminNav" && width < 768) {
-        await page.getByRole("button").tap();
+        await page.getByRole("button", { name: "بخش‌های مدیریت" }).tap();
         await page.getByText("تاریخچهٔ مدیریت", { exact: true }).waitFor();
         assert.equal(await page.locator("#admin-sections a").count(), 13);
       }

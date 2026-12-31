@@ -33,7 +33,7 @@ import {
   hasUnlimitedAdminWallet,
   type BillingCustomerContext,
 } from "@/server/billing/subscription";
-export async function archiveShot(
+async function archiveShot(
   s: Scope,
   p: Page,
   d: Device,
@@ -203,6 +203,7 @@ export async function report(
   return {
     pages,
     page,
+    probe: input.shot ? undefined : v.probes?.find((p) => p.page === page?.id),
     device,
     actions,
     summary: combinedSummary(s, v, all, inv),

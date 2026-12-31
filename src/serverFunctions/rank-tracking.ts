@@ -28,6 +28,7 @@ import {
 } from "@/types/schemas/rank-tracking";
 
 export interface RankKeywordHistoryPoint {
+  runId: string;
   device: "desktop" | "mobile";
   checkedAt: string;
   position: number | null;

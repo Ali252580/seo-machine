@@ -197,4 +197,3 @@ function ProjectOutlet() {
     </ClickCostRate.Provider>
   );
 }
-

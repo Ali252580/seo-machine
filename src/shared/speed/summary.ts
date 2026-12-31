@@ -10,7 +10,7 @@ import {
 } from "./model";
 import { shiftWeek, weekAt } from "./monitor";
 
-export const statusLabel = {
+const statusLabel = {
   open: "افت تأییدشده",
   waiting: "منتظر تأیید",
   improved: "بهبود مشاهده شد",
@@ -37,7 +37,7 @@ const value = (m: string, v: number) =>
 const date = (at: string) =>
   new Date(at).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" });
 const rank = { open: 0, waiting: 1, weak: 2, improved: 3, unconfirmed: 4 };
-export function describeAlert(a: Alert) {
+function describeAlert(a: Alert) {
   if (a.metric === "crux")
     return (
       "CrUX · " +

@@ -94,7 +94,7 @@ export function DashboardSetupAction({
           </div>
         </div>
         <a
-          href="/ai"
+          href={`/ai?projectId=${encodeURIComponent(projectId)}`}
           target="_blank"
           rel="noreferrer"
           className="inline-block text-xs text-base-content/60 underline decoration-base-content/25 underline-offset-4 hover:text-base-content"
@@ -170,7 +170,7 @@ export function DashboardSetupAction({
           </summary>
           <div className="mt-3 space-y-3">
             <p className="text-sm text-base-content/65">
-              <Link to="/ai" className="link">
+              <Link to="/ai" search={{ projectId }} className="link">
                 دستیار را وصل کنید
               </Link>
               و این متن را همراه فهرست سایت‌ها به آن بدهید.

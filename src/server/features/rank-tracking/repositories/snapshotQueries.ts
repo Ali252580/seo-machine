@@ -45,6 +45,7 @@ export async function getKeywordHistory(
 ) {
   return db
     .select({
+      runId: rankSnapshots.runId,
       device: rankSnapshots.device,
       checkedAt: rankSnapshots.checkedAt,
       position: rankSnapshots.position,

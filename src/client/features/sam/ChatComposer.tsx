@@ -55,6 +55,7 @@ export function ChatComposer({
     if (
       event.key === "Enter" &&
       !event.shiftKey &&
+      !window.matchMedia("(pointer: coarse)").matches &&
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
@@ -75,14 +76,14 @@ export function ChatComposer({
         rows={1}
         placeholder={placeholder}
         aria-label="درخواست سئو"
-        className="max-h-40 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm leading-relaxed outline-none placeholder:text-base-content/50 focus:outline-none"
+        className="max-md:min-h-11 max-md:text-base min-w-0 max-h-40 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm leading-relaxed outline-none placeholder:text-base-content/50 focus:outline-none"
       />
       {busy && onStop ? (
         <button
           type="button"
           aria-label="توقف پاسخ"
           onClick={onStop}
-          className="btn btn-neutral btn-circle btn-sm"
+          className="btn btn-neutral btn-circle btn-sm max-md:size-11"
         >
           <Square className="size-3.5 fill-current" />
         </button>
@@ -91,7 +92,7 @@ export function ChatComposer({
           type="submit"
           aria-label="ارسال پیام"
           disabled={busy || !value.trim()}
-          className="btn btn-primary btn-circle btn-sm"
+          className="btn btn-primary btn-circle btn-sm max-md:size-11"
         >
           {busy ? (
             <Loader2 className="size-4 animate-spin" />

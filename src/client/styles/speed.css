@@ -530,3 +530,19 @@
     min-width: 0;
   }
 }
+
+.speed .sp-cost-details summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+.speed .sp-cost-details summary::after {
+  content: "+";
+}
+.speed .sp-cost-details[open] summary::after {
+  content: "−";
+}
+.speed .sp-cost-details[open] {
+  flex-basis: 100%;
+}

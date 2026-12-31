@@ -1,8 +1,12 @@
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useLocation,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { getLastProjectId } from "@/client/lib/active-project";
+import { selectedSkillsProject } from "@/client/lib/skills-project";
 import { getProjects } from "@/serverFunctions/projects";
 
 const SKILLS = [
@@ -23,6 +27,8 @@ const SKILLS = [
 ] as const;
 
 export const Route = createFileRoute("/_app/ai")({
+  validateSearch: (search: Record<string, unknown>): { projectId?: string } =>
+    typeof search.projectId === "string" ? { projectId: search.projectId } : {},
   component: AiPage,
 });
 
@@ -32,19 +38,10 @@ function AiPage() {
     queryFn: () => getProjects(),
   });
   const projects = projectsQuery.data;
-  const [selectedProjectId, setSelectedProjectId] = useState("");
-
-  useEffect(() => {
-    if (!projects?.length) return;
-    const lastProjectId = getLastProjectId();
-    setSelectedProjectId((current) =>
-      projects.some((project) => project.id === current)
-        ? current
-        : (projects.find((project) => project.id === lastProjectId)?.id ??
-          projects[0].id),
-    );
-  }, [projects]);
-
+  const location = useLocation();
+  const navigate = useNavigate();
+  const selectedProjectId = selectedSkillsProject(location.searchStr, projects);
+  const current = projects?.find((p) => p.id === selectedProjectId);
   return (
     <main
       dir="rtl"
@@ -75,9 +72,17 @@ function AiPage() {
                 <span className="mb-1 block text-sm">پروژه</span>
                 <select
                   className="select select-bordered w-full"
-                  value={selectedProjectId}
-                  onChange={(event) => setSelectedProjectId(event.target.value)}
+                  value={selectedProjectId ?? ""}
+                  onChange={(event) =>
+                    void navigate({
+                      to: "/ai",
+                      search: { projectId: event.target.value },
+                    })
+                  }
                 >
+                  <option disabled value="">
+                    پروژه را انتخاب کنید
+                  </option>
                   {projects.map((project) => (
                     <option key={project.id} value={project.id}>
                       {project.name}
@@ -85,13 +90,30 @@ function AiPage() {
                   ))}
                 </select>
               </label>
-              <Link
-                to="/p/$projectId/sam"
-                params={{ projectId: selectedProjectId || projects[0].id }}
-                className="btn btn-primary"
-              >
-                شروع گفت‌وگو
-              </Link>
+              {selectedProjectId ? (
+                <Link
+                  to="/p/$projectId/sam"
+                  params={{ projectId: selectedProjectId }}
+                  className="btn btn-primary"
+                >
+                  شروع گفت‌وگو
+                </Link>
+              ) : (
+                <button className="btn btn-primary" disabled>
+                  شروع گفت‌وگو
+                </button>
+              )}
+              {current?.domain ? (
+                <bdi className="break-all text-sm" dir="ltr">
+                  {current.domain}
+                </bdi>
+              ) : (
+                !selectedProjectId && (
+                  <p role="status" className="text-sm">
+                    برای شروع گفت‌وگو یک پروژهٔ در دسترس را انتخاب کنید.
+                  </p>
+                )
+              )}
             </div>
           )}
           <div className="mt-3 flex flex-wrap gap-3">

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { Suspense, useState, useRef } from "react";
 import { Brain, Loader2, Plus } from "lucide-react";
 import { createSamSession } from "@/serverFunctions/sam";
 import {
@@ -12,7 +12,8 @@ import { SamSetupGate } from "./SamSetupGate";
 import { SamConversation } from "./SamConversation";
 import { SamVercelConversation } from "./SamVercelConversation";
 import { SamStartPanel } from "./SamStartPanel";
-import { samSessionTitle, type SamTask } from "@/shared/samTasks";
+import { ChatComposer } from "./ChatComposer";
+import { SAM_TASKS, samSessionTitle, type SamTask } from "@/shared/samTasks";
 
 /**
  * The SAM route's content: the active conversation, full-width. The chat
@@ -32,17 +33,45 @@ export function SamChat({
   const sessionsQuery = useQuery(samSessionsQueryOptions(projectId));
   const sessions = sessionsQuery.data ?? [];
 
+  const [draft, setDraft] = useState<{ text: string } | null>(() =>
+    initialTask ? { text: SAM_TASKS[initialTask] } : null,
+  );
+  const pending = useRef<{ id: string; text: string } | null>(null);
+  const locked = useRef(false);
+  const takeFirstMessage = (id: string) => {
+    if (pending.current?.id !== id) return;
+    const text = pending.current.text;
+    pending.current = null;
+    return text;
+  };
   const createSession = useMutation({
-    mutationFn: (_task?: SamTask) => createSamSession({ data: { projectId } }),
-    onSuccess: ({ id }, task) => {
-      invalidateSamSessions(projectId);
-      void navigate({
-        to: "/p/$projectId/sam",
-        params: { projectId },
-        search: { s: id, task },
-      });
+    mutationFn: async (text: string) => {
+      if (!text.trim()) throw Error("Empty message");
+      return createSamSession({ data: { projectId } });
+    },
+    retry: false,
+    onError: (_err, text) => {
+      locked.current = false;
+      setDraft({ text });
     },
   });
+  function start(text: string) {
+    if (!text.trim() || locked.current) return;
+    locked.current = true;
+    createSession.mutate(text, {
+      onSuccess: ({ id }) => {
+        locked.current = false;
+        pending.current = { id, text };
+        setDraft(null);
+        invalidateSamSessions(projectId);
+        void navigate({
+          to: "/p/$projectId/sam",
+          params: { projectId },
+          search: { s: id },
+        });
+      },
+    });
+  }
 
   // Wait for the server capability check before opening a chat connection.
   // A key alone cannot make the Cloudflare transport run on Vercel.
@@ -83,7 +112,7 @@ export function SamChat({
           <span className="min-w-0 truncate text-sm font-medium text-base-content/80">
             {samSessionTitle(activeTitle ?? "گفت‌وگوی سئو")}
           </span>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="sam-quick-actions flex flex-wrap items-center gap-3">
             <Link
               to="/p/$projectId/sam"
               params={{ projectId }}
@@ -126,6 +155,7 @@ export function SamChat({
                 key={activeSessionId}
                 projectId={projectId}
                 sessionId={activeSessionId}
+                takeFirstMessage={takeFirstMessage}
                 initialTask={initialTask}
               />
             ) : (
@@ -133,6 +163,7 @@ export function SamChat({
                 key={activeSessionId}
                 projectId={projectId}
                 sessionId={activeSessionId}
+                takeFirstMessage={takeFirstMessage}
                 initialTask={initialTask}
               />
             )}
@@ -148,21 +179,31 @@ export function SamChat({
         <SamStartPanel
           projectId={projectId}
           busy={createSession.isPending}
-          onPick={(task) => createSession.mutate(task)}
+          onPick={(task) => setDraft({ text: SAM_TASKS[task] })}
         />
-        <button
-          type="button"
-          className="btn btn-primary btn-sm gap-1"
-          disabled={createSession.isPending}
-          onClick={() => createSession.mutate(undefined)}
-        >
-          {createSession.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Plus className="size-4" />
-          )}
-          سؤال دیگری دارم
-        </button>
+        {draft ? (
+          <div className="sticky bottom-0 bg-base-100 py-3">
+            <ChatComposer
+              draft={draft}
+              busy={createSession.isPending}
+              onSend={start}
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm gap-1"
+            disabled={createSession.isPending}
+            onClick={() => setDraft({ text: "" })}
+          >
+            {createSession.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Plus className="size-4" />
+            )}
+            سؤال دیگری دارم
+          </button>
+        )}
         {createSession.isError && (
           <p role="alert" className="text-sm text-error">
             گفت‌وگوی جدید ساخته نشد. دوباره تلاش کنید.

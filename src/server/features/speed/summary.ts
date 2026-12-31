@@ -3,6 +3,7 @@ import type { Shot } from "@/shared/speed/model";
 import { digest } from "../sam/auditValidity";
 import { scopeFor, load, shots, type Scope, type Control } from "./storage";
 import { catalog } from "./inventory";
+const fa = (n: number) => n.toLocaleString("fa-IR");
 export async function projectSummary(projectId: string) {
   const s = await scopeFor(projectId);
   const v = await load(s);
@@ -38,5 +39,38 @@ export function combinedSummary(
     });
     lastLab[key] = id;
   }
-  return summarize({ ...v, lastLab }, visible, Date.now());
+  const summary = summarize({ ...v, lastLab }, visible, Date.now());
+  const latest = v.probes?.find(
+    (p) => pages.has(p.page) && !inv.denied.has(p.page),
+  );
+  if (!latest) return summary;
+  const path = new URL(pages.get(latest.page)!.url).pathname;
+  const title = path === "/" ? "صفحهٔ اصلی" : path;
+  const label =
+    "سنجش مستقیم " +
+    title +
+    " · زمان پاسخ " +
+    fa(latest.ms) +
+    " میلی‌ثانیه · دریافت HTML " +
+    fa(latest.download) +
+    " میلی‌ثانیه · " +
+    new Date(latest.at).toLocaleDateString("fa-IR", {
+      timeZone: "Asia/Tehran",
+    });
+  if (summary) return { ...summary, readings: [...summary.readings, label] };
+  return {
+    headline: "سنجش مستقیم پاسخ سرور",
+    quality: label,
+    latest: latest.at,
+    asOf: new Date().toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }),
+    weekly: "",
+    rows: [],
+    readings: [
+      "سنجش از سرور SEO Machine انجام شد. این عدد زمان بارگذاری کامل در مرورگر کاربران نیست.",
+    ],
+    open: 0,
+    waiting: 0,
+    weak: 0,
+    improved: 0,
+  };
 }

@@ -1,5 +1,6 @@
 import { reportPageLink } from "./reportPageLink";
 import { load } from "cheerio";
+import finalCss from "./finalView.css?raw";
 import css from "./snapshotView.css?raw";
 import trendsCss from "./trends.css?raw";
 import font from "./vazirmatn/font.base64?raw";
@@ -57,6 +58,100 @@ function metric([label, current, previous]: string[], i: number) {
 // Upgrade only the built-in Persian snapshot at read time. Other documents
 // stay intact. All display strings from the saved document are plain text.
 export function snapshotView(html: string, trends?: Trends | null) {
+  if (
+    html.includes("<title>گزارش نهایی سئو</title><style>") &&
+    html.includes('<div class="numbers">') &&
+    html.includes("<h2>وضعیت بخش‌های سئو</h2>")
+  ) {
+    const $ = load(html);
+    const chapters = $("main > article").toArray();
+    if (!chapters.length || !$("header > small > bdi").length) return html;
+    $("head style")
+      .first()
+      .text(
+        `/* ${license} */@font-face{font-family:Vazirmatn;src:url(data:font/woff2;base64,${font}) format("woff2");font-weight:100 900;font-display:swap}${finalCss}`,
+      );
+    $("header").prepend(
+      '<div class="brand" dir="ltr"><span>SM</span> SEO Machine</div>',
+    );
+    $("header > small").appendTo("header");
+    $("main>h2").last().attr("id", "sections");
+    const byTitle = new Map<string, string>();
+    chapters.forEach((el, i) => {
+      const item = $(el);
+      const title = item.find("h3").first().text();
+      const id = "section-" + (i + 1);
+      byTitle.set(title, id);
+      item.attr("id", id);
+      const badge = item.find(".badge");
+      for (const status of [
+        "critical",
+        "review",
+        "available",
+        "missing",
+        "error",
+        "old",
+      ])
+        if (badge.hasClass(status)) item.addClass("level-" + status);
+      const body = item.children("p").first();
+      const facts = body
+        .text()
+        .split(/\s+·\s+/)
+        .filter(Boolean);
+      if (facts.length >= 3) {
+        const factsList = $('<ul class="facts"></ul>');
+        for (const fact of facts) factsList.append($("<li>").text(fact));
+        body.replaceWith(factsList);
+      }
+      const next = item.children("p").last();
+      next.addClass("next");
+      next.children("strong").remove();
+      const text = next.text().replace(/^\s*·\s*/, "");
+      next
+        .empty()
+        .append("<strong>گام بعدی</strong>")
+        .append($("<span>").text(text));
+    });
+    $("main>ol>li").each((_, el) => {
+      const title = $(el).children("b").text();
+      const action = $(el)
+        .text()
+        .slice(title.length)
+        .replace(/^\s*·\s*/, "");
+      const dest = byTitle.get(title);
+      if (!dest) return;
+      $(el)
+        .empty()
+        .append(
+          $("<a>")
+            .attr("href", "#" + dest)
+            .append($("<b>").text(title), $("<span>").text(action)),
+        );
+    });
+    const nav = $('<nav aria-label="دسترسی سریع به بخش‌های گزارش"></nav>');
+    const shortcuts = new Map([
+      ["سرعت سایت", "سرعت"],
+      ["سرعت سایت و تجربهٔ کاربر", "سرعت"],
+      ["عملکرد جست‌وجو در گوگل", "جست‌وجو"],
+      ["سئوی فنی و خزش", "سئوی فنی"],
+      ["رتبهٔ کلمات کلیدی", "رتبه‌ها"],
+      ["مقالات و صفحات خدمات", "محتوا"],
+      ["معرفی سایت به هوش مصنوعی", "هوش مصنوعی"],
+    ]);
+    for (const [name, id] of byTitle) {
+      const caption = shortcuts.get(name);
+      if (caption)
+        nav.append(
+          $("<a>")
+            .attr("href", "#" + id)
+            .text(caption),
+        );
+    }
+    nav.append('<a href="#sections">همهٔ بخش‌ها</a>');
+    $(".numbers").after(nav);
+    $("main>div[dir=rtl]").addClass("evidence");
+    return $.html();
+  }
   if (
     html.length > 250000 ||
     !html.includes("گزارش عملکرد سایت") ||

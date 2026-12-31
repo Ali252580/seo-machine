@@ -1,5 +1,5 @@
 import type { SkillRun } from "./automaticSkills";
-export const statusLabel = {
+const statusLabel = {
   never_run: "اجرا نشده",
   scheduled: "زمان‌بندی شده",
   queued: "در صف",

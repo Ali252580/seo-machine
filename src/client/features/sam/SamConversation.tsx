@@ -2,7 +2,7 @@ import { useAgent } from "agents/react";
 // Think speaks the same chat protocol as @cloudflare/ai-chat, but its hook
 // variant skips the client->server transcript sync Think doesn't support.
 import { useAgentChat } from "@cloudflare/think/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { findLast } from "remeda";
 import { ChatComposer } from "@/client/features/sam/ChatComposer";
@@ -22,7 +22,9 @@ export function SamConversation({
   projectId,
   sessionId,
   initialTask,
+  takeFirstMessage,
 }: {
+  takeFirstMessage?: (sessionId: string) => string | undefined;
   projectId: string;
   sessionId: string;
   initialTask?: SamTask;
@@ -57,19 +59,28 @@ export function SamConversation({
   );
   // Client-side send counts, to set against the server's sam:turn events: a
   // send with no matching turn is a message that never reached the DO.
-  const sendText = (
-    text: string,
-    source: "composer" | "suggestion" | "edit" | "retry" = "composer",
-  ) => {
-    pinToBottom();
-    captureClientEvent("sam:message_send", {
-      session_id: sessionId,
-      project_id: projectId,
-      source,
-      chars: text.length,
-    });
-    void sendMessage({ text });
-  };
+  const sendText = useCallback(
+    (
+      text: string,
+      source: "composer" | "suggestion" | "edit" | "retry" = "composer",
+    ) => {
+      pinToBottom();
+      captureClientEvent("sam:message_send", {
+        session_id: sessionId,
+        project_id: projectId,
+        source,
+        chars: text.length,
+      });
+      void sendMessage({ text });
+    },
+    [pinToBottom, sessionId, projectId, sendMessage],
+  );
+
+  // Only an explicit submit in this mounted project supplies a message. Never replay on reload.
+  useEffect(() => {
+    const first = takeFirstMessage?.(sessionId);
+    if (first) sendText(first);
+  }, [takeFirstMessage, sessionId, sendText]);
 
   // What the user sees as a failure: the turn-level error banner below, or
   // the socket dropping (code/reason from the close frame). The server side
