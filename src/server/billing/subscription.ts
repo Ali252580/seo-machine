@@ -151,13 +151,14 @@ export async function trackUsageCreditSpend(args: {
 }): Promise<{ monthlyCredits: number; topupCredits: number }> {
   if (args.customerId !== args.customer.organizationId)
     throw new AppError("FORBIDDEN");
-  // A successful PageSpeed run has a flat application fee, with no third-party cost.
+  // A successful speed test has a flat application fee, with no third-party cost.
   if (
     args.speedTest &&
     (args.costUsd !== 0 ||
       !args.holdId ||
       args.creditFeature !== "site_audit" ||
-      args.properties?.provider !== "pagespeed")
+      (args.properties?.provider !== "pagespeed" &&
+        args.properties?.provider !== "direct_speed"))
   )
     throw new AppError("FORBIDDEN");
   const { credits, rawCostMicros } = args.speedTest

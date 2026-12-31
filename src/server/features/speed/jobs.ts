@@ -51,19 +51,44 @@ export function manual(
     device,
     request,
     explicit,
-  }: { device: Device; request: string; explicit: boolean },
+    quick,
+  }: { device: Device; request: string; explicit: boolean; quick?: boolean },
   actor: string,
   now: number,
 ) {
-  const key = digest([actor, request, page.id, device]);
+  const key = digest([
+    actor,
+    request,
+    page.id,
+    device,
+    ...(quick ? ["quick"] : []),
+  ]);
   if (v.requests[key]) return v.requests[key];
   const same = v.jobs.find((j) => j.page.id === page.id && j.device === device);
-  if (same) return same.id;
+  if (same) {
+    if (!!same.quick !== !!quick) throw new AppError("CONFLICT");
+    return same.id;
+  }
+  if (quick) {
+    if (
+      v.probes?.some(
+        (p) => p.page === page.id && Date.parse(p.at) > now - 60000,
+      )
+    )
+      return page.id;
+    if (
+      (v.probeAfter ?? 0) > now ||
+      v.jobs.some((j) => j.quick && j.page.id === page.id)
+    )
+      throw new AppError("CONFLICT");
+    v.probeAfter = now + 15000;
+  }
   const last = v.latest[slot(page.id, device)];
   if (last && now - Date.parse(last) < 300000 && explicit)
     throw new AppError("CONFLICT");
   const job = createJob(v, { page, device, actor, kind: "manual" }, now);
   job.explicit = explicit;
+  if (quick) job.quick = true;
   v.jobs.push(job);
   v.requests = Object.fromEntries([
     ...Object.entries(v.requests).slice(-199),

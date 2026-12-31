@@ -135,14 +135,13 @@ export function ReportCards({
           </>
         )}
       </section>
-      {!f && !r.crux && !archive && r.page ? (
+      {!archive && r.page && (r.probe || !r.crux) && (
         <section className="sp-box">
           <header>
             <h3>
               <Activity size={19} aria-hidden />
               پاسخ سرور
             </h3>
-            <span>رایگان</span>
           </header>
           {r.probe ? (
             <>
@@ -186,7 +185,8 @@ export function ReportCards({
             </a>
           </div>
         </section>
-      ) : (
+      )}
+      {(f || r.crux || archive) && (
         <section className="sp-box">
           <header>
             <h3>

@@ -133,7 +133,10 @@ export async function report(
       inv.stored.has(slot(id, d))
     );
   const tested = pages.filter(
-    (p) => has(p.id, "mobile") || has(p.id, "desktop"),
+    (p) =>
+      has(p.id, "mobile") ||
+      has(p.id, "desktop") ||
+      v.probes?.some((x) => x.page === p.id),
   );
   const page = input.pageId
     ? pages.find((p) => p.id === input.pageId)

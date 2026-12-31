@@ -56,9 +56,10 @@ async function ask<T>(
   ctx: RequestContext,
   provider: "crux" | "psi",
   url: URL,
-  body: object | null,
+  request: { body: object; apiKey: string } | null,
   parse: (json: unknown) => T | null,
 ): Promise<Result<T>> {
+  const body = request?.body;
   if (!(await ctx.alive())) return { error: { code: "blocked" } };
   const limit = await quota(ctx.id, provider, ctx.caps);
   if (limit)
@@ -71,7 +72,10 @@ async function ask<T>(
       signal,
       ...(body
         ? {
-            headers: { "content-type": "application/json" },
+            headers: {
+              "content-type": "application/json",
+              "X-Goog-Api-Key": request.apiKey,
+            },
             body: JSON.stringify(body),
           }
         : {}),
@@ -134,7 +138,6 @@ export async function fieldRequest(
   const endpoint = new URL(
     "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
   );
-  endpoint.searchParams.set("key", c.crux);
   for (const scope of ["page", "origin"] as const) {
     const url = scope === "page" ? j.page.url : new URL(j.page.url).origin,
       key = fieldKey(url, j.device);
@@ -150,13 +153,16 @@ export async function fieldRequest(
       "crux",
       endpoint,
       {
-        [scope === "page" ? "url" : "origin"]: url,
-        formFactor: j.device === "mobile" ? "PHONE" : "DESKTOP",
-        metrics: [
-          "largest_contentful_paint",
-          "interaction_to_next_paint",
-          "cumulative_layout_shift",
-        ],
+        apiKey: c.crux.trim(),
+        body: {
+          [scope === "page" ? "url" : "origin"]: url,
+          formFactor: j.device === "mobile" ? "PHONE" : "DESKTOP",
+          metrics: [
+            "largest_contentful_paint",
+            "interaction_to_next_paint",
+            "cumulative_layout_shift",
+          ],
+        },
       },
       (json) => parseField(json, url, j.device, scope, at),
     );

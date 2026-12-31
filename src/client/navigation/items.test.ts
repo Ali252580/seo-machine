@@ -22,8 +22,7 @@ it("keeps every project section reachable once and scoped to the selected projec
     );
     expect(items.some((item) => String(item.to).endsWith("/blog"))).toBe(false);
     expect(items.find((item) => item.label === "سرعت سایت")).toMatchObject({
-      to: "/p/$projectId/recommendations",
-      hash: "speed",
+      to: "/p/$projectId/speed",
       params: { projectId },
     });
     expect(items.find((item) => item.to === "/ai")).toMatchObject({

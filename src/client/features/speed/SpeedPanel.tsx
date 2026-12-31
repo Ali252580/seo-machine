@@ -21,22 +21,12 @@ import { SlowReport } from "./SlowReport";
 import { Weekly } from "./Weekly";
 import { useSpeedChange } from "./SpeedToday";
 import { Picker } from "./Picker";
-function QuickButton({ r, send, busy }: View) {
-  const { page } = r;
-  if (!page || page.source === "history" || !r.canManage || r.crux || r.field)
-    return null;
-  return (
-    <button
-      type="button"
-      className="btn btn-primary"
-      disabled={busy}
-      onClick={() => send({ op: "quick", page: page.id })}
-    >
-      سنجش سریع · رایگان
-    </button>
-  );
-}
-function RunButton({ r, send, busy }: View) {
+function RunButton({
+  r,
+  send,
+  busy,
+  quick = false,
+}: View & { quick?: boolean }) {
   const modal = useRef<HTMLDialogElement>(null);
   const page = r.page;
   const [now, time] = useState(Date.now());
@@ -45,25 +35,29 @@ function RunButton({ r, send, busy }: View) {
     const t = setTimeout(() => time(Date.now()), r.retryAt - Date.now() + 50);
     return () => clearTimeout(t);
   }, [r.retryAt]);
-  if (!r.canManage) return <p>برای شروع بررسی، دسترسی مدیر پروژه لازم است.</p>;
+  if (!r.canManage)
+    return quick ? null : <p>برای شروع بررسی، دسترسی مدیر پروژه لازم است.</p>;
   if (!page) return null;
-  const cooldown = !!r.retryAt && r.retryAt > now;
-  const fee = r.unlimited || !r.enabled ? 0 : 1;
-  const label = !r.current?.lab
-    ? "شروع بررسی"
-    : r.current.lab.engine === "audit"
-      ? "بررسی جزئیات"
-      : "بازآزمایی همین صفحه";
+  const cooldown = !quick && !!r.retryAt && r.retryAt > now;
+  const fee = r.unlimited || (!quick && !r.enabled) ? 0 : 1;
+  const confirmId = quick ? "quick-confirm" : "sp-confirm";
+  const label = quick
+    ? "سنجش سریع"
+    : !r.current?.lab
+      ? "شروع بررسی"
+      : r.current.lab.engine === "audit"
+        ? "بررسی جزئیات"
+        : "بازآزمایی همین صفحه";
   return (
     <>
       <button
         type="button"
-        className={!r.psi && !r.crux ? "btn btn-outline" : "btn btn-primary"}
+        className={quick ? "btn btn-primary" : "btn btn-outline"}
         disabled={
           busy ||
           !!r.job ||
           cooldown ||
-          (!r.enabled && !r.crux) ||
+          (!quick && !r.enabled && !r.crux) ||
           page.source === "history"
         }
         onClick={() => modal.current?.showModal()}
@@ -72,10 +66,10 @@ function RunButton({ r, send, busy }: View) {
         {label === "شروع بررسی" ? "تست آزمایشگاهی" : label}
       </button>
       {cooldown && <small>نوبت مجاز بعدی {when(r.retryAt)}</small>}
-      <dialog ref={modal} className="modal" aria-labelledby="sp-confirm">
+      <dialog ref={modal} className="modal" aria-labelledby={confirmId}>
         <div className="modal-box max-w-md text-start">
           <header>
-            <h3 id="sp-confirm">
+            <h3 id={confirmId}>
               {label} · {deviceName(r.device)}
             </h3>
             <button
@@ -91,18 +85,20 @@ function RunButton({ r, send, busy }: View) {
             {page.url}
           </bdi>
           <div className="sp-flex justify-between">
-            <strong>{fee ? "هر تست موفق ۱ اعتبار" : "رایگان"}</strong>
+            {fee > 0 && <strong>هر سنجش موفق ۱ اعتبار از شارژ اکانت</strong>}
             <details className="sp-cost-details">
               <summary className="cursor-pointer text-sm text-primary">
                 جزئیات بررسی
               </summary>
               <p className="sp-muted">
-                گوگل نشانی عمومی صفحه را بررسی می‌کند.{" "}
-                {fee
-                  ? "فقط نتیجهٔ آزمایشگاهی تازه و موفق از شارژ اکانت کم می‌شود. "
-                  : ""}
-                مشاهده، نتیجهٔ ذخیره‌شده، خطا و داده‌های کاربران واقعی
-                رایگان‌اند.
+                {quick
+                  ? "زمان پاسخ سرور و دریافت HTML اندازه‌گیری می‌شود. "
+                  : "سرعت صفحه در آزمایشگاه گوگل سنجیده می‌شود. "}
+                {(!quick || r.crux) &&
+                  "نشانی عمومی صفحه به گوگل ارسال می‌شود. "}
+                {r.crux &&
+                  "داده‌های CrUX در صورت وجود همراه نتیجه ثبت می‌شود. "}
+                مشاهدهٔ گزارش، خطا و استفاده از کش از شارژ اکانت کم نمی‌کند.
               </p>
             </details>
           </div>
@@ -113,14 +109,23 @@ function RunButton({ r, send, busy }: View) {
               disabled={busy}
               onClick={() => {
                 modal.current?.close();
-                send({
-                  op: "run",
-                  device: r.device,
-                  page: page.id,
-                  consent: true,
-                  request: crypto.randomUUID(),
-                  explicit: !!r.current?.lab,
-                });
+                if (quick)
+                  send({
+                    op: "quick",
+                    device: r.device,
+                    page: page.id,
+                    consent: true,
+                    request: crypto.randomUUID(),
+                  });
+                else
+                  send({
+                    op: "run",
+                    device: r.device,
+                    page: page.id,
+                    consent: true,
+                    request: crypto.randomUUID(),
+                    explicit: !!r.current?.lab,
+                  });
               }}
             >
               شروع تست
@@ -157,13 +162,20 @@ function Notice({ r }: { r: Report }) {
       )}
       {!j && l && l.lab?.engine !== "audit" && (
         <div className="sp-note">
-          <strong>تست آزمایشگاهی · {phaseText[l.phase]}</strong> · {when(l.at)}
+          <strong>
+            {l.quick ? "سنجش سریع" : "تست آزمایشگاهی"} · {phaseText[l.phase]}
+          </strong>{" "}
+          · {when(l.at)}
           {l.cached
             ? " · استفاده از کش"
             : l.charged !== undefined
               ? " · کسر از شارژ اکانت " + fa(l.charged) + " اعتبار"
               : null}
-          {l.labError && <p>آزمایشگاه · {explain(l.labError)}</p>}
+          {l.labError && (
+            <p>
+              {l.quick ? "سنجش سریع" : "آزمایشگاه"} · {explain(l.labError)}
+            </p>
+          )}
           {l.fieldError && r.field && <p>CrUX · {explain(l.fieldError)}</p>}
           {((l.labError && r.current?.lab) || (l.fieldError && r.field)) && (
             <p>آخرین نتیجهٔ موفق هر منبع با تاریخ خودش نمایش داده می‌شود.</p>
@@ -237,11 +249,9 @@ export function SpeedPanel({
   const view = { projectId, r, send: change.mutate, busy: change.isPending };
   const pick = (pageId: string, d: Device) =>
     void nav({
-      to: "/p/$projectId/recommendations",
+      to: "/p/$projectId/speed",
       params: { projectId },
-      hash: "speed",
-      hashScrollIntoView: false,
-      search: () => ({ tab: "speed", pageId, device: d }),
+      search: () => ({ pageId, device: d }),
     });
   const page = r.page;
   return (
@@ -299,7 +309,7 @@ export function SpeedPanel({
               );
             })}
           </div>
-          {!data.shot && <QuickButton {...view} />}
+          {!data.shot && <RunButton {...view} quick />}
           {change.isPending && change.variables.op === "quick" && (
             <span role="status">در حال سنجش…</span>
           )}

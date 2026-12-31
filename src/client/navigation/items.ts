@@ -82,6 +82,11 @@ const projectNavItems = [
     icon: Link2,
   },
   {
+    to: "/p/$projectId/speed" as const,
+    label: "سرعت سایت",
+    icon: Gauge,
+  },
+  {
     to: "/p/$projectId/audit" as const,
     label: "ممیزی سایت",
     icon: ClipboardCheck,
@@ -164,7 +169,7 @@ const synonyms: Record<string, string> = {
 };
 export function menuTerms(item: { to: string; label: string } | string) {
   const path = typeof item === "string" ? item : item.to;
-  if (typeof item !== "string" && "hash" in item && item.hash === "speed")
+  if (path.endsWith("/speed"))
     return "سرعت عملکرد موبایل دسکتاپ lighthouse psi crux core web vitals lcp cls inp";
 
   return synonyms[path.split("/").pop() ?? ""] ?? "";
@@ -211,13 +216,7 @@ export function getProjectNavGroups(
       label: "سلامت و اعتبار سایت",
       items: [
         byPath("/p/$projectId/audit"),
-        {
-          ...byPath("/p/$projectId/recommendations"),
-          label: "سرعت سایت",
-          icon: Gauge,
-          hash: "speed",
-          hashScrollIntoView: false,
-        },
+        byPath("/p/$projectId/speed"),
         byPath("/p/$projectId/backlinks"),
 
         byPath("/p/$projectId/brand-lookup"),

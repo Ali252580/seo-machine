@@ -29,6 +29,10 @@ function routeFeature(path: string) {
   return slug && isFeature(slug) ? slug : undefined;
 }
 export function allowedPath(path: string, blocked: readonly string[]) {
+  if (/^\/p\/[^/]+\/speed(?:[/?#]|$)/.test(path))
+    return !blocked.some((key) =>
+      ["account", "audit", "recommendations"].includes(key),
+    );
   const feature = routeFeature(path);
   return (
     !blocked.includes("account") && (!feature || !blocked.includes(feature))

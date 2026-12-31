@@ -76,6 +76,7 @@ import { Route as ProjectPProjectIdSamRouteImport } from './routes/_project/p/$p
 import { Route as ProjectPProjectIdSavedRouteImport } from './routes/_project/p/$projectId/saved'
 import { Route as ProjectPProjectIdSearchPerformanceRouteImport } from './routes/_project/p/$projectId/search-performance'
 import { Route as ProjectPProjectIdSettingsRouteImport } from './routes/_project/p/$projectId/settings'
+import { Route as ProjectPProjectIdSpeedRouteImport } from './routes/_project/p/$projectId/speed'
 import { Route as ApiBillingNextpayCallbackRouteImport } from './routes/api/billing/nextpay/callback'
 import { Route as ApiGa4OauthCallbackRouteImport } from './routes/api/ga4/oauth/callback'
 import { Route as ApiGscOauthCallbackRouteImport } from './routes/api/gsc/oauth/callback'
@@ -439,6 +440,11 @@ const ProjectPProjectIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => ProjectPProjectIdRouteRoute,
   } as any)
+const ProjectPProjectIdSpeedRoute = ProjectPProjectIdSpeedRouteImport.update({
+  id: '/speed',
+  path: '/speed',
+  getParentRoute: () => ProjectPProjectIdRouteRoute,
+} as any)
 const ApiBillingNextpayCallbackRoute =
   ApiBillingNextpayCallbackRouteImport.update({
     id: '/api/billing/nextpay/callback',
@@ -577,6 +583,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/saved': typeof ProjectPProjectIdSavedRoute
   '/p/$projectId/search-performance': typeof ProjectPProjectIdSearchPerformanceRoute
   '/p/$projectId/settings': typeof ProjectPProjectIdSettingsRouteWithChildren
+  '/p/$projectId/speed': typeof ProjectPProjectIdSpeedRoute
   '/api/billing/nextpay/callback': typeof ApiBillingNextpayCallbackRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
@@ -650,6 +657,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/sam': typeof ProjectPProjectIdSamRoute
   '/p/$projectId/saved': typeof ProjectPProjectIdSavedRoute
   '/p/$projectId/search-performance': typeof ProjectPProjectIdSearchPerformanceRoute
+  '/p/$projectId/speed': typeof ProjectPProjectIdSpeedRoute
   '/api/billing/nextpay/callback': typeof ApiBillingNextpayCallbackRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
@@ -733,6 +741,7 @@ export interface FileRoutesById {
   '/_project/p/$projectId/saved': typeof ProjectPProjectIdSavedRoute
   '/_project/p/$projectId/search-performance': typeof ProjectPProjectIdSearchPerformanceRoute
   '/_project/p/$projectId/settings': typeof ProjectPProjectIdSettingsRouteWithChildren
+  '/_project/p/$projectId/speed': typeof ProjectPProjectIdSpeedRoute
   '/api/billing/nextpay/callback': typeof ApiBillingNextpayCallbackRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
@@ -813,6 +822,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/saved'
     | '/p/$projectId/search-performance'
     | '/p/$projectId/settings'
+    | '/p/$projectId/speed'
     | '/api/billing/nextpay/callback'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
@@ -886,6 +896,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/sam'
     | '/p/$projectId/saved'
     | '/p/$projectId/search-performance'
+    | '/p/$projectId/speed'
     | '/api/billing/nextpay/callback'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
@@ -968,6 +979,7 @@ export interface FileRouteTypes {
     | '/_project/p/$projectId/saved'
     | '/_project/p/$projectId/search-performance'
     | '/_project/p/$projectId/settings'
+    | '/_project/p/$projectId/speed'
     | '/api/billing/nextpay/callback'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
@@ -1488,6 +1500,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectPProjectIdSettingsRouteImport
       parentRoute: typeof ProjectPProjectIdRouteRoute
     }
+    '/_project/p/$projectId/speed': {
+      id: '/_project/p/$projectId/speed'
+      path: '/speed'
+      fullPath: '/p/$projectId/speed'
+      preLoaderRoute: typeof ProjectPProjectIdSpeedRouteImport
+      parentRoute: typeof ProjectPProjectIdRouteRoute
+    }
     '/api/billing/nextpay/callback': {
       id: '/api/billing/nextpay/callback'
       path: '/api/billing/nextpay/callback'
@@ -1709,6 +1728,7 @@ interface ProjectPProjectIdRouteRouteChildren {
   ProjectPProjectIdSavedRoute: typeof ProjectPProjectIdSavedRoute
   ProjectPProjectIdSearchPerformanceRoute: typeof ProjectPProjectIdSearchPerformanceRoute
   ProjectPProjectIdSettingsRoute: typeof ProjectPProjectIdSettingsRouteWithChildren
+  ProjectPProjectIdSpeedRoute: typeof ProjectPProjectIdSpeedRoute
   ProjectPProjectIdIndexRoute: typeof ProjectPProjectIdIndexRoute
   ProjectPProjectIdReportsReportIdRoute: typeof ProjectPProjectIdReportsReportIdRoute
   ProjectPProjectIdReportsTemplatesRoute: typeof ProjectPProjectIdReportsTemplatesRoute
@@ -1739,6 +1759,7 @@ const ProjectPProjectIdRouteRouteChildren: ProjectPProjectIdRouteRouteChildren =
     ProjectPProjectIdSearchPerformanceRoute:
       ProjectPProjectIdSearchPerformanceRoute,
     ProjectPProjectIdSettingsRoute: ProjectPProjectIdSettingsRouteWithChildren,
+    ProjectPProjectIdSpeedRoute: ProjectPProjectIdSpeedRoute,
     ProjectPProjectIdIndexRoute: ProjectPProjectIdIndexRoute,
     ProjectPProjectIdReportsReportIdRoute:
       ProjectPProjectIdReportsReportIdRoute,

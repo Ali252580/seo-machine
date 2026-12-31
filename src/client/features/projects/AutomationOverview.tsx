@@ -1,4 +1,3 @@
-import { SpeedToday } from "../speed/SpeedToday";
 import { confirmUnbilled } from "@/serverFunctions/automation";
 import { useMutation } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
@@ -170,7 +169,6 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
               <ChevronLeft size={16} />
             </Link>
           </div>
-          <SpeedToday projectId={projectId} />
           {top.length > 0 && (
             <p className="mb-2 text-xs leading-6 text-base-content/70">
               برای مشاهدهٔ جزئیات، پیشنهاد را باز کنید. مشاهده رایگان است.

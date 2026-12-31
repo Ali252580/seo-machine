@@ -34,7 +34,13 @@ const op = z.discriminatedUnion("op", [
     consent: z.literal(true),
   }),
   z.object({ op: z.literal("preview") }),
-  z.object({ op: z.literal("quick"), page: ref }),
+  z.object({
+    op: z.literal("quick"),
+    page: ref,
+    device,
+    request: z.string().uuid(),
+    consent: z.literal(true),
+  }),
   z.object({
     op: z.literal("settings"),
     settings: schedule,
@@ -103,18 +109,21 @@ export const speedCommand = createServerFn({ method: "POST" })
       cmd = data.command;
     const c = await config();
     const now = Date.now();
-    if (cmd.op === "quick") {
-      const { quickCheck } =
-        await import("@/server/features/speed/directProbe");
-      await quickCheck(s, cmd.page);
-      return { id: cmd.page };
-    }
-    if (cmd.op === "run") {
+    if (cmd.op === "run" || cmd.op === "quick") {
       const inv = await catalog(s, await load(s));
       const page = inv.pages.find((p) => p.id === cmd.page);
-      if (!page) throw new AppError("NOT_FOUND");
-      if (!c.enabled && !c.crux) throw new AppError("FORBIDDEN");
-      const id = await update(s, (v) => manual(v, page, cmd, actor, now));
+      if (!page || inv.denied.has(cmd.page)) throw new AppError("NOT_FOUND");
+      if (cmd.op === "run" && !c.enabled && !c.crux)
+        throw new AppError("FORBIDDEN");
+      const id = await update(s, (v) =>
+        manual(
+          v,
+          page,
+          cmd.op === "quick" ? { ...cmd, quick: true, explicit: false } : cmd,
+          actor,
+          now,
+        ),
+      );
       waitUntil(
         withPgClient(() => drain(s, c, 3, true)).catch(() => undefined),
       );

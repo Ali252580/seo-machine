@@ -104,6 +104,36 @@ function measured(source: Source, index: Map<string, Shot>) {
         stats.join(" · "),
     );
   }
+  const seen = new Set<string>();
+  const fields = [...new Set(Object.values(source.lastField))].flatMap(
+    (id) => index.get(id)?.field ?? [],
+  );
+  for (const f of sort(fields, (a, b) => b.at.localeCompare(a.at))) {
+    const key = [f.scope, f.url, f.device].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const stats = (["lcp", "inp", "cls"] as const).map((m) => {
+      const result = f[m];
+      return (
+        metric(m) +
+        " " +
+        (result === null
+          ? "نمونهٔ ناکافی"
+          : value(m, result) + " (" + grade(result, m) + ")")
+      );
+    });
+    totals.push(
+      [
+        "CrUX",
+        f.device === "mobile" ? "موبایل" : "دسکتاپ",
+        f.scope === "page" ? "صفحه" : "کل سایت",
+        f.url,
+        date(f.start) + " تا " + date(f.end),
+        "صدک ۷۵",
+        ...stats,
+      ].join(" · "),
+    );
+  }
   return totals;
 }
 export function summarize(v: Source, shots: Shot[], now: number) {

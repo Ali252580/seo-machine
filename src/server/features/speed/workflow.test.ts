@@ -1,114 +1,23 @@
+import { vi, expect, it } from "vitest";
 import { lab, field, missing, json } from "./samples.test-utils";
-import type * as UrlPolicy from "@/server/lib/audit/url-policy";
-import type * as StorageModule from "./storage";
-import type * as JobsModule from "./jobs";
-import type * as RunnerModule from "./runner";
-import type * as ReportModule from "./report";
-import type * as ActionsModule from "./actions";
-import type * as ProviderModule from "./provider";
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
 import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import { defaults } from "@/shared/speed/model";
+  client,
+  fetchMock,
+  rows,
+  store,
+  jobs,
+  runner,
+  api,
+  actions,
+  provider,
+  scope,
+  now,
+  user,
+  show,
+} from "./workflow.test-utils";
 import { day } from "@/shared/speed/monitor";
-const client = createClient({ url: "file::memory:" });
-const db = drizzle(client);
-const fetchMock = vi.fn<typeof fetch>();
-const rows = vi.fn();
-vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
-vi.mock("@/server/features/accountAccess", () => ({
-  readRestrictions: async () => [],
-}));
-vi.mock("@/server/lib/posthog", () => ({
-  captureServerEvent: async () => undefined,
-}));
-vi.mock("@/server/features/content/pillarSearchConsole", () => ({
-  projectSearch: async () => ({ status: "connected", fetchRows: rows }),
-}));
-vi.mock("@/server/features/sam/automationJournal", () => ({
-  policyFor: async () => ({ mode: "shadow" }),
-}));
-vi.mock("@/server/lib/audit/url-policy", async (importOriginal) => ({
-  ...(await importOriginal<typeof UrlPolicy>()),
-  normalizeAndValidateStartUrl: async (url: string) => url,
-}));
-vi.mock("node:dns/promises", () => ({
-  lookup: async () => [{ address: "1.1.1.1" }],
-}));
-let store: typeof StorageModule,
-  jobs: typeof JobsModule,
-  runner: typeof RunnerModule,
-  api: typeof ReportModule,
-  actions: typeof ActionsModule,
-  provider: typeof ProviderModule;
-let scope: StorageModule.Scope;
-const now = Date.parse("2026-12-04T10:00Z");
-const user = {
-  userId: "u",
-  userEmail: "u@example.org",
-  organizationId: "org",
-  projectId: "p",
-};
+import { defaults } from "@/shared/speed/model";
 const root = "https://example.org/";
-const show = () => api.report({ projectId: "p" }, user, true);
-beforeAll(async () => {
-  vi.doMock("@/db", () => ({ db }));
-  vi.doMock("@/db/runBatch", () => ({
-    runBatch: async (fn: (tx: typeof db) => Promise<unknown>[]) => {
-      for (const task of fn(db)) await task;
-    },
-  }));
-  await client.executeMultiple(`
- CREATE TABLE project_context_sections(project_id TEXT,key TEXT,title TEXT,content TEXT,updated_at TEXT,updated_by TEXT,PRIMARY KEY(project_id,key));
- CREATE TABLE admin_locks(target TEXT PRIMARY KEY,stamp TEXT NOT NULL);
- CREATE TABLE projects(id TEXT PRIMARY KEY,organization_id TEXT,domain TEXT,archived_at TEXT);
- CREATE TABLE member(user_id TEXT,organization_id TEXT,role TEXT);
- CREATE TABLE user(id TEXT,email TEXT);
- CREATE TABLE gsc_connections(id TEXT,project_id TEXT,site_url TEXT,gsc_account_id TEXT,connected_by_user_id TEXT);
- CREATE TABLE project_key_pages(project_id TEXT,url TEXT);
- CREATE TABLE audits(id TEXT,project_id TEXT,started_at TEXT,status TEXT);
- CREATE TABLE audit_pages(id TEXT,audit_id TEXT,url TEXT,status_code INTEGER,redirect_url TEXT,robots_meta TEXT);
- CREATE TABLE audit_lighthouse_results(page_id TEXT,audit_id TEXT,strategy TEXT,performance_score INTEGER,lcp_ms REAL,cls REAL,r2_key TEXT,error_message TEXT);
- CREATE TABLE billing_customer_status(organization_id TEXT PRIMARY KEY,is_paying INTEGER,paid_plan_id TEXT,paid_plan_status TEXT,opening_credits INTEGER,credit_balance INTEGER,customer_json TEXT,synced_at TEXT,created_at TEXT,updated_at TEXT);
- CREATE TABLE billing_usage(id TEXT PRIMARY KEY,organization_id TEXT,user_id TEXT,project_id TEXT,feature TEXT,provider TEXT,raw_cost_micros INTEGER,charged_credits INTEGER,balance_after INTEGER,created_at TEXT);
- CREATE TABLE spend_holds(id TEXT PRIMARY KEY,org TEXT,actor TEXT,project TEXT,amount INTEGER,expires TEXT);
- CREATE TABLE spend_caps(id TEXT,org TEXT,scope TEXT,subject TEXT,amount INTEGER);
- INSERT INTO projects VALUES ('p','org','example.org',NULL),('other','org','other.org',NULL);
- INSERT INTO user VALUES ('u','u@example.org');
- INSERT INTO member VALUES ('u','org','owner');
- `);
-  store = await import("./storage");
-  jobs = await import("./jobs");
-  runner = await import("./runner");
-  api = await import("./report");
-  actions = await import("./actions");
-  provider = await import("./provider");
-}, 60000);
-beforeEach(async () => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(now);
-  vi.stubEnv("CRUX_API_KEY", "test-only-crux");
-  vi.stubEnv("PSI_API_KEY", "test-only-psi");
-  vi.stubGlobal("fetch", fetchMock);
-  fetchMock.mockReset();
-  await client.executeMultiple(`DELETE FROM project_context_sections;DELETE FROM admin_locks;DELETE FROM billing_usage;DELETE FROM spend_holds;DELETE FROM spend_caps;DELETE FROM gsc_connections;DELETE FROM project_key_pages;DELETE FROM audits;DELETE FROM audit_pages;DELETE FROM audit_lighthouse_results;
- DELETE FROM billing_customer_status;INSERT INTO billing_customer_status(organization_id,credit_balance) VALUES('org',30);UPDATE projects SET domain='example.org',archived_at=NULL WHERE id='p';UPDATE member SET role='owner';`);
-  scope = await store.scopeFor("p");
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
-afterAll(() => client.close());
 async function enqueue(explicit = true, request = "a") {
   const page = (await show()).pages[0];
   return store.update(scope, (v) =>
@@ -261,7 +170,7 @@ it("schedules just once despite two ticks, groups evidence, cancels and fences a
   await client.execute(
     "INSERT INTO gsc_connections VALUES ('a','p','sc-domain:example.org','g','u')",
   );
-  scope = await store.scopeFor("p");
+  const connectedScope = await store.scopeFor("p");
   rows.mockResolvedValue(
     [
       root + "a",
@@ -271,22 +180,22 @@ it("schedules just once despite two ticks, groups evidence, cancels and fences a
       root + "?token=test",
     ].map((url, i) => ({ keys: [url], clicks: 30 - i, impressions: i })),
   );
-  await store.update(scope, (v) =>
+  await store.update(connectedScope, (v) =>
     jobs.configure(v, { ...defaults, enabled: true, count: 2 }, "u", now),
   );
   vi.setSystemTime(now + day);
   const c = await provider.config();
   await Promise.all(
-    [1, 2].map(() => jobs.scheduleProject(scope, c, Date.now(), true)),
+    [1, 2].map(() => jobs.scheduleProject(connectedScope, c, Date.now(), true)),
   );
-  expect((await store.load(scope)).jobs).toHaveLength(2);
+  expect((await store.load(connectedScope)).jobs).toHaveLength(2);
   fetchMock
     .mockResolvedValueOnce(lab(0.63, false, root + "a"))
     .mockResolvedValueOnce(missing())
     .mockResolvedValueOnce(missing())
     .mockResolvedValueOnce(lab(0.64, false, root + "b"))
     .mockResolvedValueOnce(missing());
-  await runner.drain(scope, c);
+  await runner.drain(connectedScope, c);
   const result = await show();
   expect(result.weekly?.pages).toHaveLength(2);
   expect(result.groups).toHaveLength(1);
@@ -294,15 +203,15 @@ it("schedules just once despite two ticks, groups evidence, cancels and fences a
     shot: i.shot,
     finding: i.finding.id,
   }));
-  await actions.saveActions(scope, proof, "u");
-  await actions.saveActions(scope, proof, "u");
-  expect(await api.today(scope)).toHaveLength(2);
+  await actions.saveActions(connectedScope, proof, "u");
+  await actions.saveActions(connectedScope, proof, "u");
+  expect(await api.today(connectedScope)).toHaveLength(2);
   vi.setSystemTime(now + 8 * day);
-  await jobs.scheduleProject(scope, c, Date.now(), true);
-  await store.update(scope, (v) =>
+  await jobs.scheduleProject(connectedScope, c, Date.now(), true);
+  await store.update(connectedScope, (v) =>
     jobs.configure(v, { ...v.settings, enabled: false }, "u", Date.now()),
   );
-  await runner.drain(scope, c);
+  await runner.drain(connectedScope, c);
   expect(fetchMock).toHaveBeenCalledTimes(5);
   await client.execute("DELETE FROM gsc_connections");
   expect((await show()).actions).toEqual([]);

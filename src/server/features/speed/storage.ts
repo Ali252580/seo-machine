@@ -19,6 +19,7 @@ import {
   type Schedule,
   type Shot,
   type Field,
+  type Probe,
 } from "@/shared/speed/model";
 import { publicPage } from "./evidence";
 const root = "system:speed:v1";
@@ -34,6 +35,7 @@ export type Job = Pick<
 > & {
   actor: string;
   explicit: boolean;
+  quick?: boolean;
   due: number;
   lease?: string;
   expires?: number;
@@ -43,14 +45,7 @@ export type Job = Pick<
 };
 export type Control = {
   scope: string;
-  probes?: {
-    page: string;
-    at: string;
-    ms: number;
-    download: number;
-    bytes: number;
-    redirects: number;
-  }[];
+  probes?: (Probe & { page: string })[];
   probeAfter?: number;
   settings: Schedule;
   owner: string;

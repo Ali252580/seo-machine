@@ -1,4 +1,4 @@
-import { Link, useLocation, type LinkOptions } from "@tanstack/react-router";
+import { Link, type LinkOptions } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 
 const navItemBaseClass =
@@ -22,27 +22,17 @@ export function SidebarNavLink({
   onNavigate?: () => void;
   linkProps: LinkOptions;
 }) {
-  const location = useLocation();
-  const onSpeed =
-    location.hash === "speed" ||
-    (!location.hash &&
-      new URLSearchParams(location.searchStr).get("tab") === "speed");
-  const isReport = linkProps.to === "/p/$projectId/recommendations";
-  const isSpeedLink = linkProps.hash === "speed";
-  const highlight = !isReport || isSpeedLink === onSpeed;
   return (
     <Link
       onClick={onNavigate}
       activeOptions={{ exact: false, includeSearch: false }}
       {...linkProps}
       className={navItemClass}
-      activeProps={
-        highlight ? navItemActiveProps : { "aria-current": undefined }
-      }
+      activeProps={navItemActiveProps}
     >
       {({ isActive }: { isActive: boolean }) => (
         <>
-          {isActive && highlight ? (
+          {isActive ? (
             <div
               className="absolute inset-y-2.5 start-0 w-0.5 rounded-full bg-primary"
               aria-hidden="true"

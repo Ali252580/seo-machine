@@ -1,6 +1,4 @@
 import { publicPage } from "./evidence";
-import { load, update, type Scope } from "./storage";
-import { catalog } from "./inventory";
 import { AppError } from "@/server/lib/errors";
 
 export async function measureResponse(raw: string, domain: string) {
@@ -48,27 +46,4 @@ export async function measureResponse(raw: string, domain: string) {
     };
   }
   throw new AppError("INTERNAL_ERROR");
-}
-export async function quickCheck(s: Scope, page: string) {
-  const inv = await catalog(s, await load(s));
-  const chosen = inv.pages.find((p) => p.id === page);
-  if (!chosen || inv.denied.has(page)) throw new AppError("NOT_FOUND");
-  const now = Date.now();
-  const start = await update(s, (v) => {
-    if (
-      v.probes?.some((p) => p.page === page && Date.parse(p.at) > now - 60000)
-    )
-      return false;
-    if ((v.probeAfter ?? 0) > now) throw new AppError("CONFLICT");
-    v.probeAfter = now + 15000;
-    return true;
-  });
-  if (!start) return;
-  const result = await measureResponse(chosen.url, s.domain);
-  await update(s, (v) => {
-    v.probes = [
-      { ...result, page },
-      ...(v.probes ?? []).filter((p) => p.page !== page),
-    ].slice(0, 30);
-  });
 }

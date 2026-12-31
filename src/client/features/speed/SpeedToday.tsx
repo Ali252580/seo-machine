@@ -107,9 +107,7 @@ export function SpeedToday({
       {alerts > 0 && (
         <a
           className="link link-primary flex min-h-11 items-center"
-          href={
-            "/p/" + encodeURIComponent(projectId) + "/recommendations#speed"
-          }
+          href={"/p/" + encodeURIComponent(projectId) + "/speed"}
         >
           {alerts.toLocaleString("fa-IR")} هشدار باز کندی ·{" "}
           {(q.data?.unread ?? 0).toLocaleString("fa-IR")} خوانده‌نشده · مشاهدهٔ

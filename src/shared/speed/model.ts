@@ -97,7 +97,16 @@ export type Failure =
   | "disabled"
   | "cooldown";
 export type Issue = { code: Failure; retry?: string };
+export type Probe = {
+  ms: number;
+  download: number;
+  bytes: number;
+  redirects: number;
+  at: string;
+};
 export type Outcome = {
+  quick?: boolean;
+  probe?: Probe;
   charged?: number;
   lab?: Lab;
   field?: Field;
@@ -237,12 +246,10 @@ export const speedHref = (
 ) =>
   "/p/" +
   encodeURIComponent(project) +
-  "/recommendations?" +
+  "/speed?" +
   new URLSearchParams({
-    tab: "speed",
     pageId: page,
     device,
     ...(shot ? { shot } : {}),
     ...(finding ? { finding } : {}),
-  }) +
-  "#speed";
+  });

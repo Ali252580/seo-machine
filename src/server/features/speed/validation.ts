@@ -56,7 +56,9 @@ const field = z.object({
   cls: metric,
   inp: metric,
 });
+const probe = z.object({ at: str, ms: n, download: n, bytes: n, redirects: n });
 const job = z.object({
+  quick: flag.optional(),
   id: str,
   page,
   device,
@@ -92,6 +94,7 @@ const issue = z.object({
 });
 export const sampleSchema: z.ZodType<Shot> = job.extend({
   charged: n.optional(),
+  probe: probe.optional(),
   lab: lab.optional(),
   field: field.optional(),
   labError: issue.optional(),
@@ -103,16 +106,7 @@ const map = z.record(str, str);
 export const controlSchema: z.ZodType<Control> = z.object({
   scope: str,
   probes: z
-    .array(
-      z.object({
-        page: str,
-        at: str,
-        ms: n,
-        download: n,
-        bytes: n,
-        redirects: n,
-      }),
-    )
+    .array(probe.extend({ page: str }))
     .max(30)
     .optional(),
   probeAfter: n.optional(),

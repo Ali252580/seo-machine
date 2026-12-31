@@ -92,7 +92,10 @@ async function settle(actor: Actor, j: Job) {
     speedTest: true,
     monthlyRemaining: 1,
     costUsd: 0,
-    properties: { provider: "pagespeed", strategy: j.device },
+    properties: {
+      provider: j.quick ? "direct_speed" : "pagespeed",
+      strategy: j.device,
+    },
   });
   return (await paid(j)) ?? 0;
 }
@@ -110,6 +113,7 @@ const base = (j: Job) => ({
   at: j.at,
   device: j.device,
   week: j.week,
+  quick: j.quick,
   kind: j.kind,
 });
 async function finish(s: Scope, j: Job, o: Outcome, v: Control) {
@@ -118,7 +122,12 @@ async function finish(s: Scope, j: Job, o: Outcome, v: Control) {
   const result: Shot = {
     ...base(j),
     ...o,
-    phase: j.phase === "cancelled" ? "cancelled" : phase(o),
+    phase:
+      j.phase === "cancelled"
+        ? "cancelled"
+        : j.quick && o.probe
+          ? "complete"
+          : phase(o),
   };
   await saveShot(s, result);
   await attachEvidence(s, result);
@@ -126,6 +135,11 @@ async function finish(s: Scope, j: Job, o: Outcome, v: Control) {
     if (!st.jobs.some((x) => x.id === j.id && x.lease === j.lease)) return;
     st.jobs = st.jobs.filter((x) => x.id !== j.id);
     st.recent[k] = [j.id, ...(st.recent[k] ?? [])].slice(0, 8);
+    if (result.probe)
+      st.probes = [
+        { ...result.probe, page: j.page.id },
+        ...(st.probes ?? []).filter((p) => p.page !== j.page.id),
+      ].slice(0, 30);
     if (result.lab) st.lastLab[k] = j.id;
     if (result.field) st.lastField[k] = j.id;
     const week = j.week ?? weekAt(Date.now(), st.settings.zone);
@@ -166,6 +180,40 @@ async function defer(s: Scope, j: Job, o: Outcome) {
     active.due = Date.now() + 15000;
   });
 }
+async function executeQuick(
+  s: Scope,
+  j: Job,
+  c: Config,
+  actor: Actor,
+  { stage, alive }: { stage: Shot | undefined; alive: () => Promise<boolean> },
+): Promise<Outcome> {
+  const ctx = { id: s.id, caps: c.caps, alive };
+  const out: Outcome = {};
+  if (stage?.probe) {
+    out.probe = stage.probe;
+    out.charged = stage.charged;
+  } else {
+    if (!(await reserve(actor, j).catch(() => false)))
+      return { labError: { code: "credit" } };
+    const { measureResponse } = await import("./directProbe");
+    try {
+      out.probe = await measureResponse(j.page.url, s.domain);
+    } catch {
+      return { labError: { code: "temporary" } };
+    }
+  }
+  if (!(await alive())) return { labError: { code: "blocked" } };
+  if (out.charged === undefined) {
+    await saveShot(s, { ...base(j), ...out, phase: "running" });
+    try {
+      out.charged = await settle(actor, j);
+    } catch {
+      return { labError: { code: "credit" } };
+    }
+  }
+  if (c.crux) Object.assign(out, await fieldRequest(ctx, c, s, j));
+  return out;
+}
 async function execute(s: Scope, j: Job, v: Control, c: Config, actor: Actor) {
   const k = slot(j.page.id, j.device);
   const alive = async () =>
@@ -175,6 +223,7 @@ async function execute(s: Scope, j: Job, v: Control, c: Config, actor: Actor) {
   const ctx = { id: s.id, caps: c.caps, alive };
   const prev = await shots(s, [j.id, v.lastLab[k]]);
   const stage = prev.find((x) => x.id === j.id);
+  if (j.quick) return executeQuick(s, j, c, actor, { stage, alive });
   const cached = prev.find((x) => x.id === v.lastLab[k])?.lab;
   const out: Outcome = {};
   if (stage?.lab) {
