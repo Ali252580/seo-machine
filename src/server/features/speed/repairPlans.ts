@@ -1,3 +1,5 @@
+import { photoLink, photoSources } from "./reportPhotos";
+import { photoUrl } from "@/shared/speed/photo";
 import type { SlowSummary } from "@/shared/speed/summary";
 import {
   orderedIssues,
@@ -12,12 +14,15 @@ type Group = ReturnType<typeof orderedIssues>[number];
 const fa = (n: number) => n.toLocaleString("fa-IR");
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 
-function problem(g: Group, i: number) {
+function problem(g: Group, i: number, page: string, urls: string[]) {
   const evidence = g.items
     .map((f) => {
       const amount = savings(f);
+      const url = photoUrl(page, f);
       return (
-        '<div><bdi dir="ltr">' +
+        "<div>" +
+        (url ? photoLink(url, urls.indexOf(url)) : "") +
+        '<bdi dir="ltr">' +
         esc(f.resource) +
         "</bdi>" +
         (amount ? "کاهش احتمالی " + esc(amount) : "") +
@@ -27,17 +32,29 @@ function problem(g: Group, i: number) {
     })
     .join("");
   return (
-    '<div class="repair-item"><div class="repair-title"><strong>' +
-    fa(i + 1) +
-    " · " +
-    esc(g.place) +
-    "</strong><span>اولویت " +
-    priorityLabels[g.rank] +
-    "</span></div><p>" +
-    esc(g.title) +
-    '</p><p class="repair-action">' +
-    esc(g.action) +
-    "</p><details><summary>روش رفع و محل دقیق</summary><p>" +
+    '<div class="repair-item">' +
+    (i === 0
+      ? '<div class="repair-title"><strong>' +
+        esc(g.place) +
+        " · " +
+        esc(g.title) +
+        "</strong><span>اولویت " +
+        priorityLabels[g.rank] +
+        '</span></div><p class="repair-action">' +
+        esc(g.action) +
+        "</p>"
+      : "") +
+    "<details><summary>" +
+    (i === 0
+      ? "روش رفع و محل دقیق"
+      : fa(i + 1) +
+        " · " +
+        esc(g.place) +
+        " · " +
+        esc(g.title) +
+        " · اولویت " +
+        priorityLabels[g.rank]) +
+    "</summary><p>" +
     esc(g.cause) +
     "</p><small>" +
     esc(g.reason) +
@@ -50,7 +67,7 @@ function problem(g: Group, i: number) {
     "</p></details></div>"
   );
 }
-function card(plan: Plan, budget: number) {
+function card(plan: Plan, budget: number, urls: string[]) {
   const { lab, url } = plan;
   const list = orderedIssues(lab);
   const device = lab.device === "mobile" ? "موبایل" : "دسکتاپ";
@@ -72,7 +89,7 @@ function card(plan: Plan, budget: number) {
   let left = budget - bytes(head) - 450;
   const items = [];
   for (const [i, group] of list.entries()) {
-    const item = problem(group, i);
+    const item = problem(group, i, lab.url, urls);
     const size = bytes(item);
     if (size > left) break;
     left -= size;
@@ -103,8 +120,9 @@ export function repairPlans(plans: SlowSummary["plans"], available: number) {
   const first =
     '<section class="repair-plans"><h4>رفع مشکلات سرعت به ترتیب اولویت</h4>';
   const budget = Math.floor((available - bytes(first) - 20) / plans.length);
+  const urls = photoSources(plans);
   const html =
-    first + plans.map((p) => card(p, budget)).join("") + "</section>";
+    first + plans.map((p) => card(p, budget, urls)).join("") + "</section>";
   if (bytes(html) <= available) return html;
   return available > 300
     ? "<p>برای بررسی علت کندی هر صفحه، بخش سرعت سایت را باز کنید.</p>"

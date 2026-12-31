@@ -97,15 +97,15 @@ export function ReportCards({
             <p className="sp-muted">
               امتیاز عملکرد · {deviceName(r.device)} · {when(lab.at)}
             </p>
-            {lab.version && (
-              <p className="sp-muted">
-                نسخهٔ Lighthouse <bdi>{lab.version}</bdi>
-              </p>
-            )}
             <details>
               <summary>
-                جزئیات آزمایش <ChevronDown size={16} aria-hidden />
+                جزئیات عملکرد <ChevronDown size={16} aria-hidden />
               </summary>
+              {lab.version && (
+                <p className="sp-muted">
+                  نسخهٔ Lighthouse <bdi>{lab.version}</bdi>
+                </p>
+              )}
               <dl className="sp-detail">
                 {(["fcp", "tbt", "cls", "si"] as const).map(
                   (m) => lab[m] !== null && <Metric m={m} n={lab[m]} key={m} />,
@@ -159,18 +159,23 @@ export function ReportCards({
                 {short(f.start)} تا {short(f.end)}
               </p>
               <p>{fieldExplanation(f.lcp)}</p>
-              <dl className="sp-vitals">
-                {(["lcp", "inp", "cls"] as const).map((m) => (
-                  <Metric key={m} m={m} n={f[m]} field />
-                ))}
-              </dl>
+              <details>
+                <summary>
+                  جزئیات تجربهٔ کاربران <ChevronDown size={16} aria-hidden />
+                </summary>
+                <dl className="sp-vitals">
+                  {(["lcp", "inp", "cls"] as const).map((m) => (
+                    <Metric key={m} m={m} n={f[m]} field />
+                  ))}
+                </dl>
 
-              {f.inp === null && f.lcp !== null && f.cls !== null && (
-                <p>
-                  دادهٔ تعامل کافی نیست. ارزیابی با LCP و CLS انجام شده است.
-                </p>
-              )}
-              <p className="sp-muted">منبع داده‌ها · Chrome UX Report</p>
+                {f.inp === null && f.lcp !== null && f.cls !== null && (
+                  <p>
+                    دادهٔ تعامل کافی نیست. ارزیابی با LCP و CLS انجام شده است.
+                  </p>
+                )}
+                <p className="sp-muted">منبع داده‌ها · Chrome UX Report</p>
+              </details>
             </>
           ) : (
             <p className="sp-empty">
@@ -179,11 +184,6 @@ export function ReportCards({
                 : r.crux
                   ? "هنوز گزارشی از کاربران واقعی دریافت نشده است."
                   : "برای این نمونه دادهٔ کاربران واقعی ثبت نشده است."}
-            </p>
-          )}
-          {r.crux && (
-            <p className="sp-muted">
-              دورهٔ ۲۸ روزهٔ کاربران واقعی با بازآزمایی فوری تغییر نمی‌کند.
             </p>
           )}
           {r.page && !archive && (

@@ -545,3 +545,21 @@ footer {
     display: none;
   }
 }
+
+.repair-more .repair-item {
+  margin: 0;
+  padding: 0;
+}
+.repair-photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+.repair-page .repair-item {
+  padding-top: 0.25rem;
+  margin-top: 0.35rem;
+}
+.repair-page .repair-item summary {
+  line-height: 1.7;
+}

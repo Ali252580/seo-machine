@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { diagnose, orderedIssues, noEvidence } from "@/shared/speed/diagnosis";
 import { fieldExplanation, type Finding, type Lab } from "@/shared/speed/model";
 import { repairPlans } from "./repairPlans";
@@ -77,4 +77,44 @@ it("keeps per-page actions separate, escapes file names and stays within the out
   expect(
     new TextEncoder().encode(repairPlans(plans, 1400)).length,
   ).toBeLessThanOrEqual(1400);
+});
+
+const loadPicture = vi.hoisted(() => vi.fn());
+vi.mock("@/server/lib/audit/node-fetch", () => ({
+  nodePageFetch: loadPicture,
+}));
+it("isolates the tested host and embeds a picture only once without weakening report restrictions", async () => {
+  const { embedPhotos } = await import("./reportPhotos");
+  const { photoUrl } = await import("@/shared/speed/photo");
+  const findings = [
+    issue("image", "/a.webp"),
+    issue("image", "https://other.org/b.webp"),
+    issue("image", "//host/a.webp"),
+    issue("image", "/a.webp?private"),
+    issue("js", "/b.jpg"),
+  ];
+  const plans = [
+    { url: lab.url, lab: { ...lab, findings } },
+    { url: lab.url, lab: { ...lab, device: "desktop" as const, findings } },
+  ];
+  expect(findings.map((f) => photoUrl(lab.url, f))).toEqual([
+    "https://example.org/a.webp",
+    null,
+    null,
+    null,
+    null,
+  ]);
+  const source =
+    "<html><head></head><body>" + repairPlans(plans, 100000) + "</body></html>";
+  loadPicture.mockResolvedValueOnce(
+    new Response("RIFF1234WEBP5678", {
+      headers: { "content-type": "image/webp" },
+    }),
+  );
+  const result = await embedPhotos(source, plans, "example.org");
+  expect(loadPicture).toHaveBeenCalledTimes(1);
+  expect(result.match(/data:image\/webp/g)).toHaveLength(1);
+  expect(result.match(/class="repair-photo pic-0"/g)).toHaveLength(2);
+  loadPicture.mockRejectedValueOnce(new Error("timeout"));
+  expect(await embedPhotos(source, plans, "example.org")).toBe(source);
 });

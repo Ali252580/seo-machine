@@ -1,3 +1,4 @@
+import { embedPhotos } from "../../speed/reportPhotos";
 import { ReportService } from "./ReportService";
 import { ReportRepository } from "../repositories/ReportRepository";
 import { collectFinal, type FinalContext } from "../finalSources";
@@ -19,6 +20,8 @@ export async function createFinal(ctx: FinalContext, fresh = false) {
     parts,
     speed,
   );
+  if (speed?.plans?.length)
+    doc.html = await embedPhotos(doc.html, speed.plans, scope.domain);
   const name =
     doc.title +
     " · " +
