@@ -1,7 +1,7 @@
 import type { readSpeed, SpeedOp } from "@/serverFunctions/speed";
 import { formatPersianDate } from "@/shared/format";
 import type { Device, Phase, Issue } from "@/shared/speed/model";
-import { errors } from "@/shared/speed/model";
+import { errors, labValue } from "@/shared/speed/model";
 export type Report = Awaited<ReturnType<typeof readSpeed>>;
 export type Send = (command: SpeedOp) => void;
 export type View = { projectId: string; r: Report; send: Send; busy: boolean };
@@ -17,13 +17,7 @@ export const short = (t?: string | null) =>
     : "—";
 export const deviceName = (d: Device) => (d === "mobile" ? "موبایل" : "دسکتاپ");
 export const value = (m: string, n: number | null | undefined) =>
-  n == null
-    ? "—"
-    : m === "cls" || m === "score"
-      ? fa(n)
-      : m === "inp" || m === "tbt"
-        ? fa(n) + " میلی‌ثانیه"
-        : fa(n / 1000) + " ثانیه";
+  n == null ? "—" : m === "score" ? fa(n) : labValue(m, n);
 export const hint: Record<string, string> = {
   lcp: "زمان نمایش محتوای اصلی",
   fcp: "نمایش اولین محتوا",

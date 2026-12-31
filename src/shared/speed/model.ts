@@ -66,6 +66,15 @@ export type Finding = {
   priority: number;
   auditKey: string;
 };
+export function labValue(metric: string, n: number) {
+  if (metric === "cls")
+    return n.toLocaleString("fa-IR", { maximumFractionDigits: 4 });
+  if (metric === "tbt" || metric === "inp")
+    return Math.round(n).toLocaleString("fa-IR") + " میلی‌ثانیه";
+  return (
+    (n / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 2 }) + " ثانیه"
+  );
+}
 export type Lab = {
   device: Device;
   engine: "psi" | "audit";

@@ -2,6 +2,7 @@ import { sort } from "remeda";
 import {
   type Shot,
   type Lab,
+  labValue,
   type Alert,
   type Device,
   type Round,
@@ -85,10 +86,7 @@ function psiReading(l: Lab) {
     date(l.at),
     "امتیاز عملکرد " + fa(l.score) + " از ۱۰۰",
     ...(["lcp", "cls", "fcp", "tbt", "si"] as const).map(
-      (m) =>
-        m.toUpperCase() +
-        " " +
-        (l[m] === null ? "—" : fa(l[m]) + (m === "cls" ? "" : " میلی‌ثانیه")),
+      (m) => m.toUpperCase() + " " + (l[m] === null ? "—" : labValue(m, l[m])),
     ),
   ].join(" · ");
 }

@@ -164,7 +164,11 @@ function Notice({ r }: { r: Report }) {
         <div className="sp-note">
           <strong>
             {l.quick ? "سنجش سریع" : "بررسی با PageSpeed"} ·{" "}
-            {phaseText[l.phase]}
+            {l.phase === "partial" &&
+            l.lab?.engine === "psi" &&
+            l.fieldError?.code === "missing"
+              ? "موفق · دادهٔ کاربران Chrome کافی نیست"
+              : phaseText[l.phase]}
           </strong>{" "}
           · {when(l.at)}
           {l.cached
