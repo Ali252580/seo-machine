@@ -1,3 +1,4 @@
+import { IRAN_LOCATION_CODE } from "@/shared/keyword-locations";
 import {
   Bookmark,
   Bot,
@@ -154,7 +155,8 @@ const synonyms: Record<string, string> = {
   saved: "فهرست علاقه مندی ذخیره",
   clusters: "لینک داخلی پیلار کلاستر خوشه",
   "quick-wins": "رشد سریع سرچ کنسول فرصت کلیک بهینه سازی GSC",
-  "search-performance": "گوگل تحلیل سرچ کنسول GSC کلیک نمایش regex",
+  "search-performance":
+    "گوگل تحلیل سرچ کنسول GSC کلیک نمایش regex نمای کلی دامنه",
   "live-rank": "جایگاه خودکار رتبه زنده گوگل live rank",
   "rank-tracking": "افت جایگاه رتبه رقبا موبایل دسکتاپ serp",
   domain: "ترافیک سایت دامنه رقیب",
@@ -178,6 +180,7 @@ export function getProjectNavGroups(
   projectId: string,
   liveRankEnabled = false,
   visibility = false,
+  marketCode: number = IRAN_LOCATION_CODE,
 ) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
@@ -209,7 +212,10 @@ export function getProjectNavGroups(
         byPath("/p/$projectId/quick-wins"),
         byPath("/p/$projectId/rank-tracking"),
         ...(liveRankEnabled ? [byPath("/p/$projectId/live-rank")] : []),
-        byPath("/p/$projectId/domain"),
+        // The Iran overview duplicates the 28-day Search Console totals.
+        ...(marketCode === IRAN_LOCATION_CODE
+          ? []
+          : [byPath("/p/$projectId/domain")]),
       ],
     },
     {

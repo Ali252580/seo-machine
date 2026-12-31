@@ -18,6 +18,7 @@ import { hasOrgPermission } from "@/lib/org-permissions";
 import { getProjects, setProjectWebsite } from "@/serverFunctions/projects";
 import { markDashboardCompetitorClicked } from "@/serverFunctions/dashboard";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
+import { IRAN_LOCATION_CODE } from "@/shared/keyword-locations";
 import { parseResearchTarget } from "@/shared/researchScope";
 
 const projectPrompt = `در SEO Machine برای هر سایت یک پروژه بساز. ابتدا پروژه‌های موجود را بررسی کن و پروژهٔ تکراری نساز. کشور و زبان هر سایت را تنظیم کن و اگر اطلاعاتی کم است از من بپرس.
@@ -42,9 +43,10 @@ export function DashboardSetupAction({
   const projects = useQuery({
     queryKey: ["projects"],
     queryFn: () => getProjects(),
-    enabled: step === "domain",
+    enabled: step === "domain" || step === "competitor",
   });
   const project = projects.data?.find((item) => item.id === projectId);
+  const iran = project?.locationCode === IRAN_LOCATION_CODE;
   const competitor = useMutation({
     mutationFn: () => markDashboardCompetitorClicked({ data: { projectId } }),
     onSuccess: async () => {
@@ -52,7 +54,13 @@ export function DashboardSetupAction({
         queryKey: ["dashboardActivation", projectId],
       });
       onComplete();
-      void navigate({ to: "/p/$projectId/domain", params: { projectId } });
+      if (iran)
+        void navigate({
+          to: "/p/$projectId/recommendations",
+          hash: "seo-skill-results",
+          params: { projectId },
+        });
+      else void navigate({ to: "/p/$projectId/domain", params: { projectId } });
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
@@ -107,15 +115,17 @@ export function DashboardSetupAction({
     return (
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-base-content/65">
-          کلمات و بک‌لینک‌های رقیب را بررسی کنید.
+          {iran
+            ? "برای پیدا کردن و مقایسهٔ رقبا، بخش «رقبا» را در خودکارسازی سئو باز کنید."
+            : "ترافیک تخمینی، کلمات و صفحات رقیب را بررسی کنید."}
         </p>
         <button
           type="button"
           className="btn btn-primary btn-sm"
-          disabled={competitor.isPending}
+          disabled={competitor.isPending || projects.isPending}
           onClick={() => competitor.mutate()}
         >
-          بررسی دامنه
+          {iran ? "بررسی رقبا" : "بررسی دامنه"}
         </button>
       </div>
     );

@@ -25,6 +25,7 @@ import {
   getProjectNavGroups,
   menuTerms,
 } from "@/client/navigation/items";
+import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import { SamSidebarPanel } from "@/client/features/sam/SamSidebarPanel";
 import { ThemePreferenceMenuItems } from "@/client/components/ThemePreferenceMenuItems";
@@ -59,12 +60,10 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   const samAllowed = !blocked.includes("sam");
   const liveAccess = useLiveAccess(!!projectId);
   const av = useVisibility(projectId, accountId, blocked);
+  const market = useProjectMarket(projectId)?.locationCode;
+  const live = liveAccess.isSuccess && liveAccess.data;
   const navGroups = projectId
-    ? getProjectNavGroups(
-        projectId,
-        liveAccess.isSuccess && liveAccess.data,
-        av,
-      )
+    ? getProjectNavGroups(projectId, live, av, market)
     : [connectNavGroup];
   const navigate = useNavigate();
   const location = useLocation();
