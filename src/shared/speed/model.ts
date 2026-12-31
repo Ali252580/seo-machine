@@ -234,7 +234,7 @@ export const errors: Record<Failure, string> = {
   blocked: "صفحه یا دسترسی این پروژه معتبر نیست",
   cancelled: "پایش متوقف شد",
   expired: "مهلت اجرای این نوبت پایان یافت",
-  disabled: "بررسی آزمایشگاهی در این محیط غیرفعال است",
+  disabled: "بررسی با PageSpeed غیرفعال است",
   cooldown: "از تست قبلی باید دست‌کم ۵ دقیقه بگذرد",
 };
 export const speedHref = (

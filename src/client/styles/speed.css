@@ -15,17 +15,18 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-.speed :where(h2, h3, h4) {
+.speed :where(h1, h2, h3, h4) {
   font-weight: 700;
   font-size: 1rem;
   display: flex;
   align-items: center;
   gap: 0.55rem;
 }
+.speed h1,
 .speed h2 {
   font-size: 1.35rem;
 }
-.speed :is(h3, h2) svg,
+.speed :is(h1, h3, h2) svg,
 .sp-week > summary > svg:first-child {
   color: var(--color-primary);
 }
@@ -276,6 +277,9 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+}
+.sp-cards > :last-child:nth-child(3) {
+  grid-column: 1 / -1;
 }
 .sp-score,
 .sp-vitals,

@@ -172,6 +172,16 @@ export function snapshotView(html: string, trends?: Trends | null) {
       );
       $("main>div[dir=rtl]>p").each((_, el) => {
         const parts = $(el).text().split(" · ");
+        if (parts[0] === "پوشش CrUX" && parts.length === 4) {
+          crux.append(
+            $("<section>").append(
+              $("<strong>").text(parts[1] + " · " + parts[2]),
+              $("<p>").text(parts[3]),
+            ),
+          );
+          $(el).remove();
+          return;
+        }
         if (parts.length !== 9 || parts[0] !== "CrUX" || parts[5] !== "صدک ۷۵")
           return;
         const data = $("<section>");

@@ -44,7 +44,28 @@ export function combinedSummary(
     (p) => pages.has(p.page) && !inv.denied.has(p.page),
   );
   if (!latest) return summary;
-  const path = new URL(pages.get(latest.page)!.url).pathname;
+  const measuredUrl = pages.get(latest.page)!.url;
+  const { pathname: path, origin } = new URL(measuredUrl);
+  const coverage = (["mobile", "desktop"] as const).flatMap((device) => {
+    const page = v.fieldCache[digest([measuredUrl, device])];
+    const site = v.fieldCache[digest([origin, device])];
+    if (
+      !page?.missing ||
+      !site?.missing ||
+      Math.min(Date.parse(page.at), Date.parse(site.at)) <
+        Date.parse(latest.at) - 86400000
+    )
+      return [];
+    return [
+      "پوشش CrUX · " +
+        (device === "mobile" ? "موبایل" : "دسکتاپ") +
+        " · " +
+        new Date(page.at).toLocaleDateString("fa-IR", {
+          timeZone: "Asia/Tehran",
+        }) +
+        " · گوگل برای این صفحه و کل سایت نمونهٔ کافی از کاربران منتشر نکرده است.",
+    ];
+  });
   const title = path === "/" ? "صفحهٔ اصلی" : path;
   const label =
     "سنجش مستقیم " +
@@ -57,7 +78,15 @@ export function combinedSummary(
     new Date(latest.at).toLocaleDateString("fa-IR", {
       timeZone: "Asia/Tehran",
     });
-  if (summary) return { ...summary, readings: [...summary.readings, label] };
+  if (summary)
+    return {
+      ...summary,
+      latest:
+        !summary.latest || latest.at > summary.latest
+          ? latest.at
+          : summary.latest,
+      readings: [...summary.readings, label, ...coverage],
+    };
   return {
     headline: "سنجش مستقیم پاسخ سرور",
     quality: label,
@@ -66,6 +95,7 @@ export function combinedSummary(
     weekly: "",
     rows: [],
     readings: [
+      ...coverage,
       "سنجش از سرور SEO Machine انجام شد. این عدد زمان بارگذاری کامل در مرورگر کاربران نیست.",
     ],
     open: 0,

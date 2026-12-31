@@ -96,7 +96,7 @@ function measured(source: Source, index: Map<string, Shot>) {
       ];
     });
     totals.push(
-      "میانهٔ آزمایشگاهی " +
+      "میانهٔ نتایج شبیه‌سازی‌شدهٔ " +
         (device === "mobile" ? "موبایل" : "دسکتاپ") +
         " در " +
         fa(labs.length) +
@@ -182,7 +182,7 @@ export function summarize(v: Source, shots: Shot[], now: number) {
         shot: id,
         at: lab.at,
         state: "weak",
-        detail: "آزمایشگاه · " + weak.join(" · "),
+        detail: "بارگذاری شبیه‌سازی‌شده · " + weak.join(" · "),
       });
   }
   const lastFields = new Set(Object.values(v.lastField));

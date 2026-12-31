@@ -77,3 +77,23 @@ it("does not charge a failed direct check, a retry or an empty wallet", async ()
   expect(probe).toHaveBeenCalledTimes(2);
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+it("reports a confirmed CrUX coverage gap without inventing metrics or billing twice", async () => {
+  probe.mockResolvedValueOnce({
+    ms: 800,
+    download: 1300,
+    bytes: 100,
+    redirects: 0,
+    at: new Date(now).toISOString(),
+  });
+  fetchMock.mockResolvedValueOnce(missing()).mockResolvedValueOnce(missing());
+  await quick("missing");
+  await runner.drain(scope, await provider.config());
+  const result = await show();
+  expect(result.balance).toBe(29);
+  expect(result.field).toBeUndefined();
+  expect(result.summary?.readings.join(" ")).toContain("پوشش CrUX · موبایل");
+  expect(result.summary?.readings.join(" ")).not.toContain("LCP");
+  const { projectSummary } = await import("./summary");
+  expect(await projectSummary("p")).toEqual(result.summary);
+});

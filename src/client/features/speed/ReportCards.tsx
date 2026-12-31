@@ -1,4 +1,4 @@
-import { Activity, FlaskConical, ChevronDown } from "lucide-react";
+import { Activity, Gauge, ChevronDown } from "lucide-react";
 import { grade, scoreLabel, verdict, type Lab } from "@/shared/speed/model";
 import { comparable } from "@/shared/speed/monitor";
 import {
@@ -54,8 +54,8 @@ export function ReportCards({
       <section className="sp-box">
         <header>
           <h3>
-            <FlaskConical size={19} aria-hidden />
-            تست آزمایشگاهی
+            <Gauge size={19} aria-hidden />
+            عملکرد صفحه
           </h3>
           <span>
             {lab?.engine === "audit"
@@ -114,7 +114,7 @@ export function ReportCards({
           <>
             <p className="sp-empty">
               {!r.enabled
-                ? "تست آزمایشگاهی در این محیط غیرفعال است."
+                ? "بررسی با PageSpeed غیرفعال است."
                 : "برای این صفحه و دستگاه امتیازی ثبت نشده است."}
             </p>
             {r.page && (

@@ -44,7 +44,7 @@ function RunButton({
   const label = quick
     ? "سنجش سریع"
     : !r.current?.lab
-      ? "شروع بررسی"
+      ? "بررسی با PageSpeed"
       : r.current.lab.engine === "audit"
         ? "بررسی جزئیات"
         : "بازآزمایی همین صفحه";
@@ -63,7 +63,7 @@ function RunButton({
         onClick={() => modal.current?.showModal()}
       >
         <RefreshCw size={16} aria-hidden />
-        {label === "شروع بررسی" ? "تست آزمایشگاهی" : label}
+        {label}
       </button>
       {cooldown && <small>نوبت مجاز بعدی {when(r.retryAt)}</small>}
       <dialog ref={modal} className="modal" aria-labelledby={confirmId}>
@@ -93,7 +93,7 @@ function RunButton({
               <p className="sp-muted">
                 {quick
                   ? "زمان پاسخ سرور و دریافت HTML اندازه‌گیری می‌شود. "
-                  : "سرعت صفحه در آزمایشگاه گوگل سنجیده می‌شود. "}
+                  : "گوگل بارگذاری صفحه را روی دستگاه انتخابی شبیه‌سازی می‌کند. "}
                 {(!quick || r.crux) &&
                   "نشانی عمومی صفحه به گوگل ارسال می‌شود. "}
                 {r.crux &&
@@ -128,7 +128,7 @@ function RunButton({
                   });
               }}
             >
-              شروع تست
+              شروع بررسی
             </button>
             <button
               type="button"
@@ -163,7 +163,8 @@ function Notice({ r }: { r: Report }) {
       {!j && l && l.lab?.engine !== "audit" && (
         <div className="sp-note">
           <strong>
-            {l.quick ? "سنجش سریع" : "تست آزمایشگاهی"} · {phaseText[l.phase]}
+            {l.quick ? "سنجش سریع" : "بررسی با PageSpeed"} ·{" "}
+            {phaseText[l.phase]}
           </strong>{" "}
           · {when(l.at)}
           {l.cached
@@ -173,7 +174,7 @@ function Notice({ r }: { r: Report }) {
               : null}
           {l.labError && (
             <p>
-              {l.quick ? "سنجش سریع" : "آزمایشگاه"} · {explain(l.labError)}
+              {l.quick ? "سنجش سریع" : "PageSpeed"} · {explain(l.labError)}
             </p>
           )}
           {l.fieldError && r.field && <p>CrUX · {explain(l.fieldError)}</p>}
@@ -262,10 +263,10 @@ export function SpeedPanel({
       data-ph-mask=""
     >
       <header>
-        <h2>
+        <h1>
           <Gauge size={23} aria-hidden />
           سرعت سایت
-        </h2>
+        </h1>
         <span>
           {fa(r.covered)} از {fa(r.pages.length)} صفحهٔ شناخته‌شده دارای نتیجه
         </span>
