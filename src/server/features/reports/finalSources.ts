@@ -330,7 +330,7 @@ export async function collectFinal(c: FinalContext, fresh = false) {
   const parts = await Promise.all([
     withSpeed
       ? safe("سرعت سایت", async () => {
-          const s = await projectSummary(id);
+          const s = await projectSummary(id, true);
           speed = s;
           if (!s)
             return [

@@ -64,7 +64,7 @@ it("renders both PageSpeed results in the private report and bills one credit pe
     await runner.drain(scope, await provider.config());
   }
   const { projectSummary } = await import("./summary");
-  const summary = (await projectSummary("p"))!;
+  const summary = (await projectSummary("p", true))!;
   expect(
     (
       await client.execute(
@@ -90,6 +90,10 @@ it("renders both PageSpeed results in the private report and bills one credit pe
     summary,
   );
   const view = snapshotView(html);
+  expect(view.match(/class="repair-page"/g)).toHaveLength(2);
+  expect(view).toContain("روش رفع و محل دقیق");
+  expect(view).toContain("/asset.js");
+  expect(view).not.toContain("do-not-save");
   for (const text of [
     "عملکرد صفحه · PageSpeed",
     "موبایل",

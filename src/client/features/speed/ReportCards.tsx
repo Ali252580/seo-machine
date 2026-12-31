@@ -1,5 +1,11 @@
 import { Activity, Gauge, ChevronDown } from "lucide-react";
-import { grade, scoreLabel, verdict, type Lab } from "@/shared/speed/model";
+import {
+  fieldExplanation,
+  grade,
+  scoreLabel,
+  verdict,
+  type Lab,
+} from "@/shared/speed/model";
 import { comparable } from "@/shared/speed/monitor";
 import {
   type View,
@@ -148,26 +154,23 @@ export function ReportCards({
           {f ? (
             <>
               <p className="sp-muted">
-                CrUX · {deviceName(f.device)} ·{" "}
-                {f.scope === "origin"
-                  ? "کل مبدأ سایت، نه این صفحه"
-                  : "همین صفحه"}{" "}
-                · صدک ۷۵
+                {deviceName(f.device)} ·{" "}
+                {f.scope === "origin" ? "کل سایت" : "همین صفحه"} ·{" "}
+                {short(f.start)} تا {short(f.end)}
               </p>
+              <p>{fieldExplanation(f.lcp)}</p>
               <dl className="sp-vitals">
                 {(["lcp", "inp", "cls"] as const).map((m) => (
                   <Metric key={m} m={m} n={f[m]} field />
                 ))}
               </dl>
-              <p className="sp-muted">
-                {short(f.start)} تا {short(f.end)}
-              </p>
+
               {f.inp === null && f.lcp !== null && f.cls !== null && (
                 <p>
                   دادهٔ تعامل کافی نیست. ارزیابی با LCP و CLS انجام شده است.
                 </p>
               )}
-              <p className="sp-muted">دریافت {when(f.at)}</p>
+              <p className="sp-muted">منبع داده‌ها · Chrome UX Report</p>
             </>
           ) : (
             <p className="sp-empty">

@@ -219,6 +219,13 @@ export const grade = (v: number | null, m: Vital) => {
   ];
   return v <= good ? "خوب" : v <= mid ? "نیازمند بهبود" : "ضعیف";
 };
+export function fieldExplanation(lcp: number | null) {
+  return lcp !== null
+    ? "در ۷۵٪ بارگذاری‌ها، محتوای اصلی در " +
+        labValue("lcp", lcp) +
+        " یا کمتر نمایش داده شد."
+    : "برای هر شاخص، ۷۵٪ نمونه‌های ثبت‌شده برابر این عدد یا کمتر بوده‌اند.";
+}
 export function verdict(f: Reading) {
   if (f.lcp === null || f.cls === null) return "نامشخص";
   return grade(f.lcp, "lcp") === "خوب" &&

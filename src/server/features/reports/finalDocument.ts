@@ -1,4 +1,6 @@
 import { sort } from "remeda";
+import { repairPlans } from "../speed/repairPlans";
+import { REPORT_MAX_HTML_BYTES } from "@/types/schemas/reports";
 import type { SlowSummary } from "@/shared/speed/summary";
 import { summaryHtml, escapeText as esc } from "../speed/summaryHtml";
 export const num = (v: number | null) =>
@@ -141,5 +143,13 @@ export function finalDocument(
     chapters +
     (speed ? summaryHtml(speed) : "") +
     "</main><footer>این گزارش از داده‌های ذخیره‌شدهٔ همین پروژه در زمان تهیه ساخته شده است. تاریخ و پوشش منابع متفاوت است. نبود داده به معنی سلامت سایت نیست. وجود یک مشکل به‌تنهایی علت تغییر رتبه یا بازدید را مشخص نمی‌کند.</footer></body></html>";
-  return { title, summary, html };
+  const extra = repairPlans(
+    speed?.plans,
+    REPORT_MAX_HTML_BYTES - new TextEncoder().encode(html).length,
+  );
+  return {
+    title,
+    summary,
+    html: extra ? html.replace("</main>", () => extra + "</main>") : html,
+  };
 }

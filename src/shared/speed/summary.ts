@@ -2,6 +2,7 @@ import { sort } from "remeda";
 import {
   type Shot,
   type Lab,
+  fieldExplanation,
   labValue,
   type Alert,
   type Device,
@@ -146,7 +147,7 @@ function measured(source: Source, index: Map<string, Shot>) {
         f.scope === "page" ? "صفحه" : "کل سایت",
         f.url,
         date(f.start) + " تا " + date(f.end),
-        "صدک ۷۵",
+        fieldExplanation(f.lcp),
         ...stats,
       ].join(" · "),
     );
@@ -315,7 +316,9 @@ export function summarize(v: Source, shots: Shot[], now: number) {
     ),
   };
 }
-export type SlowSummary = NonNullable<ReturnType<typeof summarize>>;
+export type SlowSummary = NonNullable<ReturnType<typeof summarize>> & {
+  plans?: { url: string; lab: Lab }[];
+};
 export const speedTitle = "گزارش هشدار کندی";
 export const caveat =
   "نتیجهٔ ضعیف به‌تنهایی نشانهٔ افت نیست. هشدارهای باز و وضعیت‌های پایان‌یافتهٔ هشت هفتهٔ اخیر نمایش داده می‌شوند. از این داده‌ها نمی‌توان علت تغییر رتبه یا کلیک را تعیین کرد.";

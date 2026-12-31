@@ -399,8 +399,81 @@
 .sp-proof dt {
   color: var(--sp-dim);
 }
-.sp-proof .sp-file {
-  margin-block: 0.5rem;
+.sp-page,
+.sp-problem-title {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.sp-page {
+  color: var(--sp-dim);
+  font-size: 0.875rem;
+}
+.sp-page bdi {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.sp-page span {
+  flex: none;
+}
+.sp-problem-title {
+  flex-wrap: wrap;
+}
+.sp-problem-title > span {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  background: var(--sp-soft);
+  border-radius: 0.65rem;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.sp-problem-title strong {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.sp-problem-title small {
+  font-weight: 600;
+  color: var(--sp-dim);
+  font-size: 0.82rem;
+}
+.sp-problem[data-rank="0"] .sp-problem-title small {
+  color: var(--color-error);
+}
+.speed .sp-problem > p {
+  margin-top: 0.4rem;
+}
+.sp-solve {
+  border-inline-start: 3px solid var(--color-primary);
+  padding-inline-start: 0.75rem;
+}
+.sp-problem summary,
+.sp-more > summary {
+  color: var(--color-primary);
+  font-size: 0.9rem;
+}
+.sp-more > .sp-issues {
+  margin-block-start: 0.75rem;
+}
+.sp-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.5rem;
+  padding-block: 0.9rem;
+  border-top: var(--sp-line);
+}
+.sp-source[data-focus="true"] {
+  background: var(--sp-soft);
+  padding: 0.7rem;
+}
+.sp-source .sp-file {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .sp-list > li {
   border-top: var(--sp-line);

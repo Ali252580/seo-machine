@@ -5,7 +5,8 @@ import { projectContextSections as records } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 import { decisionEntry, decisionKey } from "../sam/decisionStore";
 import { digest } from "../sam/auditValidity";
-import { rules, type Shot, type Lab } from "@/shared/speed/model";
+import { diagnose } from "@/shared/speed/diagnosis";
+import type { Shot, Lab } from "@/shared/speed/model";
 import { comparable } from "@/shared/speed/monitor";
 import { raw, shots, speedDecisions, type Scope } from "./storage";
 import type { z } from "zod";
@@ -106,8 +107,8 @@ export async function saveActions(s: Scope, proof: Proof[], actor: string) {
         ...event,
         id,
         page: shot.page.url,
-        title: rules[f.rule][0],
-        brief: rules[f.rule][2],
+        title: diagnose(f).place + " · " + diagnose(f).title,
+        brief: diagnose(f).action + " " + diagnose(f).caption,
         baseline: shot.id,
         kpi: "speed",
         rule: f.rule,

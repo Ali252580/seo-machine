@@ -449,3 +449,99 @@ footer {
     border: 1px solid var(--line);
   }
 }
+
+.repair-plans {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.repair-plans h4 {
+  font-size: 1.1rem;
+  margin: 1rem 0;
+}
+.repair-page {
+  border: 1px solid var(--line);
+  padding: clamp(12px, 2vw, 20px);
+  border-radius: 14px;
+  margin-block: 0.85rem;
+}
+.repair-page h5 {
+  color: var(--blue);
+  font-size: 1rem;
+  margin: 0;
+}
+.repair-page bdi {
+  display: block;
+  direction: ltr;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.repair-page > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.repair-title {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.repair-title span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.repair-item {
+  margin-top: 0.8rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+  break-inside: avoid;
+}
+.repair-item p {
+  margin: 0.4rem 0;
+}
+.repair-action {
+  border-inline-start: 3px solid var(--blue);
+  padding-inline-start: 0.65rem;
+}
+.repair-page summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 0.94rem;
+  padding-block: 0.55rem;
+  min-height: 44px;
+}
+.repair-page summary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.repair-files {
+  padding: 0.65rem;
+  background: #f4f7fc;
+  border-radius: 10px;
+  font-size: 0.875rem;
+}
+.repair-files > div + div {
+  border-top: 1px solid var(--line);
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+}
+.repair-more {
+  border-top: 1px solid var(--line);
+}
+@media print {
+  .repair-page > bdi {
+    white-space: normal;
+  }
+  .repair-plans details::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+  .repair-plans summary {
+    display: none;
+  }
+}

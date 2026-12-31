@@ -186,11 +186,7 @@ export function snapshotView(html: string, trends?: Trends | null) {
           return;
         }
         const isPsi = parts.length === 10 && parts[0] === "PageSpeed";
-        if (
-          !isPsi &&
-          (parts.length !== 9 || parts[0] !== "CrUX" || parts[5] !== "صدک ۷۵")
-        )
-          return;
+        if (!isPsi && (parts.length !== 9 || parts[0] !== "CrUX")) return;
         const data = $("<section>");
         data.append(
           $("<strong>").text(isPsi ? parts[1] : parts[1] + " · " + parts[2]),
@@ -205,6 +201,7 @@ export function snapshotView(html: string, trends?: Trends | null) {
         $(el).remove();
       });
       if (psi.children("section").length) chapter.children(".next").before(psi);
+      chapter.children(".next").before($("main>.repair-plans"));
       if (crux.children("section").length)
         chapter.children(".next").before(crux);
     }

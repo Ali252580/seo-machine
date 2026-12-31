@@ -140,7 +140,8 @@ export async function verifyCruxReport(summary: SlowSummary) {
   );
   const view = snapshotView(html);
   expect(view).toContain('class="field-data"');
-  expect(view).toContain("صدک ۷۵");
+  expect(view).toContain("در ۷۵٪ بارگذاری‌ها");
+  expect(view).not.toContain("صدک");
   expect(view).toContain("۴٬۰۰۰");
   expect(view).not.toContain("test-only-crux");
 }

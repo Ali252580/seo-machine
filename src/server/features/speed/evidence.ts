@@ -1,3 +1,4 @@
+import { compareImpact } from "@/shared/speed/diagnosis";
 import { sort } from "remeda";
 import { isCrawlableUrl } from "@/server/lib/audit/url-policy";
 import { digest } from "../sam/auditValidity";
@@ -228,7 +229,7 @@ export function extract(audits: Json, lab: Lab) {
     passed,
     findings: sort(
       [...found.values()],
-      (a, b) => b.priority - a.priority || a.id.localeCompare(b.id),
+      (a, b) => b.priority - a.priority || compareImpact(a, b),
     ).slice(0, 40),
   };
 }
