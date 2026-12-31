@@ -42,17 +42,17 @@ function RunButton({
   const fee = r.unlimited || (!quick && !r.enabled) ? 0 : 1;
   const confirmId = quick ? "quick-confirm" : "sp-confirm";
   const label = quick
-    ? "سنجش سریع"
+    ? "بررسی پاسخ سرور"
     : !r.current?.lab
       ? "بررسی با PageSpeed"
       : r.current.lab.engine === "audit"
-        ? "بررسی جزئیات"
-        : "بازآزمایی همین صفحه";
+        ? "بررسی با PageSpeed"
+        : "بررسی دوباره با PageSpeed";
   return (
     <>
       <button
         type="button"
-        className={quick ? "btn btn-primary" : "btn btn-outline"}
+        className={quick ? "btn btn-outline" : "btn btn-primary"}
         disabled={
           busy ||
           !!r.job ||
@@ -70,7 +70,8 @@ function RunButton({
         <div className="modal-box max-w-md text-start">
           <header>
             <h3 id={confirmId}>
-              {label} · {deviceName(r.device)}
+              {label}
+              {!quick && " · " + deviceName(r.device)}
             </h3>
             <button
               type="button"
@@ -163,7 +164,7 @@ function Notice({ r }: { r: Report }) {
       {!j && l && l.lab?.engine !== "audit" && (
         <div className="sp-note">
           <strong>
-            {l.quick ? "سنجش سریع" : "بررسی با PageSpeed"} ·{" "}
+            {l.quick ? "بررسی پاسخ سرور" : "بررسی با PageSpeed"} ·{" "}
             {l.phase === "partial" &&
             l.lab?.engine === "psi" &&
             l.fieldError?.code === "missing"
@@ -178,7 +179,8 @@ function Notice({ r }: { r: Report }) {
               : null}
           {l.labError && (
             <p>
-              {l.quick ? "سنجش سریع" : "PageSpeed"} · {explain(l.labError)}
+              {l.quick ? "بررسی پاسخ سرور" : "PageSpeed"} ·{" "}
+              {explain(l.labError)}
             </p>
           )}
           {l.fieldError && r.field && <p>CrUX · {explain(l.fieldError)}</p>}
@@ -314,10 +316,6 @@ export function SpeedPanel({
               );
             })}
           </div>
-          {!data.shot && <RunButton {...view} quick />}
-          {change.isPending && change.variables.op === "quick" && (
-            <span role="status">در حال سنجش…</span>
-          )}
           {data.shot && page ? (
             <a
               className="btn btn-outline"
@@ -365,7 +363,21 @@ export function SpeedPanel({
       {page && (
         <>
           <Notice r={r} />
-          <ReportCards r={r} archive={!!data.shot} />
+          <ReportCards
+            r={r}
+            archive={!!data.shot}
+            serverCheck={
+              r.canManage && !data.shot ? (
+                <>
+                  {change.isPending && change.variables.op === "quick" ? (
+                    <span role="status">در حال بررسی پاسخ سرور…</span>
+                  ) : (
+                    <RunButton key={page.id + r.device} {...view} quick />
+                  )}
+                </>
+              ) : null
+            }
+          />
           {r.current?.lab && r.before?.lab && (
             <Compare before={r.before.lab} after={r.current.lab} />
           )}

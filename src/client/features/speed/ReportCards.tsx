@@ -45,7 +45,8 @@ function Metric({
 export function ReportCards({
   r,
   archive,
-}: Pick<View, "r"> & { archive: boolean }) {
+  serverCheck,
+}: Pick<View, "r"> & { archive: boolean; serverCheck: React.ReactNode }) {
   const lab = r.current?.lab,
     f = r.field,
     issue = r.last?.fieldError;
@@ -135,57 +136,6 @@ export function ReportCards({
           </>
         )}
       </section>
-      {!archive && r.page && (r.probe || !r.crux) && (
-        <section className="sp-box">
-          <header>
-            <h3>
-              <Activity size={19} aria-hidden />
-              پاسخ سرور
-            </h3>
-          </header>
-          {r.probe ? (
-            <>
-              <dl className="sp-detail">
-                <div>
-                  <dt>زمان پاسخ</dt>
-                  <dd>{fa(r.probe.ms)} میلی‌ثانیه</dd>
-                </div>
-                <div>
-                  <dt>دریافت کامل HTML</dt>
-                  <dd>{fa(r.probe.download)} میلی‌ثانیه</dd>
-                </div>
-                <div>
-                  <dt>حجم HTML</dt>
-                  <dd>{fa(Math.round(r.probe.bytes / 102.4) / 10)} کیلوبایت</dd>
-                </div>
-                <div>
-                  <dt>تغییر مسیر</dt>
-                  <dd>{fa(r.probe.redirects)}</dd>
-                </div>
-              </dl>
-              <p className="sp-muted">
-                {when(r.probe.at)} · سنجش از سرور SEO Machine، مستقل از دستگاه
-              </p>
-            </>
-          ) : (
-            <p>با «سنجش سریع» زمان پاسخ سرور و حجم صفحه را ببینید.</p>
-          )}
-          <div className="sp-flex">
-            <a
-              className="sp-link"
-              href={
-                "https://cruxvis.withgoogle.com/#/?view=cwvsummary&url=" +
-                encodeURIComponent(new URL(r.page.url).origin) +
-                "&identifier=origin&device=ALL&periodStart=0&periodEnd=-1&display=p75s"
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              تجربهٔ کاربران در گوگل ↗
-            </a>
-          </div>
-        </section>
-      )}
       {(f || r.crux || archive) && (
         <section className="sp-box">
           <header>
@@ -233,7 +183,59 @@ export function ReportCards({
               دورهٔ ۲۸ روزهٔ کاربران واقعی با بازآزمایی فوری تغییر نمی‌کند.
             </p>
           )}
+          {r.page && !archive && (
+            <div className="sp-flex">
+              <a
+                className="sp-link"
+                href={
+                  "https://cruxvis.withgoogle.com/#/?view=cwvsummary&url=" +
+                  encodeURIComponent(new URL(r.page.url).origin) +
+                  "&identifier=origin&device=ALL&periodStart=0&periodEnd=-1&display=p75s"
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                تجربهٔ کاربران در گوگل ↗
+              </a>
+            </div>
+          )}
         </section>
+      )}
+      {!archive && r.page && (r.probe || serverCheck) && (
+        <details className="sp-box">
+          <summary>پاسخ سرور و حجم HTML</summary>
+          <p className="sp-muted">
+            برای بررسی تأخیر سرور، زمان دریافت فایل HTML را بدون بارگذاری تصاویر
+            و اسکریپت‌ها اندازه بگیرید. این تست مستقل از دستگاه است و برای
+            دریافت امتیاز PageSpeed لازم نیست.
+          </p>
+          {r.probe && (
+            <>
+              <dl className="sp-detail">
+                <div>
+                  <dt>زمان پاسخ</dt>
+                  <dd>{fa(r.probe.ms)} میلی‌ثانیه</dd>
+                </div>
+                <div>
+                  <dt>دریافت کامل HTML</dt>
+                  <dd>{fa(r.probe.download)} میلی‌ثانیه</dd>
+                </div>
+                <div>
+                  <dt>حجم HTML</dt>
+                  <dd>{fa(Math.round(r.probe.bytes / 102.4) / 10)} کیلوبایت</dd>
+                </div>
+                <div>
+                  <dt>تغییر مسیر</dt>
+                  <dd>{fa(r.probe.redirects)}</dd>
+                </div>
+              </dl>
+              <p className="sp-muted">
+                {when(r.probe.at)} · سنجش از سرور SEO Machine
+              </p>
+            </>
+          )}
+          {serverCheck}
+        </details>
       )}
     </div>
   );
