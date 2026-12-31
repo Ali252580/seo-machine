@@ -17,29 +17,48 @@ import {
   type Field,
 } from "@/shared/speed/model";
 import { digest } from "../sam/auditValidity";
+import { storedLimits } from "./limits";
 import { day } from "@/shared/speed/monitor";
 export async function config() {
   const number = async (name: string, d: number) => {
     const v = Number(await env("SPEED_" + name));
     return Number.isSafeInteger(v) && v >= 0 ? v : d;
   };
-  const [psi, crux, enabled, project, total, minute, gsc, ttl, interval] =
-    await Promise.all([
-      env("PSI_API_KEY"),
-      env("CRUX_API_KEY"),
-      env("SPEED_ENABLED"),
-      number("PROJECT_DAILY", 20),
-      number("PSI_DAILY", 200),
-      number("CRUX_MINUTE", 120),
-      number("GSC_MINUTE", 30),
-      number("CACHE_HOURS", 24),
-      number("TICK_MINUTES", 1440),
-    ]);
+  const [
+    psi,
+    crux,
+    enabled,
+    project,
+    total,
+    minute,
+    gsc,
+    ttl,
+    interval,
+    limits,
+  ] = await Promise.all([
+    env("PSI_API_KEY"),
+    env("CRUX_API_KEY"),
+    env("SPEED_ENABLED"),
+    number("PROJECT_DAILY", 20),
+    number("PSI_DAILY", 200),
+    number("CRUX_MINUTE", 120),
+    number("GSC_MINUTE", 30),
+    number("CACHE_HOURS", 24),
+    number("TICK_MINUTES", 1440),
+    storedLimits(),
+  ]);
   return {
     psi,
     crux,
     enabled: enabled !== "false" && enabled !== "0",
-    caps: { project, psi: total, crux: Math.min(minute, 150), gsc },
+    fromAdmin: !!limits,
+    caps: {
+      psiMinute: limits?.psiMinute ?? 25,
+      project: limits?.project ?? Math.min(project, total, 25000),
+      psi: limits?.psi ?? Math.min(total, 25000),
+      crux: Math.min(minute, 150),
+      gsc,
+    },
     ttl: ttl * 3600000,
     interval,
   };
@@ -56,7 +75,7 @@ async function ask<T>(
   ctx: RequestContext,
   provider: "crux" | "psi",
   url: URL,
-  request: { body: object; apiKey: string } | null,
+  request: { body?: object; apiKey: string } | null,
   parse: (json: unknown) => T | null,
 ): Promise<Result<T>> {
   const body = request?.body;
@@ -64,21 +83,17 @@ async function ask<T>(
   const limit = await quota(ctx.id, provider, ctx.caps);
   if (limit)
     return { error: { code: "quota", retry: new Date(limit).toISOString() } };
-  const signal = AbortSignal.timeout(provider === "psi" ? 45000 : 9500);
+  const signal = AbortSignal.timeout(provider === "psi" ? 65000 : 9500);
   try {
     const r = await fetch(url, {
       method: body ? "POST" : "GET",
       redirect: "error",
       signal,
-      ...(body
-        ? {
-            headers: {
-              "content-type": "application/json",
-              "X-Goog-Api-Key": request.apiKey,
-            },
-            body: JSON.stringify(body),
-          }
-        : {}),
+      headers: {
+        ...(body ? { "content-type": "application/json" } : {}),
+        ...(request?.apiKey ? { "X-Goog-Api-Key": request.apiKey } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
     });
     if (r.status === 429) {
       const retry = retryAt(r.headers.get("Retry-After"), Date.now());
@@ -121,10 +136,13 @@ export function labRequest(ctx: RequestContext, c: Config, s: Scope, j: Job) {
     url: j.page.url,
     strategy: j.device,
     category: "performance",
-    ...(c.psi ? { key: c.psi } : {}),
   }).toString();
-  return ask(ctx, "psi", endpoint, null, (data) =>
-    parseLab(data, s.domain, j.device),
+  return ask(
+    ctx,
+    "psi",
+    endpoint,
+    c.psi ? { apiKey: c.psi.trim() } : null,
+    (data) => parseLab(data, s.domain, j.device),
   );
 }
 const fieldKey = (url: string, d: Device) => digest([url, d]);

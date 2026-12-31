@@ -1,6 +1,7 @@
 import { sort } from "remeda";
 import {
   type Shot,
+  type Lab,
   type Alert,
   type Device,
   type Round,
@@ -76,6 +77,21 @@ export function summaryIds(v: Source) {
     ...(v.rounds[0]?.slots ?? []),
   ];
 }
+function psiReading(l: Lab) {
+  return [
+    "PageSpeed",
+    l.device === "mobile" ? "موبایل" : "دسکتاپ",
+    l.url,
+    date(l.at),
+    "امتیاز عملکرد " + fa(l.score) + " از ۱۰۰",
+    ...(["lcp", "cls", "fcp", "tbt", "si"] as const).map(
+      (m) =>
+        m.toUpperCase() +
+        " " +
+        (l[m] === null ? "—" : fa(l[m]) + (m === "cls" ? "" : " میلی‌ثانیه")),
+    ),
+  ].join(" · ");
+}
 function measured(source: Source, index: Map<string, Shot>) {
   const totals: string[] = [];
   for (const device of ["mobile", "desktop"]) {
@@ -84,6 +100,9 @@ function measured(source: Source, index: Map<string, Shot>) {
       return lab && lab.device === device ? [lab] : [];
     });
     if (!labs.length) continue;
+    const samples = labs.filter((l) => l.engine === "psi");
+    totals.push(...samples.map(psiReading));
+    if (labs.length === 1 && samples.length) continue;
     const stats = metrics.flatMap((m) => {
       const points = labs.flatMap((l) => (l[m] === null ? [] : [l[m]]));
       if (!points.length) return [];

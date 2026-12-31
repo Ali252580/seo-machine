@@ -326,7 +326,7 @@ export function SpeedPanel({
           )}
         </div>
         <p className="sp-muted">
-          سهمیهٔ امروز {fa(r.used)} از {fa(r.limit)} تست ·{" "}
+          درخواست‌های امروز PageSpeed در پروژه {fa(r.used)} از {fa(r.limit)} ·{" "}
           {r.unlimited
             ? "اکانت مدیر با دسترسی نامحدود"
             : "موجودی اکانت " + fa(r.balance) + " اعتبار"}{" "}

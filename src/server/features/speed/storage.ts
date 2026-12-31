@@ -220,6 +220,7 @@ export async function speedDecisions(s: Scope) {
 export type Bucket = {
   day: string;
   minute: number;
+  psiTimes?: number[];
   psi: number;
   crux: number;
   gsc: number;
@@ -233,6 +234,7 @@ function bucket(v: string | undefined, t: number): Bucket {
   return {
     day,
     minute,
+    psiTimes: (prev?.psiTimes ?? []).filter((at) => at > t - 60000),
     psi: prev?.day === day ? prev.psi : 0,
     projects: prev?.day === day ? prev.projects : {},
     crux: prev?.minute === minute ? prev.crux : 0,
@@ -248,18 +250,39 @@ async function readBucket() {
     .where(eq(adminLocks.target, quotaKey));
   return row?.stamp;
 }
+export async function speedUsage() {
+  const b = bucket(await readBucket(), Date.now());
+  return {
+    minuteUsed: b.psiTimes?.length ?? 0,
+    used: b.psi,
+    retryAt: b.until.psi > Date.now() ? b.until.psi : null,
+    day: b.day,
+  };
+}
 export async function usage(id: string) {
   return bucket(await readBucket(), Date.now()).projects[digest(id)] ?? 0;
 }
-export type Caps = { project: number; psi: number; crux: number; gsc: number };
+export type Caps = {
+  psiMinute?: number;
+  project: number;
+  psi: number;
+  crux: number;
+  gsc: number;
+};
 type Provider = "psi" | "crux" | "gsc";
 function take(b: Bucket, p: Provider, id: string, caps: Caps, t: number) {
   if (b.until[p] > t) return b.until[p];
   const n = b.projects[id] ?? 0;
   if (b[p] >= caps[p] || (p === "psi" && n >= caps.project))
     return p === "psi" ? Date.parse(b.day) + 86400000 : (b.minute + 1) * 60000;
+  if (p === "psi") {
+    const times = b.psiTimes ?? [];
+    const cap = caps.psiMinute ?? 25;
+    if (times.length >= cap) return times[times.length - cap] + 60000;
+    b.psiTimes = [...times, t];
+    b.projects[id] = n + 1;
+  }
   b[p]++;
-  if (p === "psi") b.projects[id] = n + 1;
   return 0;
 }
 export async function quota(

@@ -21,6 +21,7 @@ const actions: Record<string, string> = {
   "export:organizations": "خروجی آماری سازمان‌ها",
   internal: "حساب داخلی یا تست",
   account: "حساب",
+  "speed-quota": "سهمیهٔ PageSpeed",
   "live-rank": "ردیابی رتبه زنده",
   role: "نقش پلتفرم",
   credit: "شارژ دستی (اعتبار)",

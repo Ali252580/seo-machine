@@ -167,6 +167,9 @@ export function snapshotView(html: string, trends?: Trends | null) {
     const speedId = byTitle.get("سرعت سایت و تجربهٔ کاربر");
     if (speedId) {
       const chapter = $("#" + speedId);
+      const psi = $(
+        '<section class="field-data"><h4>عملکرد صفحه · PageSpeed</h4></section>',
+      );
       const crux = $(
         '<section class="field-data"><h4>تجربهٔ کاربران Chrome · CrUX</h4></section>',
       );
@@ -182,21 +185,26 @@ export function snapshotView(html: string, trends?: Trends | null) {
           $(el).remove();
           return;
         }
-        if (parts.length !== 9 || parts[0] !== "CrUX" || parts[5] !== "صدک ۷۵")
+        const isPsi = parts.length === 10 && parts[0] === "PageSpeed";
+        if (
+          !isPsi &&
+          (parts.length !== 9 || parts[0] !== "CrUX" || parts[5] !== "صدک ۷۵")
+        )
           return;
         const data = $("<section>");
         data.append(
-          $("<strong>").text(parts[1] + " · " + parts[2]),
-          $('<bdi dir="ltr">').text(parts[3]),
-          $("<small>").text(parts[4] + " · " + parts[5]),
+          $("<strong>").text(isPsi ? parts[1] : parts[1] + " · " + parts[2]),
+          $('<bdi dir="ltr">').text(parts[isPsi ? 2 : 3]),
+          $("<small>").text(isPsi ? parts[3] : parts[4] + " · " + parts[5]),
         );
         const metrics = $('<ul class="facts">');
-        for (const reading of parts.slice(6)) {
+        for (const reading of parts.slice(isPsi ? 4 : 6)) {
           metrics.append($("<li>").text(reading));
         }
-        crux.append(data.append(metrics));
+        (isPsi ? psi : crux).append(data.append(metrics));
         $(el).remove();
       });
+      if (psi.children("section").length) chapter.children(".next").before(psi);
       if (crux.children("section").length)
         chapter.children(".next").before(crux);
     }

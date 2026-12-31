@@ -4,6 +4,7 @@ import {
   inspectAdminWritingModel,
   listAdminWritingModels,
 } from "@/serverFunctions/admin-billing";
+import { PageSpeedQuota } from "./PageSpeedQuota";
 import { OpenAIProjects } from "@/client/features/billing/OpenAIProjects";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 import { AdminRow, AdminGrid, AdminTable, EmptyRow } from "./AdminTable";
@@ -17,6 +18,7 @@ export function AdminServices({
 }) {
   return (
     <section className="space-y-4">
+      <PageSpeedQuota key={accountId} accountId={accountId} />
       <AdminApiBalances accountId={accountId} costs={data.report.byProvider} />
       <OpenAIProjects
         rows={data.openAIProjects ?? []}

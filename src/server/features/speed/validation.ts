@@ -182,6 +182,7 @@ export const controlSchema: z.ZodType<Control> = z.object({
 export const quotaSchema: z.ZodType<Bucket> = z.object({
   day: str,
   minute: n,
+  psiTimes: z.array(n).optional(),
   psi: n,
   crux: n,
   gsc: n,
