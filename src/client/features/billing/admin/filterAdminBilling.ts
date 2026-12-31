@@ -17,25 +17,27 @@ export function filterAdminBilling(
       .filter((p) => matches(p.domain, p.name))
       .map((p) => p.organizationId),
   );
-  const matchesWorkspace = (id: string) => {
+  const matchesWorkspaceIdentity = (id: string) => {
     const workspace = workspaceById.get(id);
     if (!workspace) return false;
     return (
       matches(workspace.name, workspace.ownerEmail) ||
-      projectMatches.has(id) ||
       workspace.memberEmails.some((email) =>
         matches(email, nameByEmail.get(email) ?? null),
       )
     );
   };
+  const matchesWorkspace = (id: string) =>
+    projectMatches.has(id) || matchesWorkspaceIdentity(id);
   const visibleProjects = data.projects.filter((row) => {
     return (
       matches(
         row.name,
+        row.name === "Default" ? "پیش‌فرض" : null,
         row.domain,
         row.searchConsoleSite,
         row.analyticsProperty,
-      ) || matchesWorkspace(row.organizationId)
+      ) || matchesWorkspaceIdentity(row.organizationId)
     );
   });
   const visibleWorkspaces = data.workspaces.filter((row) =>
