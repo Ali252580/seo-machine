@@ -104,7 +104,7 @@ export function BrandLookupSearchCard({
         ) : null}
 
         <p className="text-xs text-base-content/60">
-          این بررسی از اعتبار حساب استفاده می‌کند.
+          این بررسی از شارژ اکانت استفاده می‌کند.
         </p>
       </div>
     </div>

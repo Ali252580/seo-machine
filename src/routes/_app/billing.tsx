@@ -44,7 +44,7 @@ function BillingPage() {
       </div>
     );
   if (!account.data) {
-    return <div className="p-8">در حال دریافت اطلاعات کیف پول…</div>;
+    return <div className="p-8">در حال دریافت موجودی اکانت…</div>;
   }
 
   const {
@@ -101,7 +101,7 @@ function BillingPage() {
       className="mx-auto h-full min-w-0 w-full max-w-3xl space-y-4 overflow-auto p-3 pb-24 md:p-6"
       dir="rtl"
     >
-      <WorkspaceTitle kind="billing" title="کیف پول و اعتبار">
+      <WorkspaceTitle kind="billing" title="شارژ اکانت">
         <button
           type="button"
           className={headerAction}
@@ -118,7 +118,7 @@ function BillingPage() {
       )}
       <section className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-6">
         <p className="text-sm">
-          {unlimited ? "دسترسی مدیر سامانه" : "موجودی مشترک فضای کاری"}
+          {unlimited ? "دسترسی مدیر سامانه" : "موجودی اکانت"}
         </p>
         <div className="text-2xl text-primary font-bold tabular-nums wrap-anywhere sm:text-3xl">
           {unlimited ? "نامحدود" : walletLabel(balanceUsd, quote.rials)}
@@ -126,7 +126,7 @@ function BillingPage() {
         {unlimited ? (
           <>
             <p className="text-sm">
-              از اعتبار شما کسر نمی‌شود. سرویس‌های متصل سهمیهٔ جدا دارند.
+              از شارژ اکانت شما کسر نمی‌شود. سرویس‌های متصل سهمیهٔ جدا دارند.
             </p>
             <Link className="btn btn-primary btn-sm" to="/admin/billing">
               موجودی کاربران و سرویس‌ها
@@ -146,7 +146,8 @@ function BillingPage() {
               </p>
             )}
             <p className="text-sm text-base-content/70">
-              هزینهٔ نگارش و ابزارهای سئو از همین کیف پول کسر می‌شود.
+              شارژ اکانت بین اعضای این فضای کاری مشترک است. هزینهٔ نگارش و
+              ابزارهای سئو از همین موجودی کم می‌شود.
             </p>
           </>
         )}

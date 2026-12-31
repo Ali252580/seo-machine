@@ -154,7 +154,7 @@ export function PillarResearch({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                مشاهدهٔ کیف پول فضای کاری
+                مشاهدهٔ شارژ اکانت فضای کاری
               </a>
             </>
           )}

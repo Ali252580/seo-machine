@@ -1,5 +1,7 @@
 import { it, expect, vi } from "vitest";
-const read = vi.hoisted(() => vi.fn());
+const read = vi.hoisted(() =>
+  vi.fn<(query: { type: string; dataState: string }) => Promise<unknown>>(),
+);
 vi.mock("../gsc/services/GscService", () => ({
   GscService: { getPerformance: read },
 }));

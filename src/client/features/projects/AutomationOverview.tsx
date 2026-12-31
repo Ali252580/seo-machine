@@ -1,3 +1,4 @@
+import { SpeedToday } from "../speed/SpeedToday";
 import { confirmUnbilled } from "@/serverFunctions/automation";
 import { useMutation } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
@@ -122,7 +123,7 @@ function Recent({ projectId, owner }: { projectId: string; owner: boolean }) {
             {j.run && (
               <>
                 <div className="my-2 whitespace-pre-line">{j.run.report}</div>
-                <ReportTools run={j.run} />
+                <ReportTools run={j.run} projectId={projectId} />
               </>
             )}
           </details>
@@ -169,6 +170,7 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
               <ChevronLeft size={16} />
             </Link>
           </div>
+          <SpeedToday projectId={projectId} />
           {top.length > 0 && (
             <p className="mb-2 text-xs leading-6 text-base-content/70">
               برای مشاهدهٔ جزئیات، پیشنهاد را باز کنید. مشاهده رایگان است.
@@ -305,7 +307,7 @@ export function AutomationOverview({ projectId }: { projectId: string }) {
             {[
               ["آخرین خزش", s?.latest ? date(s.latest.at) : "نامشخص"],
               [
-                "موجودی سازمان",
+                "موجودی اکانت",
                 settings.data?.creditBalance != null
                   ? fa(settings.data.creditBalance) + " اعتبار"
                   : "نامشخص",

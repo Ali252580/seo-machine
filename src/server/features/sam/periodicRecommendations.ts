@@ -272,7 +272,7 @@ async function runWeekly(projectId: string, force: boolean, control: Control) {
         !editorial.length && technical.length
           ? "موارد فنی از گزارش ممیزی انتخاب شدند."
           : editorial.length
-            ? "تحلیل مهارت‌ها انجام نشد؛ اعتبار حساب و تنظیمات سرویس هوش مصنوعی را بررسی کنید. فرصت‌های مبتنی بر داده نمایش داده می‌شوند."
+            ? "تحلیل مهارت‌ها انجام نشد؛ شارژ اکانت و تنظیمات سرویس هوش مصنوعی را بررسی کنید. فرصت‌های مبتنی بر داده نمایش داده می‌شوند."
             : "شواهد کافی برای اقدام پیدا نشد؛ محتوای تازه تولید نشد.",
     };
     let analysis: PeriodicRecommendations["analysis"] = "rules";

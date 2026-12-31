@@ -4,7 +4,7 @@ export type Collection = "pages" | "posts";
 
 export function collectionQuery(
   collection: Collection,
-  capabilities: Record<string, boolean>,
+  capabilities: Record<string, unknown>,
   filters: { slug: string } | { search: string },
 ) {
   const edit = capabilities[`edit_${collection}`] === true;

@@ -12,6 +12,7 @@ import {
   searchSignals,
 } from "./searchSignals";
 
+const totals = z.object({ clicks: z.number(), impressions: z.number() });
 const cache = z.object({
   successAt: z.string().optional(),
   checkedAt: z.string(),
@@ -22,6 +23,8 @@ const cache = z.object({
       end: z.string(),
       previousStart: z.string(),
       previousEnd: z.string(),
+      totals: totals.optional(),
+      previous: totals.optional(),
       compared: z.number(),
       limited: z.boolean(),
       signals: z.array(
@@ -36,7 +39,7 @@ const cache = z.object({
     .nullable(),
 });
 type State = z.infer<typeof cache>;
-function decode(value: string | null) {
+export function decodeSearchMonitor(value: string | null) {
   if (!value) return null;
   try {
     return cache.safeParse(JSON.parse(value)).data ?? null;
@@ -81,7 +84,11 @@ async function collectSearchSnapshot(
     read(weeks.start, weeks.end, "query"),
     read(weeks.previousStart, weeks.previousEnd, "query"),
   ]);
-  return searchSignals(weeks, current, previous, GSC_MAX_ROW_LIMIT);
+  return {
+    ...searchSignals(weeks, current, previous, GSC_MAX_ROW_LIMIT),
+    totals: weeks.totals,
+    previous: weeks.previous,
+  };
 }
 
 // A conditional claim also covers a dashboard refresh racing the daily cron.
@@ -93,7 +100,7 @@ export async function monitorProject(
   const row = await GscConnectionRepository.getByProjectId(projectId);
   if (!row) return null;
   const checkedAt = now.toISOString(),
-    old = decode(row.monitorState);
+    old = decodeSearchMonitor(row.monitorState);
   if (row.monitorNextAt && row.monitorNextAt > checkedAt) return old;
   const lease = new Date(now.getTime() + 300_000).toISOString();
   const same = and(

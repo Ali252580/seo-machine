@@ -27,7 +27,7 @@ export function ReportBody({
       </p>
       {current.chargedCredits !== undefined && (
         <p className="text-sm">
-          کسر از اعتبار سازمان در این اجرا ·{" "}
+          مبلغ کسرشده از شارژ اکانت ·{" "}
           {current.chargedCredits.toLocaleString("fa")} اعتبار
         </p>
       )}
@@ -49,7 +49,7 @@ export function ReportBody({
               (current.chargedCredits / current.qualified).toLocaleString("fa")}
         </p>
       )}
-      <ReportTools run={current} />
+      <ReportTools run={current} projectId={projectId} />
       <ReadDiagnostics current={current} />
       <div className="flex flex-wrap gap-2">
         {current.name === "seo-audit" && (

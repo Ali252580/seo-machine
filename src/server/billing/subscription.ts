@@ -146,11 +146,23 @@ export async function trackUsageCreditSpend(args: {
   costUsd: number;
   monthlyRemaining: number;
   holdId?: string;
+  speedTest?: true;
   properties?: Record<string, unknown>;
 }): Promise<{ monthlyCredits: number; topupCredits: number }> {
   if (args.customerId !== args.customer.organizationId)
     throw new AppError("FORBIDDEN");
-  const { credits, rawCostMicros } = calculateUsageCharge(args.costUsd);
+  // A successful PageSpeed run has a flat application fee, with no third-party cost.
+  if (
+    args.speedTest &&
+    (args.costUsd !== 0 ||
+      !args.holdId ||
+      args.creditFeature !== "site_audit" ||
+      args.properties?.provider !== "pagespeed")
+  )
+    throw new AppError("FORBIDDEN");
+  const { credits, rawCostMicros } = args.speedTest
+    ? { credits: 1, rawCostMicros: 0 }
+    : calculateUsageCharge(args.costUsd);
   const totalCostUsd = credits / AUTUMN_SEO_DATA_CREDITS_PER_USD;
   if (credits <= 0) {
     recordDebit(0);

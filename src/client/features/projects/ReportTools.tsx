@@ -2,10 +2,24 @@ import { downloadText } from "./reportDownload";
 import type { SkillRun } from "@/shared/automaticSkills";
 import { evaluateRun } from "@/shared/automationHealth";
 import { tasks } from "./automationGuide";
-export function ReportTools({ run }: { run: SkillRun }) {
+import { useQuery } from "@tanstack/react-query";
+import { getSpeedSummary } from "@/serverFunctions/speed";
+export function ReportTools({
+  run,
+  projectId,
+}: {
+  run: SkillRun;
+  projectId: string;
+}) {
+  const speed = useQuery({
+    queryKey: ["speedSummary", projectId],
+    queryFn: () => getSpeedSummary({ data: { projectId } }),
+    retry: false,
+    staleTime: 30000,
+  });
   const save = (type: "md" | "csv") => {
     const url = URL.createObjectURL(
-      new Blob([downloadText(run, type)], {
+      new Blob([downloadText(run, type, speed.data)], {
         type: (type === "md" ? "text/markdown" : "text/csv") + ";charset=utf-8",
       }),
     );
@@ -26,7 +40,10 @@ export function ReportTools({ run }: { run: SkillRun }) {
     const article = doc.createElement("article");
     article.style.cssText =
       "font:15px/2 Tahoma,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere";
-    article.textContent = downloadText(run, "md").replace(/^## /gm, "");
+    article.textContent = downloadText(run, "md", speed.data).replace(
+      /^## /gm,
+      "",
+    );
     doc.body.appendChild(article);
     w.print();
   };
@@ -53,7 +70,19 @@ export function ReportTools({ run }: { run: SkillRun }) {
           {run.scope.truncated ? "· محدودیت تعداد ردیف" : ""}
         </p>
       )}
-      <div className="mt-2 flex flex-wrap gap-2">
+      <p role="status">
+        {speed.isPending
+          ? "در حال بررسی داده‌های سرعت…"
+          : speed.isError
+            ? "پیوست سرعت در دسترس نیست."
+            : speed.data
+              ? "پیوست سرعت در زمان دریافت · " + speed.data.headline
+              : null}
+      </p>
+      <fieldset
+        disabled={speed.isPending}
+        className="mt-2 flex flex-wrap gap-2"
+      >
         <button
           className="btn btn-sm btn-outline min-h-11"
           onClick={() => save("md")}
@@ -69,7 +98,7 @@ export function ReportTools({ run }: { run: SkillRun }) {
         <button className="btn btn-sm btn-outline min-h-11" onClick={print}>
           چاپ
         </button>
-      </div>
+      </fieldset>
     </details>
   );
 }

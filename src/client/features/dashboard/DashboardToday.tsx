@@ -1,3 +1,4 @@
+import { SpeedToday } from "../speed/SpeedToday";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { getDashboardRecommendations } from "@/serverFunctions/dashboard";
@@ -35,6 +36,7 @@ export function DashboardToday({ projectId }: { projectId: string }) {
           بررسی پیشنهادها
         </Link>
       </div>
+      <SpeedToday projectId={projectId} compact />
       {actions.length ? (
         actions.map((i) => (
           <TodayAction key={i.id} item={i} projectId={projectId} />

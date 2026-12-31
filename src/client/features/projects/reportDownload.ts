@@ -30,7 +30,12 @@ const cell = (value: string) =>
   '"' +
   value.replace(/^\s*[=+\-@]/u, (m) => "'" + m).replaceAll('"', '""') +
   '"';
-export function downloadText(run: SkillRun, type: "csv" | "md") {
+import { summaryRows, type SlowSummary } from "@/shared/speed/summary";
+export function downloadText(
+  run: SkillRun,
+  type: "csv" | "md",
+  speed?: SlowSummary | null,
+) {
   const rows = [
     ["گزارش", run.name],
     ["نسخه", run.runId ?? run.updatedAt],
@@ -50,6 +55,7 @@ export function downloadText(run: SkillRun, type: "csv" | "md") {
       }),
     ],
   ];
+  if (speed) rows.push(...summaryRows(speed));
   if (type === "csv")
     return "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\r\n");
   return rows

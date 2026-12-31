@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { saveSearchSnapshot } from "./SearchSnapshotService";
 import { GscNotConnectedError } from "@/server/lib/gscErrors";
 
+vi.mock("../../speed/summary", () => ({ projectSummary: async () => null }));
 const mocks = vi.hoisted(() => ({
   getPerformance: vi.fn<(req: { filters: unknown[] }) => Promise<unknown>>(),
   findReportByTitle: vi.fn(),

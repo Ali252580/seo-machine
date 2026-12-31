@@ -98,11 +98,17 @@ export function LaunchFormCard({
                           <select
                             className="select min-h-11 w-full"
                             value={field.state.value}
-                            onChange={(e) =>
-                              field.handleChange(
-                                e.target.value as typeof field.state.value,
+                            onChange={(e) => {
+                              const scope = e.target.value;
+                              if (
+                                scope === "full" ||
+                                scope === "sitemap" ||
+                                scope === "key" ||
+                                scope === "resume" ||
+                                scope === "list"
                               )
-                            }
+                                field.handleChange(scope);
+                            }}
                           >
                             <option value="full">
                               کشف خودکار از صفحهٔ شروع و نقشه

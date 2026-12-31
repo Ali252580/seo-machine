@@ -99,7 +99,7 @@ it("explains insufficient credits separately from a successful read", async () =
       },
       canSave: async () => true,
     });
-    expect(result.report).toContain("اعتبار سازمان");
+    expect(result.report).toContain("شارژ اکانت");
     expect(result.diagnostics?.filter((d) => d.status === 200)).toHaveLength(
       16,
     );

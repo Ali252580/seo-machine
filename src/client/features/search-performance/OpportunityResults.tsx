@@ -196,7 +196,15 @@ export function Results({
             className="select mt-1 w-full min-h-11"
             value={preset}
             onChange={(e) => {
-              const v = e.target.value as Preset;
+              const v = e.target.value;
+              if (
+                v !== "standard" &&
+                v !== "small" &&
+                v !== "near" &&
+                v !== "lowCtr" &&
+                v !== "protect"
+              )
+                return;
               setPreset(v);
               setMinimum(v === "small" ? 1 : 10);
               setMode("all");
@@ -237,7 +245,15 @@ export function Results({
           <select
             className="select mt-1 w-full min-h-11"
             value={intent}
-            onChange={(e) => setIntent(e.target.value as typeof intent)}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (
+                value === "all" ||
+                value === "purchase" ||
+                value === "question"
+              )
+                setIntent(value);
+            }}
           >
             <option value="all">همهٔ هدف‌ها</option>
             <option value="question">پرسش</option>

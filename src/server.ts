@@ -198,6 +198,12 @@ export default {
     env: Env,
     _ctx: ExecutionContext,
   ) {
+    _ctx.waitUntil(
+      withPgClient(async () => {
+        const { tickSpeed } = await import("./server/features/speed/runner");
+        return tickSpeed();
+      }),
+    );
     if (controller.cron === MCP_OAUTH_PURGE_CRON) {
       if (isHostedAuthMode(getAuthMode(env.AUTH_MODE))) {
         const { scheduledWalletCheck } =

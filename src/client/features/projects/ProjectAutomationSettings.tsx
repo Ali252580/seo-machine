@@ -52,7 +52,7 @@ export function ProjectAutomationSettings({
       >
         {settings.data?.creditBalance != null && (
           <span className="rounded-lg bg-base-200/70 px-3 py-1">
-            موجودی سازمان{" "}
+            موجودی اکانت{" "}
             <strong className="ms-1">
               {settings.data.creditBalance.toLocaleString("fa")} اعتبار
             </strong>
@@ -61,8 +61,8 @@ export function ProjectAutomationSettings({
       </ReportHeading>
       <div className="border-s-2 border-primary/40 ps-3 text-sm text-base-content/80">
         تحقیق کلمات، بررسی رقبا، سئوی محلی و تحلیل هوش مصنوعی اعتبار مصرف
-        می‌کنند. سقف مصرف به سیاست پروژه و موجودی کیف پول بستگی دارد. محتوا
-        منتشر و پیامی ارسال نمی‌شود.
+        می‌کنند. سقف مصرف به سیاست پروژه و موجودی اکانت بستگی دارد. محتوا منتشر
+        و پیامی ارسال نمی‌شود.
       </div>
       <div className="grid items-start gap-3 lg:grid-cols-2">
         <div className="rounded-xl border border-base-300 p-3 sm:p-4">

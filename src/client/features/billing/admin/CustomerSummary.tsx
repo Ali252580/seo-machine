@@ -117,7 +117,7 @@ export function CustomerSummary({ data }: { data: DirectoryResult }) {
             )}
             <dl className="profile-values">
               <div>
-                <dt>موجودی سازمان</dt>
+                <dt>موجودی اکانت</dt>
                 <dd>
                   <bdi dir="ltr">{usd(w.balanceUsd)}</bdi>
                 </dd>

@@ -12,7 +12,7 @@ import { useState } from "react";
 import { filters, groupFor } from "../projects/reportDownload";
 import { DecisionActions } from "../projects/DecisionActions";
 import { ExternalUrlCell } from "@/client/components/table/url";
-import { sort } from "remeda";
+import { keys, sort } from "remeda";
 import { RecommendationSources } from "./RecommendationSources";
 import { formatPersianDate } from "@/shared/format";
 import { Sparkles } from "lucide-react";
@@ -137,7 +137,7 @@ export function PeriodicRecommendationsCard({
             onClick={() => {
               if (
                 window.confirm(
-                  "بررسی تازه ممکن است از اعتبار سازمان کم کند. ادامه می‌دهید؟",
+                  "بررسی تازه ممکن است از شارژ اکانت کم کند. ادامه می‌دهید؟",
                 )
               )
                 refresh.mutate();
@@ -208,9 +208,12 @@ export function PeriodicRecommendationsCard({
                   <select
                     className="select w-full sm:w-auto min-h-11"
                     value={filter}
-                    onChange={(e) =>
-                      setFilter(e.target.value as keyof typeof filters)
-                    }
+                    onChange={(e) => {
+                      const value = keys(filters).find(
+                        (k) => k === e.target.value,
+                      );
+                      if (value) setFilter(value);
+                    }}
                   >
                     {Object.entries(filters).map(([option, label]) => (
                       <option key={option} value={option}>

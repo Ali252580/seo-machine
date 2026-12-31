@@ -73,7 +73,7 @@ function Organizations({ data }: { data: DirectoryResult }) {
           "سازمان و ایمیل مالک",
           "اعضا",
           "پروژهٔ فعال",
-          "موجودی کیف پول",
+          "موجودی اکانت",
           "مصرف سازمان",
           "عملیات",
         ]}
@@ -93,7 +93,7 @@ function Organizations({ data }: { data: DirectoryResult }) {
               </td>
               <Field label="اعضا">{num(w.memberCount)}</Field>
               <Field label="پروژهٔ فعال">{num(w.projectCount)}</Field>
-              <Field label="موجودی کیف پول">
+              <Field label="موجودی اکانت">
                 <bdi dir="ltr" className="font-bold">
                   {usd(w.balanceUsd)}
                 </bdi>
@@ -131,7 +131,7 @@ function Users({ data, refreshWallet }: Pick<Props, "data" | "refreshWallet">) {
         labels={[
           "نام و ایمیل کاربر",
           "وضعیت و نقش",
-          "سازمان و موجودی",
+          "سازمان و موجودی اکانت",
           "آخرین نشست",
           "مصرف شخصی",
           "عملیات",
@@ -158,7 +158,7 @@ function Users({ data, refreshWallet }: Pick<Props, "data" | "refreshWallet">) {
                   {staffRoles[u.liveRankAdmin ? "owner" : u.staffRole]}
                 </span>
               </Field>
-              <Field label="سازمان و موجودی">
+              <Field label="سازمان و موجودی اکانت">
                 {!u.workspaces.length && (
                   <span className="directory-muted">بدون سازمان</span>
                 )}

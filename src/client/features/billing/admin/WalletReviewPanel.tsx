@@ -126,8 +126,8 @@ export function WalletReviewPanel({
       )}
       <div className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-3 sm:p-4">
         <p className="text-sm leading-7">
-          هر کیف پول مشترک یک بار نمایش داده می‌شود. مبالغ به اعتبار و برای کل
-          سوابق سازمان هستند.
+          موجودی هر اکانت مشترک یک بار نمایش داده می‌شود. مبالغ به اعتبار و برای
+          کل سوابق سازمان هستند.
         </p>
         <input
           type="search"
@@ -168,7 +168,7 @@ export function WalletReviewPanel({
       </div>
       <div className="admin-table">
         <AdminGrid
-          title="تطبیق کیف پول سازمان‌ها"
+          title="تطبیق موجودی اکانت‌ها"
           columns={[
             "سازمان و کاربران",
             "وضعیت",

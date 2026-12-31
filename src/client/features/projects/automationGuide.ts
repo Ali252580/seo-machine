@@ -90,7 +90,7 @@ export function runMessage(
     return "آخرین خزش و حداکثر سه صفحهٔ زنده بررسی می‌شود. اعتبار مصرف نمی‌شود و خزش تازه‌ای شروع نمی‌شود. اجرا شود؟";
   return [
     tasks[name][0],
-    "موجودی سازمان · " +
+    "موجودی اکانت · " +
       (balance == null ? "نامشخص" : balance.toLocaleString("fa") + " اعتبار"),
     last !== undefined
       ? "هزینهٔ اجرای قبل · " + last.toLocaleString("fa") + " اعتبار"

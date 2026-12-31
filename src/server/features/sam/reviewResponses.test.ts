@@ -12,7 +12,9 @@ const args = {
 };
 it("AT08/28 one POST and no retry after uncertain response", async () =>
   withRunCredits(async () => {
-    const request = vi.fn().mockRejectedValue(Error("timeout"));
+    const request = vi
+      .fn<(url: unknown, init: { body: string }) => Promise<Response>>()
+      .mockRejectedValue(Error("timeout"));
     vi.stubGlobal("fetch", request);
     await expect(reviewResponses(args)).rejects.toThrow("timeout");
     expect(awaitingReceipt()).toBe(true);
@@ -23,27 +25,25 @@ it("AT08/28 one POST and no retry after uncertain response", async () =>
     });
   }));
 it("AT26/30 refuses unapproved budget before POST and validates the paid response after settlement", async () => {
-  const request = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json({
-        status: "completed",
-        id: "test",
-        model: "gpt-5.4-mini",
-        usage: { input_tokens: 50, output_tokens: 40 },
-        output: [
-          {
-            type: "message",
-            content: [
-              {
-                type: "output_text",
-                text: '{"plans":[{"id":"not-supplied"}]}',
-              },
-            ],
-          },
-        ],
-      }),
-    );
+  const request = vi.fn().mockResolvedValue(
+    Response.json({
+      status: "completed",
+      id: "test",
+      model: "gpt-5.4-mini",
+      usage: { input_tokens: 50, output_tokens: 40 },
+      output: [
+        {
+          type: "message",
+          content: [
+            {
+              type: "output_text",
+              text: '{"plans":[{"id":"not-supplied"}]}',
+            },
+          ],
+        },
+      ],
+    }),
+  );
   vi.stubGlobal("fetch", request);
   await expect(reviewResponses({ ...args, remaining: 0 })).rejects.toThrow();
   expect(request).not.toHaveBeenCalled();

@@ -12,7 +12,12 @@ import {
 import { AppError } from "@/server/lib/errors";
 
 export async function saveSearchSnapshot(
-  ctx: { projectId: string; userId: string; organizationId: string },
+  ctx: {
+    projectId: string;
+    userId: string;
+    organizationId: string;
+    blocked?: readonly string[];
+  },
   days: 7 | 28,
   country: "all" | "irn" = "all",
 ) {
@@ -57,6 +62,13 @@ export async function saveSearchSnapshot(
         "سایت متصل حین ساخت گزارش تغییر کرد. دوباره تلاش کنید.",
       );
     const doc = buildSearchSnapshot({
+      speed: ctx.blocked?.some((x) =>
+        ["account", "audit", "recommendations"].includes(x),
+      )
+        ? null
+        : await import("../../speed/summary")
+            .then(({ projectSummary }) => projectSummary(projectId))
+            .catch(() => null),
       rankNotes:
         await import("@/server/features/rank-tracking/services/competitionReport")
           .then(({ reportRankNotes }) =>

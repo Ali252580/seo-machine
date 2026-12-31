@@ -34,7 +34,7 @@ export function rankRunFailureMessage(message?: string | null): string {
       return "SerpApi به محدودیت درخواست یا سقف سهمیهٔ جست‌وجو رسیده است. مدیر سامانه باید سهمیهٔ SerpApi را بررسی کند.";
   }
   if (/^(?:Error:\s*)?INSUFFICIENT_CREDITS\b/i.test(message?.trim() ?? ""))
-    return "اعتبار کیف پول برای بررسی رتبه کافی نیست.";
+    return "موجودی اکانت برای بررسی رتبه کافی نیست.";
   if (message === "Iran rank tracking requires IRAN_SERP_API_URL.")
     return "نشانی سرویس ردیابی گوگل ایران در تنظیمات سرور ثبت نشده است.";
   if (

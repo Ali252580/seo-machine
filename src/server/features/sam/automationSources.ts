@@ -41,7 +41,9 @@ const info = (
   const { config, ...rest } = r;
   let limit: number | null = null;
   try {
-    limit = z.number().safeParse(JSON.parse(config).maxPages).data ?? null;
+    limit =
+      z.object({ maxPages: z.number() }).safeParse(JSON.parse(config)).data
+        ?.maxPages ?? null;
   } catch {
     /* legacy */
   }

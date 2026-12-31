@@ -262,7 +262,7 @@ export function CustomerDetail({
               </h3>
               <dl className="profile-values">
                 <div>
-                  <dt>موجودی سازمان</dt>
+                  <dt>موجودی اکانت</dt>
                   <dd>
                     <bdi dir="ltr">{usd(w.balanceUsd)}</bdi>
                   </dd>
@@ -291,7 +291,7 @@ export function CustomerDetail({
             </div>
           ))}
           <section className={card}>
-            <strong>شارژهای سازمان‌ها</strong>
+            <strong>سوابق شارژ اکانت‌ها</strong>
             {!data.payments.length && <p>پرداختی در این بازه ثبت نشده است.</p>}
             {data.payments.map((p) => (
               <p key={p.id}>

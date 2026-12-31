@@ -263,7 +263,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
   expect(profile).toContain("عضویت‌ها");
   expect(profile).toContain('aria-label="بخش‌های پرونده"');
   expect(profile).toContain('aria-label="کپی شناسه"');
-  expect(profile).toContain("موجودی سازمان");
+  expect(profile).toContain("موجودی اکانت");
   expect(profile).toContain("مصرف شخصی");
   overview.mockReturnValue({ data: base });
   expect(html).not.toContain("دفتر مصرف");
@@ -273,7 +273,7 @@ it("renders the overview, workspace controls, and ledger under the original navi
   expect(html).toContain('aria-controls="directory-options"');
   expect(html).toContain('id="admin-sections"');
   expect(html.match(/data-match-hash="true"/g)).toHaveLength(13);
-  expect(html).toContain("کیف پول مشترک");
+  expect(html).toContain("موجودی اکانت مشترک");
   expect(html).toContain("بدون پروژهٔ فعال");
   expect(html).toContain("بیشترین مصرف");
   for (const id of [

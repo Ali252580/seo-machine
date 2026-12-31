@@ -120,7 +120,7 @@ function RankValue({ result }: { result: RankTrackingDeviceResult }) {
   }
 
   // Both exist — show old → new with colored badge
-  const change = previousPosition - position!;
+  const change = previousPosition - position;
   let badgeClass = "bg-base-200 text-base-content";
   if (change > 0) badgeClass = "bg-success/20 text-success";
   if (change < 0) badgeClass = "bg-warning/20 text-warning";

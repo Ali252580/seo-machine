@@ -1,3 +1,4 @@
+import { SpeedPanel } from "@/client/features/speed/SpeedPanel";
 import { useEffect, useRef } from "react";
 import { AutomationOverview } from "@/client/features/projects/AutomationOverview";
 import { SeoFixes } from "@/client/features/projects/SeoFixes";
@@ -19,10 +20,12 @@ import {
   ListOrdered,
   Search,
   CalendarClock,
+  Gauge,
 } from "lucide-react";
 const tabs = [
   ["seo-skill-results", "اجرا و گزارش", ClipboardList],
   ["seo-proposals", "پیشنهادها", Lightbulb],
+  ["speed", "سرعت سایت", Gauge],
   ["search-console-actions", "سرچ کنسول", ChartNoAxesCombined],
   ["architecture-queue", "صف محتوا", ListOrdered],
   ["opportunities", "فرصت کلمات", Search],
@@ -31,12 +34,15 @@ const tabs = [
 function RecommendationsPage() {
   const { projectId } = Route.useParams();
   const hash = useLocation({ select: (l) => l.hash });
+  const selected = useLocation({ select: (l) => l.searchStr });
   const active =
-    hash === "seo-skills"
-      ? "seo-schedule"
-      : hash.startsWith("plan-")
-        ? "architecture-queue"
-        : (tabs.find(([id]) => id === hash)?.[0] ?? "seo-skill-results");
+    !hash && new URLSearchParams(selected).get("tab") === "speed"
+      ? "speed"
+      : hash === "seo-skills"
+        ? "seo-schedule"
+        : hash.startsWith("plan-")
+          ? "architecture-queue"
+          : (tabs.find(([id]) => id === hash)?.[0] ?? "seo-skill-results");
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     if (hash !== "seo-skills" && !hash.startsWith("plan-"))
@@ -52,7 +58,7 @@ function RecommendationsPage() {
         <WorkspaceTitle kind="automation" title="خودکارسازی سئو" />
         <nav
           aria-label="بخش‌های خودکارسازی"
-          className="grid grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 @[42rem]:grid-cols-6"
+          className="grid grid-cols-3 gap-1 rounded-2xl border border-base-300 bg-base-100 p-1.5 @[42rem]:grid-cols-7"
         >
           {tabs.map(([id, label, Icon]) => (
             <Link
@@ -64,7 +70,7 @@ function RecommendationsPage() {
               aria-current={active === id ? "page" : undefined}
               activeOptions={{ includeHash: true }}
               className={
-                "flex flex-col @[23rem]:flex-row @[42rem]:flex-col @[50rem]:flex-row items-center justify-center gap-1 @[50rem]:gap-2 rounded-xl py-1.5 min-h-11 text-center text-xs @[28rem]:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
+                "flex last:col-span-3 @[42rem]:last:col-span-1 flex-col @[23rem]:flex-row @[42rem]:flex-col @[60rem]:flex-row items-center justify-center gap-1 @[50rem]:gap-2 rounded-xl py-1.5 min-h-11 text-center text-xs @[28rem]:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
                 (active === id
                   ? "bg-primary text-primary-content font-bold"
                   : "text-base-content/75 hover:bg-base-200 hover:text-base-content")
@@ -92,6 +98,9 @@ function RecommendationsPage() {
             )}
             <AutomaticSkillReports projectId={projectId} />
           </div>
+          {active === "speed" && (
+            <SpeedPanel projectId={projectId} search={selected} />
+          )}
           {active === "architecture-queue" && (
             <KeywordQueue projectId={projectId} />
           )}

@@ -71,7 +71,7 @@ export function topicProtection(
   return {
     matches,
     remember,
-    overlaps(keyword: string) {
+    overlaps(this: void, keyword: string) {
       const overlap = topicRoute(keyword, pages, false);
       remember(overlap.matches);
       return !!overlap.matches.length;

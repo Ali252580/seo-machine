@@ -88,8 +88,8 @@ export function UserDetails({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong>
                       {wallet.memberCount > 1
-                        ? "موجودی کیف پول مشترک"
-                        : "موجودی فضای کاری"}
+                        ? "موجودی اکانت مشترک"
+                        : "موجودی اکانت"}
                     </strong>
                     <span>
                       {money(wallet.balanceUsd, data.walletRialsPerDollar)}

@@ -39,7 +39,7 @@ export function CheckConfirmModal({
           {keywordCount} کلمه &times; {dc} دستگاه = {totalChecks} بررسی نتایج
         </p>
         <p className="text-xs text-base-content/60 mt-1">
-          این بررسی از اعتبار حساب استفاده می‌کند.
+          این بررسی از شارژ اکانت استفاده می‌کند.
         </p>
       </div>
 

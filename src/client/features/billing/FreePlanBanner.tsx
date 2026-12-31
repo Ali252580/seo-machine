@@ -20,7 +20,7 @@ export function FreePlanBanner() {
     ? "اعتبار تمام شده"
     : low
       ? "اعتبار رو به پایان است"
-      : "اعتبار فضای کاری";
+      : "شارژ اکانت";
   const tone = empty
     ? "bg-error/10 border-error/30"
     : low
@@ -30,9 +30,9 @@ export function FreePlanBanner() {
     <div className="max-w-[52%] shrink-0 md:max-w-none md:border-b md:border-base-300/70 md:px-6">
       <Link
         to="/billing"
-        title={message + " · مشاهدهٔ کیف پول"}
+        title={message + " · مشاهدهٔ شارژ اکانت"}
         aria-label={
-          message + (empty ? "" : "، " + remaining) + "، مشاهدهٔ کیف پول"
+          message + (empty ? "" : "، " + remaining) + "، مشاهدهٔ شارژ اکانت"
         }
         className={
           "mx-auto flex min-h-10 max-w-7xl items-center gap-1.5 rounded-xl border px-2 py-1 text-xs font-medium text-base-content motion-safe:transition-colors hover:text-primary md:gap-2 md:rounded-none md:border-0 md:bg-transparent md:px-0 " +
@@ -72,7 +72,7 @@ export function FreePlanBanner() {
           )}
         </span>
         <span className="ms-auto hidden md:inline font-semibold text-primary">
-          مشاهدهٔ کیف پول
+          مشاهدهٔ شارژ اکانت
         </span>
         <ChevronLeft size={14} aria-hidden className="shrink-0 text-primary" />
       </Link>

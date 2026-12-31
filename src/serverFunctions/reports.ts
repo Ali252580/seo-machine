@@ -29,6 +29,19 @@ const reportRefSchema = z.object({
   reportId: z.string().min(1),
 });
 
+export const createFinalReport = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      fresh: z.boolean().default(false),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const { createFinal } =
+      await import("@/server/features/reports/services/FinalService");
+    return createFinal(context, data.fresh);
+  });
 export const createSearchSnapshot = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(

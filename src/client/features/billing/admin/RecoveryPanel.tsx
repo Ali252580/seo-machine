@@ -18,7 +18,7 @@ export function Reconciliation({
 }) {
   return (
     <section className="rounded-xl border border-base-300 p-4 text-sm space-y-2">
-      <strong>تطبیق کیف پول · سوابق سازمان</strong>
+      <strong>تطبیق موجودی و سوابق اکانت</strong>
       {l ? (
         <>
           <p>

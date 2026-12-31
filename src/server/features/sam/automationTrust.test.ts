@@ -17,7 +17,7 @@ it("AT26 masks credentials and PII and refuses active markup", () => {
     token: "example",
     text: "<script>run()</script> user@test.ir +989123456789 sk-proj-aaaaaaaaaaaaa",
   });
-  expect(JSON.parse(safe).text).not.toMatch(/script|run|@|912345|sk-/);
+  expect(safe).not.toMatch(/script|run|@|912345|sk-/);
   expect(safe).not.toContain("example");
   expect(() => safeResponse('{"report":"<img onerror=alert()>"}')).toThrow();
 });

@@ -7,6 +7,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ReportsList } from "@/client/features/reports/ReportsList";
+import { FinalCard } from "@/client/features/reports/FinalCard";
 import { SearchSnapshotCard } from "@/client/features/reports/SearchSnapshotCard";
 import {
   DeleteReportModal,
@@ -82,6 +83,7 @@ function ReportsPage() {
             </Link>
           </div>
         </WorkspaceTitle>
+        <FinalCard key={"final-" + projectId} projectId={projectId} />
         <SearchSnapshotCard key={projectId} projectId={projectId} />
         {reportsQuery.isPending ? (
           <div

@@ -18,6 +18,11 @@ export const Route = createFileRoute("/api/recommendations/tick")({
         ) {
           return new Response("Unauthorized", { status: 401 });
         }
+        const { tickSpeed } = await import("@/server/features/speed/runner");
+        if (new URL(request.url).searchParams.get("speed") === "1")
+          return Response.json(await withPgClient(tickSpeed));
+        const { waitUntil: background } = await import("cloudflare:workers");
+        background(withPgClient(tickSpeed));
         if (process.env.VERCEL === "1" || process.env.AUDIT_RUNNER === "node") {
           const { waitUntil } = await import("cloudflare:workers");
           waitUntil(scheduledSearchMonitor());

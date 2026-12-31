@@ -21,7 +21,7 @@ const guidance: Record<string, string> = {
   RATE_LIMITED:
     "تعداد درخواست‌ها به سقف مجاز رسیده است. کمی صبر کنید و دوباره تلاش کنید.",
   INSUFFICIENT_CREDITS:
-    "موجودی کیف پول این فضای کاری برای ادامه کافی نیست. پس از افزایش اعتبار دوباره تلاش کنید.",
+    "موجودی اکانت این فضای کاری برای ادامه کافی نیست. پس از افزایش اعتبار دوباره تلاش کنید.",
   UPSTREAM_UNAVAILABLE:
     "سرویس نویسنده فعلاً پاسخ نمی‌دهد. کمی بعد دوباره تلاش کنید.",
   FORBIDDEN:
@@ -153,7 +153,7 @@ export function ArticleGenerationStatus({
             target="_blank"
             rel="noopener noreferrer"
           >
-            مشاهدهٔ موجودی کیف پول
+            مشاهدهٔ موجودی اکانت
           </a>
         )}
         <details className="mt-2 text-xs text-base-content/65">

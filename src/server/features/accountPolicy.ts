@@ -4,6 +4,7 @@ const modules: Record<string, Feature> = {
   visibility: "ai-visibility",
   audit: "audit",
   lighthouse: "audit",
+  speed: "audit",
   backlinks: "backlinks",
   domain: "domain",
   ahrefs: "domain",

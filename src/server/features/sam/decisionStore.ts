@@ -10,8 +10,10 @@ import { readProjectChanges } from "./searchScope";
 import { diagnose } from "@/shared/searchDecision";
 import { policyFor } from "./automationJournal";
 import { setResponseStatus } from "@tanstack/react-start/server";
-const key = (id: string) => "system:automation-decision:" + id;
+export const decisionKey = (id: string) => "system:automation-decision:" + id;
+const key = decisionKey;
 const status = z.enum([
+  "pending",
   "approved",
   "rejected",
   "assigned",
@@ -21,7 +23,7 @@ const status = z.enum([
   "regression",
   "no_change",
 ]);
-const entry = z.object({
+export const decisionEntry = z.object({
   id: z.string(),
   page: z.string(),
   title: z.string(),
@@ -36,7 +38,18 @@ const entry = z.object({
   earliest: z.string().optional(),
   rule: z.string().optional(),
   observation: z.string().optional(),
+  speed: z
+    .object({
+      scope: z.string(),
+      page: z.string(),
+      device: z.enum(["mobile", "desktop"]),
+      finding: z.string(),
+      proof: z.array(z.string()),
+      group: z.string().optional(),
+    })
+    .optional(),
 });
+const entry = decisionEntry;
 import type { decisionInput } from "@/shared/decisionInput";
 type Input = z.infer<typeof decisionInput>;
 function conflict(): never {
@@ -98,7 +111,9 @@ export async function listDecisions(projectId: string) {
     .where(and(eq(records.projectId, projectId), like(records.key, key("%"))))
     .orderBy(desc(records.updatedAt))
     .limit(60);
-  return rows.map((r) => entry.parse(JSON.parse(r.content)));
+  return rows
+    .map((r) => entry.parse(JSON.parse(r.content)))
+    .filter((d) => !d.speed);
 }
 async function resolve(input: Input) {
   const { projectId, id, snapshot } = input;
@@ -158,6 +173,12 @@ async function resolve(input: Input) {
     rule: undefined,
   };
 }
+function ensureRevision(d: z.infer<typeof entry> | null, r: number) {
+  if ((d?.revision ?? 0) !== r) conflict();
+}
+function ensureGeneric(d: z.infer<typeof entry> | null) {
+  if (d?.speed) conflict();
+}
 export async function commitDecision(
   input: Input,
   domain: string | null,
@@ -170,6 +191,7 @@ export async function commitDecision(
         input.source === "gsc" ? input.id : input.snapshot,
       )
     : null;
+  ensureGeneric(previous);
   const selected = previous
     ? { ...previous, ref: previous.id, technical: previous.kpi === "technical" }
     : await resolve(input);
@@ -181,7 +203,8 @@ export async function commitDecision(
   )
     conflict();
   const old = previous ?? (await readDecision(projectId, id));
-  if ((old?.revision ?? 0) !== revision) conflict();
+  ensureGeneric(old);
+  ensureRevision(old, revision);
   if (
     action === "done" &&
     old?.state !== "assigned" &&
