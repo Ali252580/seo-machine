@@ -82,3 +82,38 @@ it("restyles saved final reports with embedded Persian typography and safe chapt
   expect(result).toContain("&lt;script&gt;");
   expect(result).not.toContain("<script>");
 });
+
+it("separates direct timings, preserves escaped labels and isolates date ranges", () => {
+  const { html } = finalDocument(
+    "example.org",
+    "2026-12-31T11:00:00Z",
+    [
+      section(
+        "سرعت سایت و تجربهٔ کاربر",
+        "سنجش مستقیم پاسخ سرور · سنجش مستقیم صفحهٔ اصلی · زمان پاسخ ۵۵۵ میلی‌ثانیه · دریافت HTML ۱٬۳۶۹ میلی‌ثانیه · ۱۴۰۵/۱۰/۱۰",
+        "پایش صفحات دیگر",
+        "2026-12-31T09:00:00Z",
+      ),
+      section(
+        "عملکرد جست‌وجو در گوگل",
+        "2026-12-23 تا 2026-12-29 · ۱۹ عبارت قابل مقایسه · ۲ <script>نمونه</script>",
+        "بررسی صفحه",
+        null,
+        "review",
+      ),
+    ],
+    null,
+  );
+  const result = snapshotView(html);
+  expect(result).toContain('<dl class="timings">');
+  expect(result).toContain("<strong>۵۵۵</strong> میلی‌ثانیه");
+  expect(result).toContain("<strong>۱٬۳۶۹</strong> میلی‌ثانیه");
+  expect(result).toContain(
+    '<bdi dir="ltr">2026-12-23</bdi> تا <bdi dir="ltr">2026-12-29</bdi>',
+  );
+  expect(result).toContain("&lt;script&gt;");
+  expect(result).not.toContain("<script>");
+  expect(snapshotView(html.replace("دریافت HTML", "دریافت فایل"))).toContain(
+    "دریافت فایل ۱٬۳۶۹ میلی‌ثانیه",
+  );
+});

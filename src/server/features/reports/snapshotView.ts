@@ -98,9 +98,61 @@ export function snapshotView(html: string, trends?: Trends | null) {
         .text()
         .split(/\s+·\s+/)
         .filter(Boolean);
-      if (facts.length >= 3) {
+      const response = facts[2]?.match(/^زمان پاسخ ([۰-۹٬]+) میلی‌ثانیه$/);
+      const download = facts[3]?.match(/^دریافت HTML ([۰-۹٬]+) میلی‌ثانیه$/);
+      if (
+        title === "سرعت سایت و تجربهٔ کاربر" &&
+        facts.length === 5 &&
+        facts[0] === "سنجش مستقیم پاسخ سرور" &&
+        facts[1].startsWith("سنجش مستقیم ") &&
+        response &&
+        download &&
+        /^[۰-۹]{4}\/[۰-۹]{1,2}\/[۰-۹]{1,2}$/.test(facts[4])
+      ) {
+        const caption = $("<small>").text(facts[1] + " · " + facts[4]);
+        item.children("small").remove();
+        const timings = $('<dl class="timings"></dl>');
+        for (const [label, value] of [
+          ["زمان پاسخ سرور", response[1]],
+          ["زمان تا دریافت کامل HTML", download[1]],
+        ]) {
+          timings.append(
+            $("<div>").append(
+              $("<dt>").text(label),
+              $("<dd>").append($("<strong>").text(value), " میلی‌ثانیه"),
+            ),
+          );
+        }
+        body
+          .before(caption)
+          .before(timings)
+          .replaceWith(
+            $('<small class="scope"></small>').text(
+              "زمان‌ها از شروع درخواست در سرور SEO Machine محاسبه شده‌اند. بارگذاری تصاویر و اجرای کدهای صفحه در مرورگر جداست.",
+            ),
+          );
+      } else if (facts.length >= 3) {
         const factsList = $('<ul class="facts"></ul>');
-        for (const fact of facts) factsList.append($("<li>").text(fact));
+        for (const fact of facts) {
+          const entry = $("<li>");
+          const period = fact.match(
+            /^(\d{4}-\d{2}-\d{2}) تا (\d{4}-\d{2}-\d{2})$/,
+          );
+          const count = fact.match(/^([۰-۹٬]+) (.{1,45})$/);
+          if (period) {
+            entry.append(
+              $('<bdi dir="ltr">').text(period[1]),
+              " تا ",
+              $('<bdi dir="ltr">').text(period[2]),
+            );
+          } else if (count) {
+            entry.text(" " + count[2]).prepend($("<strong>").text(count[1]));
+          } else {
+            entry.text(fact);
+            if (fact.length > 65) entry.addClass("wide");
+          }
+          factsList.append(entry);
+        }
         body.replaceWith(factsList);
       }
       const next = item.children("p").last();

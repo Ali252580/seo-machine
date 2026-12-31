@@ -368,21 +368,48 @@ footer {
   }
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+.facts,
+.timings {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   list-style: none;
   padding: 0;
   margin: 16px 0;
 }
-.facts li {
+.facts li,
+.timings > div {
+  flex: 1 1 12rem;
+  min-width: 0;
   padding: 9px 14px;
   border-radius: 8px;
   background: #f5f7fa;
   border: 1px solid #e5e9f1;
   font-weight: 500;
   white-space: pre-line;
+}
+.facts .wide {
+  flex-basis: 100%;
+}
+.facts strong {
+  font-size: 1.16rem;
+  color: #16418e;
+}
+.timings dt {
+  color: var(--muted);
+}
+.timings dd {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.timings strong {
+  font-size: 1.65rem;
+  line-height: 1.6;
+  color: var(--blue);
+  margin-inline-end: 4px;
+}
+.timings + .scope {
+  margin-top: -6px;
 }
 @media (max-width: 620px) {
   nav {
