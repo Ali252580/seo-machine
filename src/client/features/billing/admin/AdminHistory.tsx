@@ -1,3 +1,4 @@
+import { eventValue, quotaAction, HistoryChange } from "./HistoryChange";
 import { duration, teamSubject } from "./historyDetails";
 import { FinanceReview } from "./FinanceControls";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
@@ -42,34 +43,13 @@ const actions: Record<string, string> = {
   alert: "پیگیری هشدار",
   credit_request: "درخواست شارژ",
   credit_rejected: "رد درخواست شارژ",
+  "visibility:profile": "ثبت اطلاعات برند",
+  "visibility:artifact": "ساخت فایل معرفی سایت",
+  "visibility:export": "دریافت خروجی معرفی سایت",
   "visibility:audit": "بررسی حضور در هوش مصنوعی",
   "speed:quota": "سهمیهٔ بررسی سرعت",
   rate: "نرخ ریال",
   skill: "مهارت سئو",
-};
-const states: Record<string, string> = {
-  ...staffRoles,
-  assigned: "واگذارشده",
-  resolved: "بررسی شد",
-  snooze: "یادآوری فردا",
-  open: "باز",
-  guest: "مهمان",
-  active: "نشست فعال",
-  signed_out: "خارج شد",
-  requested: "درخواست درون‌برنامه‌ای",
-  revoked: "لغو شد",
-  none: "بدون دسترسی",
-  admin: "مدیر سازمان",
-  member: "عضو",
-  owner: staffRoles.owner,
-  pending: "در انتظار",
-  queued: "درخواست ثبت شد",
-  new: "جدید",
-  removed: "حذف عضویت",
-  declined: "رد شد",
-  canceled: "لغو شد",
-  on: "فعال",
-  off: "غیرفعال",
 };
 export function AdminHistory({
   embedded = true,
@@ -90,9 +70,21 @@ export function AdminHistory({
         : e.action.startsWith("limit:")
           ? "سقف مصرف"
           : (actions[e.action.replace(/^access:/, "")] ?? e.action),
+      visibility: e.action.startsWith("visibility:"),
       person: teamSubject(e.action, e.details),
       by: names.get(e.actor) ?? e.actor,
-      subject: names.get(e.target) ?? e.target,
+      subject: quotaAction(e.action)
+        ? "کل سامانه"
+        : e.action === "rate"
+          ? "نرخ تبدیل دلار"
+          : e.action === "dual_approval"
+            ? "شارژ اکانت"
+            : (names.get(e.target) ??
+              (e.action.startsWith("visibility:")
+                ? "پروژهٔ بایگانی‌شده یا نامشخص"
+                : e.target)),
+      before: eventValue(e.action, e.previous),
+      after: eventValue(e.action, e.result),
     }))
     .filter((e) =>
       [
@@ -101,6 +93,8 @@ export function AdminHistory({
         e.action,
         e.target,
         e.result,
+        e.before,
+        e.after,
         e.by,
         e.subject,
         e.person,
@@ -146,9 +140,9 @@ export function AdminHistory({
                 e.label,
                 e.subject,
                 e.target,
-                states[e.previous] ?? e.previous,
-                states[e.result] ?? e.result,
-                e.reason,
+                e.before,
+                e.after,
+                e.visibility ? "معرفی سایت به هوش مصنوعی" : e.reason,
               ]),
             ])
           }
@@ -193,18 +187,25 @@ export function AdminHistory({
           className="rounded-xl border border-base-300 bg-base-100 p-4 grid md:grid-cols-2 gap-2 text-sm leading-7 wrap-anywhere"
         >
           <strong>
-            {e.label} · <bdi>{e.subject}</bdi> · <bdi>{e.target.slice(-8)}</bdi>
+            {e.label} · <bdi>{e.subject}</bdi>
+            {names.has(e.target) && (
+              <>
+                {" "}
+                · <bdi>{e.target.slice(-8)}</bdi>
+              </>
+            )}
           </strong>
           <time>
             {new Date(e.createdAt).toLocaleString("fa-IR", {
               timeZone: "Asia/Tehran",
             })}
           </time>
-          <div>
-            از <bdi>{states[e.previous] ?? e.previous}</bdi> به{" "}
-            <bdi>{states[e.result] ?? e.result}</bdi>{" "}
-            <span className="text-info">{duration(e.action, e.details)}</span>
-          </div>
+          <HistoryChange
+            action={e.action}
+            before={e.before}
+            after={e.after}
+            duration={duration(e.action, e.details)}
+          />
           <div>
             ثبت‌کننده <bdi>{e.by}</bdi>
           </div>
@@ -213,12 +214,17 @@ export function AdminHistory({
               مقصد عملیات <bdi>{names.get(e.person) ?? e.person}</bdi>
             </div>
           )}
-          <p>{e.reason}</p>
+          {!e.visibility && <p>{e.reason}</p>}
           <details className="md:col-span-2 text-sm text-base-content/75">
             <summary className="text-primary w-fit">شناسهٔ تغییر</summary>
             <code dir="ltr" className="text-xs">
               {e.id}
             </code>
+            {e.visibility && (
+              <p>
+                شناسهٔ ثبت در پروژه <bdi className="select-all">{e.result}</bdi>
+              </p>
+            )}
           </details>
         </article>
       ))}

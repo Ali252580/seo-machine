@@ -14,7 +14,9 @@ import { CustomerSummary } from "./CustomerSummary";
 import { AccountControls } from "./AccountControls";
 import { AdminHistory } from "./AdminHistory";
 import { WalletCreditForm } from "./WalletCreditForm";
-import { date, usd, featureLabel } from "./format";
+import { CustomerUsage } from "./CustomerUsage";
+import { actualPaid } from "./LedgerDetails";
+import { date, featureLabel, paymentStatus } from "./format";
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD as credits } from "@/shared/billing";
 const roles: Record<string, string> = {
   owner: "مالک",
@@ -264,19 +266,25 @@ export function CustomerDetail({
                 <div>
                   <dt>موجودی اکانت</dt>
                   <dd>
-                    <bdi dir="ltr">{usd(w.balanceUsd)}</bdi>
+                    {w.walletExists
+                      ? Math.round(w.balanceUsd * credits).toLocaleString(
+                          "fa",
+                        ) + " اعتبار"
+                      : "کیف پول ثبت نشده"}
                   </dd>
                 </div>
                 <div>
                   <dt>مصرف همهٔ اعضا</dt>
                   <dd>
-                    <bdi dir="ltr">{usd(w.usageUsd)}</bdi>
+                    {Math.round(w.usageUsd * credits).toLocaleString("fa")}{" "}
+                    اعتبار
                   </dd>
                 </div>
                 <div>
                   <dt>شارژ در بازه</dt>
                   <dd>
-                    <bdi dir="ltr">{usd(w.topupsUsd)}</bdi>
+                    {Math.round(w.topupsUsd * credits).toLocaleString("fa")}{" "}
+                    اعتبار
                   </dd>
                 </div>
               </dl>
@@ -299,23 +307,18 @@ export function CustomerDetail({
             {data.payments.map((p) => (
               <p key={p.id}>
                 {p.organizationName} · {date(p.createdAt)} ·{" "}
-                {p.provider === "admin_credit" ? "شارژ دستی" : p.provider} ·{" "}
-                {p.status} · <bdi>{usd(p.amountUsd)}</bdi>
+                {featureLabel(p.provider)} ·{" "}
+                {p.refundedAt ? "برگشت کامل" : paymentStatus(p.status)} · بستهٔ{" "}
+                {p.amountCredits.toLocaleString("fa")} اعتباری · پرداختی{" "}
+                {actualPaid(p)}
               </p>
             ))}
           </section>
-          <section className={card}>
-            <strong>
-              {org ? "مصرف سازمان" : "مصرف شخصی"} · {data.usage.length} درخواست
-            </strong>
-            {data.usage.map((r) => (
-              <p className="border-t border-base-200 pt-2" key={r.id}>
-                {date(r.createdAt)} · {r.organizationName} ·{" "}
-                {r.projectName ?? "بدون پروژه"} · {r.userEmail} ·{" "}
-                {featureLabel(r.feature)} · {r.chargedCredits} اعتبار
-              </p>
-            ))}
-          </section>
+          <CustomerUsage
+            key={JSON.stringify([data.directory.id, data.range])}
+            org={org}
+            rows={data.usage}
+          />
         </>
       )}
     </div>
@@ -327,9 +330,10 @@ function Attribution({ data }: { data: DirectoryResult }) {
   for (const r of data.usage) amounts[r.actorType] += r.chargedCredits;
   return (
     <p>
-      اعتبار مصرفی در بازه · کاربران {amounts.user} · سیستم {amounts.system} ·
-      نامشخص {amounts.unknown} · جمع{" "}
-      {amounts.user + amounts.system + amounts.unknown}
+      اعتبار مصرفی در بازه · کاربران {amounts.user.toLocaleString("fa")} · سیستم{" "}
+      {amounts.system.toLocaleString("fa")} · نامشخص{" "}
+      {amounts.unknown.toLocaleString("fa")} · جمع{" "}
+      {(amounts.user + amounts.system + amounts.unknown).toLocaleString("fa")}
     </p>
   );
 }

@@ -1,3 +1,4 @@
+import { deviceLabel } from "@/shared/billingLabels";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { myWalletHistory } from "@/serverFunctions/billing";
@@ -55,7 +56,16 @@ export function WalletHistory({
         if (batch.length <= 25) break;
       }
       const csv = [
-        ["شناسه", "زمان UTC", "پروژه", "خدمت", "تغییر اعتبار", "موجودی بعد"],
+        [
+          "شناسه",
+          "زمان UTC",
+          "پروژه",
+          "خدمت",
+          "تغییر اعتبار",
+          "موجودی بعد",
+          "ارائه‌دهنده",
+          "دستگاه",
+        ],
         ...all.map((r) => [
           r.id,
           r.at,
@@ -63,6 +73,8 @@ export function WalletHistory({
           featureLabel(r.service),
           r.amount,
           r.after,
+          featureLabel(r.provider),
+          deviceLabel(r.device),
         ]),
       ]
         .map((row) => row.map(cell).join(","))
@@ -149,18 +161,18 @@ export function WalletHistory({
             {manager &&
               " · مانده " + (r.after?.toLocaleString("fa") ?? "نامشخص")}
           </p>
+          {r.service === "speed" && (
+            <p>
+              {featureLabel(r.provider)} {deviceLabel(r.device)}
+            </p>
+          )}
           {r.tariff && (
             <p>
               تعرفه{" "}
               {r.tariff === "speed-1-v1"
                 ? "یک اعتبار برای بررسی موفق سرعت"
                 : "هزینهٔ پایه با ضریب ۱٫۲۸، گردکردن تا پنج رقم اعشار دلار، سپس رو به بالا به اعتبار"}{" "}
-              ·{" "}
-              {r.device === "mobile"
-                ? "موبایل"
-                : r.device === "desktop"
-                  ? "دسکتاپ"
-                  : r.provider}
+              {r.service !== "speed" && <> · {featureLabel(r.provider)}</>}
             </p>
           )}
           {r.estimated != null && (

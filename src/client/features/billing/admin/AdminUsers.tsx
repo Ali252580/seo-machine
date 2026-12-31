@@ -3,7 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, SearchX } from "lucide-react";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
 import { staffRoles } from "@/shared/adminActions";
 import { CustomerDetail } from "./CustomerDetail";
-import { date, usd } from "./format";
+import { date, creditLabel } from "./format";
 import { UserDetails } from "./UserDetails";
 import { Stage } from "./CustomerHealth";
 import { DirectoryTools, directoryURL } from "./DirectoryTools";
@@ -94,12 +94,12 @@ function Organizations({ data }: { data: DirectoryResult }) {
               <Field label="اعضا">{num(w.memberCount)}</Field>
               <Field label="پروژهٔ فعال">{num(w.projectCount)}</Field>
               <Field label="موجودی اکانت">
-                <bdi dir="ltr" className="font-bold">
-                  {usd(w.balanceUsd)}
+                <bdi dir="rtl" className="font-bold">
+                  {creditLabel(w.balanceUsd, w.walletExists)}
                 </bdi>
               </Field>
               <Field label="مصرف سازمان">
-                <bdi dir="ltr">{usd(w.usageUsd)}</bdi>
+                <bdi dir="rtl">{creditLabel(w.usageUsd)}</bdi>
               </Field>
               <td role="cell">
                 <div className="directory-actions">
@@ -174,7 +174,12 @@ function Users({ data, refreshWallet }: Pick<Props, "data" | "refreshWallet">) {
                       {wallet ? (
                         <span className="directory-muted">
                           {num(wallet.projectCount)} پروژه ·{" "}
-                          <bdi dir="ltr">{usd(wallet.balanceUsd)}</bdi>
+                          <bdi dir="rtl">
+                            {creditLabel(
+                              wallet.balanceUsd,
+                              wallet.walletExists,
+                            )}
+                          </bdi>
                         </span>
                       ) : (
                         <span className="directory-muted">موجودی نامشخص</span>
@@ -190,8 +195,8 @@ function Users({ data, refreshWallet }: Pick<Props, "data" | "refreshWallet">) {
                 </span>
               </Field>
               <Field label="مصرف شخصی">
-                <bdi className="font-bold" dir="ltr">
-                  {usd(u.usageUsd)}
+                <bdi className="font-bold" dir="rtl">
+                  {creditLabel(u.usageUsd)}
                 </bdi>
                 <span className="directory-muted">{num(u.calls)} درخواست</span>
               </Field>

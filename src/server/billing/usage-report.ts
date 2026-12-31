@@ -1,3 +1,4 @@
+import { reportFeature } from "@/shared/billingLabels";
 import { sort as sortCopy } from "remeda";
 import {
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
@@ -43,9 +44,10 @@ export function summarizeBilling(usage: Usage[], payments: Payment[]) {
   ) => {
     const groups = new Map<string, Usage[]>();
     for (const row of usage) {
-      const rows = groups.get(row[key]) ?? [];
+      const id = key === "feature" ? reportFeature(row) : row[key];
+      const rows = groups.get(id) ?? [];
       rows.push(row);
-      groups.set(row[key], rows);
+      groups.set(id, rows);
     }
     return sortCopy(
       [...groups].map(([id, rows]) => ({ id, ...sum(rows) })),

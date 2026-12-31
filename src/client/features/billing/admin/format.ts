@@ -1,3 +1,7 @@
+import {
+  AUTUMN_SEO_DATA_CREDITS_PER_USD as units,
+  AUTUMN_PAID_PLAN_ID,
+} from "@/shared/billing";
 import { formatPersianDate } from "@/shared/format";
 import { walletLabel } from "@/shared/wallet";
 export const usd = (value: number) =>
@@ -7,27 +11,28 @@ export const date = (value: string | Date) =>
 export function money(value: number, rate: number | null | undefined) {
   return rate ? walletLabel(value, rate) + " · " + usd(value) : usd(value);
 }
-export function featureLabel(id: string) {
+export { featureLabel } from "@/shared/billingLabels";
+
+export function paymentStatus(status: string) {
   return (
     (
       {
-        direct_speed: "سرعت سایت",
-        pagespeed: "سرعت صفحه",
-        speed: "سرعت سایت",
-        admin_credit: "شارژ دستی",
-        zarinpal: "شارژ زرین‌پال",
-        nextpay: "شارژ نکست‌پی",
-        usdt_trc20: "شارژ تتر",
-        keyword_research: "تحقیق کلمات کلیدی",
-        domain_overview: "بررسی دامنه",
-        backlinks: "بک‌لینک",
-        site_audit: "ممیزی سایت",
-        rank_tracking: "ردیابی رتبه",
-        agent: "عامل SAM",
-        local_seo: "سئوی محلی",
-        ai_citations: "حضور در هوش مصنوعی",
-        ai_prompt_responses: "پاسخ هوش مصنوعی",
+        pending: "در انتظار",
+        verified: "تأیید شده، در انتظار شارژ",
+        credited: "واریزشده",
+        failed: "ناموفق",
       } as Record<string, string>
-    )[id] ?? id
+    )[status] ?? status
   );
+}
+
+export function creditLabel(amountUsd: number, exists = true) {
+  return exists
+    ? Math.round(amountUsd * units).toLocaleString("fa-IR") + " اعتبار"
+    : "کیف پول ثبت نشده";
+}
+export function planLabel(id: string | null) {
+  if (id === "wallet") return "پرداخت از کیف پول";
+  if (id === AUTUMN_PAID_PLAN_ID) return "اشتراک پایه";
+  return id || "بدون طرح ثبت‌شده";
 }

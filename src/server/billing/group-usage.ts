@@ -1,3 +1,5 @@
+import { serviceKey } from "./report-feature";
+import { reportFeature } from "@/shared/billingLabels";
 import { db } from "@/db";
 import { billingUsage as u } from "@/db/schema";
 import { sql, eq, and, gte, lt, count, desc, max } from "drizzle-orm";
@@ -22,7 +24,7 @@ export async function groupedUsage(
     key:
       | typeof u.userId
       | typeof u.organizationId
-      | typeof u.feature
+      | ReturnType<typeof serviceKey>
       | typeof u.provider,
   ) {
     const rows = await db
@@ -64,11 +66,15 @@ export async function groupedUsage(
   ] = await Promise.all([
     group(u.userId),
     group(u.organizationId),
-    group(u.feature),
+    group(serviceKey()),
     group(u.provider),
     full ? recent : recent.limit(500),
     db
-      .select({ userId: u.userId, createdAt: u.createdAt, feature: u.feature })
+      .select({
+        userId: u.userId,
+        createdAt: u.createdAt,
+        feature: serviceKey(),
+      })
       .from(u)
       .where(
         and(
@@ -93,7 +99,7 @@ export async function groupedUsage(
     chargedUsd = (total?.credits ?? 0) / units,
     rawCostUsd = (total?.raw ?? 0) / 1000000;
   return {
-    rows,
+    rows: rows.map((r) => ({ ...r, feature: reportFeature(r) })),
     latest,
     openAI: openAI.map((r) => ({
       ...r,

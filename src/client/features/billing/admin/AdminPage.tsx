@@ -156,6 +156,7 @@ export function AdminBillingPage() {
   const [range, setRange] = useState<FinanceRange>(() =>
     initialRange(subject, requested),
   );
+  const [revision, refreshDetails] = useState(0);
   const [draft, setDraft] = useState(range);
   const [filter, setFilter] = useState({ section: active, value: "" });
   const search = filter.section === active ? filter.value : "";
@@ -279,6 +280,7 @@ export function AdminBillingPage() {
       {...heading}
       onRefresh={() => {
         refreshWallet();
+        refreshDetails((n) => n + 1);
         void client.invalidateQueries({
           queryKey: ["admin-api-balances", accountId],
         });
@@ -330,6 +332,7 @@ export function AdminBillingPage() {
           events={data.events ?? []}
           names={
             new Map([
+              ...data.projects.map((p) => [p.id, p.domain || p.name] as const),
               ...data.users.map((u) => [u.id, u.email] as const),
               ...data.workspaces.map((w) => [w.id, w.name] as const),
             ])
@@ -350,7 +353,7 @@ export function AdminBillingPage() {
       )}
       {ledger && (
         <AdminLedger
-          key={JSON.stringify([active, search, range])}
+          key={JSON.stringify([active, search, range, revision])}
           section={active}
           visiblePayments={rows.visiblePayments}
           search={search}

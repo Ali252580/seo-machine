@@ -29,6 +29,50 @@ export function reportCases(state: { sqlite: DatabaseSync | null }) {
       db.exec("ROLLBACK TO sample; RELEASE sample");
     }
   }, 30000);
+  it("groups historical speed receipts separately and finds Persian service labels in reports, CSV and wallet", async () => {
+    const { walletHistory, usagePage } = await import("./ledger-query");
+    const { billingUsageCsv } = await import("@/shared/adminUsage");
+    const range = { from: "2026-12-18", to: "2026-12-18" };
+    const db = state.sqlite!;
+    db.exec("SAVEPOINT speedrows");
+    try {
+      db.exec(
+        `INSERT INTO billing_usage(id,organization_id,user_id,feature,provider,raw_cost_micros,charged_credits,balance_after,created_at,device) VALUES ('spd1','o','u','site_audit','pagespeed',0,1,101,'2026-12-18T04:00:00Z','mobile'),('spd2','o','u','site_audit','direct_speed',0,1,100,'2026-12-18T05:00:00Z',null),('audit-only','o','u','site_audit','fixture',0,2,98,'2026-12-18T03:00:00Z',null)`,
+      );
+      const report = await getAdminBillingOverview(range);
+      expect(report.report.byFeature).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: "speed", calls: 2 }),
+          expect.objectContaining({ id: "site_audit", calls: 1 }),
+        ]),
+      );
+      expect(report.report.chargedUsd).toBe(0.004);
+      expect(report.users.find((x) => x.id === "u")?.lastFeature).toBe("speed");
+      const page = await usagePage({ range, search: "سرعت سایت", page: 0 });
+      expect(page.total).toBe(2);
+      expect(billingUsageCsv(page.items)).toContain("سرعت سایت");
+      expect((await usagePage({ range, search: "موبایل" })).total).toBe(1);
+      expect((await usagePage({ range, search: "ممیزی" })).total).toBe(1);
+      const args = {
+        org: "o",
+        owner: true,
+        actor: "u",
+        days: 7,
+        asOf: "2026-12-19T00:00:00Z",
+      };
+      expect(await walletHistory({ ...args, search: "سرعت" })).toHaveLength(2);
+      expect(
+        await walletHistory({
+          ...args,
+          search: "سرعت",
+          actor: "other",
+          owner: false,
+        }),
+      ).toHaveLength(0);
+    } finally {
+      db.exec("ROLLBACK TO speedrows; RELEASE speedrows");
+    }
+  });
   it("attributes late sales to the correct local date in Tehran", async () => {
     const db = state.sqlite!;
     db.exec(

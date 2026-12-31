@@ -1,3 +1,5 @@
+import { actualPaid } from "./LedgerDetails";
+import { featureLabel, paymentStatus } from "./format";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -205,17 +207,11 @@ export function FinanceReview({
             {data.wallets.find((w) => w.id === r.organizationId)?.name} ·{" "}
             {r.organizationId.slice(-8)} ·{" "}
             {r.amountCredits.toLocaleString("fa")} اعتبار ·{" "}
-            {r.refundedAt
-              ? "برگشت شده"
-              : r.status === "credited"
-                ? "شارژ شده"
-                : r.status === "failed"
-                  ? "ناموفق"
-                  : "در انتظار"}
+            {r.refundedAt ? "برگشت کامل" : paymentStatus(r.status)}
           </summary>
           <p>
-            رسید {r.id} · مرجع {r.maskedRef ?? "—"} · {r.provider} ·{" "}
-            {r.amountIrt?.toLocaleString("fa") ?? "—"} تومان
+            رسید {r.id} · مرجع {r.maskedRef ?? "—"} · {featureLabel(r.provider)}{" "}
+            · پرداختی {actualPaid(r)}
           </p>
           {r.entryId && !r.refundedAt && r.before != null && (
             <form

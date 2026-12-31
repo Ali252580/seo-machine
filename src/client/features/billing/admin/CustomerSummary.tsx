@@ -1,7 +1,7 @@
 import { Building2, FolderKanban, UserRound, Wallet } from "lucide-react";
 import type { DirectoryResult } from "@/server/billing/admin-directory";
 import { staffRoles } from "@/shared/adminActions";
-import { date, usd } from "./format";
+import { date, creditLabel, planLabel } from "./format";
 
 export function CustomerSummary({ data }: { data: DirectoryResult }) {
   const { directory, users, workspaces, range, projects } = data;
@@ -68,7 +68,7 @@ export function CustomerSummary({ data }: { data: DirectoryResult }) {
           <div>
             <dt>مبلغ مصرف</dt>
             <dd className="text-lg">
-              <bdi dir="ltr">{usd(subject.usageUsd)}</bdi>
+              <bdi dir="rtl">{creditLabel(subject.usageUsd)}</bdi>
             </dd>
           </div>
           <div>
@@ -119,12 +119,14 @@ export function CustomerSummary({ data }: { data: DirectoryResult }) {
               <div>
                 <dt>موجودی اکانت</dt>
                 <dd>
-                  <bdi dir="ltr">{usd(w.balanceUsd)}</bdi>
+                  <bdi dir="rtl">
+                    {creditLabel(w.balanceUsd, w.walletExists)}
+                  </bdi>
                 </dd>
               </div>
               <div>
-                <dt>طرح اشتراک</dt>
-                <dd>{w.plan ?? "ثبت نشده"}</dd>
+                <dt>روش پرداخت</dt>
+                <dd>{planLabel(w.plan)}</dd>
               </div>
             </dl>
           </div>

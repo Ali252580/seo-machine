@@ -1,3 +1,4 @@
+import { planLabel } from "./format";
 import { AdminRow, AdminGrid } from "./AdminTable";
 import { keys as typedKeys } from "remeda";
 import { formText } from "@/client/lib/formText";
@@ -158,9 +159,7 @@ export function Growth({
     return <p role="alert">آمار رشد دریافت نشد. دوباره به‌روزرسانی کنید.</p>;
   if (!facts.data) return <p role="status">در حال محاسبه رشد…</p>;
   const users = new Map(data.users.map((u) => [u.id, u]));
-  const plans = new Map(
-    data.workspaces.map((w) => [w.id, w.plan || "بدون پلن"]),
-  );
+  const plans = new Map(data.workspaces.map((w) => [w.id, planLabel(w.plan)]));
   const all = growthModel(data.users, facts.data, data.range);
   const orgs = new Set<string>();
   const rows = all.filter(
@@ -212,11 +211,11 @@ export function Growth({
         </select>
         <select
           className="select w-auto"
-          aria-label="پلن"
+          aria-label="روش پرداخت"
           value={plan}
           onChange={(e) => setPlan(e.target.value)}
         >
-          <option value="">همهٔ پلن‌ها</option>
+          <option value="">همهٔ روش‌های پرداخت</option>
           {[...new Set(plans.values())].map((p) => (
             <option key={p}>{p}</option>
           ))}

@@ -1,3 +1,5 @@
+import { UsageId, PaymentReceipt, actualPaid } from "./LedgerDetails";
+import { deviceLabel } from "@/shared/billingLabels";
 import { inFinanceRange, type FinanceRange } from "@/shared/financeRange";
 import { exportPayments } from "./paymentExport";
 import { useState } from "react";
@@ -9,7 +11,7 @@ import {
   exportAdminUsage,
 } from "@/serverFunctions/admin-billing";
 import { AdminRow, AdminTable, EmptyRow } from "./AdminTable";
-import { date, usd, featureLabel } from "./format";
+import { date, usd, featureLabel, paymentStatus } from "./format";
 export function AdminLedger({
   section,
   visiblePayments,
@@ -40,7 +42,7 @@ export function AdminLedger({
             : row.refundedAt;
     return (
       inFinanceRange(at, range) &&
-      (!status || status === row.status) &&
+      (!status || status === (row.refundedAt ? "refunded" : row.status)) &&
       (!method || method === row.provider)
     );
   });
@@ -169,14 +171,19 @@ export function AdminLedger({
               <AdminRow key={row.id}>
                 <td dir="ltr">
                   {row.userEmail}
-                  <small className="block select-all">{row.id}</small>
+                  <UsageId id={row.id} />
                 </td>
                 <td>{row.organizationName}</td>
                 <td>
                   <bdi>{row.projectName ?? row.projectId ?? "—"}</bdi>
                 </td>
                 <td>{featureLabel(row.feature)}</td>
-                <td>{row.provider}</td>
+                <td>
+                  {featureLabel(row.provider)}
+                  {row.device && (
+                    <small className="block">{deviceLabel(row.device)}</small>
+                  )}
+                </td>
                 <td dir="ltr">${(row.rawCostMicros / 1_000_000).toFixed(5)}</td>
                 <td>{row.chargedCredits.toLocaleString("fa-IR")}</td>
                 <td>{row.balanceAfter.toLocaleString("fa-IR")}</td>
@@ -217,6 +224,7 @@ export function AdminLedger({
               pending: "در انتظار",
               verified: "تأیید بدون شارژ",
               credited: "شارژ شده",
+              refunded: "برگشت کامل",
               failed: "ناموفق",
             },
           },
@@ -297,7 +305,9 @@ export function AdminLedger({
                   }[row.provider]
                 }
               </td>
-              <td>{paymentStatus(row.status)}</td>
+              <td>
+                {row.refundedAt ? "برگشت کامل" : paymentStatus(row.status)}
+              </td>
               <td>
                 <bdi dir="ltr">
                   {row.status === "credited"
@@ -320,80 +330,4 @@ export function AdminLedger({
       {pager}
     </>
   );
-}
-
-function paymentStatus(status: string) {
-  return (
-    (
-      {
-        pending: "در انتظار",
-        verified: "تأییدشده",
-        credited: "واریزشده",
-        failed: "ناموفق",
-      } as Record<string, string>
-    )[status] ?? status
-  );
-}
-
-function PaymentReceipt({
-  row,
-}: {
-  row: AdminBillingOverview["payments"][number];
-}) {
-  return (
-    <details>
-      <summary>رسید</summary>
-      <p>
-        {row.paymentKind === "manual_grant"
-          ? "اعتبار هدیه"
-          : row.paymentKind === "manual_cash_received"
-            ? "وجه دریافت‌شده"
-            : row.paymentKind === "adjustment"
-              ? "اصلاح افزایشی"
-              : ""}
-      </p>
-      <bdi className="select-all wrap-anywhere">{row.id}</bdi>
-      <p>مرجع {row.maskedRef ?? "—"}</p>
-      {row.entryId && (
-        <p>
-          شناسهٔ ثبت مالی <bdi className="select-all">{row.entryId}</bdi>
-        </p>
-      )}
-      {row.refundedAt && <p>برگشت کامل در {date(row.refundedAt)}</p>}
-      {row.status === "verified" && (
-        <p>
-          تلاش برای شارژ {row.attempts} ·{" "}
-          {row.retryAt && row.attempts < 8
-            ? "بررسی مجدد از " + new Date(row.retryAt).toLocaleString("fa-IR")
-            : "نیازمند بررسی"}
-        </p>
-      )}
-      {row.status === "pending" && (
-        <p>
-          از ثبت سفارش{" "}
-          {Math.max(
-            0,
-            Math.floor((Date.now() - Date.parse(row.createdAt)) / 3600000),
-          ).toLocaleString("fa")}{" "}
-          ساعت گذشته است.
-        </p>
-      )}
-      <p>نرخ ثبت‌شده {row.rateRials?.toLocaleString("fa") ?? "—"}</p>
-      <p>زمان تأیید {row.verifiedAt ? date(row.verifiedAt) : "—"}</p>
-    </details>
-  );
-}
-
-function actualPaid(row: AdminBillingOverview["payments"][number]) {
-  return row.status === "pending" || row.status === "failed"
-    ? "—"
-    : row.cash
-      ? row.cash.amount.toLocaleString("fa") +
-        " " +
-        (row.cash.currency === "IRR" ? "ریال" : "دلار")
-      : row.amountIrt != null
-        ? `${(row.amountIrt * 10).toLocaleString("fa-IR")} ریال`
-        : row.amountUsdtMicros != null
-          ? `${(row.amountUsdtMicros / 1_000_000).toLocaleString("fa-IR", { maximumFractionDigits: 6 })} تتر`
-          : "—";
 }

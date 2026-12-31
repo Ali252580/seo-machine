@@ -1,8 +1,10 @@
+import { serviceKey, labelMatch } from "./report-feature";
 import { sort } from "remeda";
 import { financeBounds, type FinanceRange } from "@/shared/financeRange";
 
 import {
   and,
+  or,
   desc,
   eq,
   sql,
@@ -33,13 +35,16 @@ export async function usagePage({ range, search, page, asOf }: Filter) {
   const { from, to } = financeBounds(range);
   const term = normalize(search).replace(/[!%_]/g, "!$&");
   const identity = sql`case when ${usage.userId}='system' then 'سیستم · اجرای زمان‌بندی‌شده' else coalesce(${user.email},'حساب نامشخص یا حذف‌شده') end`;
-  const haystack = sql`${usage.id}||' '||${usage.userId}||' '||${identity}||' '||${usage.organizationId}||' '||coalesce(${organization.name},'')||' '||coalesce(${usage.projectId},'')||' '||coalesce(${projects.name},'')||' '||${usage.feature}||' '||${usage.provider}`;
+  const haystack = sql`${usage.id}||' '||${usage.userId}||' '||${identity}||' '||${usage.organizationId}||' '||coalesce(${organization.name},'')||' '||coalesce(${usage.projectId},'')||' '||coalesce(${projects.name},'')||' '||${serviceKey()}||' '||${usage.provider}||' '||coalesce(${usage.device},'')||' '||coalesce(${projects.domain},'')`;
   const filters = and(
     gte(usage.createdAt, from),
     lt(usage.createdAt, to),
     asOf ? sql`${usage.createdAt}<=${asOf}` : undefined,
     term
-      ? sql`lower(replace(replace(${haystack},'ي','ی'),'ك','ک')) like ${"%" + term + "%"} escape '!'`
+      ? or(
+          labelMatch(search),
+          sql`lower(replace(replace(${haystack},'ي','ی'),'ك','ک')) like ${"%" + term + "%"} escape '!'`,
+        )
       : undefined,
   );
   const projectMatch = and(
@@ -49,6 +54,7 @@ export async function usagePage({ range, search, page, asOf }: Filter) {
   const query = db
     .select({
       ...getTableColumns(usage),
+      feature: serviceKey(),
       email: user.email,
       organizationName: organization.name,
       projectName: projects.name,
@@ -126,7 +132,7 @@ export async function walletHistory(args: {
       .select({
         id: usage.id,
         at: usage.createdAt,
-        service: usage.feature,
+        service: serviceKey(),
         provider: usage.provider,
         device: usage.device,
         tariff: usage.tariff,
@@ -151,10 +157,13 @@ export async function walletHistory(args: {
           gte(usage.createdAt, from),
           sql`${usage.createdAt}<=${until}`,
           args.search
-            ? sql`lower(replace(replace(${usage.id}||' '||${usage.provider}||' '||${usage.feature}||' '||coalesce(${projects.name},'')||' '||coalesce(${usage.projectId},''),'ي','ی'),'ك','ک')) like ${term} escape '!'`
+            ? or(
+                labelMatch(args.search),
+                sql`lower(replace(replace(${usage.id}||' '||${usage.provider}||' '||${serviceKey()}||' '||coalesce(${usage.device},'')||' '||coalesce(${projects.domain},'')||' '||coalesce(${projects.name},'')||' '||coalesce(${usage.projectId},''),'ي','ی'),'ك','ک')) like ${term} escape '!'`,
+              )
             : undefined,
           args.project ? eq(usage.projectId, args.project) : undefined,
-          args.service ? eq(usage.feature, args.service) : undefined,
+          args.service ? eq(serviceKey(), args.service) : undefined,
         ),
       )
       .orderBy(desc(usage.createdAt), desc(usage.id))
@@ -175,7 +184,10 @@ export async function walletHistory(args: {
               gte(payments.settledAt, from),
               sql`${payments.settledAt}<=${until}`,
               args.search
-                ? sql`lower(${payments.id}||' '||${payments.provider}) like ${term} escape '!'`
+                ? or(
+                    labelMatch(args.search, true),
+                    sql`lower(${payments.id}||' '||${payments.provider}) like ${term} escape '!'`,
+                  )
                 : undefined,
               eq(payments.status, "credited"),
             ),

@@ -59,7 +59,11 @@ export function HealthInfo({ h }: { h: Health }) {
       )}
       {t && (
         <span className="block">
-          رتبه {date(t.at)} · {states[t.status]} {h.rankStale && " · قدیمی"}
+          آخرین تلاش رتبه‌گیری {date(t.at)} · {states[t.status]}
+          {t.last && t.status !== "completed" && (
+            <span className="block">آخرین نتیجهٔ موفق {date(t.last)}</span>
+          )}
+          {h.rankStale && " · بیش از ۳۰ روز از آخرین نتیجهٔ موفق گذشته است"}
         </span>
       )}
     </span>

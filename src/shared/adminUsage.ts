@@ -1,9 +1,11 @@
+import { reportFeature, featureLabel, deviceLabel } from "./billingLabels";
 type UsageRow = {
   id: string;
   userEmail: string;
   organizationName: string;
   projectId: string | null;
   feature: string;
+  device?: string | null;
   provider: string;
   rawCostMicros: number;
   chargedCredits: number;
@@ -30,18 +32,22 @@ export function billingUsageCsv(rows: UsageRow[]) {
       "Credits used",
       "Balance after",
       "Date UTC",
+      "Service",
+      "Device",
     ],
     ...rows.map((row) => [
       row.id,
       row.userEmail,
       row.organizationName,
       row.projectId,
-      row.feature,
+      reportFeature(row),
       row.provider,
       row.rawCostMicros / 1_000_000,
       row.chargedCredits,
       row.balanceAfter,
       row.createdAt,
+      featureLabel(reportFeature(row)),
+      deviceLabel(row.device),
     ]),
   ]
     .map((row) => row.map(cell).join(","))
@@ -53,13 +59,22 @@ export function matchesUsage(
   search: string,
 ) {
   return [
+    row.id,
+    row.projectId,
     row.userEmail,
     row.organizationName,
     row.projectName,
-    row.feature,
+    reportFeature(row),
+    featureLabel(reportFeature(row)),
+    featureLabel(row.provider),
+    deviceLabel(row.device),
     row.provider,
   ]
     .join(" ")
     .toLowerCase()
-    .includes(search.trim().toLowerCase());
+    .replaceAll("ي", "ی")
+    .replaceAll("ك", "ک")
+    .includes(
+      search.trim().toLowerCase().replaceAll("ي", "ی").replaceAll("ك", "ک"),
+    );
 }
