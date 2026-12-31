@@ -73,6 +73,10 @@ vi.mock("@/serverFunctions/customerOps", () => ({
   changeTicket: vi.fn(),
   changeLimit: vi.fn(),
 }));
+vi.mock("@/serverFunctions/admin-speed", () => ({
+  getPageSpeedLimits: vi.fn(),
+  setPageSpeedLimits: vi.fn(),
+}));
 vi.mock("@/serverFunctions/admin-billing", () => ({}));
 vi.mock("@/client/features/billing/admin-queries", () => ({}));
 vi.mock("@/client/features/billing/AdminSeoSkills", () => ({
