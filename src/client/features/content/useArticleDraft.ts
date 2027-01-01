@@ -61,6 +61,7 @@ const localDraft = z.object({
     })
     .optional(),
   brief: z.string().max(400).optional(),
+  referenceTranslation: z.string().max(90).optional(),
   referenceUrls: z.string().optional(),
   researchWeb: z.boolean().optional(),
   reservedTopic: z.string().optional(),
@@ -141,8 +142,7 @@ export function loadArticleDraft(
       generation: data?.generation,
       reservedTopic: data?.reservedTopic,
       brief: data?.brief ?? suggestedBrief ?? "",
-      referenceUrls: data?.referenceUrls ?? "",
-      researchWeb: data?.researchWeb ?? true,
+      ...referenceSettings(data),
       profile: resolveWritingProfile(kind, data?.profile, targetPage),
       keyword: data?.keyword ?? (suggestedKeyword || proposed).slice(0, 100),
       title: data?.title ?? (suggestedTitle || pageName).slice(0, 180),
@@ -186,6 +186,7 @@ export function useArticleDraft({
   suggestedBrief?: string;
 }) {
   const [brief, setBrief] = useState("");
+  const [referenceTranslation, setReferenceTranslation] = useState("");
   const [referenceUrls, setReferenceUrls] = useState("");
   const [researchWeb, setResearchWeb] = useState(true);
   const [reservedTopic, setReservedTopic] = useState<string>();
@@ -218,6 +219,7 @@ export function useArticleDraft({
     setGeneration(draft.generation);
     setBrief(draft.brief);
     setReferenceUrls(draft.referenceUrls);
+    setReferenceTranslation(draft.referenceTranslation);
     setResearchWeb(draft.researchWeb);
     setReservedTopic(draft.reservedTopic);
     setProfile(draft.profile);
@@ -245,6 +247,7 @@ export function useArticleDraft({
     setStorageError(
       !persistArticleDraft(storageKey, {
         referenceUrls,
+        referenceTranslation,
         researchWeb,
         reservedTopic,
         generation,
@@ -262,6 +265,7 @@ export function useArticleDraft({
   }, [
     loadedKey,
     referenceUrls,
+    referenceTranslation,
     researchWeb,
     reservedTopic,
     generation,
@@ -281,6 +285,8 @@ export function useArticleDraft({
     setReservedTopic,
     referenceUrls,
     setReferenceUrls,
+    referenceTranslation,
+    setReferenceTranslation,
     researchWeb,
     setResearchWeb,
     storageError,
@@ -305,5 +311,12 @@ export function useArticleDraft({
     sections,
     setSections,
     storageKey,
+  };
+}
+function referenceSettings(data?: z.infer<typeof localDraft>) {
+  return {
+    referenceTranslation: data?.referenceTranslation ?? "",
+    referenceUrls: data?.referenceUrls ?? "",
+    researchWeb: data?.researchWeb ?? true,
   };
 }

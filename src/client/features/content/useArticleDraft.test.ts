@@ -146,3 +146,25 @@ it("isolates blog drafts from other projects and the existing page editor", () =
   expect(articleDraftKey("first")).toBe("openseo-article-first");
   expect(articleDraftKey("first", undefined, true)).toBe("openseo-blog-first");
 });
+
+it("restores source language with its draft only", () => {
+  const stored = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => stored.get(k) ?? null,
+    setItem: (k: string, value: string) => stored.set(k, value),
+  });
+  const key = articleDraftKey("a", undefined, true, "first");
+  persistArticleDraft(key, {
+    title: "بام سبز",
+    keyword: "بام سبز",
+    slug: "",
+    content: "",
+    referenceUrls: "https://one.org/a",
+    referenceTranslation: "green roof",
+  });
+  expect(loadArticleDraft(key).draft.referenceTranslation).toBe("green roof");
+  expect(
+    loadArticleDraft(articleDraftKey("b", undefined, true, "first")).draft
+      .referenceTranslation,
+  ).toBe("");
+});

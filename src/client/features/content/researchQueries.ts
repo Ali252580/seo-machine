@@ -94,3 +94,40 @@ export function recentStudy(
     return;
   return state.data;
 }
+
+// Reuse the same project, URLs, keyword and language key as the independent writer.
+// Only supplement automated discovery with saved rival pages, never another paid search.
+export async function readForOutline(
+  client: QueryClient,
+  projectId: string,
+  keyword: string,
+  items: Search["items"],
+  choices: { selected: string[]; translatedTopic: string },
+) {
+  const options = {
+    selected: choices.selected,
+    translatedTopic: choices.selected.length
+      ? choices.translatedTopic.trim() || undefined
+      : undefined,
+  };
+  const first = await studySources(client, projectId, keyword, items, options);
+  if (first.references.length >= 2 || choices.selected.length >= 2)
+    return first;
+  const local = await searchSources(client, projectId, keyword, true).catch(
+    () => null,
+  );
+  if (!local?.items.length) return first;
+  const known = new Set(items.map((r) => r.url));
+  const extra = local.items.filter((r) => !known.has(r.url)).slice(0, 6);
+  if (!extra.length) return first;
+  const second = await studySources(
+    client,
+    projectId,
+    keyword,
+    [...items.slice(0, 14), ...extra],
+    options,
+  ).catch(() => null);
+  return second && second.references.length > first.references.length
+    ? second
+    : first;
+}

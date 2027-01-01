@@ -260,7 +260,9 @@ export function EditorDraftControls(editor: ProjectEditorState) {
               : ready
                 ? "۵ · تأیید طرح و نگارش"
                 : researchWeb
-                  ? "۳ · تحقیق و ساخت طرح"
+                  ? editor.selectedReferences.length >= 2
+                    ? "۳ · ساخت طرح با منابع انتخاب‌شده"
+                    : "۳ · تحقیق و ساخت طرح"
                   : "۳ · ساخت طرح با اطلاعات پروژه"}
           </button>
         )}

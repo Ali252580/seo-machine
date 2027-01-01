@@ -44,7 +44,7 @@ export function EditorialPlan({
   const [question, ask] = useState(topic);
   const [voice, sample] = useState("");
   const [rows, setRows] = useState(() => suggestedOutline(kind, fa, topic));
-  const [translation, translate] = useState("");
+
   const [manual, notes] = useState("");
   const [excluded, hide] = useState<string[]>([]);
   const [scopes, setScopes] = useState<Record<string, string>>({});
@@ -54,17 +54,16 @@ export function EditorialPlan({
     mutationFn: () =>
       studySources(e.queryClient, e.projectId, topic, [], {
         selected: e.selectedReferences,
-        translatedTopic: translation.trim() || undefined,
+        translatedTopic: e.referenceTranslation.trim() || undefined,
       }),
     onSuccess: (r) => {
       setRows((list) => list.map((row) => ({ ...row, claimIds: [] })));
-      add((previous) => [
-        ...previous,
-        ...r.references.flatMap((v) => {
+      add(
+        r.references.flatMap((v) => {
           const s = reference.safeParse(v.editorial);
           return s.success ? [s.data] : [];
         }),
-      ]);
+      );
     },
   });
   const refs =
@@ -184,18 +183,6 @@ export function EditorialPlan({
           منابع خوانده‌شدهٔ طرح قبلی همین موضوع هم در این بخش نمایش داده
           می‌شوند.
         </p>
-      )}
-      {e.selectedReferences.length > 0 && (
-        <label className="block">
-          عبارت معادل برای منابع زبان دیگر · اختیاری
-          <input
-            dir="auto"
-            className="input w-full"
-            value={translation}
-            maxLength={90}
-            onChange={(ev) => translate(ev.target.value)}
-          />
-        </label>
       )}
       {e.selectedReferences.length > 0 && (
         <button

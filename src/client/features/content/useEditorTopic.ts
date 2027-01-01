@@ -184,8 +184,7 @@ export function useEditorTopic({
         return true;
       }
     });
-  const needsSearch =
-    researchWeb && (!targetPage || selectedReferences.length < 2);
+  const needsSearch = researchWeb && selectedReferences.length < 2;
   const reviewCoverage = review?.coverage;
   function pageList(
     coverage: typeof reviewCoverage,
@@ -259,6 +258,7 @@ export function useEditorTopic({
     merge,
     researchWeb,
     selectedReferences,
+    draft.referenceTranslation.trim(),
   ]);
   const [proposal, setProposal] = useState<{
     key: string;

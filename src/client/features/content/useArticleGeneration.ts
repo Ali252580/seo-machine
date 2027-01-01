@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import { fallbackOutline } from "./fallbackOutline";
 import { planArticle } from "@/shared/planArticle";
-import { recentStudy, searchSources, studySources } from "./researchQueries";
+import { recentStudy, searchSources, readForOutline } from "./researchQueries";
 import { researchNotes, writingSources } from "@/shared/researchDigest";
 import { buildArticlePrompt } from "@/client/features/content/buildArticlePrompt";
 import {
@@ -50,6 +50,7 @@ async function reviewSources({
   setSerpOverlap,
   setUnavailableSerpTopic,
   selectedReferences,
+  referenceTranslation,
   badReferences,
   needsSearch,
   pageList,
@@ -123,25 +124,31 @@ async function reviewSources({
     }
   }
   let reading = ready?.reading ?? reused?.reading;
-  if (
-    !ready &&
-    !reading &&
-    researchWeb &&
-    (serp.length > 0 || selectedReferences.length > 0)
-  ) {
+  if (!ready && !reading && researchWeb) {
     setGenerationStage("مطالعهٔ منابع");
-    reading = await studySources(
+    reading = await readForOutline(
       queryClient,
       projectId,
       topic.keyword,
       serp,
-      selectedReferences,
+      { selected: selectedReferences, translatedTopic: referenceTranslation },
     );
   }
-  if (researchWeb && (reading?.references.length ?? 0) < 2)
+  if (researchWeb && (reading?.references.length ?? 0) < 2) {
+    const urls = reading?.references.map((r) => r.url) ?? [];
+    setResearchProgress({
+      results: serp.length,
+      read: urls.length,
+      urls,
+      domains: 0,
+      action: "",
+    });
     throw new Error(
-      "منبع کافی خوانده نشد. دو نشانی مرتبط از سایت‌های مختلف اضافه کنید یا مطالعهٔ منابع را برای نگارش با داده‌های پروژه خاموش کنید.",
+      urls.length
+        ? "فقط یک منبع مرتبط خوانده شد. یک صفحهٔ مرتبط از سایت دیگری اضافه کنید. برای منابع خارجی، معادل موضوع را به زبان منبع وارد کنید."
+        : "متن مرتبطی پیدا نشد. در معرفی منابع دلخواه دو نشانی مستقیم مقاله وارد کنید. برای منابع خارجی، معادل موضوع را به زبان منبع بنویسید.",
     );
+  }
   return {
     evidence,
     reviewedPages,

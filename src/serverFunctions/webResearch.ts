@@ -140,7 +140,8 @@ export const readArticleReferences = createServerFn({ method: "POST" })
       data.keyword,
       references,
       aliases,
-      data.results.find((r) => r.translatedTopic)?.translatedTopic,
+      data.translatedTopic ||
+        data.results.find((r) => r.translatedTopic)?.translatedTopic,
     );
     const { attest } =
       await import("@/server/features/content/writingV2/policy");

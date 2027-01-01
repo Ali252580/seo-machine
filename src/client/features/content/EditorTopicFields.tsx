@@ -13,6 +13,8 @@ export function EditorTopicFields({
   blog,
   referenceUrls,
   setReferenceUrls,
+  referenceTranslation,
+  setReferenceTranslation,
   researchWeb,
   setResearchWeb,
   generation,
@@ -190,9 +192,8 @@ export function EditorTopicFields({
             <details>
               <summary className="cursor-pointer">معرفی منابع دلخواه</summary>
               <label className="mt-2 grid gap-1">
-                حداکثر ۳ نشانی از سایت‌های مختلف، هر خط یک نشانی.{" "}
-                {targetPage &&
-                  "با دو یا سه نشانی، جست‌وجوی تازه انجام نمی‌شود."}
+                حداکثر ۳ نشانی از سایت‌های مختلف، هر خط یک نشانی. با دو یا سه
+                نشانی، جست‌وجوی وب انجام نمی‌شود.
                 <textarea
                   dir="ltr"
                   className="textarea textarea-bordered w-full"
@@ -210,6 +211,19 @@ export function EditorTopicFields({
                 </p>
               )}
             </details>
+            {referenceUrls.trim() && (
+              <label className="block">
+                عبارت معادل برای منابع زبان دیگر · اختیاری
+                <input
+                  dir="auto"
+                  className="input w-full"
+                  maxLength={90}
+                  disabled={controlsBusy}
+                  value={referenceTranslation}
+                  onChange={(ev) => setReferenceTranslation(ev.target.value)}
+                />
+              </label>
+            )}
           </>
         )}
       </div>
