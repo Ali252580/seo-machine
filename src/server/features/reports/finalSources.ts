@@ -18,8 +18,8 @@ import { isEditorialPage, sameSitePage } from "@/shared/contentClusters";
 import { automaticSkills } from "@/shared/automaticSkills";
 import { evaluateRun } from "@/shared/automationHealth";
 import { auditIssueCopy } from "@/shared/auditIssueCopy";
-import { type Context, resolve } from "../visibility/scope";
-import { history, report } from "../visibility/audits";
+import type { Context } from "../visibility/scope";
+import { visibility } from "./finalVisibility";
 import { type Feature } from "@/shared/accountAccess";
 import { type Section, section, missing, num } from "./finalDocument";
 import { projectSummary } from "../speed/summary";
@@ -126,34 +126,6 @@ async function dashboard(c: FinalContext, allow: Allows) {
     );
   }
   return result;
-}
-async function visibility(c: FinalContext) {
-  const title = "معرفی سایت به هوش مصنوعی";
-  const scope = await resolve(c).catch(() => null);
-  if (!scope)
-    return missing(title, "تأیید دامنه و دسترسی به این بخش را بررسی کنید.");
-  const [latest] = await history(scope);
-  if (!latest)
-    return missing(title, "نمایهٔ برند را تأیید و نتیجهٔ خزش را ارزیابی کنید.");
-  const v = await report(scope, latest.id);
-  const problems = v.runs.filter((x) => x.critical).length;
-  return section(
-    title,
-    num(v.urls.length) +
-      " صفحه در نمونه" +
-      dot +
-      num(v.runs.length) +
-      " عامل بررسی‌شده" +
-      dot +
-      num(problems) +
-      " عامل با ایراد جدی" +
-      dot +
-      num(v.conflicts.length) +
-      " تعارض در نشانه‌ها",
-    "دسترسی خزنده‌ها و سازگاری نشانه‌های برند را بررسی کنید. این بررسی میزان حضور در پاسخ هوش مصنوعی را نمی‌سنجد.",
-    v.at,
-    problems || v.conflicts.length ? "review" : "available",
-  );
 }
 const advice: Record<string, string> = {
   "seo-project-setup":

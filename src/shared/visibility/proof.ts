@@ -6,6 +6,7 @@ export const proof = z.object({
   h1: z.boolean(),
   identity: z.enum(["missing", "invalid", "conflict", "valid"]),
   idConflict: z.boolean(),
+  ids: z.array(z.string().max(300)).max(8).optional(),
   answer: z.boolean(),
   confirmedAnswer: z.boolean(),
   snippetBlocked: z.boolean(),

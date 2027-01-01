@@ -1,7 +1,24 @@
+import { publicUrl } from "./urls";
 import { Parser } from "htmlparser2";
 import { clean, names, type Profile } from "@/shared/visibility/profile";
 import { isRecord } from "../storedFields";
 import type { Proof } from "@/shared/visibility/proof";
+function collectId(ids: Set<string>, id: string) {
+  if (id && ids.size < 8) ids.add(id);
+}
+function publicIdentity(value: unknown, url: string) {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const u = new URL(value, url);
+    const fragment = u.hash;
+    u.hash = "";
+    if (!publicUrl(u.href) || u.href.length + fragment.length > 300) return "";
+    if (fragment && !/^#[a-z0-9_.:-]{1,80}$/i.test(fragment)) return "";
+    return u.href + fragment;
+  } catch {
+    return "";
+  }
+}
 const identityTypes = [
   "Organization",
   "LocalBusiness",
@@ -124,6 +141,7 @@ export function observe(
     /(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+98|0)\s*\d(?:[ -]?\d){8,10})/i.test(
       text,
     );
+  const ids = new Set<string>();
   let identity: Proof["identity"] = "missing",
     idConflict = false;
   for (const raw of json) {
@@ -132,11 +150,11 @@ export function observe(
       for (const item of entities(parsed)) {
         const name = typeof item.name === "string" ? clean(item.name) : "";
         const expected = new URL(url).origin;
-        if (
-          item["@id"] !== undefined &&
-          item["@id"] !== expected + "/#organization"
-        )
-          idConflict = true;
+        if (item["@id"] !== undefined) {
+          const identifier = publicIdentity(item["@id"], url);
+          idConflict ||= identifier !== expected + "/#organization";
+          collectId(ids, identifier);
+        }
         if (
           !name ||
           !approved.includes(name) ||
@@ -159,6 +177,7 @@ export function observe(
     h1,
     identity,
     idConflict,
+    ids: [...ids],
     answer: found,
     confirmedAnswer: confirmed,
     snippetBlocked,

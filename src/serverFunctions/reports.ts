@@ -14,9 +14,40 @@ import {
 
 // Reports read path for the app. The `projectId` field in each validator is
 // what triggers project authorization (ADR 0001); the service never authorizes.
-// The stored `html` is deliberately unreachable from here — the /r/<id> render
-// route is its only reader, so no server function can pull documents into the
-// app worker's heap.
+// Lists and metadata never load HTML. Only comparison reads a bounded pair
+// of final documents on the server and returns their plain text fields.
+
+import { checkScope } from "@/server/features/accountPolicy";
+export const listFinalVersions = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      offset: z.number().int().min(0).max(10000),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    checkScope(context.blocked, "reports");
+    const { versions } =
+      await import("@/server/features/reports/services/CompareService");
+    return versions(context.projectId, data.offset);
+  });
+export const compareFinalVersions = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().min(1),
+      ids: z
+        .tuple([z.string().min(1).max(128), z.string().min(1).max(128)])
+        .refine((ids) => ids[0] !== ids[1]),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    checkScope(context.blocked, "reports");
+    const { compare } =
+      await import("@/server/features/reports/services/CompareService");
+    return compare(context.projectId, data.ids);
+  });
 
 const listReportsSchema = z.object({
   projectId: z.string().min(1),

@@ -25,6 +25,14 @@ const runs=[];
 export const previewVisibility=async()=>({latest:{id:"sample",at:first.report.at,urls:first.report.urls},previous:runs.map(r=>({id:r.id,at:r.report.at,version:1}))});
 export const runVisibility=async()=>{const row=runs.length?latest:first;runs.unshift(row);return row};
 export const readVisibility=async({data})=>runs.find(r=>r.id===data.id).report;
+let checked=false;
+export const readIdentityHistory=async()=>{
+ const url="https://example.com/";
+ const proof={url,identity:"valid",ids:[url+"#organization"],idConflict:false};
+ const latest={url,source:checked?"live":"audit",at:first.report.at,proof:checked?proof:null};
+ return [{latest,timeline:[latest],state:checked?"fixed":"pending"}];
+};
+export const checkIdentityPage=async()=>{checked=true;return {cached:false}};
 export const exportVisibility=async()=>"";
 export const visibilityTools=async()=>[];
 export const saveVisibility=async()=>{saved=true;};`,
@@ -98,6 +106,10 @@ try {
   await page.getByRole("button", { name: "بررسی آمادگی سایت" }).press("Enter");
   await page.getByRole("heading", { name: /نام .*در سایت پیدا شد/ }).waitFor();
   await page.getByText(/۴ از ۵ خزنده/).waitFor();
+  await page.getByRole("button", { name: "پیگیری اصلاح هویت برند" }).click();
+  await page.getByRole("button", { name: "بررسی مستقیم صفحه" }).click();
+  await page.getByText("اصلاح شد", { exact: true }).waitFor();
+  await page.getByText("بررسی صفحه ذخیره شد.", { exact: true }).waitFor();
   const permissions = page.getByRole("region", {
     name: "مجوز دسترسی هوش مصنوعی",
   });

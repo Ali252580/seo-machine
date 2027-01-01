@@ -5,6 +5,7 @@ import { audits, auditPages, visibilityRecords as logs } from "@/db/schema";
 import { sha256Hex } from "@/server/lib/audit/ids";
 import { AppError } from "@/server/lib/errors";
 import { agents, catalog } from "@/shared/visibility/catalog";
+import { evidenceSchema, evidence } from "@/shared/visibility/identity";
 import { proof } from "@/shared/visibility/proof";
 import { publicUrl, urlKey } from "./urls";
 import { append, current, within } from "./store";
@@ -19,7 +20,7 @@ const crawl = z.object({
   seenSitemaps: z.array(z.string()).optional(),
   visibility: z.record(z.string(), proof).optional(),
 });
-async function snapshot(
+export async function snapshot(
   c: Scope,
   id: string,
   profile: NonNullable<Awaited<ReturnType<typeof current>>>,
@@ -141,6 +142,7 @@ const stored = z.object({
   ),
   snippet: z.number(),
   conflicts: z.array(z.string()),
+  identities: z.array(evidenceSchema).optional(),
   confirmed: z.array(z.string()),
 });
 export type Report = z.infer<typeof stored>;
@@ -231,6 +233,17 @@ function summarize(
           s.pages.find((p) => p.url === url)?.xRobotsTag ?? "",
         ),
     ).length,
+    identities: s.urls.flatMap((url) => {
+      const p = s.proofs[url];
+      const page = s.pages.find((row) => row.url === url);
+      return p &&
+        page?.fetchClass === "ok" &&
+        page.statusCode !== null &&
+        page.statusCode >= 200 &&
+        page.statusCode < 300
+        ? [evidence(url, p)]
+        : [];
+    }),
     conflicts: s.urls.filter((url) => s.proofs[url]?.idConflict),
     confirmed: s.urls.filter((url) => s.proofs[url]?.confirmedAnswer),
   };

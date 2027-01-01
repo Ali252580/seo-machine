@@ -1,3 +1,4 @@
+import { FinalComparison } from "./FinalComparison";
 import { formatPersianDate } from "@/shared/format";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -121,6 +122,7 @@ export function FinalCard({
           </>
         ) : null}
       </div>
+      <FinalComparison projectId={projectId} />
     </section>
   );
 }

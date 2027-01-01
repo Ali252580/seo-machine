@@ -91,3 +91,29 @@ export const exportVisibility = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) =>
     exportReport(await resolve(context, true), data.id, data.filters),
   );
+
+const identityRef = base.extend({
+  id: z.string().min(1),
+  profileId: z.string().min(1),
+});
+export const readIdentityHistory = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(identityRef)
+  .handler(async ({ context, data }) => {
+    const { identityHistory } =
+      await import("@/server/features/visibility/identityHistory");
+    return identityHistory(await resolve(context), data.id, data.profileId);
+  });
+export const checkIdentityPage = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(identityRef.extend({ url: z.string().max(2048) }))
+  .handler(async ({ context, data }) => {
+    const { recheck } =
+      await import("@/server/features/visibility/identityHistory");
+    return recheck(
+      await resolve(context, true),
+      data.id,
+      data.profileId,
+      data.url,
+    );
+  });

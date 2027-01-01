@@ -1,3 +1,4 @@
+import { IdentityTracker } from "./IdentityTracker";
 import { AuditControls } from "./AuditControls";
 import { Recognition } from "./Recognition";
 import { ShieldCheck } from "lucide-react";
@@ -251,6 +252,16 @@ function Workspace({
         run={() => audit.mutate()}
         report={!!report}
       />
+      {report && selected && report.profile === profile.id && (
+        <IdentityTracker
+          key={"identity-" + selected}
+          id={selected}
+          projectId={projectId}
+          manage={data.manage}
+          profileId={profile.id}
+          count={report.conflicts.length}
+        />
+      )}
       {report && <Barrier key={"priority-" + selected} report={report} />}
 
       {report && (
@@ -268,13 +279,6 @@ function Workspace({
 
           {report.urls.join() !== latest?.urls.join() && (
             <p>نمونه با آخرین خزش تفاوت دارد.</p>
-          )}
-          {report.conflicts.length > 0 && (
-            <p role="alert">
-              برای برند چند شناسهٔ متفاوت پیدا شد. پیش از ساخت دادهٔ
-              ساختاریافته، مقدار <bdi dir="ltr">@id</bdi> برند را در صفحات سایت
-              یکسان کنید.
-            </p>
           )}
           {report.profile === profile.id && data.manage && (
             <Tools
