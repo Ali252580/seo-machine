@@ -3,7 +3,6 @@ import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
 import { mcpResponse } from "@/server/mcp/formatters";
-import { startProjectBrain } from "@/server/features/content/startProjectBrain";
 import { INITIAL_BRAIN_BATCHES } from "@/shared/brainSetup";
 import { type ToolContext } from "@/server/mcp/context";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
@@ -155,7 +154,6 @@ export const createProjectTool = {
       target.organizationId,
       input,
     );
-    await startProjectBrain(project, context.auth);
     return mcpResponse({
       text: `Created project ${project.id}  ${project.name}${
         project.domain ? ` (${project.domain})` : ""

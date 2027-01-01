@@ -32,7 +32,7 @@ export async function getLatestResults(
     attempt: string;
     lastCheckedAt: string | null;
     completedAt: string | null;
-    status: "pending" | "running" | "completed" | "failed";
+    status: "pending" | "running" | "completed" | "partial" | "failed";
     errorMessage: string | null;
   } | null;
 }> {
@@ -65,8 +65,19 @@ export async function getLatestResults(
     throw new AppError("INTERNAL_ERROR", "Rank tracking config not found");
   }
 
-  const comparable = (snap: SnapshotRow) =>
-    !!readRankSnapshot(snap.serpFeatures, config);
+  const sources = new Map(
+    currentSnapshots.map((s) => [
+      s.trackingKeywordId + ":" + s.device,
+      readRankSnapshot(s.serpFeatures, config)?.source,
+    ]),
+  );
+  const comparable = (snap: SnapshotRow) => {
+    const source = readRankSnapshot(snap.serpFeatures, config)?.source;
+    return (
+      !!source &&
+      source === sources.get(snap.trackingKeywordId + ":" + snap.device)
+    );
+  };
   const previousPositions = new Map<string, number | null>();
   for (const snap of comparisonSnapshots) {
     previousPositions.set(

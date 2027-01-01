@@ -1,3 +1,4 @@
+import { normalizeAndValidateStartUrl } from "./audit/url-policy";
 const USER_AGENT = "OpenSEO-Onboarding/1.0 (+https://openseo.so)";
 export async function pageTransport(
   url: string,
@@ -13,7 +14,7 @@ export async function pageTransport(
         timeoutMs: Math.max(1, deadline - Date.now()),
         attempt: hop + 1,
       })
-    : await fetch(url, {
+    : await fetch(await normalizeAndValidateStartUrl(url), {
         headers: { "user-agent": USER_AGENT, accept: "text/html,*/*" },
         redirect: "manual",
         signal,

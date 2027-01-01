@@ -359,6 +359,8 @@ export function PublicHomePage() {
               <strong>راهنما و شفافیت</strong>
               <a href="#faq">پرسش‌های رایج</a>
               <a href="/privacy">سیاست حریم خصوصی</a>
+              <a href="/pricing">تعرفه و اعتبار</a>
+              <a href="/docs">راهنمای شروع</a>
               <a href="/terms-and-conditions">شرایط استفاده</a>
               <a href="mailto:seomachine@info.ir">تماس با پشتیبانی</a>
             </nav>

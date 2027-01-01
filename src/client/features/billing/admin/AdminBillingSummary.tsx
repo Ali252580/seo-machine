@@ -40,12 +40,15 @@ export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
       <p className="text-sm">
         فروش بر اساس زمان شارژ موفق به وقت{" "}
         {data.range?.zone === "Asia/Tehran" ? "تهران" : "جهانی"} محاسبه می‌شود.
-        معادل ریالی اعتبار با نرخ امروز تقریبی است.
+        معادل ریالی اعتبار با نرخ امروز تقریبی است. مبنای تعرفهٔ ردیابی ممکن است
+        با هزینهٔ واقعی تأمین‌کننده تفاوت داشته باشد.
       </p>
       {data.summary.undated > 0 && (
         <p>
-          تاریخ شارژ {data.summary.undated.toLocaleString("fa")} سفارش قدیمی
-          مشخص نیست و در فروش محاسبه نشده‌اند.
+          شارژهای قدیمی با تاریخ تسویهٔ نامشخص ·{" "}
+          {data.summary.undated.toLocaleString("fa")} سفارش ·{" "}
+          {data.summary.undatedCredits.toLocaleString("fa")} اعتبار · جدا از
+          فروش
         </p>
       )}
       {data.summary.missingWallets > 0 && (
@@ -119,7 +122,7 @@ export function AdminBillingSummary({ data }: { data: AdminBillingOverview }) {
       <h2 className="text-base font-bold">هزینه و مصرف</h2>
       <div className="grid gap-2 grid-cols-2 xl:grid-cols-5 max-xl:[&>div:last-child]:col-span-2">
         <Stat
-          label="هزینهٔ پایهٔ سرویس‌ها"
+          label="مبنای تعرفهٔ سرویس‌ها"
           value={usd(data.report.rawCostUsd)}
         />
         <Stat label="اعتبار مصرف‌شده" value={usd(data.report.chargedUsd)} />
@@ -192,7 +195,7 @@ export function AdminBillingBreakdown({
             "ابزار / ارائه‌دهنده",
             "کل ثبت‌ها",
             "دارای هزینه",
-            "هزینهٔ پایه",
+            "مبنای تعرفه",
             "مصرف اعتبار",
             "حاشیهٔ مصرف",
           ]}

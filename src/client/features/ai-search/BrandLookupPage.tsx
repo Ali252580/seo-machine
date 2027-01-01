@@ -127,6 +127,11 @@ function BrandLookupPageInner({
   const scopeDisabledReason =
     query.trim() !== "" && !scopeTarget ? KEYWORD_SCOPE_REASON : undefined;
 
+  const [approval, setApproval] = useState("");
+  const targetKey = (q: string, c: string, s?: string) =>
+    JSON.stringify([projectId, locationCode, languageCode, q, c, s ?? ""]);
+  const requested =
+    approval === targetKey(trimmedInitialQuery, competitorKey, initialScope);
   const lookupQuery = useQuery({
     queryKey: [
       "brand-lookup",
@@ -151,7 +156,10 @@ function BrandLookupPageInner({
     // Client-side gate is a UX optimization only; the paywall is enforced
     // server-side (lookupBrand → assertPaidPlan) before any DataForSEO spend,
     // so a stale free-plan window here just yields a rejected request, not cost.
-    enabled: hasActiveQuery && !!projectMarket && !planGate.isFreePlan,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    enabled:
+      requested && hasActiveQuery && !!projectMarket && !planGate.isFreePlan,
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
@@ -248,6 +256,9 @@ function BrandLookupPageInner({
     const explicitScope = scopeTarget
       ? toScopeSearchParam(trimmed, selectedScope)
       : undefined;
+    const next = targetKey(trimmed, competitors.join(","), explicitScope);
+    if (next === approval && requested) void lookupQuery.refetch();
+    setApproval(next);
     onSearchChange(trimmed, competitors, explicitScope);
   };
 
@@ -263,7 +274,7 @@ function BrandLookupPageInner({
     setValidationError(null);
   }, [initialQuery, competitorKey, initialScope, projectDomain]);
 
-  const isLoading = hasActiveQuery && lookupQuery.isPending;
+  const isLoading = hasActiveQuery && requested && lookupQuery.isPending;
   const errorMessage =
     hasActiveQuery && lookupQuery.isError
       ? getStandardErrorMessage(lookupQuery.error)
@@ -302,6 +313,10 @@ function BrandLookupPageInner({
           />
         ) : (
           <>
+            <p className="text-sm leading-6">
+              بررسی برند و رقبا با DataForSEO · سقف هر اجرا ۳۰۰ اعتبار. مشاهدهٔ
+              نتیجهٔ ذخیره‌شده از اعتبار کم نمی‌کند.
+            </p>
             <BrandLookupSearchCard
               query={query}
               onQueryChange={(next) => {

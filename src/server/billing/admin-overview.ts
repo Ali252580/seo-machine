@@ -320,6 +320,9 @@ export async function getAdminBillingOverview(
       refundedIrt: refunds.reduce((n, r) => n + (r.amountIrt ?? 0), 0),
       manualRefund: manualCash(refunds),
       manual: manualCash(payments),
+      undatedCredits: eventsInRange
+        .filter((p) => p.status === "credited" && !p.settledAt)
+        .reduce((sum, p) => sum + p.amountCredits, 0),
       undated: eventsInRange.filter(
         (p) => p.status === "credited" && !p.settledAt,
       ).length,

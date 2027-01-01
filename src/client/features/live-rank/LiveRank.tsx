@@ -189,14 +189,15 @@ async function submitRun(data: Parameters<typeof changeLiveRun>[0]["data"]) {
   return result;
 }
 export function LiveRank({ projectId }: { projectId: string }) {
+  const [page, go] = useState(0);
   const key = ["personal-live-rank", projectId];
   const cache = useQueryClient();
 
   const [selected, select] = useState("");
   const [form, setForm] = useState<"settings" | "add" | null>(null);
   const query = useQuery({
-    queryKey: key,
-    queryFn: () => liveHistory({ data: { projectId } }),
+    queryKey: page ? [...key, page] : key,
+    queryFn: () => liveHistory({ data: { projectId, page } }),
     retry: false,
     refetchInterval: (q) =>
       q.state.data?.worker.online && q.state.data?.runs.some((r) => !r.finished)
@@ -209,7 +210,10 @@ export function LiveRank({ projectId }: { projectId: string }) {
     retry: 1,
     onSuccess: async (run) => {
       await cache.invalidateQueries({ queryKey: key });
-      if (run) select(configKey(run.target));
+      if (run) {
+        go(0);
+        select(configKey(run.target));
+      }
 
       setForm(null);
     },
@@ -262,6 +266,24 @@ export function LiveRank({ projectId }: { projectId: string }) {
           <Domains data={data} add={() => setForm("add")} select={select} />
         </>
       )}
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span>
+          در این صفحه · منتظر{" "}
+          {data.runs.filter((r) => !r.finished).length.toLocaleString("fa")} ·
+          ناموفق {data.runs.filter((r) => r.error).length.toLocaleString("fa")}{" "}
+          · انقضای صف پس از ۲۴ ساعت
+        </span>
+        {page > 0 && (
+          <button className="btn" onClick={() => go(page - 1)}>
+            جدیدتر
+          </button>
+        )}
+        {data.hasMore && (
+          <button className="btn" onClick={() => go(page + 1)}>
+            قدیمی‌تر
+          </button>
+        )}
+      </div>
       <WorkerPanel data={data} projectId={projectId} />
       {form && (
         <Modal onClose={close} labelledBy="live-title" maxWidth="max-w-lg">

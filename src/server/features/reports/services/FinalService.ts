@@ -1,3 +1,5 @@
+import { encodeEvidence, readEvidence } from "../evidence";
+import { REPORT_MAX_HTML_BYTES } from "@/types/schemas/reports";
 import { embedPhotos } from "../../speed/reportPhotos";
 import { ReportService } from "./ReportService";
 import { ReportRepository } from "../repositories/ReportRepository";
@@ -7,20 +9,34 @@ import { checkScope } from "../../accountPolicy";
 import { AppError } from "@/server/lib/errors";
 import { scopeFor } from "../../speed/storage";
 
-export async function createFinal(ctx: FinalContext, fresh = false) {
+export async function createFinal(
+  ctx: FinalContext,
+  fresh = false,
+  goal?: "engaged" | "events",
+) {
   checkScope(ctx.blocked, "reports");
   const id = ctx.projectId;
   const scope = await scopeFor(id);
-  const { parts, speed } = await collectFinal(ctx, fresh);
+  const { parts, speed } = await collectFinal(
+    ctx,
+    fresh,
+    ctx.role.split(",").includes("owner") ? goal : undefined,
+  );
   if (!parts.length) throw new AppError("FORBIDDEN");
   const at = new Date();
+  const evidence = await encodeEvidence(scope.domain ?? "", parts, speed);
   const doc = finalDocument(
     scope.domain || "دامنه ثبت نشده",
     at.toISOString(),
     parts,
     speed,
+    evidence.comment.length,
   );
-  if (speed?.plans?.length)
+  doc.html += evidence.comment;
+  if (
+    speed?.plans?.length &&
+    new TextEncoder().encode(doc.html).length < REPORT_MAX_HTML_BYTES
+  )
     doc.html = await embedPhotos(doc.html, speed.plans, scope.domain);
   const name =
     doc.title +
@@ -40,7 +56,8 @@ export async function createFinal(ctx: FinalContext, fresh = false) {
       if (
         saved.report.skill === "seo-final" &&
         saved.report.createdBy === "OpenSEO" &&
-        saved.html === doc.html
+        (saved.html === doc.html ||
+          readEvidence(saved.html)?.hash === evidence.hash)
       )
         return { reportId: prior.id, existing: true };
       continue;

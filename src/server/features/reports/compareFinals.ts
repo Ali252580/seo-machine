@@ -1,3 +1,4 @@
+import { readEvidence, compatible, type Evidence } from "./evidence";
 import { sort } from "remeda";
 import { DomUtils, parseDocument } from "htmlparser2";
 import type { Section } from "./finalDocument";
@@ -26,13 +27,6 @@ const quality = {
   missing: -1,
   error: -1,
 };
-const numeric = (s: string) =>
-  Number(
-    s
-      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
-      .replaceAll("٬", "")
-      .replaceAll("٫", "."),
-  );
 const compact = (s: string) => s.replace(/\s+/g, " ").trim();
 const dateText = (s: string) => s.replace(/^تاریخ داده\s*·\s*/, "");
 // Empty and failed sources in earlier finals used short labels.
@@ -109,28 +103,13 @@ function readFinal(html: string) {
   }
   return { site, parts };
 }
-function searchMetrics(p: Part) {
-  if (p.title !== "عملکرد جست‌وجو در گوگل" || quality[p.level] < 0) return;
-  const weekly = p.body.includes("هفتهٔ مورد بررسی ");
-  const text = weekly ? p.body.split("هفتهٔ مورد بررسی ")[1] : p.body;
-  const match =
-    /([۰-۹٬\d]+) کلیک و ([۰-۹٬\d]+) نمایش(?: با نرخ کلیک ([۰-۹٫\d.]+)٪)?(?: و میانگین رتبهٔ ([۰-۹٫\d.]+))?/.exec(
-      text,
-    );
-  if (
-    !match ||
-    (!weekly &&
-      !text.includes("۲۸ روز قبل") &&
-      !text.includes("بدون سابقهٔ مقایسه"))
-  )
-    return;
-  return { weekly, values: match.slice(1).map((s) => (s ? numeric(s) : null)) };
-}
-function metrics(a: Part, b: Part) {
-  const left = searchMetrics(a),
-    right = searchMetrics(b);
-  if (!left || !right || left.weekly !== right.weekly) return [];
-  return ["کلیک", "نمایش", "نرخ کلیک", "میانگین رتبه"].flatMap((name, i) => {
+function metrics(left?: Evidence, right?: Evidence) {
+  if (!left || !right || !compatible(left, right)) return [];
+  const labels =
+    left.source === "GSC"
+      ? ["کلیک", "نمایش", "نرخ کلیک", "میانگین رتبه (کمتر بهتر است)"]
+      : ["نشست", "کاربر فعال", "نشست تعاملی", "رویداد کلیدی"];
+  return labels.flatMap((name, i) => {
     const from = left.values[i],
       to = right.values[i];
     if (
@@ -146,7 +125,7 @@ function metrics(a: Part, b: Part) {
         from,
         to,
         delta: Math.round((to - from) * 100) / 100,
-        unit: i === 2 ? "واحد درصد" : "",
+        unit: left.source === "GSC" && i === 2 ? "واحد درصد" : "",
       },
     ];
   });
@@ -172,16 +151,37 @@ export function compareFinals(older: string, newer: string) {
     b = readFinal(newer);
   if (!a || !b) return { issue: "format" as const };
   if (a.site !== b.site) return { issue: "site" as const };
+  const oldData = readEvidence(older),
+    newData = readEvidence(newer);
   const titles = new Set([...b.parts, ...a.parts].map((x) => x.title));
   const rows = Array.from(titles, (title) => {
     const before = a.parts.find((p) => p.title === title),
       after = b.parts.find((p) => p.title === title);
+    const x = oldData?.sections.find((s) => s.title === title)?.metrics,
+      y = newData?.sections.find((s) => s.title === title)?.metrics;
+    const matched =
+      before &&
+      after &&
+      quality[before.level] >= 0 &&
+      quality[after.level] >= 0 &&
+      compatible(x, y);
+    const reason =
+      !oldData || !newData
+        ? "نسخهٔ قدیمی · محدودهٔ داده تأیید نشده است"
+        : (x || y) && !matched
+          ? "بازه‌ها هم‌پوشانی دارند یا منبع، فیلتر و پوشش یکسان نیست. فقط مقادیر دو گزارش را ببینید."
+          : "";
+    const change = state(before, after);
     return {
       title,
+      reason,
       before,
       after,
-      kind: state(before, after),
-      metrics: before && after ? metrics(before, after) : [],
+      kind:
+        reason && (change === "better" || change === "worse")
+          ? "changed"
+          : change,
+      metrics: matched ? metrics(x, y) : [],
     } as const;
   });
   return { issue: null, site: a.site, rows };

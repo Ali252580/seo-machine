@@ -238,11 +238,6 @@ export async function initializeBrain(
   const id = customer.projectId;
   const started = Date.now();
   const guard = await lock(id, domain);
-  defer(
-    import("./siteIntake")
-      .then((m) => m.analyzeSite(customer, domain, false))
-      .catch(() => console.warn("[site-profile] automatic review unavailable")),
-  );
   async function run() {
     try {
       if (!(await readBrain(id, domain))) {

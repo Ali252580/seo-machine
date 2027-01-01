@@ -252,3 +252,30 @@ describe("getSerpAnalysis cache depth", () => {
     );
   });
 });
+
+it.each([
+  new TypeError("timeout"),
+  new AppError("UPSTREAM_UNAVAILABLE"),
+  new AppError("RATE_LIMITED"),
+])("does not replay an ambiguous provider failure", async (error) => {
+  vi.clearAllMocks();
+  mocks.getCached.mockResolvedValue(undefined);
+  mocks.createDataforseoClient.mockReturnValue({
+    serp: { live: vi.fn().mockRejectedValue(error) },
+  });
+  await expect(
+    getSerpAnalysis({ ...input, depth: 20 }, billingCustomer),
+  ).rejects.toBe(error);
+  expect(mocks.fetchSerpApiOrganicResults).not.toHaveBeenCalled();
+});
+it("coalesces concurrent identical paid searches only within the same actor", async () => {
+  mocks.getCached.mockResolvedValue(undefined);
+  const live = mockLiveSerp();
+  const query = { ...input, depth: 20 };
+  await Promise.all([
+    getSerpAnalysis(query, billingCustomer),
+    getSerpAnalysis(query, billingCustomer),
+    getSerpAnalysis(query, { ...billingCustomer, userId: "different" }),
+  ]);
+  expect(live).toHaveBeenCalledTimes(2);
+});

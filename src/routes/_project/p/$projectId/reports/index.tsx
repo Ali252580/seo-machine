@@ -85,6 +85,7 @@ function ReportsPage() {
           </div>
         </WorkspaceTitle>
         <FinalCard
+          owner={!!reportsQuery.data?.owner}
           key={"final-" + projectId}
           projectId={projectId}
           latest={latestFinal(reportsQuery.data?.reports ?? [])}

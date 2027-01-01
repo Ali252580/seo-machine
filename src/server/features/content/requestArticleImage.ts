@@ -22,13 +22,7 @@ const reply = z.object({
     .nullish(),
 });
 
-const routerModels = [
-  "black-forest-labs/flux.2-klein-4b",
-  "recraft/recraft-v4.1-flash-v2",
-  "microsoft/mai-image-2.7-flash",
-];
-
-function readImage(body: unknown, direct: boolean) {
+function readImage(body: unknown) {
   const { data, usage } = reply.parse(body);
   const { b64_json: encoded, media_type } = data[0];
   const mediaType =
@@ -44,7 +38,7 @@ function readImage(body: unknown, direct: boolean) {
     throw new Error("Unsupported image format");
   decodeGeneratedImage(encoded, mediaType);
   let cost = usage?.cost;
-  if (direct && usage?.input_tokens != null && usage.output_tokens != null) {
+  if (usage?.input_tokens != null && usage.output_tokens != null) {
     // Text-only input, GPT Image 2.5 Flare rates per million tokens.
     const cached = Math.min(
       usage.input_tokens,
@@ -63,84 +57,55 @@ export async function requestArticleImage(
   prompt: string,
   keys: { openrouter?: string; openai?: string },
 ) {
-  const router = keys.openrouter?.trim();
-  const openai = keys.openai?.trim();
-  if (!router && !openai) throw new AppError("IMAGE_PROVIDER_CONFIG");
-  let rejectedKey = false;
-  let limited = false;
-  let attempts = 0;
-  for (const model of [...routerModels, "gpt-image-2.5-flare"]) {
-    const direct = model === "gpt-image-2.5-flare";
-    const key = direct ? openai : rejectedKey ? undefined : router;
-    if (!key) continue;
-    const provider = direct ? "openai" : "openrouter";
-    attempts++;
-    let status = 0;
-    try {
-      const response = await fetch(
-        direct
-          ? "https://api.openai.com/v1/images/generations"
-          : "https://openrouter.ai/api/v1/images",
-        {
-          method: "POST",
-          redirect: "error",
-          signal: AbortSignal.timeout(direct ? 75_000 : 35_000),
-          headers: {
-            Authorization: "Bearer " + key,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model,
-            prompt,
-            n: 1,
-            ...(direct
-              ? {
-                  size: "1536x1024",
-                  quality: "low",
-                  output_format: "jpeg",
-                  output_compression: 85,
-                }
-              : {
-                  aspect_ratio: "3:2",
-                  ...(!model.startsWith("microsoft/") && {
-                    output_format: "jpeg",
-                  }),
-                }),
-          }),
+  const key = keys.openai?.trim();
+  if (!key) throw new AppError("IMAGE_PROVIDER_CONFIG");
+  const model = "gpt-image-2.5-flare",
+    provider = "openai",
+    attempts = 1;
+  try {
+    const response = await fetch(
+      "https://api.openai.com/v1/images/generations",
+      {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(75_000),
+        headers: {
+          Authorization: "Bearer " + key,
+          "Content-Type": "application/json",
         },
-      );
-      status = response.status;
-      const body: unknown = await response.json().catch(() => null);
-      const bodyError = isRecord(body) ? body.error : undefined;
-      const error = JSON.stringify(bodyError ?? "").slice(0, 2000);
-      if (
-        /content[_ -]?(policy|filter)|moderation|safety|unsafe|nsfw|prompt[_ -]?blocked/i.test(
-          error,
-        )
+        body: JSON.stringify({
+          model,
+          prompt,
+          n: 1,
+          size: "1536x1024",
+          quality: "low",
+          output_format: "jpeg",
+          output_compression: 85,
+        }),
+      },
+    );
+    const status = response.status;
+    const body: unknown = await response.json().catch(() => null);
+    const bodyError = isRecord(body) ? body.error : undefined;
+    const error = JSON.stringify(bodyError ?? "").slice(0, 2000);
+    if (
+      /content[_ -]?(policy|filter)|moderation|safety|unsafe|nsfw|prompt[_ -]?blocked/i.test(
+        error,
       )
-        throw new AppError("IMAGE_PROMPT_REJECTED");
-      if (response.ok && !bodyError)
-        return { ...readImage(body, direct), model, provider, attempts };
-      if (
-        status === 401 ||
-        status === 402 ||
-        status === 403 ||
-        /insufficient_quota/.test(error)
-      )
-        rejectedKey = true;
-      if (status === 429) limited = true;
-    } catch (error) {
-      if (error instanceof AppError && error.code === "IMAGE_PROMPT_REJECTED")
-        throw error;
-      // Invalid image data, network failures and timeouts can be model-specific.
-    }
-    console.warn("[article-image] failed attempt", { provider, model, status });
+    )
+      throw new AppError("IMAGE_PROMPT_REJECTED");
+    if (response.ok && !bodyError)
+      return { ...readImage(body), model, provider, attempts };
+    if (
+      status === 401 ||
+      status === 402 ||
+      status === 403 ||
+      /insufficient_quota/.test(error)
+    )
+      throw new AppError("IMAGE_PROVIDER_CONFIG");
+    if (status === 429) throw new AppError("RATE_LIMITED");
+  } catch (error) {
+    if (error instanceof AppError) throw error;
   }
-  throw new AppError(
-    limited
-      ? "RATE_LIMITED"
-      : rejectedKey
-        ? "IMAGE_PROVIDER_CONFIG"
-        : "UPSTREAM_UNAVAILABLE",
-  );
+  throw new AppError("UPSTREAM_UNAVAILABLE");
 }

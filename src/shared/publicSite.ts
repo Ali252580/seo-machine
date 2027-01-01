@@ -7,6 +7,8 @@ export const origin = new URL(
 export const indexablePaths = [
   "/",
   "/privacy",
+  "/pricing",
+  "/docs",
   "/terms-and-conditions",
 ] as const;
 export const previewBuild = import.meta.env.VITE_SITE_PREVIEW === "true";

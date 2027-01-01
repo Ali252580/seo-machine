@@ -228,9 +228,10 @@ export function buildRankTrackingExport(
       ? `Estimated local volume (${formatLocationLabel(locationName, 2)})`
       : "Estimated volume",
     "Estimated KD",
-    cpcHeading(rate),
+    cpcHeading(rate) + " (estimate, source unverified)",
     ...(showDesktop
       ? [
+          "Desktop checked at",
           "Desktop Position",
           "Desktop Change",
           "Desktop URL",
@@ -239,6 +240,7 @@ export function buildRankTrackingExport(
       : []),
     ...(showMobile
       ? [
+          "Mobile checked at",
           "Mobile Position",
           "Mobile Change",
           "Mobile URL",
@@ -255,6 +257,7 @@ export function buildRankTrackingExport(
     row.cpc == null ? "" : displayCpc(row.cpc, rate),
     ...(showDesktop
       ? [
+          row.desktop.checkedAt ?? "",
           row.desktop.position ?? "",
           csvChange(row.desktop.position, row.desktop.previousPosition),
           row.desktop.rankingUrl ?? "",
@@ -263,6 +266,7 @@ export function buildRankTrackingExport(
       : []),
     ...(showMobile
       ? [
+          row.mobile.checkedAt ?? "",
           row.mobile.position ?? "",
           csvChange(row.mobile.position, row.mobile.previousPosition),
           row.mobile.rankingUrl ?? "",

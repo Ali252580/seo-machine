@@ -17,7 +17,13 @@ export function useRankRunPolling(projectId: string, configId: string) {
   // A short run can finish before the first poll. Its ID is sufficient to
   // refresh the views even if this observer never saw the active state.
   useEffect(() => {
-    if (!run || (run.status !== "completed" && run.status !== "failed")) return;
+    if (
+      !run ||
+      (run.status !== "partial" &&
+        run.status !== "completed" &&
+        run.status !== "failed")
+    )
+      return;
     const token = JSON.stringify([projectId, configId, run.id, run.status]);
     if (lastRefresh.current === token) return;
     lastRefresh.current = token;

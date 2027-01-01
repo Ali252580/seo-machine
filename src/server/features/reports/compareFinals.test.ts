@@ -20,18 +20,14 @@ it("compares real saved markup, localized metrics and directions without interpr
     make({ level: "available", body: part.body.replace("۱٬۰۰۰", "۹۵۰") }),
   );
   expect(result.rows?.[0]).toMatchObject({
-    kind: "better",
+    kind: "changed",
+    metrics: [],
+    reason: expect.stringContaining("قدیمی") as unknown,
     before: { next: "بررسی <عنوان>" },
   });
-  expect(result.rows?.[0].metrics[0]).toMatchObject({
-    from: 1000,
-    to: 950,
-    delta: -50,
-  });
-  expect(result.rows?.[0].metrics[3].from).toBe(3.2);
   expect(
     compareFinals(make(), make({ level: "critical" })).rows?.[0].kind,
-  ).toBe("worse");
+  ).toBe("changed");
   expect(compareFinals(make(), make({ level: "old" })).rows?.[0]).toMatchObject(
     { kind: "gap", metrics: [] },
   );
@@ -96,7 +92,43 @@ it("reads only this project's finals in chronological order, independent of sele
     );
   }
   expect((await versions("p", 0)).items.map((r) => r.id)).toEqual(["2", "1"]);
-  expect((await compare("p", ["2", "1"])).rows?.[0].kind).toBe("better");
+  expect((await compare("p", ["2", "1"])).rows?.[0].kind).toBe("changed");
   for (const id of ["1", "3", "4"])
     await expect(compare("p", ["1", id])).rejects.toThrow("NOT_FOUND");
+});
+
+it("compares disjoint complete windows on the same property including zero and hides legacy deltas", async () => {
+  const { encodeEvidence } = await import("./evidence");
+  async function snapshot(month: string, scope = "one", coverage = 1) {
+    const { comment } = await encodeEvidence(
+      "example.com",
+      [
+        {
+          ...part,
+          metrics: {
+            source: "GSC",
+            scope,
+            start: "2026-" + month + "-01",
+            end: "2026-" + month + "-28",
+            coverage,
+            units: ["click", "view", "ctr", "position"],
+            values: [month === "10" ? 0 : 10, 500, 2, 4],
+          },
+        },
+      ],
+      null,
+    );
+    return make() + comment;
+  }
+  const old = await snapshot("10");
+  expect(
+    compareFinals(old, await snapshot("11")).rows?.[0].metrics[0],
+  ).toMatchObject({ from: 0, to: 10, delta: 10 });
+  for (const s of [
+    old,
+    await snapshot("11", "two"),
+    await snapshot("11", "one", 0.5),
+    make(),
+  ])
+    expect(compareFinals(old, s).rows?.[0].metrics).toEqual([]);
 });

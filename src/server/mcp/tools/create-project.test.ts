@@ -49,10 +49,7 @@ describe("create_project MCP tool", () => {
       domain: "acme.com",
       locationCode: 2840,
     });
-    expect(mocks.startProjectBrain).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "project_new", domain: "acme.com" }),
-      expect.objectContaining({ organizationId: "org_123" }),
-    );
+    expect(mocks.startProjectBrain).not.toHaveBeenCalled();
     expect(result.structuredContent?.project).toMatchObject({
       id: "project_new",
       name: "Acme",

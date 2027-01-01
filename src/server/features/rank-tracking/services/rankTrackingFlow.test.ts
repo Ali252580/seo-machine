@@ -160,8 +160,9 @@ it.each(["DATAFORSEO_API_KEY", "SERPAPI_API_KEY"])(
     await Promise.all(jobs);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(await service.getLatestRun(config.id, projectId)).toMatchObject({
-      status: "completed",
-      keywordsChecked: 1,
+      // The DataForSEO fixture returns only one non-matching desktop row.
+      status: keyName === "DATAFORSEO_API_KEY" ? "partial" : "completed",
+      keywordsChecked: keyName === "DATAFORSEO_API_KEY" ? 0 : 1,
       errorMessage: null,
     });
     const tracker = await service.getTracker(config.id, projectId);

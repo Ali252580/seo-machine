@@ -209,6 +209,8 @@ export const webSearchCountryCodeSchema = z.enum(WEB_SEARCH_COUNTRY_CODES);
 export type WebSearchCountryCode = z.infer<typeof webSearchCountryCodeSchema>;
 
 export const promptExplorerInputSchema = z.object({
+  cap: z.union([z.literal(50), z.literal(100), z.literal(250)]).optional(),
+  fresh: z.boolean().optional(),
   projectId: z.string().min(1),
   prompt: z.string().trim().min(1).max(PROMPT_EXPLORER_MAX_PROMPT_LENGTH),
   models: z.array(promptExplorerModelSchema).min(1).max(4),
@@ -240,6 +242,8 @@ export const promptExplorerModelResultSchema = z.discriminatedUnion("status", [
     status: z.literal("success"),
     model: promptExplorerModelSchema,
     modelName: z.string().nullable(),
+    observedAt: z.string().datetime().optional(),
+    cached: z.boolean().optional(),
     text: z.string(),
     citations: z.array(promptExplorerCitationSchema),
     fanOutQueries: z.array(z.string()),

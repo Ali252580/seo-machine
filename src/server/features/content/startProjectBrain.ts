@@ -1,30 +1,38 @@
-import { waitUntil } from "cloudflare:workers";
-import { hasOrgPermission } from "@/lib/org-permissions";
+import { z } from "zod";
+import { profileCaps } from "@/shared/brainSetup";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-
-// Only after the project has been saved. A failed initialization must not cause
-// the create request to be retried, which would create another project.
+import { AppError } from "@/server/lib/errors";
+import { hasOrgPermission } from "@/lib/org-permissions";
+export const consent = z.object({
+  projectId: z.string().min(1),
+  domain: z.string().trim().min(1).max(255),
+  cap: z.union([
+    z.literal(profileCaps[0]),
+    z.literal(profileCaps[1]),
+    z.literal(profileCaps[2]),
+  ]),
+  version: z.string().max(64),
+  memory: z.boolean(),
+  requestId: z.string().uuid(),
+});
 export async function startProjectBrain(
   project: { id: string; domain: string | null },
   actor: BillingCustomerContext & { role: string },
-  previousDomain?: string | null,
+  approved?: z.infer<typeof consent>,
 ) {
-  const { domain, id } = project;
+  if (!approved) return;
+  if (!hasOrgPermission(actor.role, { integration: ["manage"] }))
+    throw new AppError("FORBIDDEN");
   if (
-    !domain ||
-    previousDomain ||
-    !hasOrgPermission(actor.role, { integration: ["manage"] })
+    !project.domain ||
+    project.id !== approved.projectId ||
+    project.domain !== approved.domain
   )
-    return;
-  const { userEmail, userId, organizationId } = actor;
-  try {
-    const { initializeBrain } = await import("./projectBrain");
-    await initializeBrain(
-      { projectId: id, userEmail, userId, organizationId },
-      domain,
-      waitUntil,
-    );
-  } catch {
-    console.warn("[project-brain] initialization could not start", id);
-  }
+    throw new AppError("CONFLICT");
+  const { prepareSite } = await import("./prepareSite");
+  const { organizationId, userId, userEmail } = actor;
+  return prepareSite(
+    { organizationId, userId, userEmail, projectId: project.id },
+    approved,
+  );
 }

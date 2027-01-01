@@ -1,3 +1,7 @@
+import {
+  estimateScheduledRankCheckCredits,
+  isScheduledRankTrackingInterval,
+} from "@/shared/rank-tracking";
 import { formatPersianDate } from "@/shared/format";
 import { CompetitionPanel } from "./CompetitionPanel";
 import { useMemo, useState } from "react";
@@ -250,7 +254,23 @@ function DomainRow({
         aria-label={`بازکردن ${summary.domain}، ${rankTargetLabel(summary)}`}
       />
       <div className="min-w-0 flex-1 pointer-events-none">
-        <p className="font-medium truncate">{summary.domain}</p>
+        <p className="font-medium truncate">
+          {summary.independent && "ردیاب مستقل · "}
+          <bdi>{summary.domain}</bdi>
+        </p>
+        {summary.isActive &&
+          isScheduledRankTrackingInterval(summary.scheduleInterval) && (
+            <p className="text-xs">
+              برآورد ماهانه{" "}
+              {estimateScheduledRankCheckCredits(
+                summary.keywordCount,
+                summary.devices,
+                summary.serpDepth,
+                summary.scheduleInterval,
+              ).monthlyCostCredits.toLocaleString("fa")}{" "}
+              اعتبار
+            </p>
+          )}
         <p className="text-xs text-base-content/60">
           <strong className="text-base-content/80">
             {rankTargetLabel(summary)}
@@ -260,10 +280,21 @@ function DomainRow({
           {summary.lastRunCompletedAt && (
             <>
               {" "}
-              &middot; آخرین بررسی:{" "}
+              &middot; آخرین تلاش{" "}
               {formatPersianDate(summary.lastRunCompletedAt)}
+              {summary.lastRunStatus === "partial"
+                ? " · ناقص"
+                : summary.lastRunStatus === "failed"
+                  ? " · ناموفق"
+                  : ""}
             </>
           )}
+        </p>
+        <p className="text-xs mt-1">
+          آخرین بررسی کامل{" "}
+          {summary.lastCheckedAt
+            ? formatPersianDate(summary.lastCheckedAt)
+            : "ثبت نشده"}
         </p>
         {summary.lastSkipReason === "insufficient_credits" && (
           <p className="flex items-center gap-1 text-xs text-warning">

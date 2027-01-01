@@ -34,6 +34,11 @@ export function RankRunNotices({
   return (
     <>
       {" "}
+      {latestRun?.coverage && (
+        <p className="text-sm" role="status">
+          پوشش معتبر کلمه و دستگاه <bdi dir="ltr">{latestRun.coverage}</bdi>
+        </p>
+      )}
       {config.lastSkipReason === "insufficient_credits" && (
         <div className="alert alert-warning text-sm py-2">
           <AlertTriangle className="size-4" />
@@ -112,7 +117,8 @@ export function RankRunNotices({
       {!isRunning &&
         !blockedByGoogle &&
         !providerPaymentIssue &&
-        (latestRun?.status === "failed" ||
+        (latestRun?.status === "partial" ||
+          latestRun?.status === "failed" ||
           (latestRun?.status === "completed" && latestRun.errorMessage)) && (
           <div
             role={latestRun.status === "failed" ? "alert" : "status"}

@@ -1,6 +1,6 @@
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { identity, sortBy } from "remeda";
 import {
@@ -89,36 +89,29 @@ function PromptExplorerPageInner({
   const trimmedPrompt = urlState.prompt.trim();
   const hasActivePrompt = trimmedPrompt.length > 0;
 
-  const exploreQuery = useQuery({
-    queryKey: [
-      "prompt-explorer",
-      projectId,
-      trimmedPrompt,
-      sortBy(urlState.models, identity()).join(","),
-      urlState.webSearch,
-      urlState.webSearchCountryCode,
-      urlState.highlightBrand.trim(),
-    ],
-    queryFn: () =>
+  const [cap, setCap] = useState<50 | 100 | 250>(100);
+  const [fresh, setFresh] = useState(false);
+  const exploreQuery = useMutation({
+    mutationFn: (values: PromptExplorerFormValues) =>
       explorePrompt({
         data: {
+          ...values,
+          highlightBrand: values.highlightBrand || undefined,
           projectId,
-          prompt: trimmedPrompt,
-          models: urlState.models,
-          highlightBrand: urlState.highlightBrand.trim() || undefined,
-          webSearch: urlState.webSearch,
-          webSearchCountryCode: urlState.webSearchCountryCode,
+          cap,
+          fresh,
         },
       }),
-    // Client-side gate is a UX optimization only; the paywall is enforced
-    // server-side (explorePrompt → assertPaidPlan) before any DataForSEO spend,
-    // so a stale free-plan window here just yields a rejected request, not cost.
-    enabled:
-      hasActivePrompt && urlState.models.length > 0 && !planGate.isFreePlan,
-    staleTime: 5 * 60 * 1000,
     retry: false,
   });
-
+  const submitted = exploreQuery.variables;
+  const current =
+    submitted &&
+    submitted.prompt === trimmedPrompt &&
+    submitted.highlightBrand === urlState.highlightBrand.trim() &&
+    submitted.webSearch === urlState.webSearch &&
+    submitted.webSearchCountryCode === urlState.webSearchCountryCode &&
+    submitted.models.join() === urlState.models.join();
   // Sync form to URL state — covers initial mount, browser back/forward, and
   // cmd+click history navigation (in the originating tab nothing changes; in
   // a new tab the form mounts populated from the URL).
@@ -132,7 +125,7 @@ function PromptExplorerPageInner({
   // adds when downstream renders create new urlState references.
   const lastAddedKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!hasActivePrompt || !exploreQuery.isSuccess) return;
+    if (!current || !hasActivePrompt || !exploreQuery.isSuccess) return;
     const key = [
       trimmedPrompt,
       urlState.highlightBrand.trim(),
@@ -150,6 +143,7 @@ function PromptExplorerPageInner({
       webSearchCountryCode: urlState.webSearchCountryCode,
     });
   }, [
+    current,
     hasActivePrompt,
     exploreQuery.isSuccess,
     trimmedPrompt,
@@ -178,18 +172,22 @@ function PromptExplorerPageInner({
       return;
     }
     setValidationError(null);
-    onSubmit({
+    const approved = {
       ...form,
       prompt: trimmed,
       highlightBrand: form.highlightBrand.trim(),
-    });
+    };
+    if (exploreQuery.isPending || planGate.isFreePlan) return;
+    onSubmit(approved);
+    exploreQuery.mutate(approved);
   };
 
-  const errorMessage = exploreQuery.isError
-    ? getStandardErrorMessage(exploreQuery.error)
-    : null;
-  const isLoading = hasActivePrompt && exploreQuery.isPending;
-  const resultData = hasActivePrompt ? exploreQuery.data : undefined;
+  const errorMessage =
+    current && exploreQuery.isError
+      ? getStandardErrorMessage(exploreQuery.error)
+      : null;
+  const isLoading = exploreQuery.isPending;
+  const resultData = current && hasActivePrompt ? exploreQuery.data : undefined;
 
   const updateForm = <K extends keyof PromptExplorerFormValues>(
     key: K,
@@ -242,6 +240,46 @@ function PromptExplorerPageInner({
           />
         ) : (
           <>
+            <fieldset
+              className="flex flex-wrap gap-3 items-center text-sm"
+              disabled={isLoading}
+            >
+              <label className="flex items-center gap-2">
+                سقف هر مدل
+                <select
+                  className="select w-28"
+                  value={cap}
+                  onChange={(e) =>
+                    setCap(
+                      e.target.value === "50"
+                        ? 50
+                        : e.target.value === "250"
+                          ? 250
+                          : 100,
+                    )
+                  }
+                >
+                  {[50, 100, 250].map((n) => (
+                    <option key={n} value={n}>
+                      {n.toLocaleString("fa")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span>
+                حداکثر {(new Set(form.models).size * cap).toLocaleString("fa")}{" "}
+                اعتبار · DataForSEO
+              </span>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="checkbox checkbox-sm"
+                  checked={fresh}
+                  onChange={(e) => setFresh(e.target.checked)}
+                />
+                دریافت تازه به‌جای پاسخ ذخیره‌شده
+              </label>
+            </fieldset>
             <PromptExplorerForm
               form={form}
               onPromptChange={(value) => updateForm("prompt", value)}

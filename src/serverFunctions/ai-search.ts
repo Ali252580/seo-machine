@@ -1,3 +1,4 @@
+import { withProviderBudget } from "@/server/billing/providerBudget";
 import { createServerFn } from "@tanstack/react-start";
 import { getBrandLookup } from "@/server/features/ai-search/services/brandLookup";
 import { explorePrompt as runExplorePrompt } from "@/server/features/ai-search/services/promptExplorer";
@@ -29,7 +30,9 @@ export const lookupBrand = createServerFn({ method: "POST" })
   .validator(brandLookupInputSchema)
   .handler(async ({ data, context }) => {
     await assertPaidPlan(context.organizationId);
-    return getBrandLookup({ ...data, projectId: context.projectId }, context);
+    return withProviderBudget(300, () =>
+      getBrandLookup({ ...data, projectId: context.projectId }, context),
+    );
   });
 
 export const explorePrompt = createServerFn({ method: "POST" })

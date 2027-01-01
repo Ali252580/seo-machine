@@ -1,6 +1,6 @@
 import { observeDay } from "@/server/billing/product-days";
 import { waitUntil } from "@vercel/functions";
-import { encodeRankSnapshot } from "./competitionSnapshot";
+import { observation, encodeRankSnapshot } from "./competitionSnapshot";
 import { createPageSampler } from "./competitionPages";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import {
@@ -156,7 +156,10 @@ async function runVercelRankCheck(input: {
     const keywordsPerBatch = input.isIran
       ? Math.floor(IRAN_SERP_MAX_CONCURRENT_SEARCHES / devices.length)
       : KEYWORDS_PER_BATCH;
-    let checked = 0;
+    let checked = 0,
+      received = 0,
+      valid = 0;
+    const planned = keywords.length * devices.length;
     let firstError: string | null = null;
     let blockedByGoogle = false;
 
@@ -189,9 +192,6 @@ async function runVercelRankCheck(input: {
             position: result.position,
             url: result.url,
             serpFeatures: encodeRankSnapshot(input.config, result),
-            estimatedSearchVolume: result.estimatedSearchVolume,
-            estimatedKeywordDifficulty: result.estimatedKeywordDifficulty,
-            estimatedCpc: result.estimatedCpc,
           };
         }),
       );
@@ -211,63 +211,24 @@ async function runVercelRankCheck(input: {
         }
       }
       if (snapshots.length)
-        await RankTrackingRepository.insertSnapshots(
-          snapshots.map(
-            ({
-              estimatedSearchVolume: _volume,
-              estimatedKeywordDifficulty: _kd,
-              estimatedCpc: _cpc,
-              ...snapshot
-            }) => snapshot,
-          ),
+        await RankTrackingRepository.insertSnapshots(snapshots);
+      // A SERP layout does not establish volume, CPC or paid difficulty.
+      received += snapshots.length;
+      const complete = snapshots.filter(
+        (s) =>
+          observation(s.serpFeatures, input.config, s.position, input.runId)
+            .status !== "INSUFFICIENT_RESULTS",
+      );
+      valid += complete.length;
+      const counts = new Map<string, number>();
+      for (const s of complete)
+        counts.set(
+          s.trackingKeywordId,
+          (counts.get(s.trackingKeywordId) ?? 0) + 1,
         );
-      const metricsByKeyword = new Map<
-        string,
-        {
-          id: string;
-          searchVolume: number;
-          keywordDifficulty: number;
-          cpc: number;
-          metricsFetchedAt: string;
-        }
-      >();
-      const metricsFetchedAt = new Date().toISOString();
-      for (const snapshot of snapshots) {
-        const {
-          estimatedSearchVolume: searchVolume,
-          estimatedKeywordDifficulty: keywordDifficulty,
-          estimatedCpc: cpc,
-        } = snapshot;
-        // A SERP layout is not a measurement of Iranian search demand or ad prices.
-        if (
-          input.isIran ||
-          searchVolume === undefined ||
-          keywordDifficulty === undefined ||
-          cpc === undefined
-        ) {
-          continue;
-        }
-        if (
-          !metricsByKeyword.has(snapshot.trackingKeywordId) ||
-          snapshot.device === "desktop"
-        ) {
-          metricsByKeyword.set(snapshot.trackingKeywordId, {
-            id: snapshot.trackingKeywordId,
-            searchVolume,
-            keywordDifficulty,
-            cpc,
-            metricsFetchedAt,
-          });
-        }
-      }
-      if (metricsByKeyword.size > 0) {
-        await RankTrackingRepository.updateKeywordMetrics([
-          ...metricsByKeyword.values(),
-        ]);
-      }
-      checked += new Set(
-        snapshots.map((snapshot) => snapshot.trackingKeywordId),
-      ).size;
+      checked += Array.from(counts.values()).filter(
+        (n) => n === devices.length,
+      ).length;
       await RankTrackingRepository.updateRun(input.runId, {
         keywordsChecked: checked,
         ...(firstError ? { errorMessage: firstError } : {}),
@@ -276,14 +237,19 @@ async function runVercelRankCheck(input: {
     }
 
     const completedAt = new Date().toISOString();
-    const status = checked > 0 ? "completed" : "failed";
+    const status =
+      valid === planned && planned > 0
+        ? "completed"
+        : received > 0
+          ? "partial"
+          : "failed";
     await RankTrackingRepository.updateRun(input.runId, {
       status,
       keywordsChecked: checked,
       completedAt,
       errorMessage:
-        checked < input.keywords.length
-          ? (firstError ?? "Some keywords could not be checked.")
+        status === "partial"
+          ? `coverage:${valid}/${planned}|${firstError ?? ""}`
           : firstError,
     });
     await observeDay(

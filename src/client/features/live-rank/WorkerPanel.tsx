@@ -5,10 +5,9 @@ import type { Data } from "./Domains";
 import { Server } from "lucide-react";
 import type { Run } from "@/shared/liveRank";
 export const failures = {
-  GOOGLE_RATE_LIMIT:
-    "گوگل پس از تلاش مجدد هنوز درخواست‌ها را محدود می‌کند. رتبه‌ای ثبت نشد.",
+  GOOGLE_RATE_LIMIT: "گوگل درخواست را محدود کرد. رتبه‌ای ثبت نشد.",
   GOOGLE_CHALLENGE:
-    "گوگل درخواست کپچا داد. بررسی‌ها ۱۵ دقیقه متوقف می‌شوند. رتبه‌ای ثبت نشد.",
+    "گوگل درخواست کپچا داد. بررسی خودکار متوقف است. رتبه‌ای ثبت نشد.",
   TIMEOUT: "مهلت دریافت نتیجه تمام شد. رتبه‌ای ثبت نشد.",
   UNREADABLE: "نتایج ارگانیک گوگل قابل تأیید نبود. رتبه‌ای ثبت نشد.",
   BROWSER_ERROR: "مرورگر سرور ایران نتوانست جست‌وجو را انجام دهد.",
@@ -29,12 +28,7 @@ export function WorkerPanel({
   });
   const w = data.worker;
   const limited = data.runs.find((r) => r.retryAt && r.retryAt > Date.now());
-  const block = data.runs.find(
-    (r) =>
-      r.error === "GOOGLE_CHALLENGE" &&
-      r.finished &&
-      Date.parse(r.finished) + 900000 > Date.now(),
-  );
+  const block = data.runs.some((r) => r.error === "GOOGLE_CHALLENGE");
   return (
     <section className="card bg-base-100 border border-base-300 p-4 text-xs space-y-2 leading-6">
       <div className="flex items-center gap-2 flex-wrap">
@@ -58,12 +52,10 @@ export function WorkerPanel({
             {new Date(limited.retryAt).toLocaleTimeString("fa-IR")}
           </strong>
         )}{" "}
-        {block?.finished && (
+        {block && (
           <strong role="status">
-            توقف به علت کپچا تا{" "}
-            {new Date(Date.parse(block.finished) + 900000).toLocaleTimeString(
-              "fa-IR",
-            )}
+            سرور با درخواست کپچا روبه‌رو شده است. اجرای خودکار تا فراهم شدن منبع
+            مجاز متوقف است.
           </strong>
         )}
       </div>

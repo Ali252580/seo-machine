@@ -1,4 +1,7 @@
-import { queryPatterns } from "@/shared/queryInsights";
+import {
+  queryPatterns,
+  type QueryPair as InputPair,
+} from "@/shared/queryInsights";
 import type { scopeMeta } from "@/shared/searchViews";
 import type { Preset } from "@/shared/quickWins";
 import { normalizeTopicText } from "@/shared/contentClusters";
@@ -8,7 +11,7 @@ import { Download, ArrowUpLeft } from "lucide-react";
 import { ExternalUrlCell, shortPageLabel } from "@/client/components/table/url";
 import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { actionFor, quickWins } from "@/shared/quickWins";
-import type { QueryPair } from "@/shared/queryInsights";
+import type { Opportunity as QueryPair } from "@/shared/quickWins";
 const fmt = (n: number) =>
   n.toLocaleString("fa-IR", { maximumFractionDigits: 2 });
 type Scope = ReturnType<typeof scopeMeta>;
@@ -28,6 +31,8 @@ function save(
         "کلیک",
         "نرخ کلیک (درصد)",
         "میانگین جایگاه",
+        "امتیاز",
+        "مبنای مقایسه",
         "اقدام",
         "منبع",
         "کشور",
@@ -46,6 +51,8 @@ function save(
         r.clicks,
         (100 * r.clicks) / r.impressions,
         r.position,
+        r.score,
+        r.reason,
         actionFor(r).advice,
         scope.source + " · " + scope.property + " · web · final",
         scope.country,
@@ -111,6 +118,9 @@ function OpportunityCard({
         <div className="min-w-0 flex-1 basis-72 text-sm leading-7 wrap-anywhere">
           <strong className="text-primary">{label}</strong>
           <p>{advice}</p>
+          <p className="text-xs leading-6">
+            امتیاز {fmt(row.score)} · {row.reason}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
@@ -146,7 +156,7 @@ export function Results({
   projectId,
   partial,
 }: {
-  pairs: QueryPair[];
+  pairs: InputPair[];
   projectId: string;
   partial: boolean;
   scope: Scope;
@@ -167,7 +177,7 @@ export function Results({
     .split(/[,،]/u)
     .map((w) => normalizeTopicText(w))
     .filter(Boolean);
-  const { count, rows } = quickWins(pairs, minimum, preset);
+  const { count, rows } = quickWins(pairs, minimum, preset, words);
   const filtered = rows.filter(
     (r) =>
       (!filterIntent || filterIntent.test(r.query)) &&
@@ -214,7 +224,9 @@ export function Results({
             <option value="standard">فرصت‌های معمول · ۴ تا ۱۵</option>
             <option value="small">سایت کم‌داده · ۴ تا ۲۰</option>
             <option value="near">نزدیک صفحهٔ اول · بالای ۱۰ تا ۲۰</option>
-            <option value="lowCtr">نرخ کلیک تا ۲٪ · ۴ تا ۱۰</option>
+            <option value="lowCtr">
+              کمتر از میانگین گروه یا آستانهٔ ۲٪ · ۴ تا ۱۰
+            </option>
             <option value="protect">حفاظت از جایگاه زیر ۴</option>
           </select>
         </label>
@@ -331,8 +343,9 @@ export function Results({
         </button>
       </div>
       <p className="text-xs leading-6 text-base-content/70">
-        {fmt(filtered.length)} نتیجه · مرتب‌شده بر اساس تعداد نمایش منهای کلیک،
-        سپس جایگاه بهتر. این عدد پیش‌بینی کلیک آینده نیست.
+        {fmt(filtered.length)} نتیجه · امتیاز بر اساس نمایش بدون کلیک، جایگاه و
+        فاصله از نرخ کلیک گروه مشابه است. برای مقایسه حداقل ۳ نمونه و ۳۰۰ نمایش
+        لازم است. این امتیاز پیش‌بینی کلیک نیست.
       </p>
       {filtered.length === 0 ? (
         <p className="rounded-xl bg-base-200 p-5 text-sm" role="status">

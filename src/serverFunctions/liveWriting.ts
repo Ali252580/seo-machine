@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { journal } from "@/db/writingJournal";
 import { createServerFn } from "@tanstack/react-start";
-import { liveInput, liveCap, pilotProject } from "@/shared/liveWriting";
+import {
+  article,
+  liveInput,
+  liveCap,
+  pilotProject,
+} from "@/shared/liveWriting";
 import { requireProjectContext } from "./middleware";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
@@ -18,7 +23,8 @@ import {
   type Receipt,
 } from "@/server/features/content/writingV2/live";
 import { db } from "@/db";
-import { adminLocks } from "@/db/schema";
+import { billingUsage } from "@/db/schema";
+import { eq, and } from "drizzle-orm";
 export const writeReviewedArticle = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(liveInput)
@@ -57,43 +63,50 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
     );
     const admin = monthlyRemaining === Number.MAX_SAFE_INTEGER;
     const log = journal(context, data.requestId);
-    const start = await log.start(data);
+    const id = crypto.randomUUID();
+    const start = await log.start(data, id);
     if (!start.created)
       return {
         error: "درخواست تکراری است. وضعیت اجرای قبلی را ببینید.",
       } as const;
-    const id = crypto.randomUUID();
-    const claimed = await db
-      .insert(adminLocks)
-      .values({
-        target: "writing-v2:" + projectId + ":" + data.requestId,
-        stamp: id,
-      })
-      .onConflictDoNothing()
-      .returning({ stamp: adminLocks.stamp });
-    if (!claimed.length)
-      return { error: "این درخواست قبلاً ثبت شده است." } as const;
+    // The scoped journal INSERT (unique scope + request) is the execution fence.
+    try {
+      if (!admin) await hold(customer, cap, id);
+    } catch (e) {
+      await log.settle(id, "released", 0);
+      await log.step("paused");
+      throw e;
+    }
     if (data.mode === "patch" && data.parent) {
       try {
         await journal(context, data.parent).reservePatch(data);
       } catch {
+        if (!admin) await release(id, customer);
+        await log.settle(id, "released", 0);
         await log.step("paused");
         return {
           error: "نسخه تغییر کرده، بخش قفل شده یا نوبت اصلاح استفاده شده است.",
         } as const;
       }
     }
-    if (!admin) await hold(customer, cap, id);
+    let review = false;
     const receipts: Receipt[] = [];
     let result: Awaited<ReturnType<typeof compose>> | undefined;
     let error = "";
     try {
-      result = await compose(data, key, receipts, log.step);
+      result = await compose(data, key, receipts, log.step, async (receipt) => {
+        await log.checkpoint(id, receipt);
+      });
+      review = result.reviewCost;
+      if (!review && !admin && !receipts.length) await release(id, customer);
+      await log.pending(id, JSON.stringify({ result, receipts }));
     } catch (e) {
       const reason = e instanceof Error ? e.message : "unknown";
       const code = /^http(400|401|403|404|429)$/.test(reason)
         ? reason.slice(4)
         : "";
+      review =
+        !code && !["cancelled", "cap", "schema", "incomplete"].includes(reason);
       error = code
         ? "درخواست رسمی OpenAI پذیرفته نشد. کد " + code
         : reason === "cap"
@@ -109,24 +122,41 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
         await release(id, customer);
     }
     const usd = receipts.reduce((v, r) => v + r.usd, 0);
-    if (usd > liveCap) return { error: "هزینه نیازمند تطبیق است." } as const;
-    let credits = 0;
-    if (usd > 0) {
-      const charged = await trackUsageCreditSpend({
-        customer,
-        customerId: organizationId,
-        holdId: id,
-        creditFeature: "agent",
-        costUsd: usd,
-        monthlyRemaining,
-        properties: {
-          provider: "openai",
-          operation: "writing-v2",
-          responses: receipts.map((r) => r.id),
-        },
-      });
-      credits = charged.monthlyCredits + charged.topupCredits;
+    if (usd > liveCap) {
+      await log.settle(id, "review", 0);
+      await log.step("paused");
+      return { error: "هزینه نیازمند تطبیق است." } as const;
     }
+    let credits = 0;
+    try {
+      if (usd > 0) {
+        const charged = await trackUsageCreditSpend({
+          customer,
+          customerId: organizationId,
+          holdId: id,
+          creditFeature: "agent",
+          costUsd: usd,
+          monthlyRemaining,
+          properties: {
+            provider: "openai",
+            operation: "writing-v2",
+            responses: receipts.map((r) => r.id),
+          },
+        });
+        credits = charged.monthlyCredits + charged.topupCredits;
+      }
+    } catch {
+      await log.settle(id, "review", 0);
+      await log.step("paused");
+      return {
+        error: "تسویه قطعی نشد. وضعیت رسید را از تاریخچه بررسی کنید.",
+      } as const;
+    }
+    await log.settle(
+      id,
+      review ? "review" : usd ? "settled" : "released",
+      credits,
+    );
     if (!result) {
       await log.step("paused");
       return { error } as const;
@@ -170,13 +200,50 @@ export const manageWriting = createServerFn({ method: "POST" })
     if (context.projectId !== data.projectId) throw new AppError("FORBIDDEN");
     const log = journal(context, data.requestId);
     try {
-      const run =
+      let run =
         data.action === "read"
           ? await log.get()
           : data.action === "cancel"
             ? (await log.cancel()).run
             : await log.edit(data.action.version, data.action.change);
-      return { ok: true, run } as const;
+      if (
+        data.action === "read" &&
+        run.execution &&
+        !run.cancelled &&
+        !run.result &&
+        run.pendingResult &&
+        run.phase === "paused"
+      ) {
+        const [debit] = await db
+          .select({ credits: billingUsage.chargedCredits })
+          .from(billingUsage)
+          .where(
+            and(
+              eq(billingUsage.id, run.execution),
+              eq(billingUsage.projectId, context.projectId),
+              eq(billingUsage.organizationId, context.organizationId),
+              eq(billingUsage.userId, context.userId),
+            ),
+          )
+          .limit(1);
+        if (debit) {
+          const pending = z
+            .object({
+              result: z.object({ draft: article }).passthrough(),
+              receipts: z.array(z.unknown()),
+            })
+            .parse(JSON.parse(run.pendingResult));
+          await log.settle(run.execution, "settled", debit.credits);
+          await log.step(
+            "finished",
+            pending.result.draft,
+            JSON.stringify({ ...pending, credits: debit.credits }),
+          );
+          run = await log.get();
+        }
+      }
+      const { execution: _execution, pendingResult: _pending, ...safe } = run;
+      return { ok: true, run: safe } as const;
     } catch (e) {
       return {
         ok: false,

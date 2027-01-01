@@ -1,5 +1,7 @@
 import { RevisionReview, revisionInput } from "../../content/RevisionReview";
 import { ProjectBrainPanel } from "./ProjectBrainPanel";
+import { profileCaps, INITIAL_BRAIN_BATCHES } from "@/shared/brainSetup";
+import { getBrain } from "@/serverFunctions/projectBrain";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CustomSections, ResearchLog } from "./ContextDetails";
@@ -20,7 +22,13 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
     React.useState<ReturnType<typeof revisionInput>>();
   const [view, setView] = React.useState("overview");
   const queryClient = useQueryClient();
-  const attempted = React.useRef(new Set<string>());
+  const [cap, setCap] = React.useState<(typeof profileCaps)[number]>(300);
+  const [memory, includeMemory] = React.useState(false);
+  const brain = useQuery({
+    queryKey: ["semanticBrain", projectId, ""],
+    queryFn: () => getBrain({ data: { projectId, keyword: "" } }),
+  });
+
   const [editingPageId, setEditingPageId] = React.useState<string | null>(null);
   const contextQuery = useQuery({
     queryKey: projectContextQueryKey(projectId),
@@ -31,34 +39,29 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
   });
   const {
     mutate: initializeContext,
+    data: analysis,
     isPending: initializationPending,
     isError: initializationError,
     error: initializationFailure,
   } = useMutation({
-    mutationFn: (targetProjectId: string) =>
+    mutationFn: () =>
       analyzeProjectSite({
         data: {
-          projectId: targetProjectId,
-          refresh: !!contextQuery.data?.profile,
+          projectId,
+          domain: brain.data?.domain ?? "",
+          version: contextQuery.data?.profile?.updated ?? "",
+          memory,
+          cap,
+          requestId: crypto.randomUUID(),
         },
       }),
-    onSuccess: (context, targetProjectId) =>
-      queryClient.setQueryData(
-        projectContextQueryKey(targetProjectId),
-        context,
-      ),
+    onSuccess: ({ context }) => {
+      queryClient.setQueryData(projectContextQueryKey(projectId), context);
+      void queryClient.invalidateQueries({
+        queryKey: ["semanticBrain", projectId],
+      });
+    },
   });
-
-  React.useEffect(() => {
-    if (
-      !contextQuery.data ||
-      contextQuery.data.profile ||
-      attempted.current.has(projectId)
-    )
-      return;
-    attempted.current.add(projectId);
-    initializeContext(projectId);
-  }, [projectId, contextQuery.data, initializeContext]);
 
   React.useEffect(() => setEditingPageId(null), [projectId]);
 
@@ -144,18 +147,81 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
                   "معرفی سایت"
                 )}
               </span>
-              <button
-                type="button"
-                className="btn btn-outline btn-primary btn-sm min-h-11"
-                disabled={initializationPending}
-                onClick={() => initializeContext(projectId)}
-              >
-                {initializationPending
-                  ? "در حال تحلیل…"
-                  : context.profile
-                    ? "تحلیل دوباره"
-                    : "تحلیل سایت"}
-              </button>
+              {brain.data?.domain && brain.data.canEdit ? (
+                <details className="w-full">
+                  <summary className="text-primary cursor-pointer py-3 font-bold">
+                    تحلیل اختیاری با OpenAI
+                  </summary>
+                  <p className="text-sm leading-7">
+                    ویرایش دستی در همین صفحه هزینه‌ای ندارد. تحلیل، نمونهٔ متن
+                    صفحات و مشخصات سایت را به OpenAI می‌فرستد. فقط مصرف واقعی از
+                    شارژ اکانت کم می‌شود. اگر خروجی کامل نباشد هم ممکن است هزینه
+                    داشته باشد.
+                  </p>
+                  <label className="flex items-center gap-2 py-2">
+                    سقف تحلیل{" "}
+                    <select
+                      className="select w-auto"
+                      disabled={initializationPending}
+                      value={cap}
+                      onChange={(e) =>
+                        setCap(
+                          profileCaps.find(
+                            (n) => String(n) === e.target.value,
+                          ) ?? 300,
+                        )
+                      }
+                    >
+                      {profileCaps.map((n) => (
+                        <option key={n} value={n}>
+                          {n.toLocaleString("fa")} اعتبار
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {!brain.data.updated && (
+                    <label className="flex items-center gap-2 min-h-11">
+                      <input
+                        type="checkbox"
+                        checked={memory}
+                        disabled={initializationPending}
+                        onChange={(e) => includeMemory(e.target.checked)}
+                      />
+                      ساخت حافظهٔ سایت با حداکثر ۴ اعتبار اضافه
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-primary min-h-11 h-auto"
+                    disabled={initializationPending}
+                    onClick={() => initializeContext()}
+                  >
+                    {initializationPending
+                      ? "در حال تحلیل…"
+                      : "شروع با سقف " +
+                        (
+                          cap + (memory ? INITIAL_BRAIN_BATCHES : 0)
+                        ).toLocaleString("fa") +
+                        " اعتبار"}
+                  </button>
+                </details>
+              ) : brain.data && !brain.data.domain ? (
+                <a
+                  className="btn btn-outline"
+                  href={"/p/" + projectId + "/settings"}
+                >
+                  ثبت دامنه برای تحلیل
+                </a>
+              ) : null}
+              {analysis?.receipt && (
+                <p role="status">
+                  {analysis.receipt.partial
+                    ? "شناخت‌نامه آماده شد. حافظه کامل نشد."
+                    : "تحلیل تکمیل شد."}{" "}
+                  مصرف این اجرا {analysis.receipt.charged.toLocaleString("fa")}{" "}
+                  اعتبار
+                </p>
+              )}
             </div>
             {initializationError && (
               <p role="alert" className="text-error text-sm">

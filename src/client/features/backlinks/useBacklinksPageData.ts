@@ -92,6 +92,7 @@ export function useBacklinksPageData({
   const request = (t: string, sc: string) => {
     if (requested === key(t, sc) && targetReady && overviewQuery.isError)
       void overviewQuery.refetch();
+    setApproved("");
     setRequested(key(t, sc));
   };
   const baseQueryKeyParts = [projectId, scope, target] as const;
@@ -117,6 +118,22 @@ export function useBacklinksPageData({
     () => toBacklinksFiltersPayload(filters.backlinks.values),
     [filters.backlinks.values],
   );
+  const detailKey = JSON.stringify([
+    target,
+    scope,
+    tab,
+    page,
+    pageSize,
+    sort,
+    order,
+    view,
+    filters.backlinks.values,
+    filters.domains.values,
+    filters.pages.values,
+  ]);
+  const [approved, setApproved] = useState("");
+  const needsApproval = targetReady && !!approved && approved !== detailKey;
+  if (targetReady && !approved) setApproved(detailKey);
   const rowsQuery = useQuery({
     queryKey: [
       "backlinksRows",
@@ -128,7 +145,11 @@ export function useBacklinksPageData({
       rowsFilters,
       rowsMode,
     ],
-    enabled: targetReady && overviewQuery.isSuccess && tab === "backlinks",
+    enabled:
+      targetReady &&
+      !needsApproval &&
+      overviewQuery.isSuccess &&
+      tab === "backlinks",
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -165,7 +186,11 @@ export function useBacklinksPageData({
       domainsSort.order,
       domainsFilters,
     ],
-    enabled: targetReady && overviewQuery.isSuccess && tab === "domains",
+    enabled:
+      targetReady &&
+      !needsApproval &&
+      overviewQuery.isSuccess &&
+      tab === "domains",
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -201,7 +226,11 @@ export function useBacklinksPageData({
       pagesSort.order,
       pagesFilters,
     ],
-    enabled: targetReady && overviewQuery.isSuccess && tab === "pages",
+    enabled:
+      targetReady &&
+      !needsApproval &&
+      overviewQuery.isSuccess &&
+      tab === "pages",
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -234,6 +263,8 @@ export function useBacklinksPageData({
 
   return {
     targetReady,
+    needsApproval,
+    approveDetails: () => setApproved(detailKey),
     request,
     activeTabErrorMessage,
     activeTabQuery,

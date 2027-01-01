@@ -11,7 +11,22 @@ const revision = z.object({
   author: z.string(),
   at: z.string(),
 });
+const receipt = z.object({
+  role: z.string(),
+  id: z.string(),
+  model: z.string(),
+  input: z.number(),
+  output: z.number(),
+  cached: z.number(),
+  usd: z.number().finite().nonnegative(),
+});
 const payload = z.object({
+  execution: z.string().optional(),
+  expires: z.number().optional(),
+  receipts: z.array(receipt).default([]),
+  settlement: z.enum(["pending", "review", "settled", "released"]).optional(),
+  charged: z.number().optional(),
+  pendingResult: z.string().optional(),
   parent: z.string().optional(),
   patchedBy: z.string().optional(),
   version: z.number(),
@@ -50,7 +65,11 @@ async function setup() {
 export function journal(a: Access, id: string) {
   if (getDatabaseProvider() !== "postgres") throw Error("unsupported");
   const scope = fingerprint([a.organizationId, a.projectId, a.userId]);
-  async function transact(action?: (run: Run) => void, initial?: LiveInput) {
+  async function transact(
+    action?: (run: Run) => void,
+    initial?: LiveInput,
+    execution?: string,
+  ) {
     if (initial) await setup();
     return pgDb.transaction(async (t) => {
       await t.execute(
@@ -60,6 +79,10 @@ export function journal(a: Access, id: string) {
       if (initial) {
         const body: Run = {
           parent: initial.parent,
+          execution,
+          expires: Date.now() + 6 * 60_000,
+          receipts: [],
+          settlement: "pending",
           version: 0,
           phase: "reserved",
           cancelled: false,
@@ -95,7 +118,32 @@ export function journal(a: Access, id: string) {
     });
   }
   return {
-    start: (input: LiveInput) => transact(undefined, input),
+    start: (input: LiveInput, execution: string) =>
+      transact(undefined, input, execution),
+    checkpoint: (execution: string, value: z.infer<typeof receipt>) =>
+      transact((r) => {
+        if (execution !== r.execution || r.settlement !== "pending")
+          throw Error("stale");
+        if (!r.receipts.some((x) => x.id === value.id)) r.receipts.push(value);
+        r.expires = Date.now() + 6 * 60_000;
+      }),
+    pending: (execution: string, body: string) =>
+      transact((r) => {
+        if (r.execution !== execution || r.settlement !== "pending")
+          throw Error("stale");
+        r.pendingResult = body;
+      }),
+    settle: (
+      execution: string,
+      status: "review" | "settled" | "released",
+      charged: number,
+    ) =>
+      transact((r) => {
+        if (r.execution !== execution) throw Error("stale");
+        if (r.settlement === "settled" || r.settlement === "released") return;
+        r.settlement = status;
+        r.charged = charged;
+      }),
     reservePatch: (input: LiveInput) =>
       transact((run) => {
         const latest = run.history.at(-1);
@@ -115,7 +163,20 @@ export function journal(a: Access, id: string) {
           throw Error("stale");
         run.patchedBy = input.requestId;
       }),
-    get: async () => (await transact()).run,
+    get: async () => {
+      const { run } = await transact();
+      if (
+        run.expires &&
+        run.expires < Date.now() &&
+        !run.result &&
+        !run.cancelled &&
+        run.phase !== "paused"
+      ) {
+        run.phase = "paused";
+        if (run.settlement === "pending") run.settlement = "review";
+      }
+      return run;
+    },
     cancel: () =>
       transact((run) => {
         if (!run.result && !run.cancelled) {
@@ -135,7 +196,10 @@ export function journal(a: Access, id: string) {
           r.history.push({ draft, locked: [], author: a.userId, at: now() });
           r.version = 1;
         }
-        if (result && !r.cancelled) r.result = result;
+        if (result && !r.cancelled) {
+          r.result = result;
+          r.pendingResult = undefined;
+        }
       });
       return !run.cancelled;
     },

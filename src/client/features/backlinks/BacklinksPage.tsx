@@ -109,6 +109,8 @@ export function BacklinksPage({
 
   const {
     targetReady,
+    needsApproval,
+    approveDetails,
     request,
     activeTabErrorMessage,
     activeTabQuery,
@@ -212,7 +214,7 @@ export function BacklinksPage({
           onSubmit={(values) => {
             if (
               !window.confirm(
-                "دریافت جزئیات ممکن است برای خلاصه، سابقه و فهرست لینک‌ها اعتبار مصرف کند. هزینه به پاسخ سرویس و دادهٔ ذخیره‌شده بستگی دارد. ادامه می‌دهید؟",
+                "خلاصه و سابقه تا ۱۵۰ و فهرست لینک‌ها تا ۱۰۰ اعتبار، در مجموع حداکثر ۲۵۰ اعتبار. دادهٔ ذخیره‌شده هزینه ندارد. ادامه می‌دهید؟",
               )
             )
               return;
@@ -239,6 +241,14 @@ export function BacklinksPage({
             مشاهدهٔ گزارش ذخیره‌شده رایگان است. برای دریافت جزئیات، جست‌وجو را
             اجرا کنید. تغییر فیلتر و صفحه‌بندی هم ممکن است اعتبار مصرف کند.
           </p>
+        )}
+        {needsApproval && (
+          <button
+            className="btn btn-primary min-h-11 h-auto"
+            onClick={approveDetails}
+          >
+            دریافت فهرست با تنظیمات جدید · حداکثر ۱۰۰ اعتبار
+          </button>
         )}
         {(!searchState.target || targetReady) && (
           <BacklinksBody

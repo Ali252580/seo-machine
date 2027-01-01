@@ -1,3 +1,4 @@
+import type { Evidence } from "./evidence";
 import { sort } from "remeda";
 import { repairPlans } from "../speed/repairPlans";
 import { REPORT_MAX_HTML_BYTES } from "@/types/schemas/reports";
@@ -8,6 +9,7 @@ export const num = (v: number | null) =>
     ? "نامشخص"
     : v.toLocaleString("fa-IR", { maximumFractionDigits: 2 });
 export type Section = {
+  metrics?: Evidence;
   title: string;
   body: string;
   next: string;
@@ -32,8 +34,12 @@ export function section(
   body: string,
   next: string,
   at?: string | null,
-  level: Section["level"] = "available",
+  status:
+    | Section["level"]
+    | { level: Section["level"]; metrics: Evidence } = "available",
 ): Section {
+  const { level, metrics } =
+    typeof status === "string" ? { level: status, metrics: undefined } : status;
   const days =
     title === "رتبهٔ کلمات کلیدی" || title === "عملکرد جست‌وجو در گوگل"
       ? 14
@@ -49,6 +55,7 @@ export function section(
       ? "پیش از تصمیم‌گیری، دادهٔ این بخش را به‌روز کنید. " + next
       : next,
     at,
+    ...(metrics ? { metrics } : {}),
     level: stale ? "old" : level,
   };
 }
@@ -76,6 +83,7 @@ export function finalDocument(
   at: string,
   parts: Section[],
   speed: SlowSummary | null,
+  metadataBytes = 0,
 ) {
   const count = (...keys: Section["level"][]) =>
     parts.filter((p) => keys.includes(p.level)).length;
@@ -145,7 +153,12 @@ export function finalDocument(
     "</main><footer>این گزارش از داده‌های ذخیره‌شدهٔ همین پروژه در زمان تهیه ساخته شده است. تاریخ و پوشش منابع متفاوت است. نبود داده به معنی سلامت سایت نیست. وجود یک مشکل به‌تنهایی علت تغییر رتبه یا بازدید را مشخص نمی‌کند.</footer></body></html>";
   const extra = repairPlans(
     speed?.plans,
-    REPORT_MAX_HTML_BYTES - new TextEncoder().encode(html).length,
+    Math.max(
+      0,
+      REPORT_MAX_HTML_BYTES -
+        metadataBytes -
+        new TextEncoder().encode(html).length,
+    ),
   );
   return {
     title,

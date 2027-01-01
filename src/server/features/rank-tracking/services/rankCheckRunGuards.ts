@@ -70,7 +70,11 @@ function getStaleReason(
   workflowStatus: RankCheckWorkflowStatus | null,
   run: RunRow,
 ): string {
-  if (run?.status === "completed" || run?.status === "failed") {
+  if (
+    run?.status === "partial" ||
+    run?.status === "completed" ||
+    run?.status === "failed"
+  ) {
     return `Run already ${run.status}`;
   }
   if (!workflowStatus) {
@@ -125,6 +129,7 @@ export async function failRunIfActive(
   const current = run ?? (await RankTrackingRepository.getRunById(runId));
   if (
     !current ||
+    current.status === "partial" ||
     current.status === "completed" ||
     current.status === "failed"
   ) {

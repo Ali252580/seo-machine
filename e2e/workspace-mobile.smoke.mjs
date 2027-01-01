@@ -2,7 +2,7 @@ import { z } from "zod";
 // Isolate route components from API calls and account data. Run with installed Chrome.
 import { build } from "vite";
 import tailwind from "@tailwindcss/vite";
-import { chromium } from "@playwright/test";
+import { chromium, webkit } from "@playwright/test";
 import assert from "node:assert/strict";
 import path from "node:path";
 const sample = `
@@ -129,7 +129,13 @@ const output = (Array.isArray(files) ? files[0] : files).output;
 const css = output.find((f) => f.fileName.endsWith(".css"))?.source;
 const js = output.find((f) => f.type === "chunk")?.code;
 assert.ok(css && js);
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const browser =
+  process.env.UI_WEBKIT === "1"
+    ? await webkit.launch({ headless: true })
+    : await chromium.launch({
+        ...(process.env.CI ? {} : { channel: "chrome" }),
+        headless: true,
+      });
 try {
   const page = await browser.newPage({ isMobile: true, hasTouch: true });
   const errors = [];
@@ -145,7 +151,7 @@ try {
     content: js,
   });
   page.setDefaultTimeout(2500);
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 360, 390, 430, 768, 1280, 1366]) {
     await page.setViewportSize({ width, height: 844 });
     for (const name of z
       .array(z.string())

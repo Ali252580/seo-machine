@@ -1,15 +1,3 @@
-import type { SQLInputValue } from "node:sqlite";
-function sqlValue(value: unknown): SQLInputValue {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "bigint" ||
-    value instanceof Uint8Array
-  )
-    return value;
-  throw new TypeError("Invalid SQL input");
-}
 import {
   changeAccess,
   readRestrictions,
@@ -43,7 +31,9 @@ vi.mock("@/server/auth/org-gate", () => ({
     if (c.role !== "owner") throw Error("denied");
   },
 }));
-vi.mock("@/lib/org-permissions", () => ({ hasOrgPermission: () => true }));
+vi.mock("@/lib/org-permissions", () => ({
+  hasOrgPermission: (role: string) => role === "owner" || role === "admin",
+}));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({
     middleware: () => ({
@@ -71,58 +61,7 @@ vi.mock("@/db/runBatch", async () => {
     },
   };
 });
-vi.mock("@/db", async () => {
-  const { DatabaseSync } = await import("node:sqlite");
-  const { drizzle } = await import("drizzle-orm/sqlite-proxy");
-  const conn = new DatabaseSync(":memory:");
-  conn.exec(
-    (await import("node:fs")).readFileSync(
-      "drizzle/0057_admin_history.sql",
-      "utf8",
-    ),
-  );
-  conn.exec(
-    "create table user (id text primary key,email text,email_verified integer);insert into user values ('u','user@test.local',1),('other','other@test.local',1),('admin','admin@test.local',1)",
-  );
-  conn.exec(
-    (await import("node:fs")).readFileSync(
-      "drizzle/0055_live_rank_access.sql",
-      "utf8",
-    ),
-  );
-  conn.exec(
-    (await import("node:fs")).readFileSync(
-      "drizzle/0056_account_restrictions.sql",
-      "utf8",
-    ),
-  );
-  conn.exec(
-    (await import("node:fs")).readFileSync(
-      "drizzle/0062_access_windows.sql",
-      "utf8",
-    ),
-  );
-  conn.exec(
-    "create table project_context_sections (project_id text,key text,title text, content text,updated_at text,updated_by text,primary key(project_id,key))",
-  );
-  conn.exec(
-    "create table projects (id text,domain text,archived_at text);insert into projects values ('a','example.ir',NULL)",
-  );
-  return {
-    db: drizzle(async (sql, params, method) => {
-      const stmt = conn.prepare(sql);
-      if (method === "run") {
-        stmt.run(...params.map(sqlValue));
-        return { rows: [] };
-      }
-      return {
-        rows: stmt
-          .all(...params.map(sqlValue))
-          .map((row) => Object.values(row)),
-      };
-    }),
-  };
-});
+vi.mock("@/db", async () => (await import("./liveRank.fixture")).fixture());
 const enable = { enabled: true, reason: "fixture" },
   disable = { enabled: false, reason: "fixture" };
 const manager = {
@@ -277,6 +216,11 @@ it("queues automatic checks, isolates data, validates worker callbacks, handles 
     409,
   );
   expect((await send({ ...done, links: [] })).status).toBe(400);
+  expect((await send({ ...done, city: "Tokyo" })).status).toBe(409);
+  await changeAccess(manager, "u", "rank-tracking", disable);
+  expect((await send(done)).status).toBe(403);
+  await expect(history()).rejects.toThrow("FORBIDDEN");
+  await changeAccess(manager, "u", "rank-tracking", enable);
   expect((await send(done)).status).toBe(200);
   expect((await send(done)).status).toBe(409);
   expect(await history()).toMatchObject([
@@ -398,4 +342,43 @@ it("limits delegation to verified admins and records role transitions", async ()
       }),
     ]),
   );
+});
+
+it("rejects a stale role, changed domain, removed member, archived project and expired pair", async () => {
+  const { member, projects } = await import("@/db/schema");
+  const { eq } = await import("drizzle-orm");
+  const { db } = await import("@/db");
+  const pair = async () =>
+    pairRankWorker({
+      data: { projectId: "a", fingerprint: await digestKey(secret) },
+    });
+  const denied = async () =>
+    expect((await send({ kind: "poll" })).status).toBe(403);
+  await toggle(true);
+  try {
+    await pair();
+    await db.update(member).set({ role: "member" }).where(eq(member.id, "m1"));
+    await denied();
+    await db.update(member).set({ role: "owner" }).where(eq(member.id, "m1"));
+    await denied();
+    await pair();
+    await db.update(projects).set({ domain: "other.ir" });
+    await denied();
+    await db.update(projects).set({ domain: "example.ir" });
+    await pair();
+    await db.update(projects).set({ archivedAt: new Date().toISOString() });
+    await denied();
+    await db.update(projects).set({ archivedAt: null });
+    await pair();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 91 * 86400000);
+    await denied();
+    vi.useRealTimers();
+    await pair();
+    await db.delete(member).where(eq(member.id, "m1"));
+    await denied();
+  } finally {
+    vi.useRealTimers();
+    await toggle(false);
+  }
 });

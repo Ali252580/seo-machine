@@ -139,6 +139,7 @@ function Changes({ rows, site }: Result) {
               </span>
             )}
           </summary>
+          {r.reason && <p className="text-sm my-2">{r.reason}</p>}
           {r.metrics.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-3">
               {r.metrics.map((m) => (

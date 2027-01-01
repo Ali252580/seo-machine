@@ -15,6 +15,7 @@ export const savedSchema = z.object({
     result: critique.extend({
       draft: article,
       uncertain: z.boolean(),
+      reviewCost: z.boolean().default(false),
       reviews: z.array(assessment).default([]),
     }),
     receipts: z.array(

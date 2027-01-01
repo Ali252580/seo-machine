@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Compact, public structural hints only. Never retain the site's JSON-LD graph.
 export const pageSchemaHints = z.object({
-  generator: z.enum(["yoast", "saswp", "other"]).optional(),
+  generator: z.enum(["yoast", "rankmath", "saswp", "other"]).optional(),
   pageId: z.string().max(600).optional(),
   siteId: z.string().max(600).optional(),
   organizationId: z.string().max(600).optional(),

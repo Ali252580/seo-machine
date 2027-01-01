@@ -35,13 +35,20 @@ const RANK_RESULT_COLUMNS: McpTableColumn<unknown>[] = [
  */
 function formatLatestRun(
   run: {
-    status: "pending" | "running" | "completed" | "failed";
+    status: "pending" | "running" | "completed" | "partial" | "failed";
     completedAt: string | null;
     lastCheckedAt: string | null;
     errorMessage: string | null;
   } | null,
 ): string {
   if (!run) return "Latest run: never";
+  if (run.status === "partial")
+    return (
+      "Partial attempt: " +
+      (run.completedAt ?? "unknown") +
+      " · last full check: " +
+      (run.lastCheckedAt ?? "unknown")
+    );
   if (run.status === "failed")
     return `Latest run: failed — ${run.errorMessage ?? "Unknown error"}`;
   if (run.status === "completed")
@@ -81,7 +88,13 @@ export const getRankTrackerTool = {
                 id: z.string(),
                 lastCheckedAt: z.string().nullable(),
                 completedAt: z.string().nullable(),
-                status: z.enum(["pending", "running", "completed", "failed"]),
+                status: z.enum([
+                  "pending",
+                  "running",
+                  "completed",
+                  "partial",
+                  "failed",
+                ]),
                 errorMessage: z.string().nullable(),
               })
               .nullable(),

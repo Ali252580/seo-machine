@@ -132,6 +132,11 @@ export async function assertUsageCreditsAvailable(
     return { monthlyRemaining: Number.MAX_SAFE_INTEGER };
   if (customer && customer.organizationId !== customerId)
     throw new AppError("FORBIDDEN");
+  if (customer && reservation(customer)) {
+    const active = await checkUsageCreditsDepleted(customer);
+    if (active.depleted) throw new AppError("INSUFFICIENT_CREDITS");
+    return { monthlyRemaining: active.monthlyRemaining };
+  }
   const balance = await available(
     customer ?? { organizationId: customerId, userId: "system", userEmail: "" },
   );
@@ -164,7 +169,14 @@ export async function trackUsageCreditSpend(args: {
   const { credits, rawCostMicros } = args.speedTest
     ? { credits: 1, rawCostMicros: 0 }
     : calculateUsageCharge(args.costUsd);
-  const tariff = args.speedTest ? "speed-1-v1" : usageTariffVersion;
+  const tariff = args.speedTest
+    ? "speed-1-v1"
+    : args.creditFeature === "rank_tracking" &&
+        ["serpapi", "iran-playwright", "scrapingdog"].includes(
+          String(args.properties?.provider),
+        )
+      ? "rank-base-v1/vendor-unknown/" + usageTariffVersion
+      : usageTariffVersion;
   const strategy = args.properties?.strategy;
   const device =
     strategy === "mobile" || strategy === "desktop" ? strategy : null;
@@ -320,7 +332,7 @@ export async function trackUsageCreditSpend(args: {
     organizationId: args.customer.organizationId,
     properties: {
       project_id: args.customer.projectId,
-      tariff_version: args.speedTest ? "speed-1-v1" : usageTariffVersion,
+      tariff_version: tariff,
       credit_feature: args.creditFeature,
       monthly_credits: credits,
       topup_credits: 0,

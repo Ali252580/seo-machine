@@ -1,3 +1,11 @@
+import {
+  reservation,
+  inReservation,
+  withRunCredits,
+  runCredits,
+  markProviderRequest,
+} from "@/server/billing/runCredits";
+import { hold, release } from "@/server/billing/subscription";
 import { waitUntil } from "cloudflare:workers";
 import {
   SERP_ANALYSIS_DEPTH,
@@ -81,7 +89,26 @@ function mapOrganicSerpItems(items: SerpLiveItem[]): SerpResultItem[] {
     }));
 }
 
-async function getSerpLiveAnalysis(
+const activeSearches = new Map<string, Promise<SerpAnalysisResult>>();
+function getSerpLiveAnalysis(...args: Parameters<typeof research>) {
+  const [i, c] = args;
+  const key = JSON.stringify([
+    c.organizationId,
+    c.userId,
+    i.projectId,
+    i.locationCode,
+    i.languageCode,
+    normalizeKeyword(i.keyword),
+    i.depth,
+    reservation(c)?.id,
+  ]);
+  const active = activeSearches.get(key);
+  if (active) return active;
+  const task = research(...args).finally(() => activeSearches.delete(key));
+  activeSearches.set(key, task);
+  return task;
+}
+async function research(
   input: {
     projectId: string;
     keyword: string;
@@ -152,6 +179,63 @@ async function getSerpLiveAnalysis(
 }
 
 export async function getLiveGoogleResults(
+  ...args: Parameters<typeof requestLive>
+) {
+  const [input, c] = args;
+  const cap =
+    Math.max(1, Math.ceil(input.depth / 10)) *
+    calculateUsageCharge(SERPAPI_SEARCH_COST_USD).credits;
+  const existing = reservation(c);
+  if (existing) {
+    if (existing.cap - (runCredits() ?? 0) < cap)
+      throw new AppError("INSUFFICIENT_CREDITS");
+    return requestLive(...args);
+  }
+  if (!(await isHostedServerAuthMode())) return requestLive(...args);
+  const { monthlyRemaining } = await assertUsageCreditsAvailable(
+    c.organizationId,
+    c,
+  );
+  if (monthlyRemaining === Number.MAX_SAFE_INTEGER) return requestLive(...args);
+  if (monthlyRemaining < cap) throw new AppError("INSUFFICIENT_CREDITS");
+  const id = crypto.randomUUID();
+  await hold(c, cap, id);
+  let ambiguous = false;
+  try {
+    return await withRunCredits(() =>
+      inReservation({ id, customer: c, cap, seq: 0 }, () =>
+        requestLive(...args),
+      ),
+    );
+  } catch (e) {
+    ambiguous =
+      e instanceof TypeError ||
+      !(e instanceof AppError) ||
+      (["UPSTREAM_UNAVAILABLE", "INTERNAL_ERROR", "RATE_LIMITED"].includes(
+        e.code,
+      ) &&
+        !definitelyRejected(e));
+    if (ambiguous) console.warn("[research] receipt needs review", id);
+    throw e;
+  } finally {
+    if (!ambiguous) await release(id, c);
+  }
+}
+function definitelyRejected(error: unknown) {
+  return (
+    (error instanceof AppError &&
+      (["401", "402", "403", "429"].includes(
+        String(error.details?.providerStatus),
+      ) ||
+        ["AUTH_CONFIG_MISSING", "DATAFORSEO_AUTH_FAILED"].includes(
+          error.code,
+        ))) ||
+    (error instanceof Error &&
+      error.message ===
+        "Missing required environment variable: DATAFORSEO_API_KEY")
+  );
+}
+async function requestLive(
   search: {
     keyword: string;
     locationCode: number;
@@ -166,21 +250,10 @@ export async function getLiveGoogleResults(
     if (key) return getSerpApiResults(key, search, billingCustomer, onRelated);
   }
   try {
+    markProviderRequest();
     return await createDataforseoClient(billingCustomer).serp.live(search);
   } catch (error) {
-    const canRetry =
-      error instanceof TypeError ||
-      (error instanceof AppError &&
-        (error.details?.providerStatus === "402" ||
-          [
-            "AUTH_CONFIG_MISSING",
-            "DATAFORSEO_AUTH_FAILED",
-            "UPSTREAM_UNAVAILABLE",
-            "RATE_LIMITED",
-          ].includes(error.code))) ||
-      (error instanceof Error &&
-        error.message ===
-          "Missing required environment variable: DATAFORSEO_API_KEY");
+    const canRetry = definitelyRejected(error);
     if (!canRetry) throw error;
     const key = (await getOptionalEnvValue("SERPAPI_API_KEY"))?.trim();
     if (!key) throw error;
@@ -211,6 +284,7 @@ async function getSerpApiResults(
     monthlyRemaining < calculateUsageCharge(SERPAPI_SEARCH_COST_USD).credits
   )
     throw new AppError("INSUFFICIENT_CREDITS");
+  markProviderRequest();
   const items = await fetchSerpApiOrganicResults(
     key,
     { ...search, onRelated },

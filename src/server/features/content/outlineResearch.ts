@@ -1,9 +1,16 @@
+import { z } from "zod";
 import { MAX_ARTICLE_OUTLINE_LENGTH } from "@/shared/samMessageInput";
 import { articleFormulaText } from "@/shared/articleFormula";
 import { decisionShape } from "@/shared/clusterBlueprint";
 import { profileOutput } from "@/shared/siteProfile";
 import { generateText, Output } from "ai";
-import { getTextModel } from "@/server/lib/text-model";
+import { calculateUsageCharge } from "@/server/billing/usage-cost";
+import { markProviderRequest } from "@/server/billing/runCredits";
+import {
+  getTextModel,
+  openAITextCostUsd,
+  stageModels,
+} from "@/server/lib/text-model";
 import { textModelCostUsd } from "@/server/lib/openrouter-cost";
 import {
   checkUsageCreditsDepleted,
@@ -48,14 +55,33 @@ export async function runResearchModel(
   evidence: object,
   operation: "article_outline" | "research_answer",
   system: string,
-  kind?: "cluster" | "profile",
+  mode?: "cluster" | { kind: "profile"; cap?: number },
 ) {
+  const kind = typeof mode === "object" ? mode.kind : mode,
+    cap = typeof mode === "object" ? mode.cap : undefined;
   const model = await getTextModel({ article: true });
   if (!model || (kind === "profile" && model.provider !== "openai"))
     return null;
   const balance = await checkUsageCreditsDepleted(customer);
   if (balance.depleted) throw new AppError("INSUFFICIENT_CREDITS");
   const selected = model.model("low", operation);
+  if (kind === "profile") {
+    const bytes =
+      new TextEncoder().encode(
+        system +
+          JSON.stringify(evidence) +
+          JSON.stringify(z.toJSONSchema(profileOutput)),
+      ).length + 4096;
+    const ceiling = calculateUsageCharge(
+      openAITextCostUsd(bytes, 4200, 0, stageModels[operation]),
+    ).credits;
+    if (!cap || ceiling > cap)
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "حجم داده از سقف انتخابی بیشتر است. درخواستی به مدل ارسال نشد.",
+      );
+    markProviderRequest();
+  }
   const response = await generateText({
     model: selected,
     system,

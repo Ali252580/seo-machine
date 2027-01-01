@@ -1,55 +1,24 @@
-import { and, eq, like, asc, isNull } from "drizzle-orm";
+import {
+  and,
+  eq,
+  like,
+  asc,
+  isNull,
+  exists,
+  gt,
+  or,
+  notLike,
+} from "drizzle-orm";
+import { bound, currentGrant } from "./workerGrant";
+import { AppError } from "@/server/lib/errors";
 import { liveAllowed } from "./liveRankAccess";
 import { db } from "@/db";
-import { projectContextSections as table, projects } from "@/db/schema";
+import { projectContextSections as table, projects, member } from "@/db/schema";
 import { z } from "zod";
-import {
-  belongsTo,
-  targetSchema,
-  measure,
-  webUrl,
-  type Run,
-} from "@/shared/liveRank";
+import { belongsTo, measure, webUrl, type Run } from "@/shared/liveRank";
 
-const snapshotSchema = z.object({
-  state: z.enum(["FOUND", "NOT_IN_OBSERVED_RANGE", "PARTIAL"]),
-  rank: z.number().nullable(),
-  url: z.string().nullable(),
-  hits: z.array(z.object({ position: z.number(), url: z.string() })),
-  complete: z.boolean(),
-  count: z.number(),
-  observedAt: z.string(),
-  city: z.string(),
-  device: z.enum(["mobile", "desktop"]),
-  country: z.string(),
-  evidence: z.enum(["list", "found", "missing"]),
-  source: z.enum(["IRAN_VPS", "USER_CONFIRMED"]),
-  version: z.number(),
-  locationVerification: z.enum(["BROWSER_TARGET", "SELF_REPORTED"]),
-});
-const storedRun = z.object({
-  id: z.string(),
-  target: targetSchema,
-  created: z.string(),
-  finished: z.string().optional(),
-  started: z.string().optional(),
-  lease: z.string().optional(),
-  retryAt: z.number().optional(),
-  retried: z.boolean().optional(),
-  error: z
-    .enum([
-      "GOOGLE_RATE_LIMIT",
-      "GOOGLE_CHALLENGE",
-      "TIMEOUT",
-      "UNREADABLE",
-      "BROWSER_ERROR",
-    ])
-    .optional(),
-  snapshot: snapshotSchema.optional(),
-});
-export function parseStoredRun(content: string): Run {
-  return storedRun.parse(JSON.parse(content));
-}
+import { parseStoredRun } from "./storedRankRun";
+export { parseStoredRun };
 const tag = "system:live-rank:worker:";
 export function prefix(user: string) {
   return (
@@ -73,7 +42,17 @@ export async function connect(
     await db.delete(table).where(rowFor(projectId, key));
     return;
   }
-  const values = { content: digest, updatedAt: new Date(0).toISOString() };
+  const grant = await currentGrant(projectId, user);
+  if (!grant) throw new AppError("FORBIDDEN");
+  const title = JSON.stringify({
+    ...grant,
+    expires: Date.now() + 90 * 86400000,
+  });
+  const values = {
+    title,
+    content: digest,
+    updatedAt: new Date(0).toISOString(),
+  };
   await db
     .insert(table)
     .values({ projectId, key, updatedBy: "user", ...values })
@@ -81,12 +60,14 @@ export async function connect(
 }
 export async function connection(projectId: string, user: string) {
   const [row] = await db
-    .select({ updated: table.updatedAt })
+    .select({ updated: table.updatedAt, title: table.title })
     .from(table)
     .where(rowFor(projectId, ownerKey(user)))
     .limit(1);
+  if (!row || !(await bound(projectId, user, row.title)))
+    return { paired: false, lastSeen: null, online: false };
   return {
-    paired: Boolean(row),
+    paired: true,
     lastSeen: row && Date.parse(row.updated) > 0 ? row.updated : null,
     online: !!row && Date.now() - Date.parse(row.updated) < 110000,
   };
@@ -116,6 +97,9 @@ const workerMessage = z.discriminatedUnion("kind", [
       .min(1)
       .max(100),
     observedAt: z.string().datetime(),
+    device: z.enum(["desktop", "mobile"]).optional(),
+    city: z.string().optional(),
+    country: z.string().optional(),
   }),
 ]);
 type Input = z.infer<typeof workerMessage>;
@@ -131,7 +115,7 @@ export async function digestKey(secret: string) {
 async function authenticate(projectId: string, secret: string) {
   const digest = await digestKey(secret);
   const found = await db
-    .select({ key: table.key })
+    .select({ key: table.key, title: table.title })
     .from(table)
     .where(
       and(
@@ -149,31 +133,87 @@ async function authenticate(projectId: string, secret: string) {
     Uint8Array.from(hex.match(/../g) ?? [], (v) => Number.parseInt(v, 16)),
   );
   if (ownerKey(id) !== key || !(await liveAllowed(id))) return;
-  const [project] = await db
-    .select({ domain: projects.domain })
-    .from(projects)
-    .where(and(eq(projects.id, projectId), isNull(projects.archivedAt)))
-    .limit(1);
-  if (!project?.domain) return;
+  const title = found[0].title;
+  const project = await bound(projectId, id, title);
+  if (!project || !title) {
+    await db
+      .delete(table)
+      .where(
+        and(
+          rowFor(projectId, key),
+          eq(table.content, digest),
+          title === null ? isNull(table.title) : eq(table.title, title),
+        ),
+      );
+    return;
+  }
   const changed = await db
     .update(table)
     .set({ updatedAt: new Date().toISOString() })
-    .where(and(rowFor(projectId, key), eq(table.content, digest)))
+    .where(
+      and(
+        rowFor(projectId, key),
+        eq(table.content, digest),
+        eq(table.title, title),
+      ),
+    )
     .returning({ key: table.key });
   if (changed.length)
     return {
       projectId,
       domain: project.domain,
+      grant: project,
+      user: id,
+      digest,
+      title,
       namespace: key.slice(tag.length),
     };
 }
 type Auth = NonNullable<Awaited<ReturnType<typeof authenticate>>>;
 async function storeRun(a: Auth, old: string, run: Run) {
   const key = a.namespace + run.id;
+  if (
+    !(await liveAllowed(a.user)) ||
+    !(await bound(a.projectId, a.user, a.title))
+  )
+    return false;
+  const owner = db
+    .select({ id: member.id })
+    .from(member)
+    .innerJoin(projects, eq(projects.organizationId, member.organizationId))
+    .where(
+      and(
+        eq(projects.id, a.projectId),
+        eq(projects.domain, a.domain),
+        isNull(projects.archivedAt),
+        eq(member.organizationId, a.grant.org),
+        eq(member.id, a.grant.memberId),
+        eq(member.userId, a.user),
+        eq(member.role, a.grant.role),
+      ),
+    );
+  const paired = db
+    .select({ key: table.key })
+    .from(table)
+    .where(
+      and(
+        rowFor(a.projectId, ownerKey(a.user)),
+        eq(table.content, a.digest),
+        eq(table.title, a.title),
+      ),
+    );
+
   const changed = await db
     .update(table)
     .set({ content: JSON.stringify(run), updatedAt: new Date().toISOString() })
-    .where(and(rowFor(a.projectId, key), eq(table.content, old)))
+    .where(
+      and(
+        rowFor(a.projectId, key),
+        eq(table.content, old),
+        exists(owner),
+        exists(paired),
+      ),
+    )
     .returning({ key: table.key });
   return changed.length === 1;
 }
@@ -182,9 +222,28 @@ async function claim(a: Auth) {
     .select({ content: table.content })
     .from(table)
     .where(
-      and(eq(table.projectId, a.projectId), like(table.key, a.namespace + "%")),
+      and(
+        eq(table.projectId, a.projectId),
+        like(table.key, a.namespace + "%"),
+        or(
+          notLike(table.content, '%"finished":%'),
+          and(
+            or(
+              like(table.content, '%"error":"GOOGLE_CHALLENGE"%'),
+              and(
+                gt(
+                  table.updatedAt,
+                  new Date(Date.now() - 900000).toISOString(),
+                ),
+                like(table.content, '%"error":"GOOGLE_RATE_LIMIT"%'),
+              ),
+            ),
+          ),
+        ),
+      ),
     )
-    .orderBy(asc(table.updatedAt));
+    .orderBy(asc(table.updatedAt))
+    .limit(200);
   const list = rows
     .map(({ content }) => ({ content, run: parseStoredRun(content) }))
     .filter(({ run }) => belongsTo(a.domain, run.target));
@@ -192,21 +251,14 @@ async function claim(a: Auth) {
   for (const { run } of list) {
     if (run.retryAt && run.retryAt > now)
       return { pause: Math.ceil((run.retryAt - now) / 1000) };
-    if (
-      run.error === "GOOGLE_CHALLENGE" &&
-      run.finished &&
-      Date.parse(run.finished) + 900000 > now
-    )
-      return {
-        pause: Math.ceil((Date.parse(run.finished) + 900000 - now) / 1000),
-      };
+    if (run.error === "GOOGLE_CHALLENGE") return { pause: 86400 };
     if (run.lease && run.started && Date.parse(run.started) + 90000 > now)
       return { pause: 10 };
   }
   const next = list.find(({ run }) => !run.finished && !run.snapshot);
   if (!next) return { pause: 30 };
   const { run, content } = next;
-  if (run.lease) {
+  if (run.lease || now - Date.parse(run.created) > 86400000) {
     await storeRun(a, content, {
       ...run,
       lease: undefined,
@@ -260,15 +312,14 @@ async function finish(a: Auth, m: Exclude<Input, { kind: "poll" }>) {
   if (m.kind === "failed") {
     if (m.code === "GOOGLE_RATE_LIMIT") {
       next.retryAt = Date.now() + 900000;
-      if (!r.retried) {
-        next.retried = true;
-        next.started = undefined;
-        next.finished = undefined;
-      } else next.error = m.code;
+      next.error = m.code;
     } else next.error = m.code;
   } else {
     const { target: t } = r;
     if (
+      (m.device !== undefined && m.device !== t.device) ||
+      (m.city !== undefined && m.city !== t.city) ||
+      (m.country !== undefined && m.country !== t.country) ||
       m.links.length > t.depth ||
       new Set(m.links).size !== m.links.length ||
       Date.parse(m.observedAt) < Date.parse(r.started) - 60000 ||
@@ -308,7 +359,10 @@ export async function handleWorker(request: Request) {
   if (!auth || !id || id.length > 100)
     return new Response(null, { status: 401 });
   const a = await authenticate(id, auth[1]);
-  if (!a) return new Response(null, { status: 403 });
+  if (!a) {
+    console.warn("[live-rank] worker_access_denied");
+    return new Response(null, { status: 403 });
+  }
   const size = Number(request.headers.get("content-length"));
   if (!size || size > 250000) return new Response(null, { status: 413 });
   const msg = workerMessage.safeParse(await request.json().catch(() => null));

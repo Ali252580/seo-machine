@@ -2,7 +2,7 @@ import { formatPersianDate } from "@/shared/format";
 import { copyTextToClipboard } from "@/client/lib/clipboard";
 import { useMemo, useState } from "react";
 import { Copy, Download, Loader2 } from "lucide-react";
-import { buildHistoryRows } from "./keywordHistory";
+import { buildHistoryRows, deriveDevices } from "./keywordHistory";
 import { sortBy } from "remeda";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -276,6 +276,13 @@ export function KeywordTrendModal({
                             ردیابی رتبه · عمق تنظیم‌شده{" "}
                             {serpDepth.toLocaleString("fa-IR")}
                           </div>
+                          <div>
+                            نتایج مشاهده‌شده{" "}
+                            {r.observation?.actualListings?.toLocaleString(
+                              "fa",
+                            ) ?? "نامشخص"}{" "}
+                            · {r.observation?.source ?? "منبع نامشخص"}
+                          </div>
                           <bdi dir="ltr">{r.runId}</bdi>
                         </details>
                       </td>
@@ -287,7 +294,15 @@ export function KeywordTrendModal({
                       <td>
                         {r.position === null ? (
                           <span className="text-base-content/40 text-xs">
-                            در محدودهٔ بررسی دیده نشد
+                            {r.observation?.status === "NOT_IN_OBSERVED_DEPTH"
+                              ? "در محدودهٔ بررسی دیده نشد"
+                              : r.observation?.actualListings
+                                ? "بررسی ناقص · " +
+                                  r.observation.actualListings.toLocaleString(
+                                    "fa",
+                                  ) +
+                                  " نتیجه"
+                                : "دادهٔ کافی نیست · عمق نامشخص"}
                           </span>
                         ) : (
                           <span className="font-mono text-sm">
@@ -390,24 +405,12 @@ function ChartTooltip({
 // Data shaping
 // ---------------------------------------------------------------------------
 
-function deriveDevices(
-  points: RankKeywordHistoryPoint[],
-): Array<"desktop" | "mobile"> {
-  const present = new Set(points.map((p) => p.device));
-  return (["desktop", "mobile"] as const).filter((d) => present.has(d));
-}
-
 interface ChartRow extends Record<string, unknown> {
   checkedAt: number;
   desktop?: number;
   mobile?: number;
 }
 
-/**
- * Pivot flat rows into chart rows keyed by checkedAt (ms). A null position is
- * plotted at `serpDepth` so it renders inside the muted bottom band and the
- * line connects down to it (a drop), rather than leaving a silent gap.
- */
 function buildChartData(
   points: RankKeywordHistoryPoint[],
   serpDepth: number,
@@ -416,7 +419,9 @@ function buildChartData(
   for (const p of points) {
     const ts = new Date(p.checkedAt).getTime();
     const row = byTime.get(ts) ?? { checkedAt: ts };
-    row[p.device] = p.position === null ? serpDepth : p.position;
+    if (p.position !== null) row[p.device] = p.position;
+    else if (p.observation?.status === "NOT_IN_OBSERVED_DEPTH")
+      row[p.device] = serpDepth;
     byTime.set(ts, row);
   }
   return sortBy([...byTime.values()], (row) => row.checkedAt);

@@ -101,7 +101,20 @@ export function WritingHistory({
       <p role="status">
         {run.events.map((e) => phaseNames[e.phase]).join(" ← ")}
       </p>
-      {!result && !run.cancelled && (
+      {run.receipts.length > 0 && (
+        <p>
+          {run.receipts.length.toLocaleString("fa")} رسید مرحله‌ای
+          {run.settlement === "settled" &&
+            " · " + (run.charged ?? 0).toLocaleString("fa") + " اعتبار"}
+        </p>
+      )}
+      {run.settlement === "review" && (
+        <p role="alert">
+          هزینهٔ اجرا نیاز به تطبیق دارد. پیش از اجرای دوباره، دفتر مصرف را
+          بررسی کنید.
+        </p>
+      )}
+      {!result && !run.cancelled && run.phase !== "paused" && (
         <button
           type="button"
           className="btn btn-sm"

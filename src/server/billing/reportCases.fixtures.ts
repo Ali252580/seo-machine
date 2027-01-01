@@ -2,11 +2,12 @@ import type { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 import { getAdminBillingOverview } from "./admin-overview";
 export function reportCases(state: { sqlite: DatabaseSync | null }) {
-  it("keeps the directory payload bounded with 50k projects and 100k billable entries", async () => {
+  it("keeps the directory payload bounded with 10k organizations, 50k projects and 100k billable entries", async () => {
     const db = state.sqlite!;
     db.exec("SAVEPOINT sample");
     try {
-      db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<50000) INSERT INTO projects(id,organization_id,name,domain) SELECT 'p-load-'||i,'o','Fixture','site-'||i||'.test' FROM n;
+      db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<10000) INSERT INTO organization(id,name,slug,created_at) SELECT 'org-load-'||i,'Duplicate','org-load-'||i,1764676800000 FROM n;
+ WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<50000) INSERT INTO projects(id,organization_id,name,domain) SELECT 'p-load-'||i,'o','Fixture','site-'||i||'.test' FROM n;
  WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<100000) INSERT INTO billing_usage(id,organization_id,user_id,feature,provider,raw_cost_micros,charged_credits,balance_after,created_at) SELECT 'bill-'||i,'o','u','scheduled','fixture',0,1,100,'2026-12-17' FROM n;`);
       const range = { from: "2026-12-17", to: "2026-12-17" };
       const { directoryInput, buildDirectory } =
@@ -152,6 +153,21 @@ export function reportCases(state: { sqlite: DatabaseSync | null }) {
         days: 9000,
       }),
     ).toEqual([]);
+    const args = {
+      org: "o",
+      actor: "u",
+      owner: true,
+      days: 9000,
+      page: 0,
+      search: "entry",
+    };
+    const first = await walletHistory(args),
+      second = await walletHistory({ ...args, cursor: first[24] });
+    expect(second[0].id).toBe(first[25].id);
+    expect(
+      new Set([...first.slice(0, 25), ...second.slice(0, 25)].map((x) => x.id))
+        .size,
+    ).toBe(50);
     db.exec("DELETE FROM billing_usage WHERE id LIKE 'entry%'");
   });
   it("attributes money to settlement and keeps unknown history explicit", async () => {
@@ -169,6 +185,7 @@ export function reportCases(state: { sqlite: DatabaseSync | null }) {
     expect((await day("2026-12-03")).summary).toMatchObject({
       salesUsd: 0,
       undated: 1,
+      undatedCredits: 1000,
     });
     state.sqlite!.exec("DELETE FROM billing_payments WHERE id='legacy'");
   });

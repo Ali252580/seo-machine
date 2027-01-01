@@ -1,3 +1,7 @@
+import {
+  consent,
+  startProjectBrain,
+} from "@/server/features/content/startProjectBrain";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
@@ -38,18 +42,17 @@ export const updateProjectContext = createServerFn({ method: "POST" })
 
 export const analyzeProjectSite = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(z.object({ projectId: z.string().min(1), refresh: z.boolean() }))
+  .validator(consent)
   .handler(async ({ context, data }) => {
     requireOrgPermission(context, { integration: ["manage"] });
-    const { projectId, project, userId, userEmail, organizationId } = context;
-    const { analyzeSite } =
-      await import("@/server/features/content/siteIntake");
-    await analyzeSite(
-      { projectId, userId, userEmail, organizationId },
-      project.domain,
-      data.refresh,
-    );
-    return ProjectContextService.getProjectContext(projectId, true);
+    const receipt = await startProjectBrain(context.project, context, data);
+    return {
+      context: await ProjectContextService.getProjectContext(
+        context.projectId,
+        true,
+      ),
+      receipt,
+    };
   });
 
 export const readRevisionPage = createServerFn({ method: "POST" })

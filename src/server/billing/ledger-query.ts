@@ -90,6 +90,7 @@ export async function usagePage({ range, search, page, asOf }: Filter) {
   };
 }
 export async function walletHistory(args: {
+  cursor?: { at: string; id: string; source: number };
   org: string;
   actor: string;
   owner: boolean;
@@ -104,7 +105,23 @@ export async function walletHistory(args: {
   const from = new Date(Date.parse(until) - args.days * 86400000).toISOString();
   const term =
     "%" + normalize(args.search ?? "").replace(/[!%_]/g, "!$&") + "%";
-  const limit = args.page == null ? undefined : (args.page + 1) * 25 + 1;
+  const limit = args.cursor
+    ? 26
+    : args.page == null
+      ? undefined
+      : (args.page + 1) * 25 + 1;
+  const cursor = args.cursor;
+  const older = (
+    date:
+      | typeof usage.createdAt
+      | typeof returns.createdAt
+      | typeof payments.settledAt,
+    key: typeof usage.id | typeof returns.eventId | typeof payments.id,
+    source: number,
+  ) =>
+    cursor
+      ? sql`(${date}<${cursor.at} or (${date}=${cursor.at} and (${key}<${cursor.id} or (${key}=${cursor.id} and ${source}<${cursor.source}))))`
+      : undefined;
   const [refunds, debits, credits] = await Promise.all([
     args.owner && !args.project && !args.service
       ? db
@@ -118,6 +135,7 @@ export async function walletHistory(args: {
           .where(
             and(
               eq(returns.organizationId, args.org),
+              older(returns.createdAt, returns.eventId, 2),
               gte(returns.createdAt, from),
               lt(returns.createdAt, until),
               args.search
@@ -153,6 +171,7 @@ export async function walletHistory(args: {
       .where(
         and(
           eq(usage.organizationId, args.org),
+          older(usage.createdAt, usage.id, 1),
           args.owner ? undefined : eq(usage.userId, args.actor),
           gte(usage.createdAt, from),
           sql`${usage.createdAt}<=${until}`,
@@ -181,6 +200,7 @@ export async function walletHistory(args: {
           .where(
             and(
               eq(payments.organizationId, args.org),
+              older(payments.settledAt, payments.id, 0),
               gte(payments.settledAt, from),
               sql`${payments.settledAt}<=${until}`,
               args.search
@@ -198,6 +218,7 @@ export async function walletHistory(args: {
   ]);
   const items = [
     ...refunds.map((r) => ({
+      source: 2,
       ...r,
       amount: -r.amount,
       service: "برگشت اعتبار",
@@ -209,11 +230,13 @@ export async function walletHistory(args: {
       estimated: null,
     })),
     ...debits.map((r) => ({
+      source: 1,
       ...r,
       amount: -r.amount,
       after: args.owner ? r.after : null,
     })),
     ...credits.map((r) => ({
+      source: 0,
       ...r,
       provider: r.service,
       device: null,
@@ -224,10 +247,18 @@ export async function walletHistory(args: {
       at: r.at ?? "",
     })),
   ];
-  const sorted = sort(
-    items,
-    (a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id),
+  const sorted = sort(items, (a, b) =>
+    a.at === b.at
+      ? a.id === b.id
+        ? b.source - a.source
+        : a.id < b.id
+          ? 1
+          : -1
+      : a.at < b.at
+        ? 1
+        : -1,
   );
+  if (cursor) return sorted.slice(0, 26);
   return args.page == null
     ? sorted
     : sorted.slice(args.page * 25, args.page * 25 + 26);

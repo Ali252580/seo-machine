@@ -25,6 +25,8 @@ export async function analyzeSite(
   customer: BillingCustomerContext & { projectId: string },
   domain: string | null,
   refresh: boolean,
+  version?: string,
+  cap?: number,
 ) {
   if (!domain)
     throw new AppError("VALIDATION_ERROR", "دامنهٔ پروژه ثبت نشده است.");
@@ -32,6 +34,8 @@ export async function analyzeSite(
   const guard = await lock(id, domain, "system:semantic-index-intake-lock");
   try {
     const current = await ProjectContextService.getProjectContext(id, true);
+    if (version !== undefined && (current.profile?.updated ?? "") !== version)
+      throw new AppError("CONFLICT");
     if (!refresh && current.profile?.domain === domain) return;
     const [index, search, analytics] = await Promise.all([
       projectSiteIndex(id, domain, 800).catch(() => null),
@@ -95,7 +99,7 @@ export async function analyzeSite(
       },
       "research_answer",
       instructions,
-      "profile",
+      { kind: "profile", cap },
     );
     if (!raw)
       throw new AppError(

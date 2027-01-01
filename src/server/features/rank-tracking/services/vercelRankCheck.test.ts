@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   insertSnapshots: vi.fn(),
   updateKeywordMetrics: vi.fn(),
   updateConfig: vi.fn(),
+  getLatestSnapshotsForKeywords: vi.fn(async () => []),
   rankCheck:
     vi.fn<
       (input: {
@@ -155,13 +156,38 @@ describe("Vercel Iran rank runner", () => {
     expect(mocks.updateRun).toHaveBeenLastCalledWith(
       expect.any(String),
       expect.objectContaining({
-        status: "completed",
-        keywordsChecked: 3,
-        errorMessage: "provider unavailable",
+        status: "partial",
+        keywordsChecked: 0,
+        errorMessage: "coverage:3/6|provider unavailable",
       }),
     );
   });
 
+  it("does not advance the last complete timestamp when one of two devices fails", async () => {
+    const getRank = mocks.rankCheck.getMockImplementation()!;
+    mocks.rankCheck.mockImplementation((input) =>
+      input.device === "desktop"
+        ? Promise.reject(Error("offline"))
+        : getRank(input),
+    );
+    await beginVercelRankCheck({
+      ...checkInput,
+      keywords: Array.from({ length: 8 }, (_, i) => ({
+        id: "k" + i,
+        keyword: "q" + i,
+      })),
+    });
+    await Promise.all(mocks.jobs);
+    expect(mocks.updateConfig).not.toHaveBeenCalled();
+    expect(mocks.updateRun).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        status: "partial",
+        keywordsChecked: 0,
+        errorMessage: "coverage:8/16|offline",
+      }),
+    );
+  });
   it("starts with DataForSEO alone and preserves metrics absent from live ranks", async () => {
     vi.stubEnv("DATAFORSEO_API_KEY", "dataforseo-key");
     vi.stubEnv("IRAN_SERP_API_URL", "");
@@ -239,9 +265,9 @@ describe("Vercel Iran rank runner", () => {
     expect(mocks.updateRun).toHaveBeenLastCalledWith(
       expect.any(String),
       expect.objectContaining({
-        status: "completed",
-        keywordsChecked: 1,
-        errorMessage: IRAN_GOOGLE_CHALLENGE_MESSAGE,
+        status: "partial",
+        keywordsChecked: 0,
+        errorMessage: "coverage:1/6|" + IRAN_GOOGLE_CHALLENGE_MESSAGE,
       }),
     );
   });

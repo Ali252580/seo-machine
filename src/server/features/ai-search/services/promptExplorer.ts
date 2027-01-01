@@ -1,3 +1,10 @@
+import {
+  assertUsageCreditsAvailable,
+  hold,
+  release,
+} from "@/server/billing/subscription";
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { withRunCredits, inReservation } from "@/server/billing/runCredits";
 import { waitUntil } from "cloudflare:workers";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
@@ -110,13 +117,16 @@ async function runModel(
   const cached = promptExplorerModelResultSchema.safeParse(
     await getCached(cacheKey),
   );
-  if (cached.success && cached.data.status === "success") {
+  if (!args.input.fresh && cached.success && cached.data.status === "success") {
     // highlightBrand is not part of the cache key — re-apply it so the same
     // cached response can power different brand highlights for free.
-    return reapplyHighlightBrand(cached.data, args.highlightBrand);
+    return reapplyHighlightBrand(
+      { ...cached.data, cached: true },
+      args.highlightBrand,
+    );
   }
 
-  const rawResponse = await fetchModelResponse(args);
+  const rawResponse = await reservedModel(args, cacheKey);
   const shaped = shapeSuccess(args.model, rawResponse);
 
   waitUntil(
@@ -168,7 +178,9 @@ function shapeSuccess(
   return {
     status: "success" as const,
     model,
-    modelName: response.model_name ?? null,
+    modelName: response.model_name ?? MODEL_NAMES[model],
+    observedAt: new Date().toISOString(),
+    cached: false,
     text,
     citations,
     fanOutQueries,
@@ -300,10 +312,10 @@ function mapErrorToResult(
     throw reason;
   }
 
-  // Log full upstream detail server-side; surface only a generic message to
+  // Surface only a generic message to
   // the client. Upstream error bodies sometimes echo request paths or
   // diagnostic fields we don't want to leak to the browser.
-  console.error(`ai-search.prompt-response.${model}.error:`, reason);
+  console.error("ai-search.prompt-response.error", model);
 
   return {
     status: "error" as const,
@@ -311,4 +323,44 @@ function mapErrorToResult(
     errorCode: "UPSTREAM_ERROR",
     message: "This model is temporarily unavailable. Please try again.",
   };
+}
+
+const pending = new Map<string, Promise<LlmResponseResult>>();
+function reservedModel(args: RunModelArgs, key: string) {
+  const c = args.billingCustomer;
+  const id = JSON.stringify([
+    c.organizationId,
+    c.userId,
+    c.projectId,
+    key,
+    args.input.cap,
+  ]);
+  const current = pending.get(id);
+  if (current) return current;
+  const promise = reserveOne(args).finally(() => pending.delete(id));
+  pending.set(id, promise);
+  return promise;
+}
+async function reserveOne(args: RunModelArgs) {
+  if (!(await isHostedServerAuthMode())) return fetchModelResponse(args);
+  const customer = args.billingCustomer,
+    cap = args.input.cap;
+  if (!cap) throw new AppError("VALIDATION_ERROR");
+  const { monthlyRemaining } = await assertUsageCreditsAvailable(
+    customer.organizationId,
+    customer,
+  );
+  if (monthlyRemaining === Number.MAX_SAFE_INTEGER)
+    return fetchModelResponse(args);
+  const id = crypto.randomUUID();
+  await hold(customer, cap, id);
+  try {
+    return await withRunCredits(() =>
+      inReservation({ customer, id, cap, seq: 0 }, () =>
+        fetchModelResponse(args),
+      ),
+    );
+  } finally {
+    await release(id, customer);
+  }
 }

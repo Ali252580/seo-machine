@@ -26,10 +26,10 @@ it("keeps each query-page pair once and orders by impressions minus clicks", () 
       clicks: 4,
     },
     c = { ...pair, query: "other", clicks: 0 };
-  expect(quickWins([pair, b, c, pair], 1)).toEqual({
-    count: 3,
-    rows: [c, pair, b],
-  });
+  const result = quickWins([pair, b, c, pair], 1);
+  expect(result.count).toBe(3);
+  expect(result.rows).toMatchObject([c, pair, b]);
+  expect(result.rows[1].shared).toBe(true);
 });
 it("rejects malformed rows and omits fully clicked pairs", () => {
   expect(
@@ -52,4 +52,24 @@ it("selects different actions by position and actual CTR", () => {
       ),
     ).size,
   ).toBe(3);
+});
+it("excludes the target and brand from peer estimates", () => {
+  const peers = Array.from({ length: 3 }, (_, i) => ({
+    ...pair,
+    query: "roof " + i,
+    impressions: 100,
+    clicks: 10,
+  }));
+  const rows = quickWins(
+    [
+      ...peers,
+      { ...pair, query: "roof", impressions: 500, clicks: 1 },
+      { ...pair, query: "acme", impressions: 500, clicks: 455 },
+    ],
+    10,
+    "standard",
+    ["acme"],
+  ).rows;
+  expect(rows[0]).toMatchObject({ query: "roof", baseline: 0.1 });
+  expect(rows.find((r) => r.query === "acme")?.baseline).toBeNull();
 });

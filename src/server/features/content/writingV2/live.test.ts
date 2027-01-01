@@ -91,7 +91,17 @@ test.each(["pass", "misquote", "failure"])(
       );
     vi.stubGlobal("fetch", call);
     const receipts: Receipt[] = [];
-    const result = await compose(liveInput.parse(data), "fake", receipts);
+    const persisted: Receipt[] = [];
+    const result = await compose(
+      liveInput.parse(data),
+      "fake",
+      receipts,
+      undefined,
+      async (receipt) => {
+        persisted.push(receipt);
+      },
+    );
+    expect(persisted).toEqual(receipts);
     expect(call).toHaveBeenCalledTimes(2);
     for (const [url, opts] of call.mock.calls) {
       expect(url).toBe("https://api.openai.com/v1/responses");
@@ -199,4 +209,22 @@ test("notification is not consent, patch keeps block identity and review excerpt
   );
   expect(result.reviews[0].ratings[0].quote).toBe("intro");
   expect(result.uncertain).toBe(false);
+});
+
+test("retains the paid draft and flags an ambiguous critic timeout without replay", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(reply("gpt-5.4", draft))
+    .mockRejectedValueOnce(new TypeError("timeout"));
+  vi.stubGlobal("fetch", fetcher);
+  const receipts: Receipt[] = [];
+  const result = await compose(liveInput.parse(data), "fake", receipts);
+  expect(result).toMatchObject({
+    draft,
+    reviewCost: true,
+    uncertain: true,
+    verdict: "block",
+  });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(receipts).toHaveLength(1);
 });

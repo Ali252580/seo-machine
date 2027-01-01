@@ -34,13 +34,10 @@ export const generateArticleImage = createServerFn({ method: "POST" })
     };
     const balance = await checkUsageCreditsDepleted(customer);
     if (balance.depleted) throw new AppError("INSUFFICIENT_CREDITS");
-    const [openrouter, openai] = await Promise.all([
-      getOptionalEnvValue("OPENROUTER_API_KEY"),
-      getOptionalEnvValue("OPENAI_API_KEY"),
-    ]);
+    const openai = await getOptionalEnvValue("OPENAI_API_KEY");
     const { encoded, mediaType, cost, provider, model, attempts } =
-      await requestArticleImage(data.prompt, { openrouter, openai });
-    // Billing runs once, outside the provider retry loop.
+      await requestArticleImage(data.prompt, { openai });
+    // One direct provider response, one debit.
     if (typeof cost === "number" && Number.isFinite(cost) && cost > 0) {
       await trackUsageCreditSpend({
         customer,

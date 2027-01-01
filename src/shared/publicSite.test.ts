@@ -8,9 +8,15 @@ it("links only canonical public pages and excludes sign-in and private paths", a
   vi.stubEnv("VITE_PUBLIC_SITE_ORIGIN", "https://example.org/");
   const { sitemap, pageHead, robots } = await import("./publicSite");
   expect(robots()).toContain("Sitemap: https://example.org/sitemap.xml");
-  expect(sitemap().match(/<loc>/g)).toHaveLength(3);
+  expect(sitemap().match(/<loc>/g)).toHaveLength(5);
   expect(sitemap()).not.toMatch(/sign-|\/p\/|admin|\/r\//);
-  for (const path of ["/", "/privacy", "/terms-and-conditions"] as const) {
+  for (const path of [
+    "/",
+    "/docs",
+    "/pricing",
+    "/privacy",
+    "/terms-and-conditions",
+  ] as const) {
     expect(sitemap()).toContain("<loc>https://example.org" + path + "</loc>");
     expect(pageHead(path, "title", "desc").links[0].href).toBe(
       "https://example.org" + path,

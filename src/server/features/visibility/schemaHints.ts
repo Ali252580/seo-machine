@@ -136,6 +136,8 @@ export function readSchemaTag(
     return false;
   const cls = a.class ?? "";
   if (cls.includes("yoast-schema-graph")) hints.generator = "yoast";
+  else if (/rank-math-schema|rankmath-schema/.test(cls))
+    hints.generator = "rankmath";
   else if (cls.includes("saswp-schema-markup-output"))
     hints.generator = "saswp";
   else hints.generator ??= "other";

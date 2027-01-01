@@ -15,18 +15,26 @@ describe("normalizeAndValidateStartUrl", () => {
   });
 
   it("adds https when protocol is missing and strips hash", async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(JSON.stringify({ Status: 0, Answer: [] }), {
-        status: 200,
-        headers: { "content-type": "application/dns-json" },
-      }),
-    );
+    vi.mocked(fetch).mockImplementation(async () => dnsOk());
 
     await expect(
       normalizeAndValidateStartUrl("example.com/path#section"),
     ).resolves.toBe("https://example.com/path");
   });
 
+  it("rejects an unresolved name, credentials and non-web ports", async () => {
+    vi.mocked(fetch).mockImplementation(async () =>
+      Response.json({ Status: 2 }),
+    );
+    for (const url of [
+      "https://site.test/",
+      "https://name@site.test/",
+      "http://site.test:6000/",
+    ])
+      await expect(normalizeAndValidateStartUrl(url)).rejects.toMatchObject({
+        code: "CRAWL_TARGET_BLOCKED",
+      });
+  });
   it("blocks localhost-like targets", async () => {
     await expect(
       normalizeAndValidateStartUrl("http://localhost:3000"),
@@ -53,10 +61,13 @@ describe("normalizeAndValidateStartUrl", () => {
 });
 
 const dnsOk = () =>
-  new Response(JSON.stringify({ Status: 0, Answer: [] }), {
-    status: 200,
-    headers: { "content-type": "application/dns-json" },
-  });
+  new Response(
+    JSON.stringify({ Status: 0, Answer: [{ type: 1, data: "93.184.216.34" }] }),
+    {
+      status: 200,
+      headers: { "content-type": "application/dns-json" },
+    },
+  );
 const redirect = (location: string) =>
   new Response(null, { status: 301, headers: { location } });
 

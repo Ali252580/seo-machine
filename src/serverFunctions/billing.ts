@@ -139,6 +139,13 @@ export const myWalletHistory = createServerFn({ method: "POST" })
       organizationId: z.string(),
       days: z.union([z.literal(7), z.literal(30), z.literal(90)]),
       page: z.number().int().min(0).max(1000000).optional(),
+      cursor: z
+        .object({
+          id: z.string().min(1).max(512),
+          source: z.number().int().min(0).max(2),
+          at: z.string().min(1).max(48),
+        })
+        .optional(),
       search: z.string().trim().max(200).optional(),
       asOf: z.iso.datetime().optional(),
     }),
@@ -155,5 +162,6 @@ export const myWalletHistory = createServerFn({ method: "POST" })
       search: data.search,
       asOf: data.asOf,
       page: data.page ?? 0,
+      cursor: data.cursor,
     });
   });

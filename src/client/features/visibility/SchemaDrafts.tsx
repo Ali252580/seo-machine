@@ -7,6 +7,7 @@ import type { DraftSet } from "@/server/features/visibility/pageDrafts";
 import { PageLink } from "./Recognition";
 const plugin = {
   yoast: "Yoast",
+  rankmath: "Rank Math",
   saswp: "Schema & Structured Data",
   other: "JSON-LD",
 };
@@ -60,6 +61,37 @@ function Draft({
         {item.review && <strong>نیازمند بازبینی · </strong>}
         {item.note}
       </p>
+      <details className="rounded-lg border border-base-300 px-3">
+        <summary className="cursor-pointer py-3 font-semibold">
+          مقایسهٔ اطلاعات فعلی با پیش‌نویس
+        </summary>
+        {[
+          ["شناسهٔ برند", item.observed?.org, data.org["@id"]],
+          ["شناسهٔ سایت", item.observed?.site, data.site["@id"]],
+          ["شناسهٔ صفحه", item.observed?.page, item.pageId],
+          ["نوع صفحه", item.observed?.type, item.type],
+        ].map(([label, from, to]) => (
+          <div
+            key={label}
+            className="border-t border-base-300 py-2 text-sm wrap-anywhere"
+          >
+            <strong>{label}</strong> ·{" "}
+            {from === to ? "بدون تغییر" : "نیازمند تطبیق"}
+            <p>
+              مشاهده‌شده · <bdi>{from ?? "نامشخص"}</bdi>
+            </p>
+            {from !== to && (
+              <p>
+                پیشنهاد · <bdi>{to}</bdi>
+              </p>
+            )}
+          </div>
+        ))}
+        <p className="pb-3 text-xs leading-6">
+          فقط فیلدهای مشاهده‌شده مقایسه می‌شوند. ساختارهای معتبر محصول، خدمت یا
+          مقاله را حفظ کنید. انتخاب گوگل یا مدل‌های هوش مصنوعی قابل تأیید نیست.
+        </p>
+      </details>
       {item.articleOnAbout && (
         <p>
           صفحهٔ «درباره ما» به شکل مقاله هم ثبت شده است. نوع صفحه را در تنظیمات

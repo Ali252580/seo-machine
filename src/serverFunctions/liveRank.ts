@@ -2,7 +2,7 @@ import { accessDays } from "@/shared/accessWindow";
 import { reasonSchema } from "@/shared/adminActions";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { and, eq, like, desc } from "drizzle-orm";
+import { and, eq, like, desc, notLike, gt, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { projectContextSections as table } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
@@ -59,8 +59,10 @@ export const pairRankWorker = createServerFn({ method: "POST" })
   });
 export const liveHistory = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(base)
-  .handler(async ({ context: c }) => {
+  .validator(
+    base.extend({ page: z.number().int().min(0).max(100000).optional() }),
+  )
+  .handler(async ({ context: c, data }) => {
     await requireLive(c.userId);
     const domain = c.project.domain ?? "";
     const rows = await db
@@ -72,17 +74,34 @@ export const liveHistory = createServerFn({ method: "POST" })
           like(table.key, prefix(c.userId) + "%"),
         ),
       )
-      .orderBy(desc(table.updatedAt));
+      .orderBy(desc(table.updatedAt), desc(table.key))
+      .limit(101)
+      .offset(100 * (data.page ?? 0));
     const runs = rows
+      .slice(0, 100)
       .map(({ content }): Run => parseStoredRun(content))
       .filter((r) => belongsTo(domain, r.target))
-      .map((r) => ({ ...r, lease: undefined }));
+      .map(
+        (r): Run => ({
+          ...r,
+          ...(!r.finished && Date.now() - Date.parse(r.created) > 86400000
+            ? {
+                finished: new Date(
+                  Date.parse(r.created) + 86400000,
+                ).toISOString(),
+                error: "TIMEOUT" as const,
+              }
+            : {}),
+          lease: undefined,
+        }),
+      );
     return {
       domain,
       country: "IR",
       language: "fa",
       worker: await connection(c.projectId, c.userId),
       runs,
+      hasMore: rows.length > 100,
       editable: hasOrgPermission(c.role, { integration: ["manage"] }),
     };
   });
@@ -134,18 +153,73 @@ export const changeLiveRun = createServerFn({ method: "POST" })
           target: { ...run.target, query: item.query },
         })),
       ];
-      await db
+      const fence = crypto.randomUUID(),
+        slot = "system:limit:" + prefix(c.userId);
+      const [lock] = await db
         .insert(table)
-        .values(
-          pending.map((r) => ({
-            projectId,
-            key: prefix(c.userId) + r.id,
-            updatedBy: "user" as const,
-            updatedAt: r.created,
-            content: JSON.stringify(r),
-          })),
+        .values({
+          projectId,
+          key: slot,
+          content: fence,
+          updatedBy: "user",
+          updatedAt: run.created,
+        })
+        .onConflictDoUpdate({
+          target: [table.projectId, table.key],
+          set: { content: fence, updatedAt: run.created },
+          setWhere: lt(
+            table.updatedAt,
+            new Date(Date.now() - 60000).toISOString(),
+          ),
+        })
+        .returning({ key: table.key });
+      if (!lock) throw new AppError("CONFLICT");
+      try {
+        const open = await db
+          .select({ key: table.key })
+          .from(table)
+          .where(
+            and(
+              eq(table.projectId, projectId),
+              like(table.key, prefix(c.userId) + "%"),
+              gt(
+                table.updatedAt,
+                new Date(Date.now() - 86400000).toISOString(),
+              ),
+              notLike(table.content, '%"finished":%'),
+            ),
+          )
+          .limit(101);
+        if (
+          new Set([
+            ...open.map((r) => r.key),
+            ...pending.map((r) => prefix(c.userId) + r.id),
+          ]).size > 100
         )
-        .onConflictDoNothing();
+          throw new AppError("RATE_LIMITED", "سقف صف ۱۰۰ بررسی است.");
+        await db
+          .insert(table)
+          .values(
+            pending.map((r) => ({
+              projectId,
+              key: prefix(c.userId) + r.id,
+              updatedBy: "user" as const,
+              updatedAt: r.created,
+              content: JSON.stringify(r),
+            })),
+          )
+          .onConflictDoNothing();
+      } finally {
+        await db
+          .delete(table)
+          .where(
+            and(
+              eq(table.projectId, projectId),
+              eq(table.key, slot),
+              eq(table.content, fence),
+            ),
+          );
+      }
     }
     const [row] = await db
       .select({ content: table.content })

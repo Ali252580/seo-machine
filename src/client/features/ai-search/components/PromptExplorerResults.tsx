@@ -120,6 +120,16 @@ function ModelResultCard({
       />
 
       <div className="px-5 py-5">
+        <p className="text-xs leading-6 mb-3">
+          DataForSEO · <bdi>{modelResult.modelName ?? modelResult.model}</bdi> ·{" "}
+          {modelResult.cached ? "ذخیره‌شده · " : ""}
+          {modelResult.observedAt
+            ? new Date(modelResult.observedAt).toLocaleString("fa-IR", {
+                timeZone: "Asia/Tehran",
+              })
+            : "زمان مشاهده نامشخص"}{" "}
+          · موقعیت کاربر تأیید نشده است
+        </p>
         <MarkdownAnswer text={modelResult.text} />
       </div>
 

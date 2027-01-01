@@ -110,7 +110,15 @@ async function invoke(
   input: unknown,
   key: string,
   receipts: Receipt[],
-  { refs, highReview = false }: { refs?: string[]; highReview?: boolean } = {},
+  {
+    refs,
+    highReview = false,
+    persist,
+  }: {
+    refs?: string[];
+    highReview?: boolean;
+    persist?: (receipt: Receipt) => Promise<void>;
+  } = {},
 ) {
   const model = highReview ? stageModels.article_write : route[role],
     max = limits[role];
@@ -171,6 +179,7 @@ async function invoke(
     cached,
     usd: openAITextCostUsd(u.input_tokens, u.output_tokens, cached, model),
   });
+  if (persist) await persist(receipts[receipts.length - 1]);
   const parts = result.output
     .filter((p) => p.type === "message")
     .flatMap((p) => p.content ?? []);
@@ -215,6 +224,7 @@ export async function compose(
   key: string,
   receipts: Receipt[],
   checkpoint?: (phase: string, draft?: Article) => Promise<boolean>,
+  persist?: (receipt: Receipt) => Promise<void>,
 ) {
   const evidence = {
     title: input.title,
@@ -249,11 +259,14 @@ export async function compose(
               : evidence,
             key,
             receipts,
+            { persist },
           ),
         );
   const findings = writingChecks(draft, input);
   const reviews: z.infer<typeof assessment>[] = [];
-  let uncertain = false;
+  let uncertain = false,
+    reviewCost = false,
+    calling = false;
   let hard = false;
   try {
     checkDraft(draft);
@@ -291,6 +304,7 @@ export async function compose(
         break;
       if (checkpoint && !(await checkpoint(role, draft)))
         throw Error("cancelled");
+      calling = true;
       const review = assessment.parse(
         await invoke(
           role,
@@ -308,9 +322,14 @@ export async function compose(
           },
           key,
           receipts,
-          { refs: Object.keys(excerpts), highReview: input.mode === "quick" },
+          {
+            persist,
+            refs: Object.keys(excerpts),
+            highReview: input.mode === "quick",
+          },
         ),
       );
+      calling = false;
       const matches = (f: { block: string; quote: string; reason: string }) => {
         const ref = Object.hasOwn(excerpts, f.quote)
           ? excerpts[f.quote]
@@ -340,7 +359,16 @@ export async function compose(
       reviews.push({ ...review, findings: valid, ratings });
       findings.push(...valid);
     }
-  } catch {
+  } catch (error) {
+    reviewCost =
+      calling &&
+      !(error instanceof z.ZodError) &&
+      !(
+        error instanceof Error &&
+        /^(http(400|401|403|404|429)|cap|route|schema|incomplete)$/.test(
+          error.message,
+        )
+      );
     uncertain = true;
   }
   const blocked =
@@ -357,6 +385,7 @@ export async function compose(
     draft,
     findings,
     uncertain,
+    reviewCost,
     reviews,
     verdict: blocked ? "block" : revise ? "revise" : "pass",
   };

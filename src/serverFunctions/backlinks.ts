@@ -1,3 +1,4 @@
+import { withProviderBudget } from "@/server/billing/providerBudget";
 import { createServerFn } from "@tanstack/react-start";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
@@ -18,12 +19,14 @@ export const getBacklinksOverview = createServerFn({
   .middleware(requireProjectContext)
   .validator(backlinksOverviewInputSchema)
   .handler(async ({ data, context }) => {
-    const profile = await BacklinksService.profileOverview(
-      {
-        target: data.target,
-        scope: data.scope,
-      },
-      context,
+    const profile = await withProviderBudget(150, () =>
+      BacklinksService.profileOverview(
+        {
+          target: data.target,
+          scope: data.scope,
+        },
+        context,
+      ),
     );
     return profile.overview;
   });
@@ -34,7 +37,9 @@ export const getBacklinksRows = createServerFn({
   .middleware(requireProjectContext)
   .validator(backlinksRowsPageRequestSchema)
   .handler(({ data, context }) =>
-    BacklinksService.profileBacklinksPage(data, context, WEB_SPAM_OPTIONS),
+    withProviderBudget(100, () =>
+      BacklinksService.profileBacklinksPage(data, context, WEB_SPAM_OPTIONS),
+    ),
   );
 
 export const getBacklinksReferringDomains = createServerFn({
@@ -43,10 +48,12 @@ export const getBacklinksReferringDomains = createServerFn({
   .middleware(requireProjectContext)
   .validator(referringDomainsPageRequestSchema)
   .handler(({ data, context }) =>
-    BacklinksService.profileReferringDomainsPage(
-      data,
-      context,
-      WEB_SPAM_OPTIONS,
+    withProviderBudget(100, () =>
+      BacklinksService.profileReferringDomainsPage(
+        data,
+        context,
+        WEB_SPAM_OPTIONS,
+      ),
     ),
   );
 
@@ -56,5 +63,7 @@ export const getBacklinksTopPages = createServerFn({
   .middleware(requireProjectContext)
   .validator(topPagesPageRequestSchema)
   .handler(({ data, context }) =>
-    BacklinksService.profileTopPagesPage(data, context),
+    withProviderBudget(100, () =>
+      BacklinksService.profileTopPagesPage(data, context),
+    ),
   );

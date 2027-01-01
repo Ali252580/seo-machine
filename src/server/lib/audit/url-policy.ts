@@ -176,13 +176,13 @@ async function hostnameResolvesToBlockedAddress(
     ]);
 
     const addresses = [...v4, ...v6];
-    if (addresses.length === 0) return false;
+    if (addresses.length === 0) return true;
 
     return addresses.some(
       (address) => isPrivateIpv4(address) || isPrivateIpv6(address),
     );
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -203,7 +203,12 @@ export function isCrawlableUrl(url: string): boolean {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     return false;
   }
-  return !isBlockedHost(parsed.hostname);
+  return (
+    !parsed.username &&
+    !parsed.password &&
+    ["", "80", "443"].includes(parsed.port) &&
+    !isBlockedHost(parsed.hostname)
+  );
 }
 
 export async function normalizeAndValidateStartUrl(
@@ -227,7 +232,7 @@ export async function normalizeAndValidateStartUrl(
     throw new AppError("VALIDATION_ERROR");
   }
 
-  if (isBlockedHost(parsed.hostname)) {
+  if (!isCrawlableUrl(parsed.href)) {
     throw new AppError("CRAWL_TARGET_BLOCKED");
   }
 

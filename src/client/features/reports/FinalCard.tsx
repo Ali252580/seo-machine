@@ -10,14 +10,20 @@ import { reportsQueryKey } from "./shared";
 export function FinalCard({
   projectId,
   latest,
+  owner,
 }: {
+  owner?: boolean;
   projectId: string;
   latest?: { id: string; createdAt: string };
 }) {
+  const [goal, choose] = useState<"engaged" | "events" | undefined>();
   const [fresh, setFresh] = useState(false);
   const cache = useQueryClient();
   const create = useMutation({
-    mutationFn: () => createFinalReport({ data: { projectId, fresh } }),
+    mutationFn: () =>
+      createFinalReport({
+        data: { projectId, fresh, goal: fresh && owner ? goal : undefined },
+      }),
     onSuccess: () => {
       void cache.invalidateQueries({ queryKey: reportsQueryKey(projectId) });
     },
@@ -95,6 +101,25 @@ export function FinalCard({
         />
         به‌روزرسانی آمار ۲۸ روز اخیر گوگل
       </label>
+      {owner && fresh && (
+        <label className="flex items-center gap-3 flex-wrap text-sm">
+          هدف این گزارش
+          <select
+            className="select min-h-11"
+            value={goal ?? ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              choose(v === "engaged" || v === "events" ? v : undefined);
+              create.reset();
+            }}
+            disabled={create.isPending}
+          >
+            <option value="">بدون هدف تجاری</option>
+            <option value="engaged">نشست تعاملی</option>
+            <option value="events">رویداد کلیدی ثبت‌شده در GA4</option>
+          </select>
+        </label>
+      )}
       <div
         role="status"
         aria-live="polite"

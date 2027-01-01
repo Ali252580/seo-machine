@@ -22,13 +22,8 @@ import { sharePath } from "@/shared/report-share";
 // kill switch off. A revoked link must not confirm that it once worked.
 const NOT_SHARED_BODY = "This report isn't shared.";
 
-/**
- * How long a colo may keep the document. A revoked link keeps loading for up
- * to this long from an edge that already has it, which is what the share modal
- * tells the user. ETags are deliberately out of scope: a revalidation answered
- * before the token lookup would make revocation advisory.
- */
-const EDGE_CACHE_CONTROL = "public, max-age=0, s-maxage=60";
+// Re-check the live share grant on every request.
+const EDGE_CACHE_CONTROL = "private, no-store";
 
 /** Every redirect this endpoint answers: never stored, by anyone. */
 const bounceTo = (location: string) =>
@@ -81,9 +76,6 @@ async function handleSharedReportRequest(
   // otherwise be bounced to a page whose frame it cannot load either, so an
   // absent header is served the document.
   //
-  // The 200 is the only cacheable answer here, so the response never needs to
-  // vary on Sec-Fetch-Dest: the redirect path is a 302, served `no-store`, and
-  // a shared cache stores neither it nor the 404.
   const dest = request.headers.get("Sec-Fetch-Dest");
   if (dest !== null && dest !== "iframe") return bounceTo(sharePath(token));
 
@@ -113,10 +105,13 @@ async function handleSharedReportRequest(
     })(),
   );
 
-  return reportDocumentResponse(snapshotView(html), {
-    cacheControl: EDGE_CACHE_CONTROL,
-    noindex: true,
-  });
+  return reportDocumentResponse(
+    snapshotView(html.replace(/<!--seo-data:[A-Za-z0-9+/=]+-->$/, "")),
+    {
+      cacheControl: EDGE_CACHE_CONTROL,
+      noindex: true,
+    },
+  );
 }
 
 export const Route = createFileRoute("/s/$token/raw")({

@@ -5,6 +5,8 @@ import { myWalletHistory } from "@/serverFunctions/billing";
 import { cell } from "@/shared/adminUsage";
 import { featureLabel } from "./admin/format";
 
+type Cursor = { at: string; id: string; source: number };
+const boundary = ({ at, id, source }: Cursor) => ({ at, id, source });
 export function WalletHistory({
   organizationId,
   manager,
@@ -16,7 +18,9 @@ export function WalletHistory({
 }) {
   const [days, setDays] = useState<7 | 30 | 90>(30),
     [filter, setFilter] = useState(""),
-    [page, setPage] = useState(0);
+    [trail, setTrail] = useState<Cursor[]>([]);
+  const page = trail.length,
+    cursor = trail.at(-1);
   const history = useQuery({
     queryKey: [
       "billing-account",
@@ -25,12 +29,12 @@ export function WalletHistory({
       stamp,
       days,
       manager,
-      page,
+      cursor,
       filter,
     ],
     queryFn: () =>
       myWalletHistory({
-        data: { organizationId, days, page, search: filter, asOf: stamp },
+        data: { organizationId, days, cursor, search: filter, asOf: stamp },
       }),
     gcTime: 0,
   });
@@ -42,18 +46,20 @@ export function WalletHistory({
     setError(false);
     try {
       const all: typeof rows = [];
-      for (let index = 0; ; index++) {
+      let next: Cursor | undefined;
+      for (;;) {
         const batch = await myWalletHistory({
           data: {
             organizationId,
             days,
-            page: index,
+            cursor: next,
             search: filter,
             asOf: stamp,
           },
         });
         all.push(...batch.slice(0, 25));
         if (batch.length <= 25) break;
+        next = boundary(batch[24]);
       }
       const csv = [
         [
@@ -101,7 +107,7 @@ export function WalletHistory({
           aria-label="بازهٔ گردش"
           value={days}
           onChange={(e) => {
-            setPage(0);
+            setTrail([]);
             setDays(
               e.target.value === "7" ? 7 : e.target.value === "90" ? 90 : 30,
             );
@@ -119,7 +125,7 @@ export function WalletHistory({
           aria-label="جست‌وجوی گردش"
           value={filter}
           onChange={(e) => {
-            setPage(0);
+            setTrail([]);
             setFilter(e.target.value);
           }}
         />
@@ -189,14 +195,14 @@ export function WalletHistory({
           <button
             className="btn btn-sm"
             disabled={!page}
-            onClick={() => setPage(page - 1)}
+            onClick={() => setTrail(trail.slice(0, -1))}
           >
             قبلی
           </button>
           <button
             className="btn btn-sm"
             disabled={rows.length <= 25}
-            onClick={() => setPage(page + 1)}
+            onClick={() => setTrail([...trail, boundary(rows[24])])}
           >
             بعدی
           </button>

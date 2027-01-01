@@ -151,7 +151,7 @@ export function AdminLedger({
           "پروژه",
           "ابزار",
           "ارائه‌دهنده",
-          "هزینهٔ پایه",
+          "مبنای تعرفه",
           "اعتبار کسرشده",
           "موجودی پس از مصرف",
           "تاریخ",
@@ -179,7 +179,7 @@ export function AdminLedger({
                 </td>
                 <td>{featureLabel(row.feature)}</td>
                 <td>
-                  {featureLabel(row.provider)}
+                  <ProviderLabel name={row.provider} tariff={row.tariff} />
                   {row.device && (
                     <small className="block">{deviceLabel(row.device)}</small>
                   )}
@@ -328,6 +328,26 @@ export function AdminLedger({
         </tbody>
       </AdminTable>
       {pager}
+    </>
+  );
+}
+
+function ProviderLabel({
+  name,
+  tariff,
+}: {
+  name: string | null;
+  tariff?: string | null;
+}) {
+  return (
+    <>
+      {" "}
+      {featureLabel(name ?? "")}
+      {tariff?.includes("vendor-unknown") && (
+        <small className="block">
+          نرخ ردیابی ۱ · هزینهٔ واقعی تأمین‌کننده نامشخص
+        </small>
+      )}
     </>
   );
 }

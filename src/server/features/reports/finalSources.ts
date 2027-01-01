@@ -1,3 +1,4 @@
+import { releaseGuard, searchGoal } from "./releaseImpact";
 import { eq, count } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -284,7 +285,11 @@ async function inventory(c: FinalContext, allow: Allows) {
   }
   return items;
 }
-export async function collectFinal(c: FinalContext, fresh = false) {
+export async function collectFinal(
+  c: FinalContext,
+  fresh = false,
+  goal?: "engaged" | "events",
+) {
   const allow: Allows = (...keys) => !keys.some((k) => c.blocked?.includes(k));
   const id = c.projectId;
   const safe = async (title: string, read: () => Promise<Section[]>) =>
@@ -351,6 +356,15 @@ export async function collectFinal(c: FinalContext, fresh = false) {
     )
       ? safe("فرصت‌های رشد", async () => [await growth(id)])
       : [],
+    allow("audit")
+      ? safe("کنترل تغییرات فنی", () =>
+          releaseGuard(
+            id,
+            c.project.domain,
+            fresh && allow("search-performance"),
+          ),
+        )
+      : [],
     safe("رتبه، خزش و لینک‌ها", () => dashboard(c, allow)),
     safe("محتوا و شناخت پروژه", () => inventory(c, allow)),
     allow("ai-visibility")
@@ -363,5 +377,7 @@ export async function collectFinal(c: FinalContext, fresh = false) {
       ? safe("خودکارسازی سئو", () => automation(id, allow))
       : [],
   ]);
+  if (fresh && goal && allow("search-performance"))
+    parts.push([searchGoal(parts.flat(), goal)]);
   return { parts: parts.flat(), speed: speed as SlowSummary | null };
 }

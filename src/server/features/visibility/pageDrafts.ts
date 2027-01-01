@@ -161,6 +161,12 @@ export function pageDrafts(host: string, brand: Brand, inputs: Input[]) {
       at: row.at ?? null,
       source: row.source,
       generator: h?.generator ?? null,
+      observed: {
+        org: safeNodeId(h?.organizationId, url, home) ?? null,
+        site: safeNodeId(h?.siteId, url, home) ?? null,
+        page: safeNodeId(h?.pageId, url, url) ?? null,
+        type: h?.pageType ?? null,
+      },
       pageId,
       review: review || !h || row.proof?.identity === "invalid" || !!h.issue,
       note: noteFor(row, review),

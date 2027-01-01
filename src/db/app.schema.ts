@@ -297,7 +297,7 @@ export const rankCheckRuns = sqliteTable(
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
     status: text("status", {
-      enum: ["pending", "running", "completed", "failed"],
+      enum: ["pending", "running", "completed", "partial", "failed"],
     })
       .notNull()
       .default("pending"),

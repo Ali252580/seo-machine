@@ -38,6 +38,21 @@ jobs:
       - name: Run tests
         run: pnpm run test:ci
 
+      - name: Install browser fixtures
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Check responsive RTL layouts
+        run: |
+          node e2e/workspace-mobile.smoke.mjs
+          UI_WEBKIT=1 node e2e/workspace-mobile.smoke.mjs
+      - name: Record tested commit and dependency fingerprint
+        run: |
+          git rev-parse HEAD > release-check.txt
+          sha256sum pnpm-lock.yaml >> release-check.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-check
+          path: release-check.txt
+
       # Runs the leanWorkerBundle generateBundle assertion: fails if a
       # denylisted package (dataforseo-client, autumn-js, ...) re-enters the
       # worker's eager startup graph. See vite-plugin-lean-worker-bundle.ts.

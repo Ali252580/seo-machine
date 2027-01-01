@@ -59,7 +59,31 @@ export async function search(id: string, fresh: boolean) {
           ? "صفحات با بیشترین افت کلیک را به تفکیک دستگاه بررسی کنید."
           : "صفحه‌های پرنمایش با نرخ کلیک پایین را بازبینی کنید.",
         ranges.current.endDate,
-        decline ? "review" : "available",
+        {
+          level: decline ? "review" : "available",
+          metrics: {
+            source: "GSC",
+            scope: JSON.stringify([
+              result[0].siteUrl,
+              "web",
+              "final",
+              "all countries",
+              "all devices",
+            ]),
+            start: ranges.current.startDate,
+            end: ranges.current.endDate,
+            coverage: result[0].siteUrl
+              ? Math.min(1, result[0].rows.length / 28)
+              : 0,
+            values: [
+              current.clicks,
+              current.impressions,
+              current.impressions ? 100 * current.ctr : null,
+              current.impressions ? current.position : null,
+            ],
+            units: ["clicks", "views", "percentage points", "position"],
+          },
+        },
       );
     }
     if (!snap)
@@ -167,6 +191,32 @@ export async function analytics(id: string, fresh: boolean) {
       .join(dot),
     "کیفیت ورودی صفحات فرود را با رویدادهای کلیدی بسنجید. نشست با کلیک گوگل تفاوت دارد.",
     range.endDate,
-    r.reportMetadata.hasLimitedData ? "review" : "available",
+    {
+      level: r.reportMetadata.hasLimitedData ? "review" : "available",
+      metrics: {
+        source: "GA4",
+        scope: JSON.stringify([
+          r.source?.propertyId,
+          r.request?.propertyTimeZone,
+          "organic_search",
+          "all devices",
+        ]),
+        start: range.startDate,
+        end: range.endDate,
+        coverage:
+          !r.source?.propertyId ||
+          !r.request?.propertyTimeZone ||
+          r.reportMetadata.hasLimitedData
+            ? 0
+            : 1,
+        values: [
+          r.current.sessions,
+          r.current.activeUsers,
+          r.current.engagedSessions,
+          r.current.keyEvents,
+        ].map((v) => (typeof v === "number" ? v : null)),
+        units: ["sessions", "users", "engaged sessions", "key events"],
+      },
+    },
   );
 }

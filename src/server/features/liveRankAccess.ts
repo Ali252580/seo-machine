@@ -2,7 +2,7 @@ import { activeRule, priorAccess } from "./accessRules";
 import { changeWindow, type AccessDays } from "@/shared/accessWindow";
 import { db } from "@/db";
 import { accountRestrictions, liveRankGrants, user } from "@/db/schema";
-import { and, eq, isNull, gt, or } from "drizzle-orm";
+import { and, eq, isNull, gt, or, inArray } from "drizzle-orm";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { isVerifiedPlatformAdmin } from "@/server/billing/platform-admin";
 import { AppError } from "@/server/lib/errors";
@@ -29,7 +29,8 @@ export async function liveAllowed(userId: string) {
       accountRestrictions,
       and(
         eq(accountRestrictions.userId, user.id),
-        eq(accountRestrictions.scope, "account"),
+        inArray(accountRestrictions.scope, ["account", "rank-tracking"]),
+        activeRule(accountRestrictions),
       ),
     )
     .leftJoin(
@@ -40,8 +41,8 @@ export async function liveAllowed(userId: string) {
     .limit(1);
   return (
     !!account &&
-    ((!account.disabled && account.granted === userId) ||
-      (await platformAdminCheck())(account))
+    !account.disabled &&
+    (account.granted === userId || (await platformAdminCheck())(account))
   );
 }
 

@@ -27,7 +27,9 @@ import {
   getPositionMatrixSchema,
 } from "@/types/schemas/rank-tracking";
 
+import { observation } from "@/server/features/rank-tracking/services/competitionSnapshot";
 export interface RankKeywordHistoryPoint {
+  observation?: ReturnType<typeof observation>;
   runId: string;
   device: "desktop" | "mobile";
   checkedAt: string;
@@ -104,7 +106,16 @@ export const getRankTrackingConfigSummaries = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(getConfigsSchema)
   .handler(async ({ context }) => {
-    return RankTrackingRepository.getConfigSummaries(context.projectId);
+    const items = await RankTrackingRepository.getConfigSummaries(
+      context.projectId,
+    );
+    return items.map((item) => ({
+      ...item,
+      independent:
+        !context.project.domain ||
+        context.project.domain.replace(/^www\./, "") !==
+          item.domain.replace(/^www\./, ""),
+    }));
   });
 
 export const createRankTrackingConfig = createServerFn({ method: "POST" })
@@ -315,12 +326,16 @@ export const getRankKeywordHistory = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(getKeywordHistorySchema)
   .handler(async ({ data, context }): Promise<RankKeywordHistoryPoint[]> => {
-    await requireConfig(data.configId, context.projectId);
-    return RankTrackingRepository.getKeywordHistory(
+    const config = await requireConfig(data.configId, context.projectId);
+    const history = await RankTrackingRepository.getKeywordHistory(
       data.configId,
       data.trackingKeywordId,
       data.sinceDays,
     );
+    return history.map(({ evidence, ...point }) => ({
+      ...point,
+      observation: observation(evidence, config, point.position, point.runId),
+    }));
   });
 
 export const getRankConfigTrend = createServerFn({ method: "POST" })

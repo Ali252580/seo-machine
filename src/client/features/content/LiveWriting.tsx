@@ -41,8 +41,9 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
     brief: e.brief,
     sources,
   };
+  const paused = !!options.data?.paused;
   const ready =
-    !options.data?.paused &&
+    !paused &&
     source.trim().split("\n").length === 2 &&
     liveInput.safeParse({
       ...input,
@@ -116,11 +117,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       className="space-y-3 rounded-xl border border-primary/30 bg-base-100 p-4 text-sm leading-7"
       dir="rtl"
     >
-      <h2 className="font-bold text-base">نگارش و نقد مستقل · نسخهٔ ۲</h2>
-      <p>
-        OpenAI · نقد شش‌محوره با شاهد متنی · بدون جست‌وجوی وب یا ارسال خودکار به
-        وردپرس
-      </p>
+      <WritingMode paused={paused} deep={deep} saved={!!saved} />
       {runId && (
         <WritingHistory
           key={runId}
@@ -366,4 +363,36 @@ function useWritingOptions() {
     queryFn: () => writingOptions({ data: { projectId: pilotProject } }),
     retry: false,
   });
+}
+
+function WritingMode({
+  paused,
+  deep,
+  saved,
+}: {
+  paused: boolean;
+  deep: boolean;
+  saved: boolean;
+}) {
+  return (
+    <>
+      {" "}
+      <h2 className="font-bold text-base">
+        نگارش و نقد مستقل · نسخهٔ آزمایشی ۲
+      </h2>
+      <p className="text-sm" role="status">
+        {paused
+          ? "نگارش موقتاً متوقف است."
+          : deep
+            ? "نقد عمیق"
+            : saved
+              ? "بازبینی پیش‌نویس"
+              : "حالت استاندارد"}
+      </p>
+      <p>
+        OpenAI · نقد شش‌محوره با شاهد متنی · بدون جست‌وجوی وب یا ارسال خودکار به
+        وردپرس
+      </p>
+    </>
+  );
 }

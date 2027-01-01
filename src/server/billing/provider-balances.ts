@@ -92,7 +92,7 @@ export async function getProviderBalances() {
     {
       name: "OpenRouter",
       env: "OPENROUTER_API_KEY",
-      uses: "خدمات جانبی و تولید تصویر مقاله",
+      uses: "ابزارهای جانبی خارج از نگارش مقاله",
       unit: "usd",
       scope: "مصرف کلید / ماندهٔ سقف کلید",
       read: async (key, signal) => {

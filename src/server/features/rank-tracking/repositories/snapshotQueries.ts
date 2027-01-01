@@ -22,7 +22,7 @@ function completedRunIdsForConfig(configId: string) {
     .where(
       and(
         eq(rankCheckRuns.configId, configId),
-        eq(rankCheckRuns.status, "completed"),
+        inArray(rankCheckRuns.status, ["completed", "partial"]),
       ),
     );
 }
@@ -49,6 +49,7 @@ export async function getKeywordHistory(
       device: rankSnapshots.device,
       checkedAt: rankSnapshots.checkedAt,
       position: rankSnapshots.position,
+      evidence: rankSnapshots.serpFeatures,
     })
     .from(rankSnapshots)
     .where(
@@ -155,7 +156,7 @@ export async function getSnapshotsForConfig(
     .where(
       and(
         eq(rankCheckRuns.configId, configId),
-        eq(rankCheckRuns.status, "completed"),
+        inArray(rankCheckRuns.status, ["completed", "partial"]),
       ),
     );
 

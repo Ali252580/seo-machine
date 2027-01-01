@@ -1,3 +1,4 @@
+import { meteredWithinBudget } from "@/server/billing/providerBudget";
 import {
   type CreditFeature,
   mapDataforseoPathToCreditFeature,
@@ -76,10 +77,12 @@ function meter<I, T>(
   defaultFeature?: CreditFeature,
 ): (input: I & { creditFeature?: CreditFeature }) => Promise<T> {
   return (input) =>
-    meterDataforseoCall(
-      customer,
-      () => fetcher(input),
-      input.creditFeature ?? defaultFeature,
+    meteredWithinBudget(customer, () =>
+      meterDataforseoCall(
+        customer,
+        () => fetcher(input),
+        input.creditFeature ?? defaultFeature,
+      ),
     );
 }
 

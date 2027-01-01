@@ -66,12 +66,13 @@ export const createFinalReport = createServerFn({ method: "POST" })
     z.object({
       projectId: z.string().min(1),
       fresh: z.boolean().default(false),
+      goal: z.enum(["engaged", "events"]).optional(),
     }),
   )
   .handler(async ({ context, data }) => {
     const { createFinal } =
       await import("@/server/features/reports/services/FinalService");
-    return createFinal(context, data.fresh);
+    return createFinal(context, data.fresh, data.goal);
   });
 export const createSearchSnapshot = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -137,6 +138,7 @@ export const listReports = createServerFn({ method: "POST" })
     // most recent REPORT_APP_LIST_LIMIT reports and says so when it is full,
     // and the caps are runaway guards nobody needs a running tally against.
     return {
+      owner: context.role.split(",").includes("owner"),
       reports: await withDisplayNames(result.reports, context.projectId),
     };
   });
