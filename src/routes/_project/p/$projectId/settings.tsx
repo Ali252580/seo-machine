@@ -1,3 +1,4 @@
+import { projectLabel } from "@/client/features/projects/projectLabels";
 import {
   WorkspaceTitle,
   headerAction,
@@ -32,7 +33,9 @@ function ProjectSettingsLayout() {
             kind="settings"
             title="تنظیمات پروژه"
             detail={
-              <bdi className="truncate">{project?.domain || project?.name}</bdi>
+              <bdi className="truncate">
+                {project && (project.domain || projectLabel(project))}
+              </bdi>
             }
           >
             <Link to="/projects" className={headerAction}>

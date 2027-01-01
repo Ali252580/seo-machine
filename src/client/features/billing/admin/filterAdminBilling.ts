@@ -1,3 +1,7 @@
+import {
+  projectQuery,
+  matchesProject,
+} from "@/client/features/projects/projectLabels";
 import { matchesUsage } from "@/shared/adminUsage";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
 export function filterAdminBilling(
@@ -29,15 +33,12 @@ export function filterAdminBilling(
   };
   const matchesWorkspace = (id: string) =>
     projectMatches.has(id) || matchesWorkspaceIdentity(id);
+  const needle = projectQuery(search);
   const visibleProjects = data.projects.filter((row) => {
     return (
-      matches(
-        row.name,
-        row.name === "Default" ? "پیش‌فرض" : null,
-        row.domain,
-        row.searchConsoleSite,
-        row.analyticsProperty,
-      ) || matchesWorkspaceIdentity(row.organizationId)
+      matchesProject(row, needle) ||
+      matches(row.searchConsoleSite, row.analyticsProperty) ||
+      matchesWorkspaceIdentity(row.organizationId)
     );
   });
   const visibleWorkspaces = data.workspaces.filter((row) =>

@@ -1,3 +1,4 @@
+import { projectLabel } from "@/client/features/projects/projectLabels";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import {
   createFileRoute,
@@ -85,7 +86,7 @@ function AiPage() {
                   </option>
                   {projects.map((project) => (
                     <option key={project.id} value={project.id}>
-                      {project.name}
+                      {projectLabel(project)}
                     </option>
                   ))}
                 </select>

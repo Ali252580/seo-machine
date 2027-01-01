@@ -1,3 +1,4 @@
+import { projectLabel } from "./projectLabels";
 import { useProjectSwitcher } from "./useProjectSwitcher";
 import { Link } from "@tanstack/react-router";
 import {
@@ -60,14 +61,15 @@ export function ProjectSwitcher(
           aria-haspopup="listbox"
           onClick={() => (open ? closePanel() : openPanel())}
           onKeyDown={handleTriggerKeyDown}
-          className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-s-lg px-3 py-1.5 text-start transition-colors hover:bg-base-200"
+          className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-s-lg px-3 py-1.5 text-start transition-colors hover:bg-base-200"
         >
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium text-base-content">
-              {activeProject?.name ??
-                (projectsQuery.isPending
+              {activeProject
+                ? projectLabel(activeProject)
+                : projectsQuery.isPending
                   ? "در حال دریافت پروژه‌ها…"
-                  : "انتخاب پروژه")}
+                  : "انتخاب پروژه"}
             </span>
             {activeProject?.domain ? (
               <span
@@ -122,7 +124,7 @@ export function ProjectSwitcher(
           ) : null}
           {showSearch ? (
             <div className="border-b border-base-300 p-2">
-              <label className="input input-sm w-full">
+              <label className="input input-sm min-h-11 w-full">
                 <Search className="size-3.5 shrink-0 text-base-content/40" />
                 <input
                   ref={searchInputRef}
@@ -211,7 +213,9 @@ export function ProjectSwitcher(
                       }
                     >
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate">{project.name}</span>
+                        <span className="truncate">
+                          {projectLabel(project)}
+                        </span>
                         {project.domain ? (
                           <span
                             dir="ltr"

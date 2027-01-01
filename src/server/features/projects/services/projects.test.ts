@@ -37,6 +37,28 @@ describe("project service", () => {
     for (const mock of Object.values(mocks)) mock.mockReset();
   });
 
+  it.each(["constraint", "constraint_name"])(
+    "handles a wrapped PostgreSQL conflict (%s)",
+    async (key) => {
+      const cause = Object.assign(new Error("duplicate key"), {
+        code: "23505",
+        [key]: "projects_one_default_per_organization_idx",
+      });
+      const failure = new Error("insert failed", { cause });
+      mocks.createProject.mockRejectedValueOnce(failure);
+      mocks.restoreProject.mockRejectedValueOnce(failure);
+      const { createProject, restoreProject } = await import("./projects");
+      await expect(
+        createProject("o", { name: "Default" }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      await expect(
+        restoreProject("o", { archivedProjectId: "a" }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      mocks.createProject.mockRejectedValueOnce(failure);
+      await expect(createProject("o", { name: "Store" })).rejects.toBe(failure);
+    },
+  );
+
   describe("listProjectsEnsuringOne", () => {
     it("returns existing projects without creating a Default", async () => {
       mocks.listProjects.mockResolvedValue([namedProject]);

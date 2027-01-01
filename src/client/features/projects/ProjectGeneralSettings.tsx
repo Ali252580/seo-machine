@@ -1,11 +1,15 @@
+import { useProjectFields } from "./projectFields";
 import { brainSetupNotice } from "@/shared/brainSetup";
 import * as React from "react";
 import { ProjectAutomationSettings } from "./ProjectAutomationSettings";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import {
   clearLastProjectId,
   getLastProjectId,
@@ -15,6 +19,7 @@ import {
   getProjects,
   updateProject,
 } from "@/serverFunctions/projects";
+import { projectLabel } from "./projectLabels";
 import type { ProjectSummary } from "./types";
 
 export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
@@ -25,10 +30,36 @@ export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
   const projects = projectsQuery.data ?? [];
   const project = projects.find((entry) => entry.id === projectId) ?? null;
 
+  if (!project && !projectsQuery.isPending) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 p-4">
+        <span>
+          {projectsQuery.isError
+            ? "دریافت تنظیمات پروژه ناموفق بود."
+            : "این پروژه در فهرست فعال فضای کاری نیست."}
+        </span>
+        <button
+          type="button"
+          className="btn min-h-11"
+          disabled={projectsQuery.isFetching}
+          onClick={() => void projectsQuery.refetch()}
+        >
+          تلاش دوباره
+        </button>
+        <Link to="/projects" className="btn min-h-11">
+          فهرست پروژه‌ها
+        </Link>
+      </div>
+    );
+  }
   if (!project) {
     return (
       <div className="flex justify-center py-10">
-        <span className="loading loading-spinner loading-md" />
+        <span
+          role="status"
+          aria-label="دریافت تنظیمات پروژه"
+          className="loading loading-spinner loading-md"
+        />
       </div>
     );
   }
@@ -41,7 +72,11 @@ export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
         key={`automation-${project.id}`}
         projectId={project.id}
       />
-      <DangerSection project={project} canArchive={projects.length > 1} />
+      <DangerSection
+        key={"archive-" + project.id}
+        project={project}
+        canArchive={projects.length > 1}
+      />
     </div>
   );
 }
@@ -50,6 +85,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
   const queryClient = useQueryClient();
   const [name, setName] = React.useState(project.name);
   const [domain, setDomain] = React.useState(project.domain ?? "");
+  const fields = useProjectFields(name, domain);
   const [market, setMarket] = React.useState({
     locationCode: project.locationCode,
     languageCode: project.languageCode,
@@ -82,11 +118,17 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
           ),
         );
       }
+      setDomain((current) =>
+        current === domain ? (updated.domain ?? "") : current,
+      );
+      setName((current) => (current === name ? updated.name : current));
       toast.success("پروژه به‌روزرسانی شد");
     },
     onError: (error) =>
       toast.error(
-        getStandardErrorMessage(error, "به‌روزرسانی پروژه ناموفق بود"),
+        getErrorCode(error) === "CONFLICT"
+          ? "پروژهٔ پیش‌فرض از قبل وجود دارد. نام دیگری انتخاب کنید یا دامنه وارد کنید."
+          : getStandardErrorMessage(error, "به‌روزرسانی پروژه ناموفق بود"),
       ),
   });
 
@@ -96,13 +138,10 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
     market.locationCode !== project.locationCode ||
     market.languageCode !== project.languageCode;
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (updateMutation.isPending) return;
-    if (!name.trim()) {
-      toast.error("نام پروژه الزامی است");
-      return;
-    }
+    if (!fields.validate(event.currentTarget)) return;
     updateMutation.mutate();
   };
 
@@ -114,12 +153,22 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
           <span className="font-medium">نام</span>
           <input
             type="text"
+            name="name"
+            aria-invalid={fields.problem?.field === "name"}
+            aria-describedby={
+              fields.problem?.field === "name" ? fields.id : undefined
+            }
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={120}
             className="input input-bordered w-full"
           />
         </label>
+        {fields.problem?.field === "name" && (
+          <p role="alert" id={fields.id} className="text-sm text-error">
+            {fields.problem.message}
+          </p>
+        )}
 
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">
@@ -127,14 +176,27 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
           </span>
           <input
             type="text"
+            name="domain"
+            aria-invalid={fields.problem?.field === "domain"}
+            aria-describedby={
+              fields.problem?.field === "domain" ? fields.id : undefined
+            }
             value={domain}
             onChange={(event) => setDomain(event.target.value)}
             placeholder="example.com"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             dir="ltr"
             maxLength={255}
             className="input input-bordered w-full"
           />
         </label>
+        {fields.problem?.field === "domain" && (
+          <p role="alert" id={fields.id} className="text-sm text-error">
+            {fields.problem.message}
+          </p>
+        )}
 
         {!project.domain && domain.trim() && (
           <p className="text-xs text-base-content/70">{brainSetupNotice}</p>
@@ -149,7 +211,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
         <div className="flex justify-end">
           <button
             type="submit"
-            className="btn btn-primary btn-sm"
+            className="btn btn-primary btn-sm min-h-11"
             disabled={updateMutation.isPending || !isDirty}
           >
             ذخیرهٔ تغییرات
@@ -193,15 +255,15 @@ function DangerSection({
           <p className="text-sm text-base-content/70">
             با بایگانی پروژهٔ{" "}
             <span className="font-medium text-base-content">
-              {project.name}
+              {projectLabel(project)}
             </span>{" "}
-            ، پروژه از فضای کاری شما حذف می‌شود و ردیابی رتبهٔ زمان‌بندی‌شدهٔ آن
+            ، پروژه از فهرست فعال خارج می‌شود و ردیابی رتبهٔ زمان‌بندی‌شدهٔ آن
             متوقف می‌شود. بعداً می‌توانید آن را از صفحهٔ پروژه‌ها بازیابی کنید.
           </p>
           <div className="flex gap-2">
             <button
               type="button"
-              className="btn btn-error btn-sm"
+              className="btn btn-error btn-sm min-h-11"
               onClick={() => archiveMutation.mutate()}
               disabled={archiveMutation.isPending}
             >
@@ -209,7 +271,7 @@ function DangerSection({
             </button>
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm min-h-11"
               onClick={() => setConfirming(false)}
               disabled={archiveMutation.isPending}
             >
@@ -221,12 +283,12 @@ function DangerSection({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-sm text-base-content/60">
             {canArchive
-              ? "برای حذف پروژه از سازمان، آن را بایگانی کنید."
-              : "تنها پروژهٔ سازمان را نمی‌توان بایگانی کرد."}
+              ? "بایگانی، پروژه را از فهرست فعال خارج می‌کند. اطلاعات آن حفظ می‌شود."
+              : "برای بایگانی، دست‌کم یک پروژهٔ دیگر باید فعال باشد."}
           </p>
           <button
             type="button"
-            className="btn btn-outline btn-error btn-sm shrink-0"
+            className="btn btn-outline btn-error btn-sm min-h-11 shrink-0"
             onClick={() => setConfirming(true)}
             disabled={!canArchive}
           >

@@ -199,13 +199,23 @@ export const refreshSavedKeywordMetrics = createServerFn({ method: "POST" })
 export const getSerpAnalysis = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(serpAnalysisSchema)
-  .handler(async ({ data, context }) =>
-    KeywordResearchService.getSerpAnalysis(
+  .handler(async ({ data, context }) => {
+    // A fixture search can also open its SERP preview automatically. Keep
+    // navigation tests offline even when a developer has provider credentials.
+    if (shouldUseKeywordE2eFixtures())
+      return {
+        requestedKeyword: data.keyword,
+        relatedSearches: [],
+        items: [],
+        depth: data.depth,
+        reason: "no_organic_results" as const,
+      };
+    return KeywordResearchService.getSerpAnalysis(
       {
         ...data,
         ...resolveMarket(data, context.project),
         projectId: context.projectId,
       },
       context,
-    ),
-  );
+    );
+  });

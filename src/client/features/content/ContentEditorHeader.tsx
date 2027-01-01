@@ -1,3 +1,4 @@
+import { projectLabel } from "@/client/features/projects/projectLabels";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -35,7 +36,7 @@ export function ContentEditorHeader({
       detail={
         project && (
           <bdi dir="auto" className="truncate">
-            {project.domain || project.name}
+            {project.domain || projectLabel(project)}
           </bdi>
         )
       }

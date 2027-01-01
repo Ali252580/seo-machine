@@ -7,8 +7,16 @@ import {
 describe("getStandardErrorMessage", () => {
   it("maps known error codes to standard copy", () => {
     expect(getStandardErrorMessage(new Error("PAYMENT_REQUIRED"))).toBe(
-      "An active hosted subscription is required before you can use OpenSEO.",
+      "برای استفاده از این بخش، اشتراک فعال لازم است.",
     );
+  });
+
+  it.each([
+    "Failed to fetch",
+    "Load failed",
+    "NetworkError when attempting to fetch resource.",
+  ])("explains a transport failure (%s)", (message) => {
+    expect(getStandardErrorMessage(new TypeError(message))).toContain("اتصال");
   });
 
   it("returns custom messages when the error is not a shared code", () => {
@@ -38,7 +46,7 @@ describe("coded error messages (CODE: detail)", () => {
   it("keeps bare codes mapping to the standard copy", () => {
     const bare = new Error("AUTH_CONFIG_MISSING");
     expect(getErrorCode(bare)).toBe("AUTH_CONFIG_MISSING");
-    expect(getStandardErrorMessage(bare)).toContain("not configured");
+    expect(getStandardErrorMessage(bare)).toContain("تنظیمات ورود");
   });
 
   it("does not treat arbitrary colon messages as coded", () => {

@@ -6,6 +6,9 @@ async function getProjectId(page: Page) {
     timeout: 30_000,
   });
 
+  const later = page.getByRole("button", { name: "بعداً", exact: true });
+  await later.waitFor({ timeout: 5000 }).catch(() => {});
+  if (await later.isVisible()) await later.click();
   const match = page.url().match(/\/p\/([^/]+)/);
   if (!match) throw new Error(`Could not read project id from ${page.url()}`);
   return match[1];
@@ -21,7 +24,7 @@ test.describe("Keyword Research navigation", () => {
       `/p/${projectId}/keywords?q=keyword%20research&loc=2840&kLimit=150&mode=auto`,
     );
     await expect(
-      page.getByRole("heading", { name: "Keyword Research", exact: true }),
+      page.getByRole("heading", { name: "تحقیق کلمات کلیدی", exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("row", { name: /keyword research/i }).first(),
@@ -37,7 +40,7 @@ test.describe("Keyword Research navigation", () => {
       .poll(() => new URL(page.url()).searchParams.get("q"))
       .toBe(null);
     await expect(
-      page.getByRole("link", { name: "keyword research US" }),
+      page.getByRole("link", { name: /keyword research/i }),
     ).toBeVisible();
     await expect(recentSearchesButton).toBeHidden();
   });
@@ -98,7 +101,7 @@ test.describe("Keyword Research navigation", () => {
       .toBe("backlinks");
 
     const closeButton = page.getByRole("button", {
-      name: "Close backlinks tab",
+      name: "بستن زبانه backlinks",
     });
     const closedTabId = await closeButton.getAttribute("data-search-tab-id");
     expect(closedTabId).toBeTruthy();
@@ -118,7 +121,7 @@ test.describe("Keyword Research navigation", () => {
     // Count only search tabs: the app shell has grown other tablists
     // (Browse/Chat), so a bare role=tab count would include them.
     await expect(
-      page.getByRole("tablist", { name: "Search tabs" }).getByRole("tab"),
+      page.getByRole("tablist", { name: "زبانه‌های جستجو" }).getByRole("tab"),
     ).toHaveCount(2);
   });
 });

@@ -1,3 +1,4 @@
+import { projectLabel } from "@/client/features/projects/projectLabels";
 import { AppActivity } from "./AppActivity";
 import * as React from "react";
 import { Link, useLocation } from "@tanstack/react-router";
@@ -19,6 +20,15 @@ import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
 const DATAFORSEO_HELP_PATH = "/help/dataforseo-api-key";
 
+const SETUP_DISMISSED = "seo:setup-dismissed";
+function wasDismissed() {
+  try {
+    return sessionStorage.getItem(SETUP_DISMISSED) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function AuthenticatedAppLayout({
   children,
   projectId,
@@ -31,8 +41,15 @@ export function AuthenticatedAppLayout({
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const closeDrawer = React.useCallback(() => setDrawerOpen(false), []);
-  const [showMissingSeoApiKeyModal, setShowMissingSeoApiKeyModal] =
-    React.useState(false);
+  const [setupDismissed, setSetupDismissed] = React.useState(wasDismissed);
+  const dismissSetup = () => {
+    setSetupDismissed(true);
+    try {
+      sessionStorage.setItem(SETUP_DISMISSED, "1");
+    } catch {
+      // Continue with in-memory state when storage is unavailable.
+    }
+  };
   // On non-project pages (e.g. /settings) there's no projectId in the URL, so
   // derive one for the nav/switcher: prefer the last-visited project, else the
   // most recent. The whole app tree is client-only (see root ClientOnly), so we
@@ -80,29 +97,11 @@ export function AuthenticatedAppLayout({
   const seoApiKeyStatusError =
     shouldCheckSeoApiKeyStatus && seoApiKeyStatusQuery.isError;
 
-  React.useEffect(() => {
-    if (!shouldCheckSeoApiKeyStatus) {
-      setShowMissingSeoApiKeyModal(false);
-      return;
-    }
-
-    if (seoApiKeyStatusQuery.isError) {
-      setShowMissingSeoApiKeyModal(false);
-      return;
-    }
-
-    if (!seoApiKeyStatusQuery.isSuccess) return;
-    setShowMissingSeoApiKeyModal(!seoApiKeyStatusQuery.data.configured);
-  }, [
-    location.pathname,
-    seoApiKeyStatusQuery.data,
-    seoApiKeyStatusQuery.isError,
-    seoApiKeyStatusQuery.isSuccess,
-    shouldCheckSeoApiKeyStatus,
-  ]);
-
   const shouldShowMissingSeoApiKeyModal =
-    showMissingSeoApiKeyModal && location.pathname !== DATAFORSEO_HELP_PATH;
+    !setupDismissed &&
+    !seoApiKeyStatusError &&
+    isSeoApiKeyConfigured === false &&
+    location.pathname !== DATAFORSEO_HELP_PATH;
 
   const shouldShowSeoApiWarning =
     !seoApiKeyStatusError &&
@@ -127,7 +126,9 @@ export function AuthenticatedAppLayout({
           <div className="bits-workspace flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-box md:border md:border-base-300 group-has-[[data-full-screen]]/app-shell:rounded-none group-has-[[data-full-screen]]/app-shell:border-0">
             <div className="mobile-app-bar flex shrink-0 items-center gap-1 border-b border-base-300/75 bg-base-100 px-2 md:contents">
               <MobileTopBar
-                projectName={activeProject?.name}
+                projectName={
+                  activeProject ? projectLabel(activeProject) : undefined
+                }
                 projectDomain={activeProject?.domain ?? undefined}
                 drawerOpen={drawerOpen}
                 onOpenDrawer={() => setDrawerOpen(true)}
@@ -160,7 +161,7 @@ export function AuthenticatedAppLayout({
 
       <MissingSeoSetupModal
         isOpen={shouldShowMissingSeoApiKeyModal}
-        onClose={() => setShowMissingSeoApiKeyModal(false)}
+        onClose={dismissSetup}
       />
 
       <GscReEngagementModal

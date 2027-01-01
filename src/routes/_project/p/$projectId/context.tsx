@@ -1,3 +1,4 @@
+import { projectLabel } from "@/client/features/projects/projectLabels";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ function ProjectContextRoute() {
         <WorkspaceTitle
           kind="context"
           title="شناخت کسب‌وکار و لحن برند"
-          detail={project?.name}
+          detail={project ? projectLabel(project) : undefined}
         />
 
         <ProjectContextPage key={projectId} projectId={projectId} />

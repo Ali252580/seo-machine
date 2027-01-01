@@ -1,4 +1,4 @@
-import { matchesFilter } from "@/client/lib/text-filter";
+import { matchesProject, projectQuery } from "./projectLabels";
 import * as React from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -46,10 +46,9 @@ export function useProjectSwitcher({
 
   const showSearch = projects.length >= SEARCH_THRESHOLD;
   const listId = React.useId();
-  const filteredProjects = query.trim()
-    ? projects.filter((project) =>
-        matchesFilter(query, project.name, project.domain ?? ""),
-      )
+  const needle = projectQuery(query);
+  const filteredProjects = needle
+    ? projects.filter((project) => matchesProject(project, needle))
     : projects;
 
   const openPanel = () => {

@@ -18,7 +18,9 @@ import {Visibility} from "@/client/features/visibility/Visibility.tsx";
 createRoot(document.querySelector("#root")).render(<QueryClientProvider client={new QueryClient()}><Visibility projectId="p"/></QueryClientProvider>);`,
   "/rpc.js": `const {profile,first,latest}= ${JSON.stringify(input)};
 export const useSession=()=>({data:{user:{id:"u"}}});
-let saved=false;export const visibilityProfile=async()=>({current:saved?profile:null,initial:{...profile.profile,pages:[{url:"https://example.com/roof",topic:"بام سبز",question:""}]},manage:true,host:"example.com",suggestions:[]});
+let saved=false;
+export const visibilityProposal=async()=>({source:"live",version:0,host:"example.com",profile:{...profile.profile,sources:[],excluded:0,pages:[{url:"https://example.com/roof",topic:"بام سبز",question:""}]}});
+export const visibilityProfile=async()=>({current:saved?profile:null,manage:true,host:"example.com",suggestions:[]});
 const runs=[];
 export const previewVisibility=async()=>({latest:{id:"sample",at:first.report.at,urls:first.report.urls},previous:runs.map(r=>({id:r.id,at:r.report.at,version:1}))});
 export const runVisibility=async()=>{const row=runs.length?latest:first;runs.unshift(row);return row};
@@ -86,11 +88,13 @@ try {
   page.on("pageerror", (error) => console.error(error.message));
   await page.goto(root);
   await page.addScriptTag({ content: bundle });
+  await page.getByRole("button", { name: "بررسی پیشنهاد برند" }).click();
+  const edit = page.getByText("ویرایش اطلاعات (اختیاری)", { exact: true });
+  await edit.click();
   const pages = page.getByRole("textbox", { name: /صفحات اولویت/ });
   assert.equal(await pages.inputValue(), "https://example.com/roof | بام سبز");
   await pages.fill("https://example.com/roof | بام سبز |  | ");
-  await page.getByRole("button", { name: "بازبینی اطلاعات" }).click();
-  await page.getByRole("button", { name: "تأیید و ذخیرهٔ نسخه" }).click();
+  await page.getByRole("button", { name: "تأیید نهایی و ذخیره" }).click();
   await page.getByRole("button", { name: "بررسی آمادگی سایت" }).press("Enter");
   await page.getByRole("heading", { name: /نام .*در سایت پیدا شد/ }).waitFor();
   await page.getByText(/۴ از ۵ خزنده/).waitFor();
@@ -144,6 +148,7 @@ try {
   await page.getByText(/مانع بحرانی/).waitFor();
   await barrier.waitFor();
   await page.getByRole("button", { name: "اطلاعات برند", exact: true }).click();
+  if (!(await pages.isVisible())) await edit.click();
   await pages.waitFor();
   assert.equal(external, 0);
 } finally {

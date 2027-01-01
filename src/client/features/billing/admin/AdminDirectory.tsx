@@ -1,3 +1,4 @@
+import { projectLabel } from "@/client/features/projects/projectLabels";
 import { HealthInfo } from "./CustomerHealth";
 import { AUTUMN_SEO_DATA_CREDITS_PER_USD as creditsPerDollar } from "@/shared/billing";
 import type { AdminBillingOverview } from "@/server/billing/admin-overview";
@@ -204,9 +205,7 @@ export function AdminDirectory({
                 return (
                   <AdminRow key={row.id}>
                     <td>
-                      <div className="font-medium">
-                        {row.name === "Default" ? "پیش‌فرض" : row.name}
-                      </div>
+                      <div className="font-medium">{projectLabel(row)}</div>
                       <div className="mt-1 text-xs text-base-content/60">
                         <bdi>{row.domain ?? "دامنه ثبت نشده"}</bdi>
                       </div>

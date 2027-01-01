@@ -1,3 +1,8 @@
+import {
+  matchesProject,
+  projectLabel,
+  projectQuery,
+} from "@/client/features/projects/projectLabels";
 import { connectionNotices } from "@/serverFunctions/recovery";
 import { SharedProject } from "@/client/features/projects/SharedProject";
 import {
@@ -14,7 +19,10 @@ import {
   getProjects,
   restoreProject,
 } from "@/serverFunctions/projects";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
@@ -61,10 +69,8 @@ function ProjectsPage() {
   });
   const projects = projectsQuery.data ?? [];
   const [filter, setFilter] = React.useState("");
-  const needle = projects.length > 1 ? filter.trim().toLowerCase() : "";
-  const visible = projects.filter((p) =>
-    [p.name, p.domain].some((s) => s?.toLowerCase().includes(needle)),
-  );
+  const needle = projects.length > 1 ? projectQuery(filter) : "";
+  const visible = projects.filter((p) => !needle || matchesProject(p, needle));
 
   return (
     <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:pb-8">
@@ -141,7 +147,7 @@ function ProjectsPage() {
             {!visible.length && (
               <p className="p-4 text-sm">
                 {projects.length
-                  ? "پروژه‌ای با این نام پیدا نشد."
+                  ? "پروژه‌ای با این نام یا دامنه پیدا نشد."
                   : "برای شروع، پروژهٔ جدید بسازید."}
               </p>
             )}
@@ -156,7 +162,7 @@ function ProjectsPage() {
                     <span className="flex min-w-0 flex-col">
                       <span className="flex items-center gap-2">
                         <span className="truncate font-medium">
-                          {project.name}
+                          {projectLabel(project)}
                         </span>
                         {project.id === currentProjectId ? (
                           <span className="shrink-0 rounded-full bg-base-300/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-base-content/60">
@@ -164,7 +170,10 @@ function ProjectsPage() {
                           </span>
                         ) : null}
                       </span>
-                      <span className="truncate text-xs text-base-content/75">
+                      <span
+                        dir={project.domain ? "ltr" : "rtl"}
+                        className="truncate text-xs text-base-content/75"
+                      >
                         {project.domain ?? "دامنه‌ای ثبت نشده است"}
                       </span>
                     </span>
@@ -173,7 +182,7 @@ function ProjectsPage() {
                   <Link
                     to="/p/$projectId/settings"
                     params={{ projectId: project.id }}
-                    aria-label={"تنظیمات " + project.name}
+                    aria-label={"تنظیمات " + projectLabel(project)}
                     className="btn btn-ghost min-h-11 text-xs"
                   >
                     تنظیمات
@@ -211,9 +220,28 @@ function ArchivedProjects() {
       toast.success("پروژه بازیابی شد");
     },
     onError: (error) =>
-      toast.error(getStandardErrorMessage(error, "بازیابی پروژه ناموفق بود")),
+      toast.error(
+        getErrorCode(error) === "CONFLICT"
+          ? "ابتدا نام پروژهٔ پیش‌فرض فعال را تغییر دهید یا برای آن دامنه ثبت کنید."
+          : getStandardErrorMessage(error, "بازیابی پروژه ناموفق بود"),
+      ),
   });
 
+  if (archivedQuery.isError && archived.length === 0) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3">
+        دریافت فهرست بایگانی ناموفق بود.
+        <button
+          type="button"
+          className="btn min-h-11"
+          disabled={archivedQuery.isFetching}
+          onClick={() => void archivedQuery.refetch()}
+        >
+          تلاش دوباره
+        </button>
+      </div>
+    );
+  }
   if (archived.length === 0) return null;
 
   return (
@@ -227,15 +255,19 @@ function ArchivedProjects() {
           >
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-medium text-base-content/70">
-                {project.name}
+                {projectLabel(project)}
               </span>
-              <span className="truncate text-xs text-base-content/50">
+              <span
+                dir={project.domain ? "ltr" : "rtl"}
+                className="truncate text-xs text-base-content/50"
+              >
                 {project.domain ?? "دامنه‌ای ثبت نشده است"}
               </span>
             </span>
             <button
               type="button"
-              className="btn btn-ghost btn-sm shrink-0"
+              className="btn btn-ghost btn-sm min-h-11 shrink-0"
+              aria-label={"بازیابی " + projectLabel(project)}
               onClick={() => restoreMutation.mutate(project.id)}
               disabled={restoreMutation.isPending}
             >

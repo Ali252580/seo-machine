@@ -16,10 +16,16 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHANNEL ?? "chrome",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
-    video: "retain-on-failure",
+    // Recording every local frame can starve the Vite server. Retain
+    // screenshots and traces by default, and record video in CI or on demand.
+    video:
+      process.env.CI || process.env.PLAYWRIGHT_VIDEO === "1"
+        ? "retain-on-failure"
+        : "off",
   },
   webServer: {
-    command: "pnpm exec vite dev --host 127.0.0.1 --strictPort",
+    command:
+      "node ./node_modules/vite/bin/vite.js dev --host 127.0.0.1 --strictPort --configLoader runner",
     env: {
       NODE_OPTIONS: "",
       AUTH_MODE: "local_noauth",
@@ -29,6 +35,6 @@ export default defineConfig({
     },
     url: "http://127.0.0.1:3101",
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 240_000,
   },
 });

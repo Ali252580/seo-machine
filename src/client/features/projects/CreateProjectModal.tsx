@@ -1,10 +1,14 @@
+import { useProjectFields } from "./projectFields";
 import { brainSetupNotice } from "@/shared/brainSetup";
 import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Modal } from "@/client/components/Modal";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { setLastProjectId } from "@/client/lib/active-project";
 import { getLanguageCode } from "@/client/features/keywords/locations";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
@@ -17,6 +21,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const [name, setName] = React.useState("");
   const [domain, setDomain] = React.useState("");
+  const fields = useProjectFields(name, domain);
   const [market, setMarket] = React.useState({
     locationCode: IRAN_LOCATION_CODE,
     languageCode: getLanguageCode(IRAN_LOCATION_CODE),
@@ -54,18 +59,19 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
       });
     },
     onError: (error) =>
-      toast.error(getStandardErrorMessage(error, "ساخت پروژه ناموفق بود")),
+      toast.error(
+        getErrorCode(error) === "CONFLICT"
+          ? "پروژهٔ پیش‌فرض از قبل وجود دارد. نام دیگری انتخاب کنید یا دامنه وارد کنید."
+          : getStandardErrorMessage(error, "ساخت پروژه ناموفق بود"),
+      ),
   });
 
   const isPending = createMutation.isPending;
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isPending) return;
-    if (!name.trim()) {
-      toast.error("نام پروژه الزامی است");
-      return;
-    }
+    if (!fields.validate(event.currentTarget)) return;
     createMutation.mutate();
   };
 
@@ -84,14 +90,24 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
           <span className="font-medium">نام</span>
           <input
             type="text"
+            name="name"
+            aria-invalid={fields.problem?.field === "name"}
+            aria-describedby={
+              fields.problem?.field === "name" ? fields.id : undefined
+            }
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Acme Inc."
+            placeholder="مثلاً فروشگاه بهار"
             maxLength={120}
             autoFocus
             className="input input-bordered w-full"
           />
         </label>
+        {fields.problem?.field === "name" && (
+          <p role="alert" id={fields.id} className="text-sm text-error">
+            {fields.problem.message}
+          </p>
+        )}
 
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">
@@ -99,13 +115,27 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
           </span>
           <input
             type="text"
+            name="domain"
+            aria-invalid={fields.problem?.field === "domain"}
+            aria-describedby={
+              fields.problem?.field === "domain" ? fields.id : undefined
+            }
             value={domain}
             onChange={(event) => setDomain(event.target.value)}
             placeholder="example.com"
+            dir="ltr"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             maxLength={255}
             className="input input-bordered w-full"
           />
         </label>
+        {fields.problem?.field === "domain" && (
+          <p role="alert" id={fields.id} className="text-sm text-error">
+            {fields.problem.message}
+          </p>
+        )}
 
         {domain.trim() && (
           <p className="text-xs text-base-content/70">{brainSetupNotice}</p>
@@ -121,7 +151,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
         <div className="flex justify-end gap-2">
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm min-h-11"
             onClick={onClose}
             disabled={isPending}
           >
@@ -129,10 +159,10 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
           </button>
           <button
             type="submit"
-            className="btn btn-primary btn-sm"
+            className="btn btn-primary btn-sm min-h-11"
             disabled={isPending}
           >
-            ساخت پروژه
+            {isPending ? "در حال ساخت…" : "ساخت پروژه"}
           </button>
         </div>
       </form>

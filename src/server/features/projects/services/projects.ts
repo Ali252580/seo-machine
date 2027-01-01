@@ -52,6 +52,28 @@ function resolveMarketInput(input: {
   return { locationCode, languageCode };
 }
 
+// Drizzle may wrap the driver error in Error.cause. postgres.js and PGlite
+// expose the violated index under different property names.
+function isDefaultConstraint(error: unknown) {
+  for (
+    let depth = 0;
+    depth < 4 && error instanceof Error;
+    depth++, error = error.cause
+  ) {
+    if (error.message.includes("UNIQUE constraint failed")) return true;
+    if ("code" in error && error.code === "23505") {
+      const index =
+        "constraint_name" in error
+          ? error.constraint_name
+          : "constraint" in error
+            ? error.constraint
+            : undefined;
+      return index === "projects_one_default_per_organization_idx";
+    }
+  }
+  return false;
+}
+
 // The projects table's only unique index guards the auto-created ("Default",
 // null) singleton. A UNIQUE violation while writing exactly that name/domain
 // therefore means one already exists — gating on the input (not just the error
@@ -61,10 +83,7 @@ function isReservedDefaultConflict(
   input: { name: string; domain?: string },
 ) {
   return (
-    input.name === "Default" &&
-    !input.domain &&
-    error instanceof Error &&
-    error.message.includes("UNIQUE constraint failed")
+    input.name === "Default" && !input.domain && isDefaultConstraint(error)
   );
 }
 
@@ -184,10 +203,7 @@ export async function restoreProject(
     // The Default singleton index is the only unique index on projects, and
     // restore only writes archived_at — so a UNIQUE failure can only mean an
     // active Default/no-domain project already exists.
-    if (
-      error instanceof Error &&
-      error.message.includes("UNIQUE constraint failed")
-    ) {
+    if (isDefaultConstraint(error)) {
       throw new AppError(
         "CONFLICT",
         'An active project named "Default" with no domain already exists. Rename it first, then restore this one.',

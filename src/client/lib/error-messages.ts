@@ -2,28 +2,27 @@ import { FREE_MAX_AUDIT_PAGES } from "@/shared/audit-limits";
 import { isErrorCode, type ErrorCode } from "@/shared/error-codes";
 
 const STANDARD_MESSAGES: Record<ErrorCode, string> = {
-  UNAUTHENTICATED: "Please sign in and try again.",
-  AUTH_CONFIG_MISSING:
-    "OpenSEO auth is not configured. Follow the README setup steps for Cloudflare Access.",
-  PAYMENT_REQUIRED:
-    "An active hosted subscription is required before you can use OpenSEO.",
-  INSUFFICIENT_CREDITS: "موجودی اکانت فضای کاری برای این عملیات کافی نیست.",
-  FORBIDDEN: "You do not have access to this resource.",
-  NOT_FOUND: "The requested resource was not found.",
+  UNAUTHENTICATED: "برای ادامه دوباره وارد حساب شوید.",
+  AUTH_CONFIG_MISSING: "تنظیمات ورود کامل نیست. با مدیر سامانه تماس بگیرید.",
+  PAYMENT_REQUIRED: "برای استفاده از این بخش، اشتراک فعال لازم است.",
+  INSUFFICIENT_CREDITS: "شارژ اکانت برای این کار کافی نیست.",
+  FORBIDDEN: "به این بخش دسترسی ندارید. از مدیر فضای کاری دسترسی بخواهید.",
+  NOT_FOUND: "مورد درخواستی پیدا نشد. فهرست را به‌روز کنید.",
   AUDIT_CAPACITY_REACHED:
-    "You've reached audit capacity for your account. Delete old audits from your projects to start a new one.",
-  AUDIT_PAGE_LIMIT_EXCEEDED: `Free plan audits are limited to ${FREE_MAX_AUDIT_PAGES} pages. Upgrade to run larger audits.`,
+    "ظرفیت ممیزی اکانت پر شده است. برای ممیزی جدید، گزارش‌های قدیمی را بررسی کنید.",
+  AUDIT_PAGE_LIMIT_EXCEEDED: `در طرح رایگان، هر ممیزی حداکثر ${FREE_MAX_AUDIT_PAGES.toLocaleString("fa-IR")} صفحه را بررسی می‌کند. تعداد صفحه‌ها را کاهش دهید یا طرح را ارتقا دهید.`,
   AUDIT_ALREADY_RUNNING:
-    "You've reached the limit of audits running at once. Wait for one to finish or delete it before starting another.",
+    "تعداد ممیزی‌های هم‌زمان به سقف رسیده است. پس از پایان یکی از آن‌ها دوباره تلاش کنید.",
   VALIDATION_ERROR:
     "اطلاعات واردشده معتبر نیست. داده‌ها را بررسی کنید و دوباره تلاش کنید.",
-  CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
+  CRAWL_TARGET_BLOCKED:
+    "خزش این نشانی مجاز نیست. نشانی عمومی صفحه را بررسی کنید.",
   BACKLINKS_BILLING_ISSUE:
     "دادهٔ تازه در دسترس نیست. حساب سرویس DataForSEO مشکل پرداخت یا موجودی دارد. مدیر سرویس باید حساب تأمین‌کننده را بررسی کند. شارژ اعتبار SEO Machine این مشکل را برطرف نمی‌کند.",
   AI_SEARCH_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
+    "سرویس جست‌وجو مشکل پرداخت دارد. مدیر سامانه باید حساب سرویس را بررسی کند.",
   DATAFORSEO_AUTH_FAILED:
-    "DataForSEO rejected the API key. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password.",
+    "اتصال به سرویس داده برقرار نشد. مدیر سامانه باید دسترسی سرویس را بررسی کند.",
   EMBEDDING_FAILED:
     "پردازش حافظهٔ پروژه کامل نشد. دسترسی به صفحات و سرویس تحلیل را بررسی کنید.",
   OPENAI_SEARCH_CONFIG:
@@ -37,10 +36,11 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "سرویس تصویر این توصیف را نپذیرفت. توصیف دیگری بنویسید.",
   RATE_LIMITED: "تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.",
   UPSTREAM_UNAVAILABLE:
-    "The data provider is temporarily unavailable. Please retry in a moment.",
-  CONFLICT: "This request conflicts with existing data.",
+    "سرویس داده موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید.",
+  CONFLICT:
+    "اطلاعات با داده‌های ثبت‌شده تداخل دارد. اطلاعات فعلی را بررسی کنید.",
   INTERNAL_ERROR:
-    "An unexpected error occurred. Please check server logs and try again.",
+    "درخواست کامل نشد. دوباره تلاش کنید و اگر مشکل ادامه داشت به پشتیبانی اطلاع دهید.",
 };
 
 // Setup errors cross the wire as "CODE: detail" (see toClientError) so the
@@ -61,6 +61,14 @@ export function getStandardErrorMessage(
   fallback: string = STANDARD_MESSAGES.INTERNAL_ERROR,
 ): string {
   if (!(error instanceof Error)) return fallback;
+  if (error.name === "TimeoutError")
+    return "پاسخ سرور در زمان تعیین‌شده نرسید. وضعیت درخواست را بررسی کنید.";
+  if (
+    /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/i.test(
+      error.message,
+    )
+  )
+    return "اتصال به سرور برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.";
   if (isErrorCode(error.message)) return STANDARD_MESSAGES[error.message];
   const coded = splitCodedMessage(error.message);
   if (coded) return coded.detail;

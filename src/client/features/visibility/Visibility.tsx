@@ -71,10 +71,35 @@ export function Visibility({ projectId }: { projectId: string }) {
       {profile.isPending ? (
         <p role="status">بررسی دسترسی…</p>
       ) : profile.isError ? (
-        <p role="alert">
-          دریافت پروژه ممکن نشد. فعال بودن قابلیت، مجوز و اتصال سرچ کنسول دامنه
-          را بررسی کنید.
-        </p>
+        <div className="space-y-3">
+          <p role="alert">
+            {profile.error.message === "FORBIDDEN"
+              ? "دسترسی به اطلاعات برند تأیید نشد. اتصال همان دامنه به سرچ کنسول و دسترسی پروژه را بررسی کنید."
+              : "اطلاعات برند دریافت نشد. دوباره تلاش کنید."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {profile.error.message === "FORBIDDEN" && (
+              <a
+                className="btn btn-outline min-h-11"
+                href={
+                  "/p/" +
+                  encodeURIComponent(projectId) +
+                  "/settings/integrations"
+                }
+              >
+                بررسی اتصال‌ها
+              </a>
+            )}
+            <button
+              className="btn btn-primary min-h-11"
+              type="button"
+              disabled={profile.isFetching}
+              onClick={() => void profile.refetch()}
+            >
+              تلاش دوباره
+            </button>
+          </div>
+        </div>
       ) : (
         <div
           key={

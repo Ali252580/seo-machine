@@ -23,7 +23,15 @@ export const authClient = createAuthClient({
   ],
 });
 
-export const { useSession } = authClient;
+// A private local installation has no Better Auth session endpoint.
+// Decide once at build time so the hook never changes between renders.
+function useLocalSession() {
+  return { data: null, isPending: false };
+}
+export const useSession =
+  import.meta.env.AUTH_MODE === "local_noauth"
+    ? useLocalSession
+    : authClient.useSession;
 
 export function signOutAndRedirect() {
   const signInHref = getSignInHrefForLocation(window.location);
