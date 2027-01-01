@@ -35,6 +35,14 @@ const numeric = (s: string) =>
   );
 const compact = (s: string) => s.replace(/\s+/g, " ").trim();
 const dateText = (s: string) => s.replace(/^تاریخ داده\s*·\s*/, "");
+// Empty and failed sources in earlier finals used short labels.
+const sectionNames = new Map([
+  ["سرعت سایت", "سرعت سایت و تجربهٔ کاربر"],
+  ["سرچ کنسول", "عملکرد جست‌وجو در گوگل"],
+  ["تحلیل رفتار بازدیدکننده", "رفتار کاربران ورودی جست‌وجوی طبیعی"],
+  ["فرصت‌های رشد", "فرصت‌های رشد و بهبود صفحه"],
+  ["اصلاحات", "اقدام‌های اصلاحی و نتیجه‌ها"],
+]);
 function readFinal(html: string) {
   // Only the fixed headings and plain text of the saved document are read.
   // Never render its markup or resolve resources in the app.
@@ -60,7 +68,8 @@ function readFinal(html: string) {
   for (const article of direct(main, "article")) {
     const row = direct(article, "div")[0];
     if (!row) continue;
-    const title = text(direct(row, "h3")[0]);
+    const rawTitle = text(direct(row, "h3")[0]);
+    const title = sectionNames.get(rawTitle) ?? rawTitle;
     const badge = direct(row, "span")[0];
     const level = levels.find((l) =>
       badge?.attribs.class?.split(/\s+/).includes(l),

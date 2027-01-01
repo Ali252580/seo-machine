@@ -37,6 +37,7 @@ const status = {
   returned: "نیاز به بازبینی دوباره",
   pending: "نامشخص",
   ok: "مطابق",
+  consistent: "شناسهٔ یکسان",
   open: "نیازمند بررسی",
 };
 const source = { crawl: "خزش", live: "بررسی مستقیم", audit: "ممیزی ذخیره‌شده" };
@@ -108,14 +109,14 @@ function Rows({ projectId, profileId, id, manage }: Props) {
   const rows = history.data;
   const filtered = rows.filter((x) => filter === "all" || filter === x.state);
   const done = rows.filter(
-    (x) => x.state === "ok" || x.state === "fixed",
+    (x) => x.state === "ok" || x.state === "fixed" || x.state === "consistent",
   ).length;
   return (
     <div className="pt-3 space-y-3">
       <div className="flex flex-wrap gap-2 items-center justify-between">
         <p role="status">
           {done.toLocaleString("fa")} از {rows.length.toLocaleString("fa")} صفحه
-          مطابق الگوی پروژه
+          با هویت سازگار
         </p>
         <select
           aria-label="وضعیت اصلاح هویت"
@@ -141,104 +142,123 @@ function Rows({ projectId, profileId, id, manage }: Props) {
           تغییر نمی‌کند.
         </p>
       )}
-      {filtered.slice(0, limit).map(({ latest, timeline, state }) => {
-        const url = latest.url;
-        const selected = scan.variables === url;
-        const detail = condition(latest.proof);
-        return (
-          <article
-            className="space-y-2 border-t border-base-300 pt-3"
-            key={url}
-          >
-            <div className="flex items-center gap-2 flex-wrap justify-between">
-              <h3 className="font-bold min-w-0">
-                <PageLink url={url} />
-              </h3>
-              <strong
-                className={
-                  state === "ok" || state === "fixed"
-                    ? "text-success"
-                    : "text-base-content"
-                }
-              >
-                {status[state]}
-              </strong>
-            </div>
-            <details>
-              <summary className="cursor-pointer text-primary">
-                نشانی صفحه و جزئیات فنی
-              </summary>
-              <bdi dir="ltr" className="block select-all">
-                {url}
-              </bdi>
-              <p>الگوی شناسهٔ برند در SEO Machine</p>
-              <bdi dir="ltr" className="block select-all">
-                {new URL(url).origin}/#organization
-              </bdi>
-            </details>
-            <div className="grid gap-2 md:grid-cols-2">
-              {timeline.slice(0, 2).map((c, i) => (
-                <div
-                  key={c.at}
-                  className="rounded-lg bg-base-200/60 p-3 min-w-0"
+      {filtered
+        .slice(0, limit)
+        .map(({ latest, timeline, state, sharedCount }) => {
+          const url = latest.url;
+          const selected = scan.variables === url;
+          const detail = condition(latest.proof);
+          return (
+            <article
+              className="space-y-2 border-t border-base-300 pt-3"
+              key={url}
+            >
+              <div className="flex items-center gap-2 flex-wrap justify-between">
+                <h3 className="font-bold min-w-0">
+                  <PageLink url={url} />
+                </h3>
+                <strong
+                  className={
+                    state === "ok" ||
+                    state === "fixed" ||
+                    state === "consistent"
+                      ? "text-success"
+                      : "text-base-content"
+                  }
                 >
-                  <strong>{i ? "بررسی قبل" : "آخرین وضعیت"}</strong>
-                  <Reading item={c} />
-                </div>
-              ))}
-            </div>
-            {steps[detail] && <p>{steps[detail]}</p>}
-            <div className="flex flex-wrap gap-2 items-start">
-              {manage && url.startsWith("https://") && (
-                <button
-                  type="button"
-                  className="btn btn-outline min-h-11"
-                  disabled={scan.isPending}
-                  onClick={() => {
-                    show("all");
-                    more(
-                      rows.length > limit
-                        ? Math.max(
-                            limit,
-                            rows.findIndex((r) => r.latest.url === url) + 1,
-                          )
-                        : limit,
-                    );
-                    scan.mutate(url);
-                  }}
-                >
-                  {selected && scan.isPending
-                    ? "در حال بررسی…"
-                    : "بررسی مستقیم صفحه"}
-                </button>
+                  {status[state]}
+                </strong>
+              </div>
+              <details>
+                <summary className="cursor-pointer text-primary">
+                  نشانی صفحه و جزئیات فنی
+                </summary>
+                <bdi dir="ltr" className="block select-all">
+                  {url}
+                </bdi>
+                <p>الگوی شناسهٔ برند در SEO Machine</p>
+                <bdi dir="ltr" className="block select-all">
+                  {new URL(url).origin}/#organization
+                </bdi>
+              </details>
+              <div className="grid gap-2 md:grid-cols-2">
+                {timeline.slice(0, 2).map((c, i) => (
+                  <div
+                    key={c.at}
+                    className="rounded-lg bg-base-200/60 p-3 min-w-0"
+                  >
+                    <strong>{i ? "بررسی قبل" : "آخرین وضعیت"}</strong>
+                    <Reading item={c} />
+                  </div>
+                ))}
+              </div>
+              {sharedCount > 1 && detail === "mismatch" ? (
+                <>
+                  <p>
+                    این شناسه در {sharedCount.toLocaleString("fa")} صفحه یکسان
+                    است. تفاوت با الگوی پیش‌فرض به‌تنهایی نیاز به اصلاح ندارد.
+                  </p>
+                  {latest.proof?.identity === "conflict" && (
+                    <p>{steps.conflict}</p>
+                  )}
+                  {latest.proof?.identity === "invalid" && (
+                    <p>{steps.invalid}</p>
+                  )}
+                </>
+              ) : (
+                steps[detail] && <p>{steps[detail]}</p>
               )}
-              {timeline.length > 2 && (
-                <details className="min-w-0 grow">
-                  <summary className="cursor-pointer text-primary">
-                    سوابق قبلی · {(timeline.length - 2).toLocaleString("fa")}
-                  </summary>
-                  {timeline.slice(2).map((item) => (
-                    <Reading item={item} key={item.at} />
-                  ))}
-                </details>
+              <div className="flex flex-wrap gap-2 items-start">
+                {manage && url.startsWith("https://") && (
+                  <button
+                    type="button"
+                    className="btn btn-outline min-h-11"
+                    disabled={scan.isPending}
+                    onClick={() => {
+                      show("all");
+                      more(
+                        rows.length > limit
+                          ? Math.max(
+                              limit,
+                              rows.findIndex((r) => r.latest.url === url) + 1,
+                            )
+                          : limit,
+                      );
+                      scan.mutate(url);
+                    }}
+                  >
+                    {selected && scan.isPending
+                      ? "در حال بررسی…"
+                      : "بررسی مستقیم صفحه"}
+                  </button>
+                )}
+                {timeline.length > 2 && (
+                  <details className="min-w-0 grow">
+                    <summary className="cursor-pointer text-primary">
+                      سوابق قبلی · {(timeline.length - 2).toLocaleString("fa")}
+                    </summary>
+                    {timeline.slice(2).map((item) => (
+                      <Reading item={item} key={item.at} />
+                    ))}
+                  </details>
+                )}
+              </div>
+              {selected && scan.isSuccess && !history.isError && (
+                <p role="status">
+                  {scan.data.cached
+                    ? "نتیجهٔ کمتر از ۳۰ ثانیه پیش نمایش داده شد."
+                    : "بررسی صفحه ذخیره شد."}
+                </p>
               )}
-            </div>
-            {selected && scan.isSuccess && !history.isError && (
-              <p role="status">
-                {scan.data.cached
-                  ? "نتیجهٔ کمتر از ۳۰ ثانیه پیش نمایش داده شد."
-                  : "بررسی صفحه ذخیره شد."}
-              </p>
-            )}
-            {selected && scan.isError && (
-              <p role="alert">
-                بررسی مستقیم ممکن نشد. دسترسی خزنده و نشانی صفحه را بررسی کنید.
-                نتیجهٔ قبلی حفظ شد.
-              </p>
-            )}
-          </article>
-        );
-      })}
+              {selected && scan.isError && (
+                <p role="alert">
+                  بررسی مستقیم ممکن نشد. دسترسی خزنده و نشانی صفحه را بررسی
+                  کنید. نتیجهٔ قبلی حفظ شد.
+                </p>
+              )}
+            </article>
+          );
+        })}
       {filtered.length > limit && (
         <button
           type="button"

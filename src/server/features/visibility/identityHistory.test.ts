@@ -33,6 +33,20 @@ it("distinguishes a matching id, a different id, no evidence, and regressions", 
     b = check(2, "#organization"),
     c = check(3, "#other");
   expect(a.proof?.ids).toEqual([url + "#brand"]);
+  const blog = {
+    ...a,
+    url: url + "blog/",
+    proof: { ...a.proof!, url: url + "blog/" },
+  };
+  expect(track([a, blog]).map((x) => x.state)).toEqual([
+    "consistent",
+    "consistent",
+  ]);
+  expect(
+    track([a, { ...blog, proof: { ...blog.proof, identity: "conflict" } }])[1]
+      .state,
+  ).toBe("open");
+  expect(track([b, blog])[1].state).toBe("open");
   expect(track([a, b])[0].state).toBe("fixed");
   expect(track([a, a])[0].timeline).toHaveLength(1);
   expect(track([a, b, c])[0].state).toBe("returned");

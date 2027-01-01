@@ -48,6 +48,14 @@ it("compares real saved markup, localized metrics and directions without interpr
   expect(compareFinals(make(), make({}, "other.ir")).issue).toBe("site");
   expect(compareFinals(make(), "<script>bad()</script>").issue).toBe("format");
 });
+it("matches the old empty speed heading with the populated speed chapter", () => {
+  const rows = compareFinals(
+    make({ title: "سرعت سایت", level: "missing" }),
+    make({ title: "سرعت سایت و تجربهٔ کاربر" }),
+  ).rows;
+  expect(rows).toHaveLength(1);
+  expect(rows?.[0].kind).toBe("restored");
+});
 it("detects changes to device readings even with the same headline", () => {
   const speed = (v: string) =>
     finalDocument(

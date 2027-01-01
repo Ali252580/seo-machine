@@ -19,6 +19,7 @@ export async function visibility(c: Context) {
   const open =
     known?.filter((x) => x.state === "open" || x.state === "returned").length ??
     0;
+  const shared = known?.filter((x) => x.state === "consistent").length ?? 0;
   const fixed = known?.filter((x) => x.state === "fixed").length ?? 0;
   const identity =
     known?.length && checks
@@ -31,7 +32,8 @@ export async function visibility(c: Context) {
         num(open) +
         " نیازمند بررسی · " +
         num(checks.length - known.length) +
-        " نامشخص"
+        " نامشخص" +
+        (shared ? dot + num(shared) + " صفحه با شناسهٔ یکسان" : "")
       : "";
   const dates =
     known?.map((x) => Date.parse(x.latest.at)).filter(Number.isFinite) ?? [];

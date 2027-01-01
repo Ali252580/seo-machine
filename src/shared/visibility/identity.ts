@@ -44,7 +44,7 @@ export function track(checks: Check[]) {
     group.push(c);
     groups.set(key, group);
   }
-  return Array.from(groups.values(), (items) => {
+  const rows = Array.from(groups.values(), (items) => {
     const ordered = sort(items, (a, b) => Date.parse(b.at) - Date.parse(a.at));
     const timeline = ordered.filter((c, i) => !i || c.at !== ordered[i - 1].at);
     const latest = timeline[0];
@@ -56,6 +56,32 @@ export function track(checks: Check[]) {
       previous,
       timeline,
       state: outcome(latest, previous),
+    } as const;
+  });
+
+  // A consistently referenced, site-owned identifier need not match the draft template.
+  const identified = rows.filter((r) => r.latest.proof?.ids?.length);
+  const first = identified[0]?.latest.proof?.ids?.[0];
+  const shared =
+    first &&
+    identified.length > 1 &&
+    identified.every(
+      ({ latest }) =>
+        latest.proof?.ids?.length === 1 &&
+        latest.proof.ids[0] === first &&
+        first.startsWith(new URL(latest.url).origin + "/#"),
+    )
+      ? identified.length
+      : 0;
+  return rows.map((row) => {
+    const p = row.latest.proof;
+    const sharedCount = shared && p?.ids?.[0] === first ? shared : 0;
+    const consistent =
+      sharedCount > 0 && p?.identity === "valid" && p.idConflict;
+    return {
+      ...row,
+      sharedCount,
+      state: consistent ? "consistent" : row.state,
     } as const;
   });
 }
