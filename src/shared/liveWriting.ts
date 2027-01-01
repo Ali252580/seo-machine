@@ -72,13 +72,15 @@ export function toEditor(
   d: Article,
   plan?: Plan,
   sources: LiveInput["sources"] = [],
+  legacyInline = false,
 ) {
+  const references = new Set<string>();
   const link = (url: string, label: string) =>
     publicUrl.safeParse(url).success
       ? '<a href="' + esc(url) + '">' + esc(label) + "</a>"
       : "";
 
-  return d.blocks
+  const html = d.blocks
     .map(
       (b, i) =>
         b.text
@@ -134,6 +136,10 @@ export function toEditor(
               ? [link(s.url, s.title || new URL(s.url).hostname)]
               : [];
           });
+          if (!legacyInline) {
+            for (const ref of refs) if (ref) references.add(ref);
+            refs.length = 0;
+          }
           for (const id of new Set(b.links)) {
             const item = plan?.links[Number(id.slice(1)) - 1];
             if (/^L[1-8]$/.test(id) && item)
@@ -143,6 +149,16 @@ export function toEditor(
         })(),
     )
     .join("");
+  if (!references.size) return html;
+  const label = plan && !plan.locale.startsWith("fa") ? "Sources" : "منابع";
+  return (
+    html +
+    "<p><strong>" +
+    label +
+    "</strong></p><ul>" +
+    [...references].map((ref) => "<li>" + ref + "</li>").join("") +
+    "</ul>"
+  );
 }
 export function draftHtml(
   d: Article,

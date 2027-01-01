@@ -329,3 +329,57 @@ it("matches translated terms only on pages actually read for the chosen subject"
   ).toBeGreaterThan(0);
   expect(m.relevance("green wall")).toBe(0);
 });
+
+import { cleanWriterHeadings } from "./cleanWriterHeadings";
+it.each([" ", "\n", " · "])(
+  "strips repeated block ID only before the exact heading %j",
+  (sep) => {
+    const input = { plan: defaultPlan };
+    const heading = input.plan.outline[0].heading;
+    const draft = {
+      title: "عنوان",
+      meta: "توضیح",
+      blocks: [
+        {
+          id: input.plan.outline[0].id,
+          claimIds: [],
+          links: [],
+          text: input.plan.outline[0].id + sep + heading + "\nپاسخ",
+        },
+      ],
+    };
+    expect(cleanWriterHeadings(draft, input.plan).blocks[0].text).toBe(
+      heading + "\nپاسخ",
+    );
+    draft.blocks[0].text = "B2 تیتر دیگری\nپاسخ";
+    expect(cleanWriterHeadings(draft, input.plan)).toEqual(draft);
+  },
+);
+
+it("blocks copied evidence and untranslated phrases in Persian without flagging an acronym", async () => {
+  const ctx = await data();
+  const d = structuredClone(sample);
+  d.blocks[0].text = "در منبع آمده است «limited plant diversity»";
+  const issues = writingChecks(d, ctx);
+  expect(
+    issues.some((f) => f.rule === "language" && f.severity === "block"),
+  ).toBe(true);
+  d.blocks[0].text = "نشانگر LCD را در گزارش توصیف کنید.";
+  expect(writingChecks(d, ctx).some((f) => f.rule === "language")).toBe(false);
+  d.blocks[0].text = ctx.sources[0].note =
+    "برای بررسی دقیق به دمای محیط و محل قرارگیری وسایل در خانه توجه کنید.";
+  expect(
+    writingChecks(d, ctx).some(
+      (f) => f.rule === "copy" && f.severity === "block",
+    ),
+  ).toBe(true);
+});
+it("shows each cited page once in the editor, preserving the original per-block evidence", async () => {
+  const input = await data();
+  const d = structuredClone(sample);
+  d.blocks[0].claimIds = ["c1"];
+  const html = toEditor(d, input.plan, input.sources);
+  expect(html.split('href="https://ref.test/0"')).toHaveLength(2);
+  expect(html).toContain("منابع");
+  expect(d.blocks[1].claimIds).toEqual(["c1"]);
+});

@@ -20,21 +20,24 @@ export function WritingVerdict({
             : "در انتظار بازبینی انسانی"}
       </strong>
       <p>
-        {saved.answer.receipts.map((r) => r.model).join(" / ")} · مصرف{" "}
-        {saved.answer.credits} اعتبار
+        مصرف این اجرا · {saved.answer.credits.toLocaleString("fa-IR")} اعتبار
       </p>
       {report.reviews.map((review, i) => (
         <details key={i} open={i === 0}>
           <summary className="cursor-pointer font-semibold">
             {i ? "داور تخصصی" : "منتقد مستقل"} ·{" "}
-            {review.ratings.length === 6
-              ? grade(review.ratings) + " از ۱۰۰"
-              : "ناقص"}
+            {report.findings.some(
+              (f) => f.severity === "block" && f.rule !== "expert",
+            )
+              ? "امتیاز به دلیل ایراد اساسی قابل اتکا نیست"
+              : review.ratings.length === 6
+                ? grade(review.ratings).toLocaleString("fa-IR") + " از ۱۰۰"
+                : "ناقص"}
           </summary>
           {review.ratings.map((r, j) => (
             <div className="py-2 border-b border-base-300" key={j}>
               <b>
-                {r.axis} · {r.score} از ۵
+                {r.axis} · {Number(r.score).toLocaleString("fa-IR")} از ۵
               </b>{" "}
               <span>
                 {r.block} «{r.quote}»

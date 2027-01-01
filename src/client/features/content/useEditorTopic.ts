@@ -1,3 +1,4 @@
+import { isArticleNetworkError } from "./articleChatUtils";
 import type { ExecutionRef } from "./useKeywordExecution";
 import {
   writingProfiles,
@@ -101,6 +102,7 @@ export function useEditorTopic({
     mutationFn: ({ refresh }: { refresh: boolean; key: string }) =>
       queryClient.fetchQuery({
         queryKey: ["articleTopicReview", topic],
+        retry: (count, error) => count < 1 && isArticleNetworkError(error),
         staleTime: refresh ? 0 : 5 * 60 * 1000,
         queryFn: async () => {
           const { topicCoverage: coverage, ...evidence } =

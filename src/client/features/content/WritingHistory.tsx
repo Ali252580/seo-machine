@@ -15,7 +15,7 @@ const phaseNames: Record<string, string> = {
   finished: "پایان",
   paused: "توقف برای بررسی",
   cancelled: "لغو شد",
-  edited: "ویرایش انسانی",
+  edited: "ویرایش دستی",
   reading: "خواندن متن",
   cancel: "درخواست لغو",
 };
@@ -25,6 +25,7 @@ export function WritingHistory({
   editor,
   restore,
   hasReport,
+  pending,
 }: {
   id: string;
   editor: ProjectEditorState;
@@ -35,13 +36,15 @@ export function WritingHistory({
     refs?: LiveInput["sources"],
   ) => void;
   hasReport: boolean;
+  pending: boolean;
 }) {
   const ref = { projectId: editor.projectId, requestId: id } as const;
   const [issue, setIssue] = useState("");
   const [applied, setApplied] = useState("");
   const streaming = useRef(false);
+  const queryKey = ["writing-history", editor.projectId, id] as const;
   const state = useQuery({
-    queryKey: ["writing-history", editor.projectId, id],
+    queryKey,
     queryFn: () => manageWriting({ data: { ...ref, action: "read" } }),
     retry: false,
     refetchInterval: (query) => {
@@ -76,13 +79,16 @@ export function WritingHistory({
         return;
       }
       setIssue("");
-      await state.refetch();
+      await editor.queryClient.cancelQueries({ queryKey, exact: true });
+      editor.queryClient.setQueryData<typeof s>(queryKey, (old) =>
+        old?.ok && old.run.version > s.run.version ? old : s,
+      );
     },
   });
   if (!run)
     return (
       <p role="status">
-        {state.isError || state.data?.ok === false
+        {!pending && (state.isError || state.data?.ok === false)
           ? "وضعیت هنوز در دسترس نیست. از اجرای تکراری خودداری کنید."
           : "در حال دریافت وضعیت…"}
       </p>
@@ -96,7 +102,9 @@ export function WritingHistory({
       editor.content &&
       editor.content !== applied &&
       !run.history.some(
-        (h) => toEditor(h.draft, run.plan, run.references) === editor.content,
+        (h) =>
+          toEditor(h.draft, run.plan, run.references) === editor.content ||
+          toEditor(h.draft, run.plan, run.references, true) === editor.content,
       )
     ) {
       setIssue("ویرایشگر تغییر کرده است. برای حفظ متن، جایگزینی انجام نشد.");
@@ -109,7 +117,10 @@ export function WritingHistory({
   return (
     <div dir="rtl" className="space-y-2 bg-base-200/50 p-3 rounded-lg">
       <p role="status">
-        {run.events.map((e) => phaseNames[e.phase]).join(" ← ")}
+        {run.events
+          .filter((e, i, list) => e.phase !== list[i - 1]?.phase)
+          .map((e) => phaseNames[e.phase])
+          .join(" ← ")}
       </p>
       {run.receipts.length > 0 && (
         <p>
@@ -148,13 +159,14 @@ export function WritingHistory({
       )}
       {latest && run.version > 1 && (
         <p>
-          متای نسخهٔ {run.version} · {latest.draft.meta}
+          متای نسخهٔ {run.version.toLocaleString("fa-IR")} · {latest.draft.meta}
         </p>
       )}
       {latest && result && (
         <details>
           <summary className="cursor-pointer">
-            ویرایش بخش‌ها و بازیابی · نسخهٔ {run.version}
+            ویرایش بخش‌ها و بازیابی · نسخهٔ{" "}
+            {run.version.toLocaleString("fa-IR")}
           </summary>
           <p>
             تغییرها نسخهٔ جدید می‌سازند. نقد پیشین به نسخهٔ جدید منتقل نمی‌شود.

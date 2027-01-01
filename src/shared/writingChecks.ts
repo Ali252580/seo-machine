@@ -1,3 +1,4 @@
+import { checkLanguage } from "./writingLanguage";
 import { checkVoice } from "./writingVoice";
 import { inferIntent, cleanHeading } from "./editorial";
 import type { Article, LiveInput, critique } from "./liveWriting";
@@ -226,6 +227,7 @@ export function writingChecks(
         );
     }
     checkSection();
+    checkLanguage(b, fa, flag);
 
     if (
       i &&
@@ -303,6 +305,7 @@ export function writingChecks(
           line,
           "copy",
           "این عبارت با متن شاهد یکسان است. به زبان خودتان بازنویسی کنید.",
+          true,
         );
       const g = grams(line, 3);
       if (g.size >= 7) {

@@ -132,6 +132,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
           id={runId}
           editor={e}
           hasReport={!!saved}
+          pending={mutation.isPending}
           restore={(json, recovered, recoveredPlan, refs) => {
             try {
               const answer = savedSchema.shape.answer.parse(JSON.parse(json));
@@ -163,7 +164,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             />
           </fieldset>
           <p>
-            نویسنده GPT-5.4 و منتقد GPT-5.4 mini · سقف{" "}
+            نگارش و نقد مستقل · حداکثر{" "}
             {Math.ceil(
               applyBillingMarkupUsd(liveCap) * AUTUMN_SEO_DATA_CREDITS_PER_USD,
             ).toLocaleString("fa-IR")}{" "}
@@ -205,7 +206,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
           >
             {mutation.isPending
               ? "در حال نگارش و داوری…"
-              : "تولید و بررسی مقاله با OpenAI"}
+              : "تولید و بررسی مقاله"}
           </button>
         </>
       ) : null}
@@ -217,7 +218,16 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       </p>
       {saved && report && (
         <>
-          <WritingVerdict saved={saved} content={e.content} />{" "}
+          {e.content && saved.html !== e.content ? (
+            <details>
+              <summary className="cursor-pointer font-semibold">
+                نقد نسخهٔ اولیه · متن ویرایش‌شده جداست
+              </summary>
+              <WritingVerdict saved={saved} content={e.content} />
+            </details>
+          ) : (
+            <WritingVerdict saved={saved} content={e.content} />
+          )}
           {plan && canRequestPatch(runId, key) && (
             <PatchLine
               report={report}
@@ -246,7 +256,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             </p>
           ) : (
             <p>
-              فقط متن تولیدشده با GPT-5.4 و شواهد ذخیره‌شده نقد می‌شود. سقف{" "}
+              متن تولیدشده بر اساس شواهد ذخیره‌شده نقد می‌شود. سقف{" "}
               {Math.ceil(
                 applyBillingMarkupUsd(liveCap) *
                   AUTUMN_SEO_DATA_CREDITS_PER_USD,
@@ -327,10 +337,7 @@ function WritingMode({
               ? "بازبینی پیش‌نویس"
               : "حالت استاندارد"}
       </p>
-      <p>
-        OpenAI · نقد شش‌محوره با شاهد متنی · بدون جست‌وجوی وب یا ارسال خودکار به
-        وردپرس
-      </p>
+      <p>نقد در شش معیار همراه با نمونهٔ متن. مقاله به وردپرس ارسال نمی‌شود.</p>
     </>
   );
 }

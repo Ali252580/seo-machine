@@ -89,13 +89,44 @@ export function ReportDetails({
         </summary>
         {saved.answer.receipts.map((r) => (
           <p key={r.id}>
-            <bdi>{r.model}</bdi> · ورودی {r.input} · خروجی {r.output} · هزینهٔ
-            خام <bdi>{r.usd.toFixed(6)} USD</bdi>
+            <strong>
+              {
+                { write: "نویسنده", critic: "منتقد", specialist: "داور تخصصی" }[
+                  r.role
+                ]
+              }
+            </strong>{" "}
+            · ورودی {r.input.toLocaleString("fa-IR")} · خروجی{" "}
+            {r.output.toLocaleString("fa-IR")} · هزینهٔ خام{" "}
+            <bdi>{r.usd.toFixed(6)} USD</bdi>
           </p>
         ))}
-        <p className="whitespace-pre-line [overflow-wrap:anywhere]">
-          {saved.source}
-        </p>
+        {saved.references?.length ? (
+          <div className="my-3 space-y-2">
+            {saved.references.map((s, i) => (
+              <details key={s.url}>
+                <summary className="cursor-pointer break-words">
+                  <bdi>c{i + 1}</bdi> ·{" "}
+                  <bdi>{new URL(s.url).hostname.replace(/^www\./, "")}</bdi> ·{" "}
+                  {s.proof ? "خوانده‌شده" : "یادداشت دستی"}
+                </summary>
+                <a
+                  className="link link-primary break-words"
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <bdi>{s.title || new URL(s.url).hostname}</bdi>
+                </a>
+                <p dir="auto">{s.note}</p>
+              </details>
+            ))}
+          </div>
+        ) : (
+          <p className="whitespace-pre-line [overflow-wrap:anywhere]">
+            {saved.source}
+          </p>
+        )}
         {report.draft.blocks.map((b) => (
           <div key={b.id}>
             <strong>
