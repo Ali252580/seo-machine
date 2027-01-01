@@ -14,7 +14,7 @@ export function configuredRials(toman?: string) {
   const n = Number(toman);
   return Number.isSafeInteger(n) && valid(n * 10) ? n * 10 : null;
 }
-export async function readNobitex(timeout = 8000) {
+async function readNobitex(timeout = 8000) {
   const response = await fetch(
     "https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls",
     {

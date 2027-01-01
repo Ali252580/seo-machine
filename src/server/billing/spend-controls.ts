@@ -119,7 +119,7 @@ export function clearHold(tx: typeof db, id: string, c: Customer) {
     );
 }
 
-export async function renewHold(id: string, c: Customer, now = new Date()) {
+async function renewHold(id: string, c: Customer, now = new Date()) {
   const [row] = await db
     .update(spendHolds)
     .set({ expires: new Date(now.getTime() + 120 * 60000).toISOString() })

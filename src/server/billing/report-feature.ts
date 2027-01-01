@@ -5,7 +5,7 @@ import { labels } from "@/shared/billingLabels";
 // Speed has its own price but uses the site's audit entitlement. Keep stored receipts unchanged.
 export const serviceKey = () =>
   sql<string>`case when ${u.provider} in ('pagespeed','direct_speed') then 'speed' else ${u.feature} end`;
-export const normalizeSearch = (s: string) =>
+const normalizeSearch = (s: string) =>
   s
     .trim()
     .toLowerCase()

@@ -107,6 +107,7 @@ export const createZarinpalCheckout = createServerFn({ method: "POST" })
     };
   });
 
+/** @public Keep returning FORBIDDEN to older clients using the disabled USDT flow. */
 export const confirmUsdtTopup = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(
