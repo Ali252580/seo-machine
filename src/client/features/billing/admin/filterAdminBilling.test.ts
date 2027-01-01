@@ -55,6 +55,15 @@ describe("admin project search", () => {
       expect(filterAdminBilling(data, term).visibleProjects).toHaveLength(3);
     },
   );
+  it.each([
+    "first.example.com",
+    "https://www.first.example.com/path",
+    "پیش‌فرض",
+  ])("keeps the associated workspace for %s", (q) => {
+    const result = filterAdminBilling(data, q);
+    expect(result.visibleProjects).toHaveLength(1);
+    expect(result.visibleWorkspaces).toHaveLength(1);
+  });
   it("matches the displayed Persian default name", () => {
     expect(
       filterAdminBilling(data, "پیش‌فرض").visibleProjects.map((p) => p.name),

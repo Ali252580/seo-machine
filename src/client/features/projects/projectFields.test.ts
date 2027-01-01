@@ -26,3 +26,29 @@ it("keeps the original name searchable for generated projects", () => {
   for (const text of ["پیش فرض", "Default", "پیش‌فرض"])
     expect(matchesProject({ name: "Default" }, text)).toBe(true);
 });
+it("matches complete Persian spellings of Latin project names and domains", () => {
+  const projects = [
+    { name: "aramax24" },
+    { name: "Website", domain: "chekadbam.com" },
+    { name: "test", domain: "golestan.ir" },
+  ];
+  for (const [i, spellings] of [
+    ["آرامکس", "ارامكس۲۴", "آرامکس 24"],
+    ["چکادبام", "چكاد بام"],
+    ["گلستان"],
+  ].entries()) {
+    for (const q of spellings)
+      expect(projects.filter((p) => matchesProject(p, q))).toEqual([
+        projects[i],
+      ]);
+  }
+  for (const q of [
+    "چکاد",
+    "آرامکس۲۳",
+    "رام",
+    "مثال",
+    "آرامکس.ir",
+    "چکادبام foo",
+  ])
+    expect(projects.some((p) => matchesProject(p, q))).toBe(false);
+});

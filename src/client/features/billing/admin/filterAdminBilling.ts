@@ -16,9 +16,10 @@ export function filterAdminBilling(
     values.join(" ").toLowerCase().includes(searchTerm);
   const workspaceById = new Map(data.workspaces.map((row) => [row.id, row]));
   const nameByEmail = new Map(data.users.map((row) => [row.email, row.name]));
+  const needle = projectQuery(search);
   const projectMatches = new Set(
     data.projects
-      .filter((p) => matches(p.domain, p.name))
+      .filter((p) => matchesProject(p, needle))
       .map((p) => p.organizationId),
   );
   const matchesWorkspaceIdentity = (id: string) => {
@@ -33,7 +34,7 @@ export function filterAdminBilling(
   };
   const matchesWorkspace = (id: string) =>
     projectMatches.has(id) || matchesWorkspaceIdentity(id);
-  const needle = projectQuery(search);
+
   const visibleProjects = data.projects.filter((row) => {
     return (
       matchesProject(row, needle) ||
