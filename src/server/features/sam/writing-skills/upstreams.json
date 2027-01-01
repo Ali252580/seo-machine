@@ -1,0 +1,64 @@
+[
+  {
+    "repository": "coreyhaines31/marketingskills",
+    "revision": "47035bbd89c1b472dc54c011189d234d68e9c234",
+    "license": "MIT",
+    "changedAt": "2027-01-01",
+    "change": "Independent editorial rules, no upstream runtime or prompt imports. Original license included.",
+    "inputs": {
+      "skills/content-strategy/SKILL.md": "475d3c462eaa7475cba34da991f0ecd4596abb2502309c385cd5fd5deb3ba0c9",
+      "skills/copy-editing/SKILL.md": "253b06371fc4d910c9aded8cece9289543cb1819840a346fb4a7ac56f6b814ee",
+      "skills/copywriting/SKILL.md": "209ca5af0bd4ee9564167ceb2d7e30f7a04da9da5a95c6f533a664469475a3c1",
+      "skills/product-marketing/SKILL.md": "8724160ff01c7d3738d5cd4b39ee23bddb23e040cc372d7fffb38c65cb483af0",
+      "LICENSE": "b70d71e24e40fce5da8f4b6f9cd862096a048e433db7f3c8cac5e348e6d34591"
+    }
+  },
+  {
+    "repository": "aaron-he-zhu/aaron-marketing-skills",
+    "revision": "027408c4a0ca0e5c77267ff3f44b61d731c07f38",
+    "license": "Apache-2.0",
+    "changedAt": "2027-01-01",
+    "change": "Independent editorial rules, no upstream runtime or prompt imports. Original license included.",
+    "inputs": {
+      "seo-geo/implement/content-writer/SKILL.md": "55baa0b9584b61ec0e9bcb1a452e6bc67666ca4902711dd00ca127fe4313a771",
+      "seo-geo/tune/content-quality-auditor/SKILL.md": "24d7edeaf3692404b19e3b87d9605a2f9281e9ebe2145591fc4c99e0974de08c",
+      "seo-geo/implement/content-writer/references/content-structure-templates.md": "f37dfd001669a2c35a44fa6be5b34b99c4eb4c38fe71a471a990cf88252f8bd6",
+      "seo-geo/implement/content-writer/references/title-formulas.md": "e9d0d47c2c93dce7e8a04622c7cf7f26dc63116795b4a0feb167e7271fe43f29",
+      "LICENSE": "664cd12e1c315650bf14cb1385359d13d4724ac03940ac10918390ef78e4f5e7"
+    }
+  },
+  {
+    "repository": "flaqai/Awesome_SEO_Writing_Skill",
+    "revision": "7d30056b47534d6d31d93e74d788268a788dac1f",
+    "license": "MIT",
+    "changedAt": "2027-01-01",
+    "change": "Independent editorial rules, no upstream runtime or prompt imports. Original license included.",
+    "inputs": {
+      "writer/SKILL.md": "94c7e60b5c02019026d22b4b921d220a4c703ab752fd6f3f2f9e72e3096f7817",
+      "writer/references/fact-check-and-style.md": "cd7455a4dbbaa302e8dce1129dba5b435926e252e638f47479d99a508ed92a9b",
+      "LICENSE": "25d37666f3031c6762c61ddfc6fd18bb8d3148b2453620bd40b9f13d1e9b7576"
+    }
+  },
+  {
+    "repository": "BlogFactoryHQ/source-backed-blog-writer-skill",
+    "revision": "e1bbd3e62d44537708d2e3744e88f5fcdcc0433a",
+    "license": "CC BY 4.0",
+    "changedAt": "2027-01-01",
+    "change": "Independent editorial rules, no upstream runtime or prompt imports. Original license included.",
+    "inputs": {
+      "source-backed-blog-writer/SKILL.md": "977b6c423fb29a52444c26f3a8de9c0e0ffedb61e1d04ee8aa17a5e1f14d9adb",
+      "LICENSE": "f5b745ef98087f531e719ee8ca6a96809444573ecc7173c6fa68eaad39b3cc3f"
+    }
+  },
+  {
+    "repository": "every-app/open-seo",
+    "revision": "6f936f05de193a8aa8027d373d14ac775d3f3458",
+    "license": "MIT",
+    "changedAt": "2027-01-01",
+    "change": "Independent editorial rules, no upstream runtime or prompt imports. Original license included.",
+    "inputs": {
+      ".agents/skills/keyword-research/SKILL.md": "7a44f502b84b3886196dc421a5a2f05e919968d4decf02cc7e4f2b107e18bcd8",
+      "LICENSE": "c23e0aa0cdc924726993ffc8eb96e5283a7e8aaa7e068f1200277eb6df0f0f06"
+    }
+  }
+]

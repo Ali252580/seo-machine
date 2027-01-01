@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { test, expect, vi, afterEach } from "vitest";
 import { writingChecks } from "@/shared/writingChecks";
-import { axes, liveInput, pilotProject, toEditor } from "@/shared/liveWriting";
+import { axes, liveInput, toEditor } from "@/shared/liveWriting";
 import { compose, type Receipt } from "./live";
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 const data = {
-  projectId: pilotProject,
+  projectId: "a3762430-12dc-4029-a1c8-014ea6fe244c",
   requestId: crypto.randomUUID(),
   title: "test topic",
   keyword: "test",
@@ -114,7 +114,9 @@ test.each(["pass", "misquote", "failure"])(
       });
     }
     expect(result.draft).toEqual(draft);
-    expect(result.verdict).toBe(mode === "pass" ? "revise" : "block");
+    expect(result.verdict).toBe("block");
+    expect(result.findings.some((f) => f.rule === "citation")).toBe(true);
+    if (mode === "pass") expect(result.uncertain).toBe(false);
     expect(receipts).toHaveLength(mode === "failure" ? 1 : 2);
   },
 );
@@ -123,7 +125,7 @@ test("rejects deep without consent and quick without text", () => {
   for (const mode of ["deep", "quick"])
     expect(liveInput.safeParse({ ...data, mode }).success).toBe(false);
 });
-test("comparison must have a decision, attribution, readable paragraphs and real table", () => {
+test("comparison flags missing criteria and weak structure without a forced brand", () => {
   const sample = {
     ...draft,
     title: "مقایسه دو گزینه",
@@ -133,14 +135,7 @@ test("comparison must have a decision, attribution, readable paragraphs and real
   };
   const rules = writingChecks(sample, liveInput.parse(data)).map((f) => f.rule);
   expect(rules).toEqual(
-    expect.arrayContaining([
-      "table",
-      "decision",
-      "length",
-      "meta",
-      "brand",
-      "cliche",
-    ]),
+    expect.arrayContaining(["table", "decision", "length", "meta", "cliche"]),
   );
   sample.blocks[0].text =
     "آرامکس انتخاب کرد\n|معیار|الف|ب|\n|شرح|یک|دو|\n|زمان|پس|پیش|\n|نتیجه|<img>|خیر|";

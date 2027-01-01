@@ -337,7 +337,13 @@ export const researchContentTarget = createServerFn({ method: "POST" })
           })),
       ],
     });
-    const internalLinks = await verifyArticleLinks(candidates, data.keyword);
+    const { attest } =
+      await import("@/server/features/content/writingV2/policy");
+    const internalLinks = await attest(
+      context.projectId,
+      "link",
+      await verifyArticleLinks(candidates, data.keyword),
+    );
     return {
       ...evidence,
       ...(topicCoverage ? { topicCoverage } : {}),

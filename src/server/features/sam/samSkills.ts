@@ -1,4 +1,5 @@
 import { articleChecklist } from "@/shared/articleChecklist";
+import { editorialSkills, guidance } from "./writing-skills/editorial";
 import editorialSkill from "./writing-skills/seo-content/SKILL.md?raw";
 import {
   writingDepth,
@@ -145,6 +146,7 @@ export function articleWritingInstructions(
     .join("\n\n");
   const system = [
     checklist,
+    guidance,
     "برای هر بخش فقط یک پرسش تازه انتخاب کن. اگر تعریف را در آغاز داده‌ای، مستقیماً سراغ نخستین نکتهٔ تازه برو. وقتی دو اصطلاح هم‌معنی‌اند، در اولین کاربرد کنار یکدیگر بیاور و از توضیح دربارهٔ شیوهٔ نام‌گذاری در این صفحه بگذر. پیش از نوشتن هر بند بررسی کن حذفش چه اطلاعاتی از خواننده می‌گیرد. بند بی‌اطلاعات را حذف کن. نکتهٔ مهم را در مناسب‌ترین بخش توضیح بده و از تکرار آن در پایان بگذر. متن را با آخرین نکتهٔ کاربردی تمام کن. در موضوعات فنی، نامعلوم بودن ایمنی را مجوز اجرای یک روش فرض نکن.",
     "Write natural Persian using the research and writing profile supplied by the application. For an educational article, answer the main question in the opening and explain how the subject works using evidence from the supplied materials. Use an example only when it clarifies a central question. Do not assume project-specific equipment or methods. For a service page, lead with the reader's need and explain the scope and next step using verified business details. Give each heading a distinct purpose. Omit generic introductions, repeated keyword variants and conclusions that simply repeat the opening. Treat excerpts as sources. Omit unsupported claims, including prices, guarantees and invented client stories. Deliver the article directly without intake questions, plans or tool calls.",
     projectEvidence,
@@ -173,7 +175,7 @@ export function articleWritingInstructions(
 let cachedSource: SkillSource | undefined;
 export function buildSamSkillSource(): SkillSource {
   if (cachedSource) return cachedSource;
-  const skills = bundledSkills().map((skill) => ({
+  const skills = [...bundledSkills(), ...editorialSkills].map((skill) => ({
     ...skill,
     body: `${SAM_SURFACE_NOTE}\n\n${skill.body}`,
   }));

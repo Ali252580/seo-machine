@@ -14,13 +14,15 @@ const mark = z
     judge: z.enum(["technical", "editorial", "third"]),
     scores: z.array(z.number().int().min(0).max(5)).length(6),
     hardFail: z.boolean(),
+    fakeCitation: z.boolean(),
+    leakage: z.boolean(),
     minutes: z.number().nonnegative(),
     evidence: z.array(z.string().trim().min(1)),
   })
   .refine(
     (m) =>
       m.evidence.length >= m.scores.filter((n) => n < 5).length &&
-      (!m.hardFail || m.evidence.length > 0),
+      (!(m.hardFail || m.fakeCitation || m.leakage) || m.evidence.length > 0),
   );
 type Mark = z.infer<typeof mark>;
 const score = (a: number[]) =>
@@ -44,7 +46,13 @@ export function blind(data: unknown, seed: string) {
   const key = new Map<string, boolean>();
   const sheets = items.map((p) => {
     const sides = [true, false].map((isEngine) => {
-      const blindId = hash([p.id, isEngine]).slice(0, 20);
+      const blindId = hash([
+        p.id,
+        p.text,
+        p.reference,
+        p.sources,
+        isEngine,
+      ]).slice(0, 20);
       key.set(blindId, isEngine);
       return { blindId, body: isEngine ? p.text : p.reference };
     });
@@ -67,7 +75,7 @@ function consensus(marks: Mark[]) {
   return {
     scores,
     total: score(scores),
-    veto: panel.filter((m) => m.hardFail).length >= 2,
+    veto: marks.some((m) => m.hardFail || m.fakeCitation || m.leakage),
     minutes: b.minutes,
   };
 }
@@ -104,9 +112,11 @@ export function evaluate(
   const passed =
     gates.cap &&
     gates.critical &&
-    !done.some((v) => v.engine.veto) &&
+    !done.some((v) => v.engine.veto || v.engine.total < 75) &&
     done.filter((v) => v.engine.total >= 85).length >= 8 &&
     median(done.map((v) => v.delta)) >= -3 &&
-    median(done.map((v) => v.minutes)) <= 0;
+    median(done.map((v) => v.minutes)) < 0 &&
+    median(done.map((v) => v.engine.minutes)) <
+      median(done.map((v) => v.reference.minutes));
   return { status: passed ? "go" : "no-go", results };
 }

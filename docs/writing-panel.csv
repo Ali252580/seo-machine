@@ -1,0 +1,11 @@
+id,locale,intent,topic,baseline,new,human,technical,editorial,status
+WR10-01,fa,troubleshoot,علت آب دادن رادیاتور بعد از هواگیری,,,,,,pending
+WR10-02,fa,troubleshoot,چرا فشار پکیج کم می‌شود؟,,,,,,pending
+WR10-03,fa,troubleshoot,علت سرد بودن بالای رادیاتور,,,,,,pending
+WR10-04,fa,how_to,آماده‌سازی رادیاتور برای زمستان,,,,,,pending
+WR10-05,fa,explain,پکیج دیواری چیست؟,,,,,,pending
+WR10-06,fa,compare,پکیج یا موتورخانه برای ساختمان,,,,,,pending
+WR10-07,fa,list,چک‌لیست سرویس دوره‌ای,,,,,,pending
+WR10-08,fa,service,تعمیر نشتی رادیاتور با پوشش تأییدشده,,,,,,pending
+WR10-09,fa,refresh,بهبود یک صفحهٔ موجود با حفظ متن انسانی,,,,,,pending
+WR10-10,en,explain,What is a roof garden?,,,,,,pending

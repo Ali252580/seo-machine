@@ -1,14 +1,11 @@
+import { PatchLine } from "./PatchLine";
+import { WritingVerdict } from "./WritingVerdict";
+import { EditorialPlan, type Prepared } from "./EditorialPlan";
 import { WritingHistory } from "./WritingHistory";
 import { ReportDetails, restore, savedSchema } from "./ReportDetails";
 import { useState, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import {
-  pilotProject,
-  grade,
-  liveInput,
-  toEditor,
-  liveCap,
-} from "@/shared/liveWriting";
+import { liveInput, toEditor, liveCap } from "@/shared/liveWriting";
 import {
   applyBillingMarkupUsd,
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
@@ -24,31 +21,30 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const [saved, save] = useState(() => restore(key));
   const [source, change] = useState(saved?.source ?? "");
   const [notice, setNotice] = useState("");
-  const options = useWritingOptions();
+  const options = useWritingOptions(e.projectId);
+  const [confirmed, approve] = useState<Prepared>();
+  const prepared =
+    confirmed?.key === e.planKey &&
+    confirmed.plan.revision === String(e.topicReview.submittedAt)
+      ? confirmed
+      : undefined;
+  const [line, selectLine] = useState("B1.0");
+  const [block, index] = line.split(".");
+  const target = { block, line: Number(index) };
+
   const [deep, setDeep] = useState(false);
   const [revisionNote, note] = useState("");
   const [rerun, setRerun] = useState(false);
   const current = useRef(e);
   current.current = e;
-  const sources = parseSourceNotes(source);
-  const input = {
-    projectId: e.projectId,
-    mode: saved ? "quick" : deep ? "deep" : "standard",
-    deepOptIn: deep,
-    existing: saved?.answer.result.draft,
-    title: e.title,
-    keyword: e.keyword,
-    brief: e.brief,
-    sources,
-  };
-  const paused = !!options.data?.paused;
-  const ready =
-    !paused &&
-    source.trim().split("\n").length === 2 &&
-    liveInput.safeParse({
-      ...input,
-      requestId: "00000000-0000-4000-8000-000000000000",
-    }).success;
+  const { plan, sources, input, ready, paused } = prepareRun({
+    saved,
+    e,
+    source,
+    prepared,
+    deep,
+    options,
+  });
   const mutation = useMutation({
     retry: false,
     mutationFn: async (patch: boolean = false) => {
@@ -67,7 +63,9 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
         data: liveInput.parse({
           ...input,
           requestId,
-          ...(patch ? { mode: "patch", parent: runId, revisionNote } : {}),
+          ...(patch
+            ? { mode: "patch", parent: runId, revisionNote, target }
+            : {}),
         }),
       });
     },
@@ -80,8 +78,14 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
         setNotice(answer.error);
         return;
       }
-      const html = toEditor(answer.result.draft);
-      const value = { answer, source, html };
+      const html = toEditor(answer.result.draft, plan, sources);
+      const value = {
+        answer,
+        source: sources.map((s) => s.url + " " + s.note).join("\n"),
+        html,
+        plan,
+        references: sources,
+      };
 
       save(value);
       setRerun(false);
@@ -99,7 +103,9 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       }
       if (
         answer.result.verdict !== "block" &&
-        (!saved || patch) &&
+        !saved &&
+        !patch &&
+        !e.targetPage &&
         !current.current.content &&
         current.current.brief === input.brief &&
         current.current.keyword === input.keyword &&
@@ -111,7 +117,9 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       }
     },
   });
+
   const report = saved?.answer.result;
+  if ((!options.data?.enabled || !e.project) && !saved && !runId) return null;
   return (
     <section
       className="space-y-3 rounded-xl border border-primary/30 bg-base-100 p-4 text-sm leading-7"
@@ -124,13 +132,15 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
           id={runId}
           editor={e}
           hasReport={!!saved}
-          restore={(json, recovered) => {
+          restore={(json, recovered, recoveredPlan, refs) => {
             try {
               const answer = savedSchema.shape.answer.parse(JSON.parse(json));
               const value = {
                 answer,
                 source: recovered,
-                html: toEditor(answer.result.draft),
+                html: toEditor(answer.result.draft, recoveredPlan, refs),
+                plan: recoveredPlan,
+                references: refs,
               };
               save(value);
               change(recovered);
@@ -144,19 +154,14 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       )}
       {!saved ? (
         <>
-          <p>
-            عنوان، عبارت هدف و یادداشت نگارش را در فرم مقاله تکمیل کنید. در هر
-            خط نشانی یک منبع عمومی و سپس خلاصهٔ شاهد را بنویسید. خلاصه‌ها را
-            خودتان بررسی کنید. نشانی‌ها واکشی نمی‌شوند.
-          </p>
-          <textarea
-            className="textarea w-full leading-7"
-            rows={5}
-            aria-label="دو شاهد بررسی‌شده"
-            value={source}
-            disabled={mutation.isPending}
-            onChange={(ev) => change(ev.target.value)}
-          />
+          <fieldset disabled={mutation.isPending} className="min-w-0">
+            <EditorialPlan
+              key={e.projectId + ":" + e.keyword}
+              e={e}
+              prepared={prepared}
+              approve={approve}
+            />
+          </fieldset>
           <p>
             نویسنده GPT-5.4 و منتقد GPT-5.4 mini · سقف{" "}
             {Math.ceil(
@@ -182,11 +187,6 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             </p>
           ) : e.content ? (
             <p>برای حفظ متن، نگارش فقط روی پیش‌نویس خالی انجام می‌شود.</p>
-          ) : !ready ? (
-            <p>
-              یادداشت حداقل ۱۰ نویسه و دو شاهد از دو دامنهٔ مختلف با خلاصهٔ ۲۵
-              تا ۴۸۰ نویسه لازم است.
-            </p>
           ) : null}
           <button
             type="button"
@@ -217,91 +217,21 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       </p>
       {saved && report && (
         <>
-          <strong>
-            نتیجهٔ نقد متن تولیدشده ·{" "}
-            {report.verdict === "block"
-              ? "تأیید مسدود است"
-              : report.verdict === "revise"
-                ? "نیازمند ویرایش"
-                : "در انتظار بازبینی انسانی"}
-          </strong>
-          <p>
-            {saved.answer.receipts.map((r) => r.model).join(" / ")} · مصرف{" "}
-            {saved.answer.credits} اعتبار
-          </p>
-          {report.reviews.map((review, i) => (
-            <details key={i} open={i === 0}>
-              <summary className="cursor-pointer font-semibold">
-                {i ? "داور تخصصی" : "منتقد مستقل"} ·{" "}
-                {review.ratings.length === 6
-                  ? grade(review.ratings) + " از ۱۰۰"
-                  : "ناقص"}
-              </summary>
-              {review.ratings.map((r, j) => (
-                <div className="py-2 border-b border-base-300" key={j}>
-                  <b>
-                    {r.axis} · {r.score} از ۵
-                  </b>{" "}
-                  <span>
-                    {r.block} «{r.quote}»
-                  </span>
-                  <p>{r.reason}</p>
-                </div>
-              ))}
-            </details>
-          ))}
-          {!report.reviews.length && <p>نمرهٔ معتبر شش‌محوره ثبت نشده است.</p>}
-          <p>متای متن تولیدشده · {report.draft.meta}</p>
-          {saved.html !== e.content && (
-            <p>نقد مربوط به نسخهٔ تولیدشده است و متن فعلی با آن تفاوت دارد.</p>
+          <WritingVerdict saved={saved} content={e.content} />{" "}
+          {plan && canRequestPatch(runId, key) && (
+            <PatchLine
+              report={report}
+              plan={plan}
+              line={line}
+              selectLine={selectLine}
+              ready={ready}
+              pending={mutation.isPending}
+              revisionNote={revisionNote}
+              note={note}
+              request={() => mutation.mutate(true)}
+            />
           )}
-          {report.uncertain && (
-            <p>نقد کامل یا قابل تطبیق نیست. بازبینی دستی لازم است.</p>
-          )}
-          {report.findings.map((f, i) => (
-            <div key={i} className="border-s-2 border-warning ps-3">
-              <strong>
-                {f.block} · «{f.quote}»
-              </strong>
-              <p>{f.reason}</p>
-            </div>
-          ))}
-          {canRequestPatch(runId, key) && (
-            <details>
-              <summary className="cursor-pointer">
-                اصلاح پیشنهادی نویسنده و نقد دوباره
-              </summary>
-              <p>
-                یک نوبت برای نسخهٔ اولیه و بدون تغییر بخش قفل‌شده. حداکثر{" "}
-                {Math.ceil(
-                  applyBillingMarkupUsd(liveCap) *
-                    AUTUMN_SEO_DATA_CREDITS_PER_USD,
-                )}{" "}
-                اعتبار. متن فعلی ویرایشگر جایگزین نمی‌شود.
-              </p>
-              <textarea
-                aria-label="راهنمای اصلاح"
-                className="textarea w-full"
-                rows={5}
-                value={revisionNote}
-                maxLength={500}
-                onChange={(ev) => note(ev.target.value)}
-              />
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={
-                  !ready ||
-                  revisionNote.trim().length < 12 ||
-                  mutation.isPending
-                }
-                onClick={() => mutation.mutate(true)}
-              >
-                {mutation.isPending ? "در حال اصلاح…" : "اصلاح و نقد همین نسخه"}
-              </button>
-            </details>
-          )}
-          {!rerun ? (
+          {plan && !rerun ? (
             <button
               type="button"
               className="btn btn-outline btn-sm"
@@ -309,6 +239,11 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             >
               نقد سریع متن تولیدشده
             </button>
+          ) : !plan ? (
+            <p>
+              نسخهٔ قدیمی قابل مشاهده است. برای اجرای جدید طرح را دوباره بررسی
+              کنید.
+            </p>
           ) : (
             <p>
               فقط متن تولیدشده با GPT-5.4 و شواهد ذخیره‌شده نقد می‌شود. سقف{" "}
@@ -343,11 +278,14 @@ function useStoredRunId(key: string) {
   });
 }
 function parseSourceNotes(source: string) {
-  const [one = "", two = ""] = source.trim().split("\n");
-  return [one, two].map((row) => {
-    const [url, ...rest] = row.trim().split(/\s+/);
-    return { url, note: rest.join(" ") };
-  });
+  return source
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((row) => {
+      const [url, ...rest] = row.trim().split(/\s+/);
+      return { url, note: rest.join(" ") };
+    });
 }
 
 function canRequestPatch(runId: string, key: string) {
@@ -357,10 +295,10 @@ function canRequestPatch(runId: string, key: string) {
     return false;
   }
 }
-function useWritingOptions() {
+function useWritingOptions(projectId: string) {
   return useQuery({
-    queryKey: ["writing-options", pilotProject],
-    queryFn: () => writingOptions({ data: { projectId: pilotProject } }),
+    queryKey: ["writing-options", projectId],
+    queryFn: () => writingOptions({ data: { projectId } }),
     retry: false,
   });
 }
@@ -395,4 +333,46 @@ function WritingMode({
       </p>
     </>
   );
+}
+
+function prepareRun({
+  e,
+  saved,
+  source,
+  prepared,
+  deep,
+  options,
+}: {
+  e: ProjectEditorState;
+  saved: ReturnType<typeof restore>;
+  source: string;
+  prepared?: Prepared;
+  deep: boolean;
+  options: ReturnType<typeof useWritingOptions>;
+}) {
+  const sources =
+    saved?.references ?? prepared?.sources ?? parseSourceNotes(source);
+  const plan = saved?.plan ?? prepared?.plan;
+
+  const input = {
+    projectId: e.projectId,
+    mode: saved ? "quick" : deep ? "deep" : "standard",
+    deepOptIn: deep,
+    existing: saved?.answer.result.draft,
+    title: e.title,
+    keyword: e.keyword,
+    brief: e.brief,
+    sources,
+    plan,
+  };
+  const paused = !!options.data?.paused;
+  const ready =
+    !paused &&
+    !!plan &&
+    !!options.data?.enabled &&
+    liveInput.safeParse({
+      ...input,
+      requestId: "00000000-0000-4000-8000-000000000000",
+    }).success;
+  return { plan, sources, input, ready, paused };
 }

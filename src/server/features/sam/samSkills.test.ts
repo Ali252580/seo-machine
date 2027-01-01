@@ -25,6 +25,13 @@ describe("buildSamSkillSource", () => {
       "seo-coach",
       "seo-project-setup",
       "technical-indexability",
+      "editorial-intent",
+      "editorial-outline",
+      "editorial-draft",
+      "editorial-copyedit",
+      "editorial-claim-check",
+      "editorial-seo-review",
+      "editorial-release-gate",
     ]);
 
     const loaded = await source.load("seo-project-setup");

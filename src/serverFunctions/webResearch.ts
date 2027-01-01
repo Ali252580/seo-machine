@@ -141,7 +141,13 @@ export const readArticleReferences = createServerFn({ method: "POST" })
       aliases,
       data.results.find((r) => r.translatedTopic)?.translatedTopic,
     );
-    return { ...result, references, topics };
+    const { attest } =
+      await import("@/server/features/content/writingV2/policy");
+    return {
+      ...result,
+      references: await attest(context.projectId, "source", references),
+      topics,
+    };
   });
 
 export const answerResearchQuestion = createServerFn({ method: "POST" })

@@ -19,7 +19,9 @@ test("T17 balanced panel, third judge and safety veto", () => {
         judge,
         scores: [5, 4, 4, 5, 4, 5],
         hardFail: false,
-        minutes: 15,
+        fakeCitation: false,
+        leakage: false,
+        minutes: p.key.get(v.blindId) ? 14 : 15,
         evidence: ["a", "b", "c"],
       })),
     ),
@@ -27,6 +29,20 @@ test("T17 balanced panel, third judge and safety veto", () => {
   const gates = { cap: true, critical: true, complete: true };
   expect(evaluate(p, votes, gates).results[0]?.engine.total).toBe(89);
   expect(evaluate(p, votes, gates).status).toBe("go");
+  expect(
+    evaluate(
+      p,
+      votes.map((v) => ({ ...v, minutes: 15 })),
+      gates,
+    ).status,
+  ).toBe("no-go");
+  expect(
+    evaluate(
+      p,
+      votes.map((v) => ({ ...v, leakage: p.key.get(v.blindId) })),
+      gates,
+    ).status,
+  ).toBe("no-go");
   const v = votes.find((r) => p.key.get(r.blindId))!;
   v.hardFail = true;
   expect(evaluate(p, votes, gates).status).toBe("pending");

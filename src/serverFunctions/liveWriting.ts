@@ -1,12 +1,11 @@
 import { z } from "zod";
+import {
+  enabled,
+  verifyPlan,
+} from "@/server/features/content/writingV2/policy";
 import { journal } from "@/db/writingJournal";
 import { createServerFn } from "@tanstack/react-start";
-import {
-  article,
-  liveInput,
-  liveCap,
-  pilotProject,
-} from "@/shared/liveWriting";
+import { article, liveInput, liveCap } from "@/shared/liveWriting";
 import { requireProjectContext } from "./middleware";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
@@ -31,16 +30,7 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     requireOrgPermission(context, { integration: ["manage"] });
     const { userId, userEmail, projectId, organizationId } = context;
-    if (
-      projectId !== pilotProject ||
-      data.projectId !== projectId ||
-      context.project.domain
-        ?.toLowerCase()
-        .replace(/^https?:\/\//, "")
-        .split("/")[0]
-        .replace(/^www\./, "") !== "aramax24.ir"
-    )
-      throw new AppError("FORBIDDEN");
+    await requirePilot(context.project, data);
     if ((await getOptionalEnvValue("WRITING_V2_PAUSED")) === "1")
       return {
         error: "نگارش پولی متوقف است. نسخه‌های ثبت‌شده قابل بازیابی هستند.",
@@ -55,6 +45,15 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
       } as const;
     const key = (await getOptionalEnvValue("OPENAI_API_KEY"))?.trim();
     if (!key) return { error: "کلید رسمی OpenAI در دسترس نیست." } as const;
+
+    const { activeEditorial } =
+      await import("@/server/features/sam/writing-skills/editorial");
+    const skills = await activeEditorial();
+    const facts = await confirmedFacts(projectId);
+    if (!readyForService(data.plan?.intent, facts))
+      return {
+        error: "برای صفحهٔ خدمت، محدودهٔ خدمات را در شناخت‌نامه تأیید کنید.",
+      } as const;
     const customer = { userId, userEmail, projectId, organizationId };
     const cap = calculateUsageCharge(liveCap).credits;
     const { monthlyRemaining } = await assertUsageCreditsAvailable(
@@ -64,7 +63,11 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
     const admin = monthlyRemaining === Number.MAX_SAFE_INTEGER;
     const log = journal(context, data.requestId);
     const id = crypto.randomUUID();
-    const start = await log.start(data, id);
+    const start = await log.start(
+      data,
+      id,
+      JSON.stringify([skills.revision, facts.map((r) => [r.key, r.revision])]),
+    );
     if (!start.created)
       return {
         error: "درخواست تکراری است. وضعیت اجرای قبلی را ببینید.",
@@ -94,8 +97,12 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
     let result: Awaited<ReturnType<typeof compose>> | undefined;
     let error = "";
     try {
-      result = await compose(data, key, receipts, log.step, async (receipt) => {
-        await log.checkpoint(id, receipt);
+      result = await compose(data, key, receipts, log.step, {
+        persist: async (receipt) => {
+          await log.checkpoint(id, receipt);
+        },
+        skills: skills.rules,
+        project: { market: context.project.locationCode, facts },
       });
       review = result.reviewCost;
       if (!review && !admin && !receipts.length) await release(id, customer);
@@ -175,7 +182,7 @@ export const manageWriting = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(
     z.strictObject({
-      projectId: z.literal(pilotProject),
+      projectId: z.string().uuid(),
       requestId: z.string().uuid(),
       action: z.union([
         z.literal("read"),
@@ -254,13 +261,12 @@ export const manageWriting = createServerFn({ method: "POST" })
 
 export const writingOptions = createServerFn({ method: "GET" })
   .middleware(requireProjectContext)
-  .validator(z.object({ projectId: z.literal(pilotProject) }))
+  .validator(z.object({ projectId: z.string().uuid() }))
   .handler(async ({ context }) => {
     requireOrgPermission(context, { integration: ["manage"] });
     return {
-      deep:
-        context.projectId === pilotProject &&
-        (await getOptionalEnvValue("WRITING_V2_DEEP")) === "1",
+      enabled: await enabled(context.project),
+      deep: (await getOptionalEnvValue("WRITING_V2_DEEP")) === "1",
       paused: (await getOptionalEnvValue("WRITING_V2_PAUSED")) === "1",
     };
   });
@@ -268,7 +274,7 @@ export const writingEvents = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(
     z.strictObject({
-      projectId: z.literal(pilotProject),
+      projectId: z.string().uuid(),
       requestId: z.string().uuid(),
       cursor: z.number().int().min(0).max(500),
     }),
@@ -323,3 +329,36 @@ export const writingEvents = createServerFn({ method: "POST" })
       },
     });
   });
+
+async function confirmedFacts(projectId: string) {
+  const { getProjectContext } =
+    await import("@/server/features/project-context/services/ProjectContextService");
+  const { reliableSections } = await import("@/shared/siteProfile");
+  const profile = await getProjectContext(projectId);
+  const facts = reliableSections(profile.sections, profile.profile)
+    .filter((r) => r.updatedBy === "user")
+    .map((r) => ({
+      key: r.key,
+      content: r.content.trim().slice(0, 420),
+      revision: String(r.updatedAt),
+    }));
+  return facts;
+}
+function readyForService(
+  intent: string | undefined,
+  facts: Awaited<ReturnType<typeof confirmedFacts>>,
+) {
+  return (
+    intent !== "service" ||
+    facts.some((r) => r.key === "business_overview" && r.content)
+  );
+}
+async function requirePilot(
+  project: Parameters<typeof enabled>[0],
+  data: z.infer<typeof liveInput>,
+) {
+  if (!(await enabled(project)) || !(await verifyPlan(project, data)))
+    throw new AppError("FORBIDDEN");
+  if (data.mode === "patch" && !data.target)
+    throw new AppError("VALIDATION_ERROR");
+}

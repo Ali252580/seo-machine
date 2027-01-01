@@ -2,7 +2,9 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useWritingEvents } from "./useWritingEvents";
 import { useState, useRef } from "react";
 import { manageWriting } from "@/serverFunctions/liveWriting";
-import { pilotProject, toEditor, type Article } from "@/shared/liveWriting";
+import { draftHtml, toEditor, type Article } from "@/shared/liveWriting";
+import type { Plan } from "@/shared/editorial";
+import type { LiveInput } from "@/shared/liveWriting";
 import { writingChecks } from "@/shared/writingChecks";
 import type { ProjectEditorState } from "./useProjectEditor";
 const phaseNames: Record<string, string> = {
@@ -26,10 +28,15 @@ export function WritingHistory({
 }: {
   id: string;
   editor: ProjectEditorState;
-  restore: (json: string, sources: string) => void;
+  restore: (
+    json: string,
+    sources: string,
+    plan?: Plan,
+    refs?: LiveInput["sources"],
+  ) => void;
   hasReport: boolean;
 }) {
-  const ref = { projectId: pilotProject, requestId: id } as const;
+  const ref = { projectId: editor.projectId, requestId: id } as const;
   const [issue, setIssue] = useState("");
   const [applied, setApplied] = useState("");
   const streaming = useRef(false);
@@ -50,6 +57,7 @@ export function WritingHistory({
   });
   const run = state.data?.ok ? state.data.run : null;
   streaming.current = useWritingEvents(
+    editor.projectId,
     id,
     run?.events.length ?? 0,
     !!run && !run.result && !run.cancelled && run.phase !== "paused",
@@ -87,12 +95,14 @@ export function WritingHistory({
     if (
       editor.content &&
       editor.content !== applied &&
-      !run.history.some((h) => toEditor(h.draft) === editor.content)
+      !run.history.some(
+        (h) => toEditor(h.draft, run.plan, run.references) === editor.content,
+      )
     ) {
       setIssue("ویرایشگر تغییر کرده است. برای حفظ متن، جایگزینی انجام نشد.");
       return;
     }
-    const html = toEditor(draft);
+    const html = toEditor(draft, run.plan, run.references);
     editor.setContent(html);
     setApplied(html);
   };
@@ -128,7 +138,7 @@ export function WritingHistory({
         <button
           type="button"
           className="btn btn-sm"
-          onClick={() => restore(result, run.sources)}
+          onClick={() => restore(result, run.sources, run.plan, run.references)}
         >
           بازیابی گزارش بدون اجرای دوباره
         </button>
@@ -222,10 +232,13 @@ export function WritingHistory({
             writingChecks(latest.draft, {
               keyword: run.keyword,
               brief: run.brief,
-              sources: run.sources.split("\n").map((row) => ({
-                url: row.split(" ")[0],
-                note: row.slice(row.indexOf(" ") + 1),
-              })),
+              plan: run.plan,
+              sources:
+                run.references ??
+                run.sources.split("\n").map((row) => ({
+                  url: row.split(" ")[0],
+                  note: row.slice(row.indexOf(" ") + 1),
+                })),
             }).map((f, i) => (
               <p key={i}>
                 {f.block} · {f.reason}
@@ -244,13 +257,11 @@ export function WritingHistory({
             href={
               "data:text/html;charset=utf-8," +
               encodeURIComponent(
-                '<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><body>' +
-                  toEditor(latest.draft) +
-                  "</body></html>",
+                draftHtml(latest.draft, run.plan, run.references),
               )
             }
           >
-            دریافت HTML
+            دریافت HTML پیش‌نویس
           </a>
         </details>
       )}

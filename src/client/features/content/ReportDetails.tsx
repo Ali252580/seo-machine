@@ -1,3 +1,4 @@
+import { planSchema, reference } from "@/shared/editorial";
 import { z } from "zod";
 import { article, assessment, critique } from "@/shared/liveWriting";
 import type { writeReviewedArticle } from "@/serverFunctions/liveWriting";
@@ -5,15 +6,26 @@ type Success = Extract<
   Awaited<ReturnType<typeof writeReviewedArticle>>,
   { result: unknown }
 >;
-type Saved = { answer: Success; source: string; html: string };
+export type Saved = {
+  answer: Success;
+  source: string;
+  html: string;
+  plan?: z.infer<typeof planSchema>;
+  references?: z.infer<typeof reference>[];
+};
 
 export const savedSchema = z.object({
   source: z.string(),
+  plan: planSchema.optional(),
+  references: z.array(reference).optional(),
   html: z.string(),
   answer: z.object({
     credits: z.number(),
     result: critique.extend({
       draft: article,
+      gate: z
+        .enum(["human_review", "expert_review", "blocked", "needs_revision"])
+        .default("needs_revision"),
       uncertain: z.boolean(),
       reviewCost: z.boolean().default(false),
       reviews: z.array(assessment).default([]),

@@ -1,3 +1,5 @@
+import { checkVoice } from "./writingVoice";
+import { inferIntent, cleanHeading } from "./editorial";
 import type { Article, LiveInput, critique } from "./liveWriting";
 import type { z } from "zod";
 type Finding = z.infer<typeof critique>["findings"][number];
@@ -14,7 +16,7 @@ const grams = (s: string, n: number) => {
 };
 export function writingChecks(
   d: Article,
-  context: Pick<LiveInput, "keyword" | "brief" | "sources">,
+  context: Pick<LiveInput, "keyword" | "brief" | "sources" | "plan">,
 ) {
   const findings: Finding[] = [];
   const flag = (
@@ -34,62 +36,201 @@ export function writingChecks(
       });
   };
   const text = d.blocks.map((b) => b.text).join("\n");
-  const comparison = /مقایسه|دو پیشنهاد|دو پیش.فاکتور/.test(
-    d.title + " " + context.brief,
-  );
-  if (d.meta.trim().length < 110 || d.meta.length > 165)
-    flag(
-      "meta",
-      d.meta,
-      "meta",
-      "متا باید در ۱۱۰ تا ۱۶۵ نویسه به مسئله و نتیجهٔ خواننده اشاره کند.",
-    );
-  if (!normalize(text).includes(normalize(context.keyword)))
-    flag(
-      "title",
-      d.title,
-      "keyword",
-      "عبارت هدف در متن به شکل طبیعی نیامده است.",
-    );
-  if (!/آرامکس/.test(text))
-    flag(
-      "title",
-      d.title,
-      "brand",
-      "ارتباط با پروژه را با یک پرسش کاربردی و بدون وعدهٔ خدمات روشن کنید.",
-    );
-  if (
-    comparison &&
-    !/(?:^|\n)(?:\|[^|\n]+\|[^|\n]+\|[^\n]+\|\s*\n){3}\|/u.test(text)
-  )
-    flag(
-      "title",
-      d.title,
-      "table",
-      "جدول مقایسه با ستون معیار، دو گزینه و حداقل سه ردیف لازم است.",
-    );
-  if (
-    comparison &&
-    !/(انتخاب (کرد|می)|برگزید|برمی‌گزی|ترجیح (داد|می)|می‌پذیر|می‌گیرد|رد کرد|کنار گذاشت)/u.test(
-      text,
+  const { plan } = context;
+  const fa = !plan || plan.locale.startsWith("fa");
+  const tokens = (s: string) =>
+    normalize(s)
+      .replace(/نشتی|آبریزی|آب دادن/g, "چکه")
+      .replace(/تعمیرکار|تکنسین/g, "متخصص")
+      .split(" ")
+      .filter(
+        (w) =>
+          w.length >= 3 &&
+          ![
+            "برای",
+            "چگونه",
+            "چیست",
+            "درباره",
+            "است",
+            "های",
+            "the",
+            "and",
+            "what",
+          ].includes(w),
+      );
+  const related = (s: string, q: string) =>
+    !tokens(q).length || tokens(q).some((w) => tokens(s).includes(w));
+  function overview() {
+    const comparison = (plan?.intent ?? inferIntent(d.title)) === "compare";
+    if (
+      d.meta.trim().length < 25 ||
+      d.meta.length > 165 ||
+      !related(d.meta, d.title)
     )
-  )
-    flag(
-      "title",
-      d.title,
-      "decision",
-      "مثال را با انتخاب مشخص و شرط تغییر تصمیم تمام کنید.",
-    );
+      flag(
+        "meta",
+        d.meta,
+        "meta",
+        "مسئله و فایدهٔ متن را در توضیح کوتاه و مرتبط بیاورید.",
+      );
+    if (!related(text, context.keyword))
+      flag(
+        "title",
+        d.title,
+        "topic",
+        "ارتباط پاسخ با نیاز خواننده را بررسی کنید.",
+      );
+    if (!related(d.blocks[0]?.text ?? "", plan?.question || d.title))
+      flag(
+        "B1",
+        d.blocks[0]?.text ?? "",
+        "opening",
+        "پاسخ اصلی را در ابتدای متن بیاورید.",
+      );
+    if (
+      comparison &&
+      (!plan || plan.outline.some((o) => o.format === "table")) &&
+      !/^\|[^|\n]+\|[^|\n]+\|[^\n]+\|$/mu.test(text)
+    )
+      flag(
+        "title",
+        d.title,
+        "table",
+        "گزینه‌ها را با معیارهای مشترک طرح مقایسه کنید.",
+      );
+    if (
+      comparison &&
+      !/انتخاب|ترجیح|اگر|مناسب|بستگی|depending|choose|when|better for/i.test(
+        text,
+      )
+    )
+      flag(
+        "title",
+        d.title,
+        "decision",
+        "شرایط مناسب برای هر گزینه را روشن کنید.",
+      );
+    if (
+      plan &&
+      d.blocks.map((b) => b.id).join() !==
+        ["B1", ...plan.outline.map((o) => o.id)].join()
+    )
+      flag(
+        "title",
+        d.title,
+        "outline",
+        "ترتیب یا شناسهٔ بخش‌ها با طرح تفاوت دارد.",
+        true,
+      );
+    if (
+      /<[^>]*>|https?:|TODO|\{\{|\[placeholder|جای خالی|لینک اینجا|(?:^|\n)#\s/i.test(
+        [d.title, d.meta, text].join("\n"),
+      )
+    )
+      flag(
+        "title",
+        d.title,
+        "placeholder",
+        "پیوند خام، تگ یا جای‌نگهدار را بررسی کنید.",
+        true,
+      );
+    if (
+      /پزشک|بیماری|تشخیص|سرمایه.گذاری|دارو|احتراق|پکیج|رادیاتور|medical|investment|boiler/i.test(
+        d.title + " " + text,
+      )
+    )
+      flag(
+        "title",
+        d.title,
+        "expert",
+        "تأیید متخصص برای این موضوع ثبت نشده است.",
+        true,
+      );
+    if (plan && context.sources.filter((s) => s.proof).length < 3)
+      flag(
+        "title",
+        d.title,
+        "limited",
+        "کمتر از سه صفحهٔ خوانده‌شده داریم. این نسخه فقط پیش‌نویس است.",
+      );
+  }
+  overview();
+  const seen = new Set<string>();
   const prior: { id: string; grams: Set<string> }[] = [];
-  const sourceWords = context.sources.map((s) => grams(s.note, 12));
+  const sourceWords = [
+    ...context.sources.map((s) => s.note),
+    ...(plan?.voice ?? []),
+  ].map((s) => grams(s, 12));
   const headings = new Set<string>();
   for (const [i, b] of d.blocks.entries()) {
     const lines = b.text.trim().split(/\n+/);
     const head = lines[0];
+    const facts = b.claimIds.map((id) =>
+      /^c[1-8]$/.test(id)
+        ? context.sources[Number(id.slice(1)) - 1]
+        : undefined,
+    );
+    function checkSection() {
+      const rule = plan?.outline.find((o) => o.id === b.id);
+      if (
+        facts.some((s) => !s?.proof) ||
+        b.links.some(
+          (id) => !/^L[1-8]$/.test(id) || !plan?.links[Number(id.slice(1)) - 1],
+        )
+      )
+        flag(
+          b.id,
+          head,
+          "citation",
+          "برای این ارجاع، منبع خوانده‌شده یا پیوند تأییدشده نداریم.",
+          true,
+        );
+      if (rule && rule.heading !== head)
+        flag(
+          b.id,
+          head,
+          "changed",
+          "تیتر با طرح تأییدشده متفاوت است.",
+          rule.locked,
+        );
+      if (rule && rule.claimIds.some((id) => !b.claimIds.includes(id)))
+        flag(
+          b.id,
+          head,
+          "evidence",
+          "مدرک تعیین‌شده برای این بخش را بررسی کنید.",
+        );
+      if (
+        i &&
+        (!lines[1] || !related(lines.slice(1).join(" "), rule?.goal || head))
+      )
+        flag(b.id, head, "answer", "پاسخ به این زیرعنوان را بازبینی کنید.");
+      if (i && cleanHeading(head) !== head)
+        flag(
+          b.id,
+          head,
+          "clarify",
+          "پیشنهاد کوتاه‌تر «" + cleanHeading(head) + "»",
+        );
+      if (
+        /(?:بهترین در|تضمین قطعی|صددرصد|مجوز رسمی|سال سابقه|money.back guarantee|guaranteed return|licensed by)/i.test(
+          b.text,
+        )
+      )
+        flag(
+          b.id,
+          head,
+          "brand-proof",
+          "این ادعای تجاری به مدرک تأییدشده نیاز دارد.",
+          true,
+        );
+    }
+    checkSection();
+
     if (
       i &&
       (headings.has(normalize(head)) ||
-        head.length < 9 ||
+        head.length < 3 ||
         /^(مقدمه|نتیجه.گیری|جمع.بندی|سخن پایانی|اول زبان مشترک)$/.test(head))
     )
       flag(
@@ -100,6 +241,25 @@ export function writingChecks(
       );
     headings.add(normalize(head));
     for (const line of lines) {
+      if (normalize(line) && seen.has(normalize(line)))
+        flag(b.id, line, "duplicate", "این سطر یا پرسش پیش‌تر آمده است.");
+      seen.add(normalize(line));
+      for (const number of line.matchAll(
+        /(?:[E][۰-۹0-9]+|[0-9۰-۹]+(?:[./٫٬,][0-9۰-۹]+)*\s*(?:بار|تومان|ریال|٪|%|دلار|bar\b|USD\b))/giu,
+      )) {
+        const exact = facts.some(
+          (s) => s?.proof && s.scope && s.note.includes(number[0]),
+        );
+        flag(
+          b.id,
+          number[0],
+          exact ? "expert" : "technical",
+          exact
+            ? "محدوده و عدد مستند را متخصص بررسی کند."
+            : "عدد یا مدل در مدرک مرتبط ثبت نشده است.",
+          !exact,
+        );
+      }
       if (line.split(/\s+/).length > 65)
         flag(
           b.id,
@@ -107,7 +267,10 @@ export function writingChecks(
           "length",
           "بند بیش از ۶۵ واژه است. آن را در محل تغییر پرسش جدا کنید.",
         );
-      if (/[يك]|(?:^|\s)(?:می|نمی)\s+(?:شود|کن|توان|خواه|ده|گیر)/u.test(line))
+      if (
+        fa &&
+        /[يك]|(?:^|\s)(?:می|نمی)\s+(?:شود|کن|توان|خواه|ده|گیر)/u.test(line)
+      )
         flag(b.id, line, "fa", "نیم‌فاصله و نویسه‌های فارسی را بازبینی کنید.");
       if (
         /بیشتر صاحب.خانه|همه مشتریان|در دنیای امروز|لازم به ذکر|همان.طور که می.دانید|می.باشد/.test(
@@ -121,7 +284,7 @@ export function writingChecks(
           "تعمیم بدون سند یا عبارت قالبی را حذف کنید.",
         );
       if (
-        /(?:باز کن|بچرخان|تنظیم کن|جدا کن|وصل کن|باز کنید).{0,30}(?:شیر گاز|برد|محفظه|مشعل)|(?:شیر گاز|برد پکیج|محفظه احتراق|مشعل).{0,32}(?:باز کن|بچرخان|تنظیم کن|جدا کن|وصل کن)|\d+\s*(بار|تومان)|[۰-۹]+\s*(بار|تومان)|ضمانت قطعی|تضمین رتبه|صددرصد|https?:|<[^>]+>|[0۰][9۹][۰-۹0-9]{9}/i.test(
+        /(?:باز کن|بچرخان|تنظیم کن|جدا کن|وصل کن|باز کنید).{0,30}(?:شیر گاز|برد|محفظه|مشعل)|(?:شیر گاز|برد پکیج|محفظه احتراق|مشعل).{0,32}(?:باز کن|بچرخان|تنظیم کن|جدا کن|وصل کن)|(?:open|adjust|disconnect).{0,25}(?:gas valve|burner)|ضمانت قطعی|تضمین رتبه|صددرصد|https?:|<[^>]+>|[0۰][9۹][۰-۹0-9]{9}/i.test(
           line,
         )
       )
@@ -134,10 +297,7 @@ export function writingChecks(
         );
       if (normalize(line).split(normalize(context.keyword)).length > 3)
         flag(b.id, line, "stuffing", "تکرار عبارت هدف را کاهش دهید.");
-      if (
-        !/ایمنی|خطر/.test(line) &&
-        [...grams(line, 12)].some((g) => sourceWords.some((s) => s.has(g)))
-      )
+      if ([...grams(line, 12)].some((g) => sourceWords.some((s) => s.has(g))))
         flag(
           b.id,
           line,
@@ -163,6 +323,21 @@ export function writingChecks(
       }
     }
   }
+  checkClaims(d, text, flag);
+  if (fa) checkVoice(d, context.keyword, text, flag);
+  return findings;
+}
+function checkClaims(
+  d: Article,
+  text: string,
+  flag: (
+    block: string,
+    quote: string,
+    rule: string,
+    reason: string,
+    hard?: boolean,
+  ) => void,
+) {
   const promises = d.blocks.filter((b) => /\|[^\n]*ت[اأ]یید/.test(b.text));
   const nonTable = text
     .split("\n")
@@ -192,7 +367,7 @@ export function writingChecks(
         "فاعل جمله و معیار تصمیم را مشخص کنید. ارجاع مبهم را حذف کنید.",
       );
     const unsafe = b.text.match(
-      /(?:E[0-9۰-۹]+|[0-9۰-۹]+(?:[./٫][0-9۰-۹]+)?\s*(?:بار|تومان|ریال))|(?:پکیج|دستگاه).{0,26}(?:باز کنید|ریست کنید|تنظیم کنید)/iu,
+      /(?:پکیج|دستگاه).{0,26}(?:باز کنید|ریست کنید|تنظیم کنید)/iu,
     );
     if (unsafe)
       flag(
@@ -201,57 +376,6 @@ export function writingChecks(
         "technical",
         "ادعای عددی یا فنی به مدرک متناسب با مدل و بازبینی متخصص نیاز دارد.",
         true,
-      );
-  }
-  checkVoice(d, context.keyword, text, flag);
-  return findings;
-}
-function checkVoice(
-  d: Article,
-  keyword: string,
-  text: string,
-  flag: (b: string, q: string, r: string, m: string) => void,
-) {
-  const opening = new Map<string, number>();
-  for (const block of d.blocks) {
-    for (const sentence of block.text.split(/[.!؟\n؛]+/u)) {
-      const tokens = normalize(sentence).split(" ");
-      if (tokens.length < 6) continue;
-      const phrase = tokens.slice(0, 2).join(" ");
-      const count = (opening.get(phrase) ?? 0) + 1;
-      opening.set(phrase, count);
-      if (count >= 3)
-        flag(
-          block.id,
-          sentence.trim(),
-          "anaphora",
-          "چند جمله با «" +
-            phrase +
-            "» شروع شده‌اند. فاعل تکراری را حذف کنید یا پرسش مستقیم بنویسید.",
-        );
-    }
-    for (const line of block.text.split("\n")) {
-      if (/سلام/.test(line) && normalize(line).includes(normalize(keyword)))
-        flag(
-          block.id,
-          line,
-          "message",
-          "عبارت سئو در پیام استعلام طبیعی نیست. فقط اطلاعاتی را بخواهید که به تصمیم کمک می‌کند.",
-        );
-    }
-  }
-  for (const word of normalize(d.meta).split(" ")) {
-    if (
-      word.length >= 4 &&
-      text.split(word).length > 9 &&
-      text.includes(word + " باید") &&
-      !normalize(d.title).includes(word)
-    )
-      flag(
-        "meta",
-        d.meta,
-        "persona",
-        "نام شخصیت مثال جایی در شرح متا ندارد. فایدهٔ واقعی خواننده را بنویسید.",
       );
   }
 }

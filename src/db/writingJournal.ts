@@ -3,6 +3,7 @@ import { getDatabaseProvider } from "./provider";
 import { pgDb } from "@/db/pg/client";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { planSchema, reference } from "@/shared/editorial";
 import { article, type LiveInput } from "@/shared/liveWriting";
 type Access = { organizationId: string; projectId: string; userId: string };
 const revision = z.object({
@@ -35,6 +36,9 @@ const payload = z.object({
   history: z.array(revision),
   events: z.array(z.object({ phase: z.string(), at: z.string() })),
   result: z.string().optional(),
+  plan: planSchema.optional(),
+  references: z.array(reference).optional(),
+  skills: z.string().optional(),
   sources: z.string(),
   title: z.string(),
   keyword: z.string(),
@@ -69,6 +73,7 @@ export function journal(a: Access, id: string) {
     action?: (run: Run) => void,
     initial?: LiveInput,
     execution?: string,
+    skills?: string,
   ) {
     if (initial) await setup();
     return pgDb.transaction(async (t) => {
@@ -88,7 +93,10 @@ export function journal(a: Access, id: string) {
           cancelled: false,
           history: [],
           events: [{ phase: "reserved", at: now() }],
-          policy: "openai-responses-2.1",
+          policy: "openai-responses-2.2",
+          skills,
+          plan: initial.plan,
+          references: initial.sources,
           title: initial.title,
           keyword: initial.keyword,
           brief: initial.brief,
@@ -118,8 +126,8 @@ export function journal(a: Access, id: string) {
     });
   }
   return {
-    start: (input: LiveInput, execution: string) =>
-      transact(undefined, input, execution),
+    start: (input: LiveInput, execution: string, skills?: string) =>
+      transact(undefined, input, execution, skills),
     checkpoint: (execution: string, value: z.infer<typeof receipt>) =>
       transact((r) => {
         if (execution !== r.execution || r.settlement !== "pending")
@@ -153,7 +161,13 @@ export function journal(a: Access, id: string) {
           !run.result ||
           run.version !== 1 ||
           !latest ||
-          latest.locked.length ||
+          (input.target
+            ? latest.locked.includes(input.target.block)
+            : !!latest.locked.length) ||
+          fingerprint(run.plan ?? null) !== fingerprint(input.plan ?? null) ||
+          (run.references &&
+            fingerprint(run.references) !== fingerprint(input.sources)) ||
+          run.brief !== input.brief ||
           fingerprint(latest.draft) !== fingerprint(input.existing) ||
           run.title !== input.title ||
           run.keyword !== input.keyword ||
@@ -193,7 +207,13 @@ export function journal(a: Access, id: string) {
         r.phase = r.cancelled ? "cancelled" : phase;
         r.events.push({ phase: r.phase, at: now() });
         if (draft && !r.history.length) {
-          r.history.push({ draft, locked: [], author: a.userId, at: now() });
+          r.history.push({
+            draft,
+            locked:
+              r.plan?.outline.filter((o) => o.locked).map((o) => o.id) ?? [],
+            author: a.userId,
+            at: now(),
+          });
           r.version = 1;
         }
         if (result && !r.cancelled) {

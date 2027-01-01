@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { writingEvents } from "@/serverFunctions/liveWriting";
-import { pilotProject } from "@/shared/liveWriting";
+
 import { eventCursor } from "@/shared/writingEvents";
 export function useWritingEvents(
+  projectId: string,
   id: string,
   cursor: number,
   active: boolean,
@@ -16,7 +17,7 @@ export function useWritingEvents(
       let last = cursor;
       for (let attempt = 0; attempt < 9 && !abort.signal.aborted; attempt++) {
         const res = await writingEvents({
-          data: { projectId: pilotProject, requestId: id, cursor: last },
+          data: { projectId, requestId: id, cursor: last },
           signal: abort.signal,
         });
         if (
@@ -66,6 +67,6 @@ export function useWritingEvents(
       abort.abort();
       setStreaming(false);
     };
-  }, [active, cursor, id, refresh]);
+  }, [active, cursor, id, refresh, projectId]);
   return streaming;
 }
