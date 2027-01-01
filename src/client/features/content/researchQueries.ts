@@ -41,8 +41,11 @@ export async function studySources(
   projectId: string,
   keyword: string,
   items: Search["items"],
-  selected: string[] = [],
+  choices: string[] | { selected: string[]; translatedTopic?: string } = [],
 ) {
+  const { selected, translatedTopic } = Array.isArray(choices)
+    ? { selected: choices, translatedTopic: undefined }
+    : choices;
   const results = items
     .filter((r) => r.url.length <= 2048)
     .slice(0, 20)
@@ -55,13 +58,19 @@ export async function studySources(
       description: (r.description ?? "").slice(0, 400),
     }));
   return client.fetchQuery({
-    queryKey: [...key(projectId, keyword), "reading", selected, results],
+    queryKey: [
+      ...key(projectId, keyword),
+      "reading",
+      selected,
+      results,
+      translatedTopic,
+    ],
     staleTime: fresh,
     gcTime: fresh,
     retry: false,
     queryFn: () =>
       readArticleReferences({
-        data: { projectId, keyword, selected, results },
+        data: { projectId, keyword, selected, results, translatedTopic },
       }),
   });
 }

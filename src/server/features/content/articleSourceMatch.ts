@@ -2,6 +2,7 @@ import { editorialTerms } from "./editorialTerms";
 import { normalizeTopicText } from "@/shared/contentClusters";
 export type SourceInput = {
   keyword: string;
+  translatedTopic?: string;
   selected: string[];
   competitors?: string[];
   deep?: boolean;
@@ -62,7 +63,10 @@ export function articleMatchers(domain: string, data: SourceInput) {
   const tokens = [...new Set(words(data.keyword))];
   const aliases = editorialTerms(domain, data.keyword);
   const translations = [
-    ...new Set(data.results.flatMap((r) => words(r.translatedTopic ?? ""))),
+    ...new Set([
+      ...words(data.translatedTopic ?? ""),
+      ...data.results.flatMap((r) => words(r.translatedTopic ?? "")),
+    ]),
   ].slice(0, 8);
   const internationalMatch = (s: string) => {
     const text = new Set(words(s).map(stem));

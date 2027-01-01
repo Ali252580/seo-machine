@@ -53,3 +53,26 @@ it("does not reuse partial, stale or cross-project pillar research", () => {
   expect(recentStudy(c, "a", "روف گاردن")).toBeUndefined();
   c.clear();
 });
+
+it("separates manually translated topics in the reading cache", async () => {
+  const client = new QueryClient();
+  const selected = ["https://example.org/roof"];
+  await studySources(client, "a", "بام", [], {
+    selected,
+    translatedTopic: "green roof",
+  });
+  await studySources(client, "a", "بام", [], {
+    selected,
+    translatedTopic: "roof gardens",
+  });
+  expect(calls.read).toHaveBeenLastCalledWith({
+    data: {
+      projectId: "a",
+      keyword: "بام",
+      selected,
+      translatedTopic: "roof gardens",
+      results: [],
+    },
+  });
+  client.clear();
+});

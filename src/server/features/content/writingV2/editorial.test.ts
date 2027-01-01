@@ -299,3 +299,33 @@ it("unknown claims and misbound internal links stop approval", async () => {
     ),
   ).toBe(true);
 });
+
+it("allows both production pilots only on their bound domains and respects explicit overrides", () => {
+  const sites = [
+    {
+      ...a,
+      id: "890d5e25-dc9f-44ef-a41c-f05a2f33855f",
+      domain: "chekadbam.com",
+    },
+    { ...a, id: "d45ce6fa-4ebb-473b-b54d-da7eafbd6fd3", domain: "aramax24.ir" },
+  ];
+  for (const project of sites) {
+    expect(allowed(project)).toBe(true);
+    expect(allowed({ ...project, domain: "example.org" })).toBe(false);
+    expect(allowed(project, "{}")).toBe(false);
+  }
+});
+it("matches translated terms only on pages actually read for the chosen subject", async () => {
+  const { articleMatchers } = await import("../articleSourceMatch");
+  const m = articleMatchers("", {
+    keyword: "بام سبز",
+    selected: [],
+    results: [],
+    deep: true,
+    translatedTopic: "green roof",
+  });
+  expect(
+    m.relevance("Green roofs can include different growing media."),
+  ).toBeGreaterThan(0);
+  expect(m.relevance("green wall")).toBe(0);
+});

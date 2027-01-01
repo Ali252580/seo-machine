@@ -4,6 +4,7 @@ import type { LiveInput } from "@/shared/liveWriting";
 import type { EnsuredProject } from "@/middleware/ensure-user/types";
 import { z } from "zod";
 export const defaultPilots = {
+  "890d5e25-dc9f-44ef-a41c-f05a2f33855f": "chekadbam.com",
   "d45ce6fa-4ebb-473b-b54d-da7eafbd6fd3": "aramax24.ir",
 };
 const host = (domain: string | null) => {

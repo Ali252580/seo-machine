@@ -98,6 +98,7 @@ export const readArticleReferences = createServerFn({ method: "POST" })
       projectId: z.string().min(1),
       keyword: z.string().trim().min(2).max(100),
       selected: z.array(z.string().url().max(2048)).max(3),
+      translatedTopic: z.string().trim().max(90).optional(),
       results: z
         .array(
           z.object({
