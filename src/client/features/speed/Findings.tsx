@@ -181,9 +181,16 @@ export function Findings({ focus, ...view }: { focus?: string } & View) {
     (a) => open(a) && !lab.findings.some((f) => f.id === a.speed.finding),
   );
   return (
-    <section className="sp-issues">
+    <section
+      id="speed-findings"
+      tabIndex={-1}
+      aria-labelledby="speed-findings-title"
+      className="sp-issues scroll-mt-4 focus-visible:outline-primary"
+    >
       <header>
-        <h3>مشکلات قابل پیگیری</h3>
+        <h3 id="speed-findings-title">
+          {groups.length ? "علت کندی و راهکارها" : "نتیجهٔ بررسی صفحه"}
+        </h3>
         <div className="sp-page">
           <span>{deviceName(lab.device)}</span>
           <bdi dir="ltr" title={lab.url}>
@@ -237,7 +244,7 @@ export function Findings({ focus, ...view }: { focus?: string } & View) {
               a.speed.finding,
             )}
           >
-            شاهد اولیه
+            نتیجهٔ اولیه
           </a>
           <TaskActions task={a} manage={r.canManage} send={send} busy={busy} />
         </div>

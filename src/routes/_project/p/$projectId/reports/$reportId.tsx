@@ -246,8 +246,16 @@ function ReportDetailPage() {
         }
       >
         <div className="flex flex-wrap gap-1.5 items-center *:grow @[43rem]:shrink-0 max-w-full">
+          <a
+            href={`/r/${report.id}`}
+            className="btn btn-primary min-h-11 sm:hidden"
+            target="_blank"
+            rel="noreferrer"
+          >
+            مطالعه <ExternalLink size={16} aria-hidden />
+          </a>
           <button
-            className="btn btn-primary min-h-11 gap-2"
+            className="btn min-h-11 gap-2 sm:btn-primary"
             onClick={exportPdf}
             aria-label="خروجی PDF"
           >
@@ -267,7 +275,7 @@ function ReportDetailPage() {
             </button>
           )}
           <button
-            className={headerAction}
+            className={headerAction + " max-sm:hidden"}
             aria-label="تمام‌صفحه"
             title="تمام‌صفحه"
             onClick={() => setExpanded(true)}
@@ -292,6 +300,18 @@ function ReportDetailPage() {
                     <ExternalLink className="size-4" />
                     باز کردن در زبانهٔ جدید
                   </a>
+                </li>
+                <li className="sm:hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      setExpanded(true);
+                    }}
+                  >
+                    <Maximize2 size={16} aria-hidden />
+                    تمام‌صفحه
+                  </button>
                 </li>
                 <li role="separator" className="mx-1 my-1 h-px bg-base-300" />
                 <li>

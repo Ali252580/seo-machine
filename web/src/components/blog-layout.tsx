@@ -17,7 +17,10 @@ export function BlogLayout({ children }: { children: ReactNode }) {
             to="/"
             className="shrink-0 text-base font-semibold text-neutral-950 transition-opacity hover:opacity-80"
           >
-            OpenSEO
+            <span dir="ltr" className="inline-flex items-center gap-2 whitespace-nowrap font-bold tracking-tight">
+              <img width="26" height="26" alt="" src="/mark.svg" />
+              SEO Machine
+            </span>
           </Link>
 
           <nav

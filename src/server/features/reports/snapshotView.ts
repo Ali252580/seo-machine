@@ -1,3 +1,4 @@
+import { brandPaths } from "@/shared/brandMark";
 import { reportPageLink } from "./reportPageLink";
 import { load } from "cheerio";
 import finalCss from "./finalView.css?raw";
@@ -72,7 +73,7 @@ export function snapshotView(html: string, trends?: Trends | null) {
         `/* ${license} */@font-face{font-family:Vazirmatn;src:url(data:font/woff2;base64,${font}) format("woff2");font-weight:100 900;font-display:swap}${finalCss}`,
       );
     $("header").prepend(
-      '<div class="brand" dir="ltr"><span>SM</span> SEO Machine</div>',
+      `<div class="brand" dir="ltr"><svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor" aria-hidden="true">${brandPaths.map((d) => `<path d="${d}"/>`).join("")}</svg> SEO Machine</div>`,
     );
     $("header > small").appendTo("header");
     $("main>h2").last().attr("id", "sections");

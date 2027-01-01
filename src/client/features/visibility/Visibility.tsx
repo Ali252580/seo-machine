@@ -123,12 +123,10 @@ export function Visibility({ projectId }: { projectId: string }) {
             />
           ) : (
             <section className="bg-base-200 rounded-xl p-5">
-              <h2 className="text-lg font-bold">
-                شناسایی برند هنوز بررسی نشده است
-              </h2>
+              <h2 className="text-lg font-bold">تأیید اطلاعات برند</h2>
               <p>
                 {profile.data.manage
-                  ? "برای شروع، پیشنهاد برند را در بالای صفحه بررسی و تأیید کنید."
+                  ? "پیشنهاد برند را بررسی و تأیید کنید تا بررسی سایت فعال شود."
                   : "پس از تأیید اطلاعات برند توسط مدیر پروژه، امکان بررسی فراهم می‌شود."}
               </p>
             </section>
@@ -199,11 +197,27 @@ function Workspace({
   };
   return (
     <>
-      {preview.isError || record.isError || audit.isError ? (
+      {(preview.isError || record.isError) && (
+        <div role="alert" className="flex items-center flex-wrap gap-2">
+          <p>گزارش برند دریافت نشد.</p>
+          <button
+            type="button"
+            className="btn btn-outline min-h-11"
+            disabled={preview.isFetching || record.isFetching}
+            onClick={() => {
+              if (preview.isError) void preview.refetch();
+              if (record.isError && selected) void record.refetch();
+            }}
+          >
+            دریافت دوباره
+          </button>
+        </div>
+      )}
+      {audit.isError && (
         <p role="alert">
-          ممیزی در دسترس نیست. دسترسی، نسخهٔ برند و وضعیت سرویس را بررسی کنید.
+          بررسی انجام نشد. دسترسی پروژه و نسخهٔ تأییدشدهٔ برند را بررسی کنید.
         </p>
-      ) : null}
+      )}
       {report && (
         <>
           {(report.profile !== profile.id || selected !== previous[0]?.id) && (
@@ -257,7 +271,9 @@ function Workspace({
           )}
           {report.conflicts.length > 0 && (
             <p role="alert">
-              تعارض شناسهٔ @id · شناسهٔ موجود را پیش از ساخت Schema یکسان کنید.
+              برای برند چند شناسهٔ متفاوت پیدا شد. پیش از ساخت دادهٔ
+              ساختاریافته، مقدار <bdi dir="ltr">@id</bdi> برند را در صفحات سایت
+              یکسان کنید.
             </p>
           )}
           {report.profile === profile.id && data.manage && (
@@ -268,6 +284,12 @@ function Workspace({
             />
           )}
           <AccessHelp report={report} />
+          <a
+            className="btn btn-outline min-h-11"
+            href={"/p/" + encodeURIComponent(projectId) + "/reports#final-seo"}
+          >
+            گزارش نهایی سئو
+          </a>
           <Findings
             initialAgent={focus?.id === selected ? focus?.agent : undefined}
             key={

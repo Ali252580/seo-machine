@@ -1,3 +1,4 @@
+import { reportKind } from "./reportLabels";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { FileText, Trash2 } from "lucide-react";
@@ -20,24 +21,29 @@ export function ReportsList({
   onDelete: (report: ReportListItem) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [kind, setKind] = useState("");
   if (!reports.length)
     return (
       <section className="space-y-3 rounded-box border border-dashed border-base-300 p-6 text-center">
         <FileText className="mx-auto size-8 text-primary" aria-hidden="true" />
         <h2 className="text-lg font-semibold">هنوز گزارشی ذخیره نشده است</h2>
-        <p className="mx-auto max-w-lg text-sm leading-7 text-base-content/70">
-          هنوز گزارشی ندارید. اولین گزارش را از بخش بالا بسازید.
-        </p>
       </section>
     );
-  const visible = reports.filter((report) =>
-    matchesFilter(
-      query,
-      report.title,
-      formatCreatedBy(report),
-      report.templateName ?? "",
-      report.skill ?? "",
-    ),
+  const kinds: string[] = Array.from(
+    new Set(reports.map((r) => reportKind(r.skill))),
+  );
+  const filter = kinds.includes(kind) ? kind : "";
+  const visible = reports.filter(
+    (report) =>
+      (!filter || reportKind(report.skill) === filter) &&
+      matchesFilter(
+        query,
+        report.title,
+        formatCreatedBy(report),
+        report.templateName ?? "",
+        reportKind(report.skill),
+        report.skill ?? "",
+      ),
   );
   return (
     <section
@@ -58,6 +64,37 @@ export function ReportsList({
           onChange={setQuery}
         />
       </div>
+      {kinds.length > 1 && (
+        <div
+          role="group"
+          aria-label="نوع گزارش"
+          className="flex flex-wrap gap-1 border-b border-base-300 py-2 px-3"
+        >
+          {["", ...kinds].map((label) => (
+            <button
+              type="button"
+              className={
+                "btn min-h-11 btn-sm " +
+                (filter === label ? "btn-primary" : "btn-ghost")
+              }
+              key={label}
+              aria-label={
+                label === "عملکرد جست‌وجوی گوگل" ? "سرچ کنسول" : label || "همه"
+              }
+              aria-pressed={filter === label}
+              onClick={() => setKind(label)}
+            >
+              {label === "گزارش نهایی سئو"
+                ? "نهایی"
+                : label === "عملکرد جست‌وجوی گوگل"
+                  ? "سرچ کنسول"
+                  : label
+                    ? "سایر"
+                    : "همه"}
+            </button>
+          ))}
+        </div>
+      )}
       {visible.length ? (
         <ul className="divide-y divide-base-300">
           {visible.map((report) => (
@@ -127,7 +164,17 @@ export function ReportsList({
         </ul>
       ) : (
         <div className="px-4 py-8 text-center text-sm">
-          گزارشی با این مشخصات پیدا نشد.
+          گزارشی با این مشخصات پیدا نشد.{" "}
+          <button
+            className="btn min-h-11 btn-ghost text-primary"
+            type="button"
+            onClick={() => {
+              setKind("");
+              setQuery("");
+            }}
+          >
+            پاک کردن فیلترها
+          </button>
         </div>
       )}
       {reports.length === REPORT_APP_LIST_LIMIT && (

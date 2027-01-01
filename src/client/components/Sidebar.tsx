@@ -1,3 +1,4 @@
+import { Brand } from "@/client/components/BrandMark";
 import { useVisibility } from "@/client/features/visibility/useVisibility";
 import { useRestrictions } from "@/client/features/auth/AccountGate";
 import { allowedPath } from "@/shared/accountAccess";
@@ -123,12 +124,7 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
           onClick={onNavigate}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-base-content"
         >
-          <img
-            src="/seo-machine-logo.svg"
-            alt=""
-            className="size-7 rounded-lg"
-          />
-          <span dir="ltr">SEO Machine</span>
+          <Brand />
         </Link>
         {onClose ? (
           <button

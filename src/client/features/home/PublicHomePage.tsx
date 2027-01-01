@@ -1,3 +1,4 @@
+import { Brand as BrandLockup } from "../../components/BrandMark";
 import { GradientText, Squares } from "../../../../web/src/react-bits";
 import { useRef } from "react";
 import {
@@ -87,8 +88,7 @@ const questions = [
 function Brand() {
   return (
     <a className="seo-brand" href="/" aria-label="SEO Machine، صفحهٔ اصلی">
-      <img src="/seo-machine-logo.svg" alt="" width="32" height="32" />
-      <span dir="ltr">SEO Machine</span>
+      <BrandLockup />
     </a>
   );
 }

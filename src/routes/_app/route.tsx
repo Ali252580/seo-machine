@@ -1,3 +1,4 @@
+import { BrandMark } from "@/client/components/BrandMark";
 import { ArrowLeft } from "lucide-react";
 import { Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
@@ -41,13 +42,7 @@ function AppRouteLayout() {
       >
         <header className="admin-topbar">
           <div className="flex flex-wrap items-center gap-2 whitespace-nowrap text-sm sm:text-base">
-            <span
-              className="grid size-8 shrink-0 place-items-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-950 text-xs text-white font-bold tracking-tight"
-              dir="ltr"
-              aria-hidden
-            >
-              SM
-            </span>
+            <BrandMark size={30} />
             <strong dir="ltr" className="hidden min-[420px]:inline">
               SEO Machine
             </strong>

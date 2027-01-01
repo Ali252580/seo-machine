@@ -71,14 +71,8 @@ header bdi {
   gap: 9px;
   font-weight: 650;
 }
-.brand span {
-  background: #fff;
-  color: #153668;
-  font: 700 14px/34px Arial;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  border-radius: 10px;
+.brand svg {
+  flex: none;
 }
 .numbers {
   display: grid;
@@ -281,10 +275,9 @@ footer {
     position: static;
     font-size: 14px;
   }
-  .brand span {
-    width: 28px;
-    line-height: 28px;
-    font-size: 12px;
+  .brand svg {
+    width: 26px;
+    height: 26px;
   }
   .numbers {
     grid-template-columns: repeat(2, minmax(0, 1fr));

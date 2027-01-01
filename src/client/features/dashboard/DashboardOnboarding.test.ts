@@ -71,3 +71,14 @@ describe("dashboard onboarding visibility", () => {
     ).toBe("");
   });
 });
+
+it("keeps single-site and solo workspaces out of required progress", () => {
+  const markup = renderChecklist({
+    ...fresh,
+    domain: "example.org",
+    competitorClickedAt: "2026-11-20",
+    gsc: { connected: true, siteUrl: "https://example.org/" },
+  });
+  expect(markup).toContain("تنظیمات اختیاری");
+  expect(markup).not.toContain("پیشرفت راه‌اندازی");
+});

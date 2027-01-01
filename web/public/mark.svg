@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="#2555d9" class="sm-symbol" aria-hidden="true"><style>@keyframes sm-assemble {
+  0% { opacity:0; transform:translate(calc(-1 * var(--sm-shift)),var(--sm-shift)); }
+  65% { opacity:1; transform:translate(calc(.13 * var(--sm-shift)),calc(-.13 * var(--sm-shift))); }
+  100% {opacity:1; transform:translate(0,0)}
+}
+@media (prefers-reduced-motion:no-preference) {
+ .sm-symbol path { --sm-shift: 5px; animation:sm-assemble .72s cubic-bezier(.2,.8,.2,1) both; transition: translate .28s cubic-bezier(.2,.8,.2,1) }
+ .sm-symbol path + path { --sm-shift:-5px; animation-delay:.08s }
+ :is(a:hover,a:focus-visible,button:hover,button:focus-visible) .sm-symbol path, .sm-symbol:hover path {translate: 2px -2px}
+ :is(a:hover,a:focus-visible,button:hover,button:focus-visible) .sm-symbol path + path, .sm-symbol:hover path + path { translate:-2px 2px }
+}</style><path d="M31 2H11C5.48 2 1 6.48 1 12v7h10l6-6H7v-1a4 4 0 0 1 4-4h14Z"/><path d="M1 30h20c5.52 0 10-4.48 10-10v-7H21l-6 6h10v1a4 4 0 0 1-4 4H7Z"/></svg>

@@ -166,7 +166,10 @@ function MarketingLayout() {
               to="/"
               className="text-sm font-semibold hover:opacity-80 transition-opacity"
             >
-              SEO Machine
+              <span dir="ltr" className="inline-flex items-center gap-2 whitespace-nowrap font-bold tracking-tight">
+                <img width="26" height="26" alt="" src="/mark.svg" />
+                SEO Machine
+              </span>
             </Link>
 
             <div className="hidden items-center justify-center gap-5 md:flex">

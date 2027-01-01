@@ -1,3 +1,4 @@
+import { ProjectPath } from "./ProjectPath";
 import { DashboardToday } from "./DashboardToday";
 import { WorkspaceTitle } from "@/client/components/WorkspaceTitle";
 import { SearchAlerts } from "@/client/features/search-performance/SearchAlerts";
@@ -146,10 +147,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
         ]
       : []),
   ];
-  const cleanAudit =
-    overview?.audit?.status === "completed" &&
-    overview.audit.pagesCrawled > 0 &&
-    !overview.audit.totalIssueTypes;
+
   const dataCards = cards.filter((card) => card.hasData);
   const setupCards = cards.filter((card) => !card.hasData);
 
@@ -192,52 +190,12 @@ export function DashboardPage({ projectId }: { projectId: string }) {
             <ArrowLeft size={16} className="text-primary ms-auto" aria-hidden />
           </Link>
         </WorkspaceTitle>
-        {!activation.domain ? (
-          <Link
-            to="/p/$projectId/settings"
-            params={{ projectId }}
-            className="btn btn-primary self-start"
-          >
-            ثبت دامنهٔ پروژه
-          </Link>
-        ) : (
-          overview && (
-            <Link
-              to={
-                cleanAudit
-                  ? "/p/$projectId/recommendations"
-                  : "/p/$projectId/audit"
-              }
-              params={{ projectId }}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary/5 p-4 text-sm hover:bg-primary/10 focus-visible:outline-primary"
-            >
-              <span className="font-semibold">
-                {!overview.audit
-                  ? "هنوز ممیزی ثبت نشده است"
-                  : overview.audit.status === "running"
-                    ? "ممیزی در حال اجراست"
-                    : overview.audit.status !== "completed"
-                      ? "ممیزی کامل نشد"
-                      : !overview.audit.pagesCrawled
-                        ? "صفحه‌ای بررسی نشد"
-                        : overview.audit.totalIssueTypes
-                          ? overview.audit.totalIssueTypes.toLocaleString(
-                              "fa",
-                            ) + " نوع ایراد در آخرین ممیزی"
-                          : "در صفحات بررسی‌شده ایرادی پیدا نشد"}
-              </span>
-              <span className="flex items-center gap-2 text-primary font-medium">
-                {cleanAudit
-                  ? "فرصت‌های بهبود"
-                  : overview.audit
-                    ? "مشاهدهٔ ممیزی"
-                    : "شروع ممیزی"}
-                <ArrowLeft size={16} aria-hidden />
-              </span>
-            </Link>
-          )
-        )}
-
+        <ProjectPath
+          projectId={projectId}
+          domain={activation.domain}
+          connected={gscConnected}
+          audit={overview?.audit}
+        />
         <DashboardToday projectId={projectId} />
         {gscConnected && <SearchAlerts projectId={projectId} compact />}
         <WorkspaceMergeBanner />
@@ -269,51 +227,6 @@ export function DashboardPage({ projectId }: { projectId: string }) {
           projectId={projectId}
           activation={activation}
         />
-
-        <section
-          aria-label="مسیر کار روی سئوی پروژه"
-          className="rounded-box border border-base-300 p-5"
-          dir="rtl"
-        >
-          <h2 className="font-bold">از بررسی تا پیش‌نویس</h2>
-
-          <nav
-            className="mt-4 grid gap-3 sm:grid-cols-3"
-            aria-label="اقدام‌های اصلی پروژه"
-          >
-            <Link
-              to="/p/$projectId/audit"
-              params={{ projectId }}
-              className="rounded-lg border border-base-300 p-3 transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span className="block font-medium">۱. بررسی سلامت سایت</span>
-              <span className="mt-1 block text-sm text-base-content/60">
-                خزش صفحات و شناسایی ایرادهای فنی
-              </span>
-            </Link>
-            <Link
-              to="/p/$projectId/recommendations"
-              params={{ projectId }}
-              className="rounded-lg border border-primary/25 bg-primary/10 p-3 text-primary transition-colors hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span className="block font-medium">۲. انتخاب فرصت بهبود</span>
-              <span className="mt-1 block text-sm">
-                مشاهدهٔ شواهد و اقدام پیشنهادی
-              </span>
-            </Link>
-            <Link
-              to="/p/$projectId/content"
-              params={{ projectId }}
-              search={{ mode: "article" }}
-              className="rounded-lg border border-base-300 p-3 transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span className="block font-medium">۳. نگارش و بازبینی</span>
-              <span className="mt-1 block text-sm text-base-content/60">
-                آماده‌کردن پیش‌نویس وبلاگ برای وردپرس
-              </span>
-            </Link>
-          </nav>
-        </section>
 
         {setupCards.length > 0 ? (
           <div className="grid items-start gap-5 lg:grid-cols-2">

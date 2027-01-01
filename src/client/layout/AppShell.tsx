@@ -1,3 +1,4 @@
+import { BrandMark } from "@/client/components/BrandMark";
 import { projectLabel } from "@/client/features/projects/projectLabels";
 import { AppActivity } from "./AppActivity";
 import * as React from "react";
@@ -197,13 +198,11 @@ function MobileTopBar({
       </button>
       <Link
         to="/"
-        className="flex shrink-0 items-center gap-2 font-bold text-base-content"
+        className="sm-lockup min-h-11 min-w-11 justify-center font-bold text-base-content"
         dir="ltr"
         aria-label="SEO Machine"
       >
-        <span className="grid size-8 place-items-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-950 text-xs font-bold tracking-tight text-white shadow-sm">
-          SM
-        </span>
+        <BrandMark size={30} />
         <span className="hidden min-[540px]:inline">SEO Machine</span>
       </Link>
       {projectName ? (

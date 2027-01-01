@@ -1,3 +1,4 @@
+import { BrandMark } from "@/client/components/BrandMark";
 import { z } from "zod";
 import {
   getCurrentAuthRedirect,
@@ -102,11 +103,9 @@ export function AuthPageCard({
   return (
     <div className="public-page-card w-full max-w-md space-y-5 rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-8 [&_input]:min-h-11 [&_button]:min-h-11 wrap-anywhere">
       <div className="space-y-4 text-center">
-        <img
-          src="/seo-machine-logo.svg"
-          alt="SEO Machine"
-          className="mx-auto size-12 rounded-lg"
-        />
+        <div className="flex justify-center">
+          <BrandMark size={44} label="SEO Machine" />
+        </div>
         <div>
           <h1 className="text-2xl leading-relaxed font-bold">{title}</h1>
           {helperText ? (

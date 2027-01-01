@@ -83,7 +83,7 @@ export const Route = createRootRoute({
         sizes: "180x180",
         href: "/seo-machine-180.png",
       },
-      { rel: "icon", type: "image/svg+xml", href: "/seo-machine-logo.svg" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "manifest", href: "/site.webmanifest" },
     ],
     scripts: [],

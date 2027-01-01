@@ -1,3 +1,4 @@
+import { Brand } from "@/client/components/BrandMark";
 // This must work before the main module has loaded, including when a stale
 // document points at an entry file from a previous deployment.
 export const startupScript = `(() => {
@@ -41,8 +42,14 @@ export function StartupScreen() {
         #app-startup:not([data-delayed]) .retry { display:none }
         #app-startup[data-delayed] .loading-note { display:none }
       `}</style>
-      <strong dir="ltr" style={{ fontSize: "1.25rem" }}>
-        SEO Machine
+      <strong
+        style={{
+          fontSize: "1.25rem",
+          display: "flex",
+          justifyContent: "center",
+        }}
+      >
+        <Brand size={36} />
       </strong>
       <p className="loading-note" role="status">
         در حال بارگذاری برنامه…

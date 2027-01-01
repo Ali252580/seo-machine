@@ -12,7 +12,10 @@ export function SiteFooter({ className }: { className?: string }) {
   return (
     <div className={className}>
       <Link to="/" className="text-sm font-semibold text-neutral-900">
-        OpenSEO
+        <span dir="ltr" className="inline-flex items-center gap-2 whitespace-nowrap font-bold tracking-tight">
+          <img width="26" height="26" alt="" src="/mark.svg" />
+          SEO Machine
+        </span>
       </Link>
 
       <div className="mt-6 grid grid-cols-2 gap-8 md:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">

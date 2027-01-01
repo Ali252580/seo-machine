@@ -1,3 +1,4 @@
+import { formatPersianDate } from "@/shared/format";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -5,7 +6,13 @@ import { ClipboardList, ArrowLeft } from "lucide-react";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { createFinalReport } from "@/serverFunctions/reports";
 import { reportsQueryKey } from "./shared";
-export function FinalCard({ projectId }: { projectId: string }) {
+export function FinalCard({
+  projectId,
+  latest,
+}: {
+  projectId: string;
+  latest?: { id: string; createdAt: string };
+}) {
   const [fresh, setFresh] = useState(false);
   const cache = useQueryClient();
   const create = useMutation({
@@ -18,7 +25,7 @@ export function FinalCard({ projectId }: { projectId: string }) {
     <section
       id="final-seo"
       aria-labelledby="final-title"
-      className="scroll-mt-20 space-y-3 rounded-box border border-primary/30 bg-base-100 p-4 sm:p-6"
+      className="scroll-mt-20 space-y-2 rounded-box border border-primary/30 bg-base-100 p-4 sm:px-5"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-2">
@@ -29,24 +36,51 @@ export function FinalCard({ projectId }: { projectId: string }) {
             <ClipboardList size={22} className="text-primary" aria-hidden />
             گزارش نهایی سئو
           </h2>
-          <p className="max-w-2xl text-sm leading-7">
-            وضعیت سرعت، سئوی فنی، محتوا و عملکرد جست‌وجو را همراه با مهم‌ترین
-            اقدام‌های پیشنهادی ببینید.
-          </p>
-          <p className="text-xs leading-6 text-base-content/75">
-            بر اساس آخرین داده‌های ذخیره‌شدهٔ پروژه · خصوصی · بدون کسر از شارژ
-            اکانت
+          <p className="text-sm text-base-content/75">
+            {latest ? (
+              <>
+                آخرین نسخه ·{" "}
+                <time dateTime={latest.createdAt}>
+                  {formatPersianDate(latest.createdAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </time>
+              </>
+            ) : (
+              "خلاصهٔ عملکرد، سرعت و اولویت‌های اصلاح سایت"
+            )}
           </p>
         </div>
-        <button
-          className="btn btn-primary min-h-12 shrink-0"
-          type="button"
-          disabled={create.isPending}
-          onClick={() => create.mutate()}
-        >
-          {create.isPending ? "در حال تهیهٔ گزارش…" : "ساخت گزارش نهایی"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {latest && (
+            <Link
+              className="btn btn-primary min-h-11 grow"
+              to="/p/$projectId/reports/$reportId"
+              params={{ projectId, reportId: latest.id }}
+            >
+              آخرین گزارش <ArrowLeft size={16} aria-hidden />
+            </Link>
+          )}
+          <button
+            className={
+              "btn grow min-h-11 " + (latest ? "btn-outline" : "btn-primary")
+            }
+            type="button"
+            disabled={create.isPending}
+            onClick={() => create.mutate()}
+          >
+            {create.isPending
+              ? "در حال تهیهٔ گزارش…"
+              : latest
+                ? "ساخت نسخهٔ جدید"
+                : "ساخت گزارش نهایی"}
+          </button>
+        </div>
       </div>
+      <p className="text-xs leading-6 text-base-content/70">
+        نسخهٔ جدید خصوصی است و از داده‌های پروژه استفاده می‌کند.
+      </p>
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm leading-7">
         <input
           className="checkbox checkbox-primary shrink-0"
@@ -58,8 +92,7 @@ export function FinalCard({ projectId }: { projectId: string }) {
             create.reset();
           }}
         />
-        آمار تازهٔ ۲۸ روزه از سرچ کنسول و Google Analytics هم دریافت شود (در
-        صورت اتصال)
+        به‌روزرسانی آمار ۲۸ روز اخیر گوگل
       </label>
       <div
         role="status"

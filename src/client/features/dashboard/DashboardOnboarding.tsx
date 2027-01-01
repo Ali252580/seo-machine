@@ -63,9 +63,9 @@ export function DashboardOnboarding({
   );
 
   if (remaining.length === 0) return null;
-  const required = steps.filter((s) => s.id !== "team");
+  const required = steps.filter((s) => s.id !== "team" && s.id !== "project");
   const done = required.filter((s) => completed.includes(s)).length;
-  const todo = remaining.filter((s) => s.id !== "team").length;
+  const todo = required.filter((s) => remaining.includes(s)).length;
 
   return (
     <section
@@ -74,22 +74,27 @@ export function DashboardOnboarding({
     >
       <header className="border-b border-base-300 px-4 py-4 sm:px-6 space-y-2">
         <h2 className="text-lg font-semibold">
-          فضای کاری خود را راه‌اندازی کنید
+          {todo ? "راه‌اندازی پروژه" : "تنظیمات اختیاری"}
         </h2>
-        <p className="text-sm text-base-content/80">
-          {done.toLocaleString("fa")} مرحله تکمیل شده ·{" "}
-          {todo.toLocaleString("fa")} باقی‌مانده · دعوت هم‌تیمی اختیاری است
-          {deferred.length > 0 &&
-            " · " + deferred.length.toLocaleString("fa") + " موکول به بعد"}
-        </p>
-        <progress
-          className="progress progress-primary w-full"
-          aria-label="پیشرفت راه‌اندازی"
-          value={done}
-          max={required.length}
-        />
+        {todo > 0 && (
+          <>
+            <p className="text-sm text-base-content/80">
+              {done.toLocaleString("fa")} از{" "}
+              {required.length.toLocaleString("fa")} مرحله تکمیل شده
+            </p>
+            <progress
+              className="progress progress-primary w-full"
+              aria-label="پیشرفت راه‌اندازی"
+              value={done}
+              max={required.length}
+            />
+          </>
+        )}
       </header>
-      {remaining.map((item) => {
+      {[
+        ...remaining.filter((item) => required.includes(item)),
+        ...remaining.filter((item) => !required.includes(item)),
+      ].map((item) => {
         const active = selected === item.id;
         const Icon = item.icon;
         return (
@@ -111,7 +116,15 @@ export function DashboardOnboarding({
                 <Icon className="size-4" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{item.label}</span>
+                <span className="block text-sm font-medium">
+                  {item.label}
+                  {!required.includes(item) && todo > 0 && (
+                    <span className="text-xs text-base-content/70">
+                      {" "}
+                      · اختیاری
+                    </span>
+                  )}
+                </span>
                 <span className="mt-1 hidden text-xs text-base-content/65 sm:block">
                   {item.detail}
                 </span>
@@ -157,7 +170,7 @@ export function DashboardOnboarding({
         <details className="group border-t border-base-300">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm text-base-content/65 sm:px-6 [&::-webkit-details-marker]:hidden">
             <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
-            {deferred.length} مورد برای بعد ذخیره شده
+            {deferred.length.toLocaleString("fa")} مورد برای بعد ذخیره شده
           </summary>
           <ul className="space-y-1 px-5 pb-4 sm:px-6">
             {deferred.map((item) => (
@@ -186,7 +199,7 @@ export function DashboardOnboarding({
         <details className="group border-t border-base-300">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm sm:px-6 [&::-webkit-details-marker]:hidden">
             <Check className="size-4 text-success" />
-            {completed.length} مورد تکمیل شده
+            {completed.length.toLocaleString("fa")} مورد تکمیل شده
             <ChevronRight className="mr-auto size-4 text-base-content/60 transition-transform group-open:rotate-90" />
           </summary>
           <ul className="space-y-3 px-5 pb-5 sm:px-6">

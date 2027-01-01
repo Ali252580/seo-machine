@@ -119,8 +119,7 @@
   letter-spacing: -1px;
   white-space: nowrap;
 }
-.seo-brand img {
-  border-radius: var(--radius-field);
+.seo-brand .sm-symbol {
   flex-shrink: 0;
 }
 .seo-desktop-nav {
@@ -1100,7 +1099,7 @@
     font-size: 18px;
     gap: 6px;
   }
-  .seo-brand img {
+  .seo-brand .sm-symbol {
     width: 24px;
     height: 24px;
   }
@@ -1419,7 +1418,7 @@
   }
 }
 @media (max-width: 370px) {
-  .seo-header .seo-brand span {
+  .seo-header .seo-brand .sm-lockup > span {
     display: none;
   }
   .seo-header .seo-brand,
@@ -1427,7 +1426,7 @@
     min-width: 44px;
     justify-content: center;
   }
-  .seo-header .seo-brand img {
+  .seo-header .seo-brand .sm-symbol {
     width: 32px;
     height: 32px;
   }

@@ -1,3 +1,4 @@
+import { Brand } from "@/client/components/BrandMark";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -18,12 +19,7 @@ export function LegalPage({
             to="/"
             className="inline-flex min-h-11 items-center gap-2 text-lg font-bold"
           >
-            <img
-              src="/seo-machine-logo.svg"
-              alt=""
-              className="size-7 rounded-lg"
-            />
-            <span dir="ltr">SEO Machine</span>
+            <Brand />
           </Link>
           <Link to="/" className="btn btn-ghost min-h-11">
             بازگشت به برنامه

@@ -1,3 +1,4 @@
+import { latestFinal } from "@/client/features/reports/reportLabels";
 import { MessagesSquare, Files } from "lucide-react";
 import {
   WorkspaceTitle,
@@ -83,8 +84,20 @@ function ReportsPage() {
             </Link>
           </div>
         </WorkspaceTitle>
-        <FinalCard key={"final-" + projectId} projectId={projectId} />
-        <SearchSnapshotCard key={projectId} projectId={projectId} />
+        <FinalCard
+          key={"final-" + projectId}
+          projectId={projectId}
+          latest={latestFinal(reportsQuery.data?.reports ?? [])}
+        />
+        <details
+          key={projectId}
+          className="rounded-box border border-base-300 bg-base-100"
+        >
+          <summary className="cursor-pointer px-4 py-3 min-h-12 font-semibold text-sm text-primary">
+            ساخت گزارش جداگانهٔ سرچ کنسول
+          </summary>
+          <SearchSnapshotCard projectId={projectId} />
+        </details>
         {reportsQuery.isPending ? (
           <div
             className="flex justify-center py-10"
@@ -112,6 +125,7 @@ function ReportsPage() {
           </div>
         ) : (
           <ReportsList
+            key={projectId}
             projectId={projectId}
             reports={reportsQuery.data.reports}
             onDelete={setPendingDelete}

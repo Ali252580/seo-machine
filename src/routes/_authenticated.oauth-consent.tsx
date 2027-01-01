@@ -1,3 +1,4 @@
+import { BrandMark } from "@/client/components/BrandMark";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Database, KeyRound, User } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -76,11 +77,9 @@ function OAuthConsentPage() {
   return (
     <div className="w-full max-w-md rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-8 shadow-sm wrap-anywhere">
       <div className="flex flex-col items-center text-center">
-        <img
-          src="/seo-machine-logo.svg"
-          alt="SEO Machine"
-          className="size-10 rounded-lg"
-        />
+        <div className="flex justify-center">
+          <BrandMark size={44} label="SEO Machine" />
+        </div>
         <h1 className="mt-5 text-xl font-semibold">درخواست دسترسی MCP</h1>
         <p className="mt-2 text-sm text-base-content/70">
           یک برنامهٔ MCP درخواست دسترسی به فضای کاری شما در SEO Machine دارد.

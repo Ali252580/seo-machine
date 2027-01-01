@@ -56,7 +56,7 @@ function FilePreview({ name, body }: { name: string; body: string }) {
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         }}
       >
-        دانلود UTF-8
+        دانلود فایل
       </button>
       <span role="status">{status}</span>
     </details>
@@ -68,20 +68,28 @@ export function Tools({ projectId, id }: { projectId: string; id: string }) {
   });
   return (
     <section className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-4">
-      <h2 className="font-bold">ابزارها</h2>
-      <p>
-        پیش‌نویس محلی است. روی سایت نصب نمی‌شود. FAQ فقط با پاسخ تأییدشدهٔ قابل
-        مشاهده و فایل‌های معرفی فقط برای صفحات مجاز دارای شاهد آماده می‌شوند.
+      <h2 className="font-bold">فایل‌های معرفی برند</h2>
+      <p className="text-sm text-base-content/75">
+        فقط پیش‌نویس ساخته می‌شود. چیزی روی سایت نصب نمی‌شود.
       </p>
       <button
         className={secondaryAction}
         disabled={files.isPending}
         onClick={() => files.mutate()}
       >
-        ساخت پیش‌نویس‌ها
+        {files.isPending
+          ? "در حال آماده‌سازی…"
+          : files.data
+            ? "ساخت دوبارهٔ پیش‌نویس‌ها"
+            : "ساخت پیش‌نویس‌ها"}
       </button>
       {files.isError && (
         <p role="alert">مجوز یا نسخهٔ برند را دوباره بررسی کنید.</p>
+      )}
+      {files.data?.length === 0 && (
+        <p role="status">
+          هنوز صفحهٔ مجاز یا پاسخ تأییدشده‌ای برای ساخت فایل پیدا نشد.
+        </p>
       )}
       {files.data?.map((f) => (
         <FilePreview key={f.name} {...f} />

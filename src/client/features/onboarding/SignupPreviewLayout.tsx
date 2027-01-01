@@ -1,3 +1,4 @@
+import { Brand } from "@/client/components/BrandMark";
 import { OnboardingCard } from "./OnboardingCard";
 import type { ReactNode } from "react";
 import { Check, ChevronRight } from "lucide-react";
@@ -38,8 +39,7 @@ export function SignupPreviewLayout({
   );
   const brand = (
     <div className="flex items-center gap-2 text-sm font-semibold">
-      <img src="/seo-machine-logo.svg" alt="" className="size-7" />
-      SEO Machine
+      <Brand size={28} />
     </div>
   );
   const milestones = (

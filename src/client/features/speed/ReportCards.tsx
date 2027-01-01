@@ -208,9 +208,8 @@ export function ReportCards({
         <details className="sp-box">
           <summary>پاسخ سرور و حجم HTML</summary>
           <p className="sp-muted">
-            برای بررسی تأخیر سرور، زمان دریافت فایل HTML را بدون بارگذاری تصاویر
-            و اسکریپت‌ها اندازه بگیرید. این تست مستقل از دستگاه است و برای
-            دریافت امتیاز PageSpeed لازم نیست.
+            فقط زمان دریافت HTML از سرور سنجیده می‌شود، بدون بارگذاری تصویر و
+            اسکریپت.
           </p>
           {r.probe && (
             <>
@@ -247,13 +246,12 @@ export function Compare({ before, after }: { before: Lab; after: Lab }) {
   if (!comparable(before, after))
     return (
       <p className="sp-box">
-        قابل مقایسه نیست. دستگاه، نشانی نهایی، موتور و نسخهٔ اصلی باید یکسان و
-        مشخص باشند.
+        برای مقایسه، صفحه، دستگاه و نسخهٔ ابزار باید یکسان باشند.
       </p>
     );
   return (
     <section className="sp-box">
-      <h3>مقایسه با تست قبلی</h3>
+      <h3>مقایسه با بررسی قبلی</h3>
       <p className="sp-muted">
         از {when(before.at)} تا {when(after.at)}
       </p>

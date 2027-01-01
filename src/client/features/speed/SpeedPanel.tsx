@@ -1,19 +1,11 @@
+import { SpeedStatus } from "./SpeedStatus";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Monitor, Smartphone, RefreshCw, Gauge, X } from "lucide-react";
 import { readSpeed } from "@/serverFunctions/speed";
 import { devices, type Device, speedHref } from "@/shared/speed/model";
-import {
-  type View,
-  type Report,
-  fa,
-  when,
-  phaseText,
-  deviceName,
-  explain,
-  address,
-} from "./format";
+import { type View, fa, when, deviceName, address } from "./format";
 import { ReportCards, Compare } from "./ReportCards";
 import { Findings } from "./Findings";
 import { Trend, RoundReport } from "./History";
@@ -97,9 +89,8 @@ function RunButton({
                   : "گوگل بارگذاری صفحه را روی دستگاه انتخابی شبیه‌سازی می‌کند. "}
                 {(!quick || r.crux) &&
                   "نشانی عمومی صفحه به گوگل ارسال می‌شود. "}
-                {r.crux &&
-                  "داده‌های CrUX در صورت وجود همراه نتیجه ثبت می‌شود. "}
-                مشاهدهٔ گزارش، خطا و استفاده از کش از شارژ اکانت کم نمی‌کند.
+                {r.crux && "دادهٔ کاربران Chrome هم در صورت وجود ثبت می‌شود. "}
+                مشاهده، خطا و نتیجهٔ ذخیره‌شده هزینه ندارند.
               </p>
             </details>
           </div>
@@ -142,54 +133,6 @@ function RunButton({
         </div>
       </dialog>
     </>
-  );
-}
-function Notice({ r }: { r: Report }) {
-  const j = r.job,
-    l = r.last;
-  return (
-    <div role="status" aria-live="polite">
-      {j && (
-        <p className="sp-note">
-          {j.kind === "confirm"
-            ? "تست تأییدی"
-            : j.tries
-              ? "تلاش مجدد"
-              : "بررسی سرعت"}{" "}
-          · {phaseText[j.phase]}{" "}
-          {j.due > Date.now() && " · پس از " + when(j.due)} · بستن صفحه اجرا را
-          متوقف نمی‌کند.
-        </p>
-      )}
-      {!j && l && l.lab?.engine !== "audit" && (
-        <div className="sp-note">
-          <strong>
-            {l.quick ? "بررسی پاسخ سرور" : "بررسی با PageSpeed"} ·{" "}
-            {l.phase === "partial" &&
-            l.lab?.engine === "psi" &&
-            l.fieldError?.code === "missing"
-              ? "موفق · دادهٔ کاربران Chrome کافی نیست"
-              : phaseText[l.phase]}
-          </strong>{" "}
-          · {when(l.at)}
-          {l.cached
-            ? " · استفاده از کش"
-            : l.charged !== undefined
-              ? " · کسر از شارژ اکانت " + fa(l.charged) + " اعتبار"
-              : null}
-          {l.labError && (
-            <p>
-              {l.quick ? "بررسی پاسخ سرور" : "PageSpeed"} ·{" "}
-              {explain(l.labError)}
-            </p>
-          )}
-          {l.fieldError && r.field && <p>CrUX · {explain(l.fieldError)}</p>}
-          {((l.labError && r.current?.lab) || (l.fieldError && r.field)) && (
-            <p>آخرین نتیجهٔ موفق هر منبع با تاریخ خودش نمایش داده می‌شود.</p>
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 export function SpeedPanel({
@@ -261,6 +204,7 @@ export function SpeedPanel({
       search: () => ({ pageId, device: d }),
     });
   const page = r.page;
+
   return (
     <section
       id="speed"
@@ -274,7 +218,7 @@ export function SpeedPanel({
           سرعت سایت
         </h1>
         <span>
-          {fa(r.covered)} از {fa(r.pages.length)} صفحهٔ شناخته‌شده دارای نتیجه
+          {fa(r.covered)} از {fa(r.pages.length)} صفحه بررسی شده
         </span>
       </header>
       <SlowReport summary={r.summary} projectId={projectId} />
@@ -282,10 +226,21 @@ export function SpeedPanel({
         {r.pages.length ? (
           <Picker r={r} pick={pick} />
         ) : (
-          <p>
-            برای شروع، دامنه یا یک صفحهٔ عمومی مجاز در صفحات کلیدی پروژه ثبت
-            کنید.
-          </p>
+          <div className="sp-flex">
+            <p>صفحه‌ای برای بررسی ثبت نشده است.</p>
+            <a
+              className="btn btn-primary min-h-11"
+              href={"/p/" + encodeURIComponent(projectId) + "/settings"}
+            >
+              تنظیم دامنه
+            </a>
+            <a
+              className="btn btn-outline min-h-11"
+              href={"/p/" + encodeURIComponent(projectId) + "/context"}
+            >
+              صفحات کلیدی
+            </a>
+          </div>
         )}
         {page && address(page.url).length > 36 && (
           <details className="sp-address">
@@ -328,7 +283,7 @@ export function SpeedPanel({
           )}
         </div>
         <p className="sp-muted">
-          درخواست‌های امروز PageSpeed در پروژه {fa(r.used)} از {fa(r.limit)} ·{" "}
+          PageSpeed امروز · {fa(r.used)} از {fa(r.limit)} درخواست ·{" "}
           {r.unlimited
             ? "اکانت مدیر با دسترسی نامحدود"
             : "موجودی اکانت " + fa(r.balance) + " اعتبار"}{" "}
@@ -336,8 +291,8 @@ export function SpeedPanel({
         {data.shot && (
           <p className="sp-note">
             {r.current?.id === data.shot
-              ? "در حال مشاهدهٔ شاهد ثبت‌شده هستید."
-              : "این شاهد در دسترس نیست. آخرین نتیجهٔ موجود نمایش داده می‌شود."}
+              ? "نتیجهٔ ذخیره‌شده را می‌بینید."
+              : "این نسخه در دسترس نیست. آخرین نتیجه را می‌بینید."}
           </p>
         )}
       </section>
@@ -362,7 +317,7 @@ export function SpeedPanel({
       )}
       {page && (
         <>
-          <Notice r={r} />
+          <SpeedStatus r={r} />
           <ReportCards
             r={r}
             archive={!!data.shot}
@@ -384,6 +339,14 @@ export function SpeedPanel({
           <Findings {...view} focus={params.get("finding") ?? undefined} />
           <Trend {...view} />
         </>
+      )}
+      {r.covered > 0 && (
+        <a
+          className="btn btn-outline min-h-11"
+          href={"/p/" + encodeURIComponent(projectId) + "/reports#final-seo"}
+        >
+          گزارش نهایی سئو
+        </a>
       )}
       <Weekly key={r.schedule.revision} {...view} />
       <RoundReport {...view} />
