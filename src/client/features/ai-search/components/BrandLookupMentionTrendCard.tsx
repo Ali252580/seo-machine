@@ -28,14 +28,14 @@ export function BrandLookupMentionTrendCard({ result }: Props) {
   if (chartData.length === 0) {
     return (
       <div className="flex h-56 items-center justify-center text-sm text-base-content/60">
-        Not enough historical data yet.
+        برای نمایش روند، هنوز دادهٔ کافی وجود ندارد.
       </div>
     );
   }
 
   return (
-    <div className="h-56">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="min-w-0">
+      <ResponsiveContainer width="100%" height={224}>
         <LineChart
           data={chartData}
           margin={{ top: 12, right: 12, bottom: 4, left: 0 }}
@@ -88,7 +88,7 @@ function MentionTooltip({
     <div className="rounded-md border border-base-300 bg-base-100 px-3 py-2 shadow-sm">
       <p className="text-xs text-base-content/60">{label}</p>
       <p className="text-sm font-medium tabular-nums">
-        {formatCount(payload[0].value)} mentions
+        {formatCount(payload[0].value)} بار اشاره به برند
       </p>
     </div>
   );

@@ -179,8 +179,8 @@ export function Ga4Card({
                 سرنخ‌ها، تنظیمات ثبت رویداد را بررسی کنید.
               </p>
             )}
-            <div className="h-24">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="min-w-0">
+              <ResponsiveContainer width="100%" height={96}>
                 <AreaChart
                   data={report.trend}
                   margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
