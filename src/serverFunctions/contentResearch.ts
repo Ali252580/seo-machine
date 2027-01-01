@@ -1,3 +1,4 @@
+import { outlineRequest } from "@/shared/outlineRequest";
 import {
   optionalBrain,
   brainEvidence,
@@ -38,29 +39,7 @@ import { GscService } from "@/server/features/gsc/services/GscService";
 import { readPages } from "@/server/lib/scrape";
 export const draftResearchOutline = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(
-    z.object({
-      projectId: z.string().min(1),
-      keyword: z.string().trim().min(2).max(100),
-      title: z.string().max(180),
-      format: z.string().max(100),
-      brief: z.string().max(400),
-      brand: z.array(z.string().max(400)).max(4),
-      evidence: z.string().max(1200),
-      currentPageText: z.string().max(1800).optional(),
-      sources: z
-        .array(
-          z.object({
-            host: z.string().max(255),
-            title: z.string().max(140),
-            excerpt: z.string().max(1000),
-            commercial: z.boolean(),
-          }),
-        )
-        .min(2)
-        .max(5),
-    }),
-  )
+  .validator(outlineRequest)
   .handler(async ({ context, data }) => {
     const { projectId, userId, userEmail, organizationId, project } = context;
     const { outlineResearch } =

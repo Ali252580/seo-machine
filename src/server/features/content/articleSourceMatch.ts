@@ -1,3 +1,4 @@
+import { sortBy } from "remeda";
 import { editorialTerms } from "./editorialTerms";
 import { normalizeTopicText } from "@/shared/contentClusters";
 export type SourceInput = {
@@ -68,14 +69,14 @@ export function articleMatchers(domain: string, data: SourceInput) {
       ...data.results.flatMap((r) => words(r.translatedTopic ?? "")),
     ]),
   ].slice(0, 8);
-  const internationalMatch = (s: string) => {
+  const terms = [...new Set(translations.map(stem))];
+  const translatedWeight = (s: string) => {
+    if (!terms.length) return 0;
     const text = new Set(words(s).map(stem));
-    return (
-      translations.length > 0 &&
-      translations.filter((t) => text.has(stem(t))).length >=
-        Math.min(2, translations.length)
-    );
+    const count = terms.filter((t) => text.has(t)).length;
+    return count >= Math.min(2, terms.length) ? Math.max(2, count) : 0;
   };
+  const internationalMatch = (s: string) => translatedWeight(s) > 0;
   const relevance = (s: string) => {
     const normalized = normalizeTopicText(s);
     const matches = aliases.some((term) =>
@@ -86,8 +87,32 @@ export function articleMatchers(domain: string, data: SourceInput) {
     if (!data.deep) return matches;
     return (
       (matches >= Math.min(2, tokens.length) ? matches : 0) +
-      (internationalMatch(s) ? 2 : 0)
+      translatedWeight(s)
     );
   };
   return { relevance, internationalMatch, translations };
+}
+
+// Keep the signed first 480 characters useful without cutting a sentence in half.
+export function evidenceExcerpt(
+  passages: string[],
+  relevance: (s: string) => number,
+) {
+  const candidates = [
+    ...new Set(passages.flatMap((p) => p.split(/(?<=[.!?؟])\s+/u))),
+  ].filter((s) => s.length >= 25 && s.length <= 480);
+  const ranked = sortBy(
+    candidates.map((t, index) => ({ t, index, score: relevance(t) })),
+    (p) => -p.score,
+    (p) => p.index,
+  );
+  const picks: string[] = [];
+  for (const { t, score } of ranked) {
+    if (!score && picks.join(" ").length >= 60) break;
+    if ([...picks, t].join(" ").length <= 480) picks.push(t);
+  }
+  const note = picks.join(" ");
+  if (note.length < 60) return passages.join(" ").slice(0, 960);
+  const more = ranked.filter((r) => !picks.includes(r.t)).map((r) => r.t);
+  return [note, ...more].join(" ").slice(0, 960);
 }

@@ -258,3 +258,22 @@ it("ignores a keyword-rich headline and sales pitch with no usable article evide
   );
   expect(result.references).toHaveLength(0);
 });
+
+it("ranks focused translated evidence above generic introductions and keeps complete sentences", async () => {
+  const generic =
+    "Green roofs are an increasingly popular design feature for commercial and residential buildings. ";
+  const focus =
+    "Extensive green roofs require less maintenance than intensive green roofs in comparable settings.";
+  const { references } = await collectArticleReferences(
+    "own.ir",
+    {
+      keyword: "بام سبز",
+      translatedTopic: "green roofs extensive intensive maintenance",
+      selected: ["https://example.org"],
+      results: [],
+      deep: true,
+    },
+    async () => page("Green roofs", generic.repeat(6) + focus),
+  );
+  expect(references[0].excerpt.startsWith(focus)).toBe(true);
+});

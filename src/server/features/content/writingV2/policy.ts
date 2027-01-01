@@ -70,10 +70,7 @@ export async function attest<
 >(projectId: string, kind: "link" | "source", rows: T[]) {
   const key = await getOptionalEnvValue("BETTER_AUTH_SECRET");
   return rows.map((r) => {
-    const note =
-      kind === "source"
-        ? r.excerpt?.replace(/\s+/g, " ").trim().slice(0, 480).trim()
-        : undefined;
+    const note = kind === "source" ? sourceNote(r.excerpt) : undefined;
     const entry = {
       url: r.url,
       title: r.title
@@ -123,4 +120,13 @@ export async function verifyPlan(p: Project, v: LiveInput) {
       (r) => host(r.url) === host(p.domain) && valid("link", r),
     )
   );
+}
+
+export function sourceNote(text?: string) {
+  const clean = text?.replace(/\s+/g, " ").trim();
+  if (!clean || clean.length <= 480) return clean;
+  const start = clean.slice(0, 480).trim();
+  const end =
+    Math.max(...[".", "!", "?", "؟"].map((s) => start.lastIndexOf(s))) + 1;
+  return end >= 60 ? start.slice(0, end) : start;
 }

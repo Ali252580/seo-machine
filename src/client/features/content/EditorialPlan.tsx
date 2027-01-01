@@ -1,3 +1,4 @@
+import { PlanSources, ReadStatus } from "./PlanSources";
 import { OutlineEditor } from "./OutlineEditor";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -110,19 +111,7 @@ export function EditorialPlan({
     revision: String(e.topicReview.submittedAt),
     approved: true,
   });
-  if (prepared)
-    return (
-      <div className="rounded-lg bg-base-200 p-3">
-        <strong>طرح تأیید شد · {patterns[prepared.plan.intent][0]}</strong>
-        <p>
-          {prepared.plan.outline.length} زیرعنوان و {prepared.sources.length}{" "}
-          منبع
-        </p>
-        <button className="btn btn-sm" type="button" onClick={() => approve()}>
-          ویرایش طرح
-        </button>
-      </div>
-    );
+  if (prepared) return <PlanSources prepared={prepared} approve={approve} />;
   if (!topic) return <p>ابتدا عبارت هدف مقاله را وارد کنید.</p>;
   const ok =
     result.success &&
@@ -189,6 +178,13 @@ export function EditorialPlan({
         ))}
         {!links.length && <p>پیوند مرتبط تأیید نشده است.</p>}
       </details>
+      {!found.length && !e.selectedReferences.length && (
+        <p className="text-sm">
+          برای خواندن منبع، در «معرفی منابع دلخواه» نشانی صفحه را وارد کنید.
+          منابع خوانده‌شدهٔ طرح قبلی همین موضوع هم در این بخش نمایش داده
+          می‌شوند.
+        </p>
+      )}
       {e.selectedReferences.length > 0 && (
         <label className="block">
           عبارت معادل برای منابع زبان دیگر · اختیاری
@@ -215,16 +211,15 @@ export function EditorialPlan({
           {read.isPending ? "در حال خواندن…" : "خواندن نشانی‌های انتخاب‌شده"}
         </button>
       )}
-      {(read.isError || (read.isSuccess && !extra.length)) && (
-        <p role="status">متن مرتبطی از نشانی‌ها تأیید نشد.</p>
-      )}
+      <ReadStatus read={read} />
       {found.map((s) => (
         <details key={s.url}>
           <summary className="cursor-pointer truncate">
             {excluded.includes(s.url)
               ? "کنار گذاشته شد"
               : "c" + (selected.indexOf(s) + 1)}{" "}
-            · {s.title}
+            · <bdi>{new URL(s.url).hostname.replace(/^www\./, "")}</bdi> ·{" "}
+            {s.title}
           </summary>
           <p dir="auto">{s.note}</p>
           <label className="block">

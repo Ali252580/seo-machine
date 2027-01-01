@@ -46,7 +46,13 @@ export function ArticleGenerationStatus({
   stage: string;
   serpStep?: boolean;
   referenceStep?: boolean;
-  research?: { results: number; read: number; domains: number; action: string };
+  research?: {
+    results: number;
+    read: number;
+    urls?: string[];
+    domains: number;
+    action: string;
+  };
 }) {
   const visibleSteps = steps.filter(
     ([key]) =>
@@ -120,6 +126,23 @@ export function ArticleGenerationStatus({
                   ? `تیترهای ${research.domains.toLocaleString("fa-IR")} سایت برای یافتن الگوهای مشترک بررسی شد.`
                   : "تیترهای دو سایت برای مقایسه در دسترس نبود. نگارش بدون الگوی مشترک ادامه دارد."}
             </p>
+            {research?.urls?.length ? (
+              <div className="flex flex-wrap gap-x-3 text-sm">
+                <span>منابع خوانده‌شده</span>
+                {research.urls.map((url) => (
+                  <a
+                    key={url}
+                    className="link link-primary break-all"
+                    dir="ltr"
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {new URL(url).hostname.replace(/^www\./, "")}
+                  </a>
+                ))}
+              </div>
+            ) : null}
             <p>دعوت به اقدام پیشنهادی — {research.action}</p>
           </div>
         )}
@@ -145,6 +168,23 @@ export function ArticleGenerationStatus({
             : (guidance[getErrorCode(error) ?? ""] ??
               getStandardErrorMessage(error))}
         </p>
+        {research?.urls?.length ? (
+          <div className="flex flex-wrap gap-x-3 text-sm">
+            <span>منابع خوانده‌شده</span>
+            {research.urls.map((url) => (
+              <a
+                key={url}
+                className="link link-primary break-all"
+                dir="ltr"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {new URL(url).hostname.replace(/^www\./, "")}
+              </a>
+            ))}
+          </div>
+        ) : null}
         <p>متن قبلی شما تغییر نکرده است.</p>
         {getErrorCode(error) === "INSUFFICIENT_CREDITS" && (
           <a

@@ -1,6 +1,7 @@
 import { sortBy } from "remeda";
 import {
   articleMatchers,
+  evidenceExcerpt,
   sourceLanguage,
   type SourceInput,
 } from "./articleSourceMatch";
@@ -313,11 +314,16 @@ export async function collectArticleReferences(
                 .filter(([selector]) => root.find(selector).length > 0)
                 .map(([, label]) => label),
             };
-            const excerpt = paragraphs
-              .slice(0, data.deep ? 4 : 2)
-              .map((p) => p.t.slice(0, 240))
-              .join(" ")
-              .trim();
+            const excerpt = data.deep
+              ? evidenceExcerpt(
+                  paragraphs.slice(0, 8).map((p) => p.t),
+                  relevance,
+                )
+              : paragraphs
+                  .slice(0, 2)
+                  .map((p) => p.t.slice(0, 240))
+                  .join(" ")
+                  .trim();
             const language = sourceLanguage(excerpt);
             const commercial =
               !c.institution &&

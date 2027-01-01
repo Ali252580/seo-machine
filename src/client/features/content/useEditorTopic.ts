@@ -148,6 +148,7 @@ export function useEditorTopic({
   const [researchProgress, setResearchProgress] = useState<{
     results: number;
     read: number;
+    urls?: string[];
     domains: number;
     action: string;
   }>();

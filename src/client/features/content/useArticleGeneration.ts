@@ -1,3 +1,4 @@
+import { outlineBrand } from "@/shared/outlineRequest";
 import { googleIdeaBrief } from "@/shared/googleContentIdeas";
 import { resolveWritingProfile } from "@/shared/writingProfiles";
 import { useMutation } from "@tanstack/react-query";
@@ -221,6 +222,7 @@ export function useArticleGeneration(editor: EditorTopic) {
       setResearchProgress({
         results: serp.length,
         read: reading?.references.length ?? 0,
+        urls: selectedSources.map((r) => r.url),
         domains: plan.headingDomains,
         action: plan.action,
       });
@@ -235,7 +237,7 @@ export function useArticleGeneration(editor: EditorTopic) {
             format: activeWritingProfile.label,
             currentPageText: evidence.existingPage?.text?.slice(0, 1800),
             brief,
-            brand,
+            brand: outlineBrand.parse(brand),
             evidence: (
               (reading.topics.length
                 ? "موضوعات مشترک برای بررسی: " +
