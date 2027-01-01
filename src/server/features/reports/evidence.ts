@@ -24,7 +24,10 @@ const schema = z.object({
     )
     .max(80),
 });
-const marker = /<!--seo-data:([A-Za-z0-9+/=]+)-->$/;
+const marker = /<!--seo-data:([A-Za-z0-9+/=]+)-->(?=(?:<\/body><\/html>)?\s*$)/;
+export function stripEvidence(html: string) {
+  return html.replace(marker, "");
+}
 export function readEvidence(html: string) {
   const raw = marker.exec(html)?.[1];
   if (!raw || raw.length > 96000) return;

@@ -1,4 +1,5 @@
 import { waitUntil } from "cloudflare:workers";
+import { stripEvidence } from "@/server/features/reports/evidence";
 import { snapshotView } from "@/server/features/reports/snapshotView";
 import { createFileRoute } from "@tanstack/react-router";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
@@ -105,13 +106,10 @@ async function handleSharedReportRequest(
     })(),
   );
 
-  return reportDocumentResponse(
-    snapshotView(html.replace(/<!--seo-data:[A-Za-z0-9+/=]+-->$/, "")),
-    {
-      cacheControl: EDGE_CACHE_CONTROL,
-      noindex: true,
-    },
-  );
+  return reportDocumentResponse(snapshotView(stripEvidence(html)), {
+    cacheControl: EDGE_CACHE_CONTROL,
+    noindex: true,
+  });
 }
 
 export const Route = createFileRoute("/s/$token/raw")({

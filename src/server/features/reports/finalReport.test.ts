@@ -1,4 +1,5 @@
 import { vi, expect, it, beforeEach } from "vitest";
+import { readEvidence, stripEvidence } from "./evidence";
 import { createFinal } from "./services/FinalService";
 import { collectFinal } from "./finalSources";
 import { summaryRows, type SlowSummary } from "@/shared/speed/summary";
@@ -162,6 +163,10 @@ it("saves a private snapshot including all subject areas, escaped evidence, prio
     "&lt;script&gt;",
   ])
     expect(doc.html).toContain(text);
+  expect(doc.html.endsWith("</html>")).toBe(true);
+  expect(readEvidence(doc.html)?.schemaVersion).toBe(1);
+  expect(stripEvidence(doc.html)).not.toContain("<!--seo-data:");
+  expect(stripEvidence(doc.html)).toContain("</body></html>");
   expect(doc.html).not.toMatch(/<script|private-proof|private-id|<iframe/i);
   expect(mocks.gsc).not.toHaveBeenCalled();
   expect(mocks.ga).not.toHaveBeenCalled();

@@ -32,7 +32,10 @@ export async function createFinal(
     speed,
     evidence.comment.length,
   );
-  doc.html += evidence.comment;
+  doc.html = doc.html.replace(
+    /<\/body><\/html>$/,
+    (end) => evidence.comment + end,
+  );
   if (
     speed?.plans?.length &&
     new TextEncoder().encode(doc.html).length < REPORT_MAX_HTML_BYTES
