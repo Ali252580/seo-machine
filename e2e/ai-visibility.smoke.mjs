@@ -8,7 +8,12 @@ import assert from "node:assert/strict";
 process.env.NODE_ENV = "production";
 const row = z.object({ id: z.string() }).passthrough();
 const input = z
-  .object({ profile: z.unknown(), first: row, latest: row })
+  .object({
+    profile: z.unknown(),
+    first: row,
+    latest: row,
+    drafts: z.unknown(),
+  })
   .parse(JSON.parse(readFileSync(0, "utf8")));
 const fixtures = {
   [path.resolve("app.tsx").replaceAll("\\", "/")]:
@@ -16,13 +21,13 @@ const fixtures = {
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {Visibility} from "@/client/features/visibility/Visibility.tsx";
 createRoot(document.querySelector("#root")).render(<QueryClientProvider client={new QueryClient()}><Visibility projectId="p"/></QueryClientProvider>);`,
-  "/rpc.js": `const {profile,first,latest}= ${JSON.stringify(input)};
+  "/rpc.js": `const {profile,first,latest,drafts}= ${JSON.stringify(input)};
 export const useSession=()=>({data:{user:{id:"u"}}});
 let saved=false;
 export const visibilityProposal=async()=>({source:"live",version:0,host:"example.com",profile:{...profile.profile,sources:[],excluded:0,pages:[{url:"https://example.com/roof",topic:"بام سبز",question:""}]}});
 export const visibilityProfile=async()=>({current:saved?profile:null,manage:true,host:"example.com",suggestions:[]});
 const runs=[];
-export const previewVisibility=async()=>({latest:{id:"sample",at:first.report.at,urls:first.report.urls},previous:runs.map(r=>({id:r.id,at:r.report.at,version:1}))});
+export const previewVisibility=async()=>({drafts,latest:{id:"sample",at:first.report.at,urls:first.report.urls},previous:runs.map(r=>({id:r.id,at:r.report.at,version:1}))});
 export const runVisibility=async()=>{const row=runs.length?latest:first;runs.unshift(row);return row};
 export const readVisibility=async({data})=>runs.find(r=>r.id===data.id).report;
 let checked=false;
@@ -110,6 +115,18 @@ try {
   await page.getByRole("button", { name: "بررسی مستقیم صفحه" }).click();
   await page.getByText("اصلاح شد", { exact: true }).waitFor();
   await page.getByText("بررسی صفحه ذخیره شد.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: /پیش‌نویس خودکار اسکیما/ }).click();
+  const draft = page.getByRole("region", { name: "پیش‌نویس‌های اسکیما" });
+  await draft.getByRole("combobox").selectOption("https://example.com/about");
+  await draft.getByText("نمایش کد JSON-LD").click();
+  assert.match(await draft.locator("pre").innerText(), /AboutPage/);
+  const file = page.waitForEvent("download");
+  await draft.getByRole("button", { name: "دانلود کد", exact: true }).click();
+  const pathToDraft = await (await file).path();
+  assert.match(
+    readFileSync(pathToDraft, "utf8"),
+    /https:\/\/example.com\/about/,
+  );
   const permissions = page.getByRole("region", {
     name: "مجوز دسترسی هوش مصنوعی",
   });

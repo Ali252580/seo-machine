@@ -1,3 +1,4 @@
+import { projectDrafts } from "./projectDrafts";
 import { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -87,7 +88,8 @@ export async function snapshot(
   }));
   const proofs = Object.fromEntries(
     Object.entries(state?.visibility ?? {}).flatMap(([url, v]) => {
-      const key = selected.get(urlKey(url));
+      const key =
+        selected.get(urlKey(url)) ?? (publicUrl(url, c.host) ? url : null);
       return key && v.version === profile.id ? [[key, v] as const] : [];
     }),
   );
@@ -176,7 +178,7 @@ export async function report(c: Scope, id: string) {
 export async function preview(c: Scope) {
   const profile = await current(c);
   const previous = await history(c);
-  if (!profile) return { previous, latest: null };
+  if (!profile) return { previous, latest: null, drafts: null };
   const items = await db
     .select({ id: audits.id, start: audits.startUrl, status: audits.status })
     .from(audits)
@@ -185,11 +187,18 @@ export async function preview(c: Scope) {
     .limit(30);
   const same = items.filter((a) => publicUrl(a.start, c.host));
   const latest = same.find((a) => a.status === "completed");
-  if (!latest) return { previous, latest: null, status: same[0]?.status };
+  if (!latest)
+    return {
+      previous,
+      latest: null,
+      status: same[0]?.status,
+      drafts: await projectDrafts(c, profile),
+    };
   const s = await snapshot(c, latest.id, profile);
   return {
     previous,
     latest: { id: s.id, at: s.at, urls: s.urls },
+    drafts: await projectDrafts(c, profile, s),
     status: same[0]?.status,
   };
 }

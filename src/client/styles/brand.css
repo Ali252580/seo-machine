@@ -8,55 +8,59 @@
 .sm-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   white-space: nowrap;
   direction: ltr;
   line-height: 1.15;
   font-family: Inter, "Segoe UI", Arial, sans-serif;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
   font-weight: 700;
 }
 .sm-lockup b {
   font-weight: 850;
 }
-@keyframes sm-assemble {
+@keyframes sm-trace {
   0% {
-    opacity: 0;
-    transform: translate(calc(-1 * var(--sm-shift)), var(--sm-shift));
-  }
-  65% {
-    opacity: 1;
-    transform: translate(
-      calc(0.13 * var(--sm-shift)),
-      calc(-0.13 * var(--sm-shift))
-    );
+    stroke-dashoffset: 101;
   }
   100% {
-    opacity: 1;
-    transform: translate(0, 0);
+    stroke-dashoffset: 0;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .sm-symbol path {
-    --sm-shift: 5px;
-    animation: sm-assemble 0.72s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    transition: translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+@keyframes sm-settle {
+  0% {
+    transform: scale(0.94);
   }
-  .sm-symbol path + path {
-    --sm-shift: -5px;
-    animation-delay: 0.08s;
+  67% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .sm-symbol .sm-trace {
+    stroke-dasharray: 101 102;
+    animation: sm-trace 0.92s cubic-bezier(0.36, 0.05, 0.2, 1) both;
+  }
+  .sm-symbol .sm-ink {
+    transform-origin: center;
+    animation: sm-settle 1.08s cubic-bezier(0.22, 0.65, 0.31, 1) both;
+  }
+  .sm-symbol .sm-ink path {
+    transition: translate 0.34s cubic-bezier(0.22, 0.8, 0.2, 1);
   }
   :is(a:hover, a:focus-visible, button:hover, button:focus-visible)
-    .sm-symbol
+    .sm-ink
     path,
-  .sm-symbol:hover path {
-    translate: 2px -2px;
+  .sm-symbol:hover .sm-ink path {
+    translate: 1px -1px;
   }
   :is(a:hover, a:focus-visible, button:hover, button:focus-visible)
-    .sm-symbol
+    .sm-ink
     path
     + path,
-  .sm-symbol:hover path + path {
-    translate: -2px 2px;
+  .sm-symbol:hover .sm-ink path + path {
+    translate: -1px 1px;
   }
 }

@@ -1,6 +1,8 @@
+import { pageSchemaHints } from "./pageSchema";
 import { z } from "zod";
 export const proof = z.object({
   version: z.string(),
+  schema: pageSchemaHints.optional(),
   brand: z.boolean(),
   contact: z.boolean(),
   h1: z.boolean(),

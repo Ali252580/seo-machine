@@ -56,7 +56,8 @@ it("AV-07 فارسی • ممیزی دو خزش و گزارش بدون شبکه�
     expect(latest.report.runs[0].critical).toBe(false);
     expect((await report(c, first.id)).runs[0].critical).toBe(true);
     expect((await history(c)).length).toBe(2);
-    expect((await preview(c)).latest).not.toBeNull();
+    const sample = await preview(c);
+    expect(sample.latest).not.toBeNull();
     const f = {
       agent: "OAI-SearchBot",
       level: "critical",
@@ -83,7 +84,12 @@ it("AV-07 فارسی • ممیزی دو خزش و گزارش بدون شبکه�
     await expect(resolve(owner, true)).rejects.toThrow("FORBIDDEN");
     if (process.env.AV_E2E === "1")
       execFileSync(process.execPath, ["e2e/ai-visibility.smoke.mjs"], {
-        input: JSON.stringify({ profile: await current(c), first, latest }),
+        input: JSON.stringify({
+          profile: await current(c),
+          first,
+          latest,
+          drafts: sample.drafts,
+        }),
         timeout: 65000,
         windowsHide: true,
       });

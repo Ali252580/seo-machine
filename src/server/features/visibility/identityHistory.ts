@@ -161,6 +161,7 @@ export async function recheck(
   if (!row) throw new AppError("NOT_FOUND");
   if (
     row.latest.source === "live" &&
+    row.latest.proof?.schema &&
     Date.now() - Date.parse(row.latest.at) < 30000
   )
     return { cached: true };

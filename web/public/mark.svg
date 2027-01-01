@@ -1,11 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="#2555d9" class="sm-symbol" aria-hidden="true"><style>@keyframes sm-assemble {
-  0% { opacity:0; transform:translate(calc(-1 * var(--sm-shift)),var(--sm-shift)); }
-  65% { opacity:1; transform:translate(calc(.13 * var(--sm-shift)),calc(-.13 * var(--sm-shift))); }
-  100% {opacity:1; transform:translate(0,0)}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="currentColor" class="sm-symbol" aria-hidden="true"><style>svg{color:#2357dc}@keyframes sm-trace {
+  0% { stroke-dashoffset: 101; }
+  100% { stroke-dashoffset: 0; }
 }
-@media (prefers-reduced-motion:no-preference) {
- .sm-symbol path { --sm-shift: 5px; animation:sm-assemble .72s cubic-bezier(.2,.8,.2,1) both; transition: translate .28s cubic-bezier(.2,.8,.2,1) }
- .sm-symbol path + path { --sm-shift:-5px; animation-delay:.08s }
- :is(a:hover,a:focus-visible,button:hover,button:focus-visible) .sm-symbol path, .sm-symbol:hover path {translate: 2px -2px}
- :is(a:hover,a:focus-visible,button:hover,button:focus-visible) .sm-symbol path + path, .sm-symbol:hover path + path { translate:-2px 2px }
-}</style><path d="M31 2H11C5.48 2 1 6.48 1 12v7h10l6-6H7v-1a4 4 0 0 1 4-4h14Z"/><path d="M1 30h20c5.52 0 10-4.48 10-10v-7H21l-6 6h10v1a4 4 0 0 1-4 4H7Z"/></svg>
+@keyframes sm-settle {
+  0% { transform: scale(.94); }
+  67% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .sm-symbol .sm-trace {
+    stroke-dasharray: 101 102;
+    animation: sm-trace .92s cubic-bezier(.36,.05,.2,1) both;
+  }
+  .sm-symbol .sm-ink {
+    transform-origin: center;
+    animation: sm-settle 1.08s cubic-bezier(.22,.65,.31,1) both;
+  }
+  .sm-symbol .sm-ink path {
+    transition: translate .34s cubic-bezier(.22,.8,.2,1);
+  }
+  :is(a:hover,a:focus-visible,button:hover,button:focus-visible) .sm-ink path,
+  .sm-symbol:hover .sm-ink path {
+    translate: 1px -1px;
+  }
+  :is(a:hover,a:focus-visible,button:hover,button:focus-visible) .sm-ink path + path,
+  .sm-symbol:hover .sm-ink path + path {
+    translate: -1px 1px;
+  }
+}
+</style><defs><mask id="reveal" maskUnits="userSpaceOnUse" x="-2" y="-2" width="36" height="36"><path class="sm-trace" d="M0 27.5H21a5.75 5.75 0 0 0 0-11.5H11A5.75 5.75 0 0 1 11 4.5H32" fill="none" stroke="white" stroke-width="10.5" pathLength="100"/></mask></defs><g class="sm-ink" mask="url(#reveal)"><path d="M30 1H11C5.4 1 1 5 1 10.25S5.4 19.5 11 19.5h1.5l7-7H11A2.25 2.25 0 0 1 11 8h12Z"/><path d="M2 31h19c5.6 0 10-4 10-9.25 0-4.5-2.7-8-6.8-9.25l-7 7H21a2.25 2.25 0 0 1 0 4.5H9Z"/></g></svg>

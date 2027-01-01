@@ -1,3 +1,4 @@
+import { SchemaDrafts } from "./SchemaDrafts";
 import { IdentityTracker } from "./IdentityTracker";
 import { AuditControls } from "./AuditControls";
 import { Recognition } from "./Recognition";
@@ -260,7 +261,11 @@ function Workspace({
           manage={data.manage}
           profileId={profile.id}
           count={report.conflicts.length}
+          onChecked={() => void preview.refetch()}
         />
+      )}
+      {data.manage && preview.data?.drafts && (
+        <SchemaDrafts items={preview.data.drafts} />
       )}
       {report && <Barrier key={"priority-" + selected} report={report} />}
 

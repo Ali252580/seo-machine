@@ -3,11 +3,17 @@ import { z } from "zod";
 import { proof, type Proof } from "./proof";
 
 export const evidenceSchema = proof
-  .pick({ identity: true, idConflict: true, ids: true })
+  .pick({ identity: true, idConflict: true, ids: true, schema: true })
   .extend({ url: z.string() });
 type Evidence = z.infer<typeof evidenceSchema>;
 export function evidence(url: string, p: Proof): Evidence {
-  return { url, identity: p.identity, idConflict: p.idConflict, ids: p.ids };
+  return {
+    url,
+    identity: p.identity,
+    idConflict: p.idConflict,
+    ids: p.ids,
+    schema: p.schema,
+  };
 }
 export type Check = {
   url: string;

@@ -50,7 +50,11 @@ function Reading({ item }: { item: Check }) {
       <p className="text-xs text-base-content/75 leading-6">
         {source[item.source]} · {date(item.at)}
       </p>
-      <p>{names[condition(p)]}</p>
+      <p>
+        {p?.schema?.issue === "visibility"
+          ? "نام برند با همان املا در متن قابل‌مشاهده پیدا نشد."
+          : names[condition(p)]}
+      </p>
       {p?.ids?.map((s) => (
         <bdi
           key={s}
@@ -74,8 +78,9 @@ type Props = {
   id: string;
   manage: boolean;
   count: number;
+  onChecked: () => void;
 };
-function Rows({ projectId, profileId, id, manage }: Props) {
+function Rows({ projectId, profileId, id, manage, onChecked }: Props) {
   const data = { projectId, profileId, id };
   const history = useQuery({
     queryKey: ["av", projectId, profileId, "identity", id],
@@ -87,6 +92,7 @@ function Rows({ projectId, profileId, id, manage }: Props) {
   const scan = useMutation({
     mutationFn: (url: string) => checkIdentityPage({ data: { ...data, url } }),
     onSuccess: async () => {
+      onChecked();
       await history.refetch();
     },
   });
