@@ -1,4 +1,6 @@
+import { stripContents } from "./articlePresentation";
 import { DomUtils, parseDocument } from "htmlparser2";
+import { headingLevels } from "./editorial";
 import { isArticleLinkTag } from "./articleLink";
 import { normalizeTopicText } from "./contentClusters";
 
@@ -10,9 +12,11 @@ export function isSupportedArticleHtml(html: string) {
   return (
     tags.every(
       (tag) =>
-        /^<\/?(?:h2|h3|p|ul|ol|li|strong|em|br|table|thead|tbody|tr|th|td)>$/i.test(
+        /^<\/?(?:h[2-6]|aside|nav|p|ul|ol|li|strong|em|br|table|thead|tbody|tr|th|td)>$/i.test(
           tag,
-        ) || isArticleLinkTag(tag),
+        ) ||
+        /^<h2 id="section-[1-9]\d{0,2}">$/u.test(tag) ||
+        isArticleLinkTag(tag),
     ) && !/[<>]/.test(html.replace(/<[^>]*>/g, ""))
   );
 }
@@ -29,17 +33,52 @@ export function isArticleEditorialHeading(title: string) {
   );
 }
 
-export function inspectArticleDraft(html: string) {
-  const document = parseDocument(
-    html.replace(/<\/(?:h2|h3|p|li|ul|ol)>|<br>/gi, "$& "),
+export function countWords(text: string) {
+  return text.split(/\s+/u).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
+}
+export function visibleText(html: string) {
+  const root = parseDocument(
+    stripContents(html).replace(
+      /<\/(?:h[1-6]|aside|p|li|ul|ol|td|th|tr|div|section|article|figcaption)>|<br\s*\/?>|<\/strong>(?=<p>)/gi,
+      "$& ",
+    ),
   );
-  const text = DomUtils.innerText(document.children).trim();
+  for (const el of DomUtils.findAll(
+    (t) =>
+      [
+        "style",
+        "script",
+        "template",
+        "noscript",
+        "head",
+        "title",
+        "meta",
+        "svg",
+        "iframe",
+      ].includes(t.name) ||
+      "hidden" in t.attribs ||
+      t.attribs["aria-hidden"] === "true" ||
+      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|opacity\s*:\s*0)(?=\s*(?:!important\s*)?(?:;|$))/i.test(
+        t.attribs.style ?? "",
+      ),
+    root.children,
+  ))
+    DomUtils.removeElement(el);
+  return DomUtils.innerText(root.children).trim();
+}
+export function inspectArticleDraft(html: string) {
+  const document = parseDocument(stripContents(html));
+  const text = visibleText(html);
+  const start = html.search(
+    /<p><strong>(?:منابع|Sources)<\/strong><\/p>\s*<ul>(?:<li><a href="[^"]+">[^<]*<\/a><\/li>\s*)+<\/ul>\s*$/u,
+  );
+  const body = start < 0 ? text : visibleText(html.slice(0, start));
   const outline = DomUtils.findAll(
-    (tag) => tag.name === "h2" || tag.name === "h3",
+    (tag) => /^h[2-6]$/.test(tag.name),
     document.children,
   )
     .map((heading) => ({
-      level: heading.name === "h2" ? (2 as const) : (3 as const),
+      level: headingLevels.find((l) => "h" + l === heading.name) ?? 2,
       title: DomUtils.textContent(heading).trim(),
     }))
     .filter(({ title }) => Boolean(title));
@@ -75,7 +114,7 @@ export function inspectArticleDraft(html: string) {
   );
   return {
     text,
-    wordCount: text.split(/\s+/u).filter(Boolean).length,
+    wordCount: countWords(body),
     distinctSections,
     outline,
     editorNotes,

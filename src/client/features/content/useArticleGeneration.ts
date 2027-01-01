@@ -1,3 +1,8 @@
+import { articleGoals } from "@/shared/articleStructure";
+import { withContents } from "@/shared/articlePresentation";
+import { inferIntent } from "@/shared/editorial";
+import { optionsError } from "@/shared/articleOptions";
+import { inspectArticleDraft } from "@/shared/articleDraft";
 import { outlineBrand } from "@/shared/outlineRequest";
 import { googleIdeaBrief } from "@/shared/googleContentIdeas";
 import { resolveWritingProfile } from "@/shared/writingProfiles";
@@ -25,9 +30,8 @@ import {
   sendSamVercelMessage,
 } from "@/serverFunctions/samVercel";
 
-import type { searchArticleEvidence } from "@/serverFunctions/webResearch";
 type ArticleSearchItem = Awaited<
-  ReturnType<typeof searchArticleEvidence>
+  ReturnType<typeof searchSources>
 >["items"][number];
 
 import type { useEditorTopic } from "./useEditorTopic";
@@ -190,6 +194,14 @@ export function useArticleGeneration(editor: EditorTopic) {
       void queryClient.invalidateQueries({ queryKey: ["billing-account"] });
     },
     mutationFn: async () => {
+      const issue = optionsError(editor.settings);
+      if (issue) throw Error(issue);
+      const opt = editor.settings;
+      const range = articleGoals(
+        kind,
+        opt.type === "auto" ? inferIntent(title) : opt.type,
+        opt,
+      );
       const {
         evidence,
         reviewedPages,
@@ -331,13 +343,11 @@ export function useArticleGeneration(editor: EditorTopic) {
             searchSource,
             draftStructure.outline,
             plan,
-            { brand, outline: ready.outline },
+            { brand, outline: ready.outline, settings: opt, range },
           ),
         },
       }).catch(async (error: unknown) => {
         if (!isArticleNetworkError(error)) throw error;
-        // This is a new session for this article. Recover a saved reply
-        // without sending a second generation request.
         const messages = await getSamVercelMessages({
           data: { projectId, sessionId: session.id },
           signal: AbortSignal.timeout(6000),
@@ -375,7 +385,17 @@ export function useArticleGeneration(editor: EditorTopic) {
     onSuccess: (output) => {
       if (!output) return;
       const { content: generatedContent, generation: generatedBy } = output;
-      setContent(generatedContent);
+      setContent(
+        withContents(
+          generatedContent,
+          editor.settings.toc,
+          (editor.settings.language === "auto"
+            ? (editor.project?.languageCode ?? "fa")
+            : editor.settings.language
+          ).startsWith("fa"),
+          inspectArticleDraft(generatedContent).wordCount,
+        ),
+      );
       setGeneration(generatedBy);
     },
   });

@@ -1,3 +1,7 @@
+import { checkClaims } from "./checkClaims";
+import { languageOf } from "./articleOptions";
+import { checkStructure } from "./articleStructure";
+import { proseIssue, proseAdvice } from "./editorialText";
 import { checkLanguage } from "./writingLanguage";
 import { checkVoice } from "./writingVoice";
 import { inferIntent, cleanHeading } from "./editorial";
@@ -15,6 +19,29 @@ const grams = (s: string, n: number) => {
   const a = normalize(s).split(" ");
   return new Set(a.slice(n - 1).map((_, i) => a.slice(i, i + n).join(" ")));
 };
+const tokens = (s: string) =>
+  normalize(s)
+    .replace(/نشتی|آبریزی|آب دادن/g, "چکه")
+    .replace(/تعمیرکار|تکنسین/g, "متخصص")
+    .split(" ")
+    .filter(
+      (w) =>
+        w.length >= 3 &&
+        ![
+          "برای",
+          "چگونه",
+          "چیست",
+          "درباره",
+          "است",
+          "های",
+          "the",
+          "and",
+          "what",
+        ].includes(w),
+    );
+const related = (s: string, q: string) =>
+  !tokens(q).length || tokens(q).some((w) => tokens(s).includes(w));
+
 export function writingChecks(
   d: Article,
   context: Pick<LiveInput, "keyword" | "brief" | "sources" | "plan">,
@@ -38,29 +65,11 @@ export function writingChecks(
   };
   const text = d.blocks.map((b) => b.text).join("\n");
   const { plan } = context;
-  const fa = !plan || plan.locale.startsWith("fa");
-  const tokens = (s: string) =>
-    normalize(s)
-      .replace(/نشتی|آبریزی|آب دادن/g, "چکه")
-      .replace(/تعمیرکار|تکنسین/g, "متخصص")
-      .split(" ")
-      .filter(
-        (w) =>
-          w.length >= 3 &&
-          ![
-            "برای",
-            "چگونه",
-            "چیست",
-            "درباره",
-            "است",
-            "های",
-            "the",
-            "and",
-            "what",
-          ].includes(w),
-      );
-  const related = (s: string, q: string) =>
-    !tokens(q).length || tokens(q).some((w) => tokens(s).includes(w));
+  const fa = languageOf(plan).startsWith("fa");
+  if (plan) checkStructure(d, plan, flag);
+  const metaIssue = proseIssue(d.meta, fa);
+  if (metaIssue) flag("meta", d.meta, metaIssue, proseAdvice[metaIssue]);
+
   function overview() {
     const comparison = (plan?.intent ?? inferIntent(d.title)) === "compare";
     if (
@@ -166,6 +175,14 @@ export function writingChecks(
   for (const [i, b] of d.blocks.entries()) {
     const lines = b.text.trim().split(/\n+/);
     const head = lines[0];
+    if (plan?.kind && /(?:[+۰-۹٠-٩\d][ ().-]*){8,}/u.test(b.text))
+      flag(
+        b.id,
+        head,
+        "contact",
+        "شمارهٔ تماس را حذف کنید و فقط به مسیر تأییدشدهٔ پروژه ارجاع دهید.",
+        true,
+      );
     const facts = b.claimIds.map((id) =>
       /^c[1-8]$/.test(id)
         ? context.sources[Number(id.slice(1)) - 1]
@@ -186,7 +203,7 @@ export function writingChecks(
           "برای این ارجاع، منبع خوانده‌شده یا پیوند تأییدشده نداریم.",
           true,
         );
-      if (rule && rule.heading !== head)
+      if (rule && rule.format !== "cta" && rule.heading !== head)
         flag(
           b.id,
           head,
@@ -203,6 +220,8 @@ export function writingChecks(
         );
       if (
         i &&
+        rule?.format !== "faq" &&
+        rule?.format !== "cta" &&
         (!lines[1] || !related(lines.slice(1).join(" "), rule?.goal || head))
       )
         flag(b.id, head, "answer", "پاسخ به این زیرعنوان را بازبینی کنید.");
@@ -227,7 +246,12 @@ export function writingChecks(
         );
     }
     checkSection();
-    checkLanguage(b, fa, flag);
+    checkLanguage(
+      b,
+      fa,
+      flag,
+      plan?.outline.some((o) => o.id === b.id && o.format === "table"),
+    );
 
     if (
       i &&
@@ -329,56 +353,4 @@ export function writingChecks(
   checkClaims(d, text, flag);
   if (fa) checkVoice(d, context.keyword, text, flag);
   return findings;
-}
-function checkClaims(
-  d: Article,
-  text: string,
-  flag: (
-    block: string,
-    quote: string,
-    rule: string,
-    reason: string,
-    hard?: boolean,
-  ) => void,
-) {
-  const promises = d.blocks.filter((b) => /\|[^\n]*ت[اأ]یید/.test(b.text));
-  const nonTable = text
-    .split("\n")
-    .filter((l) => !l.startsWith("|"))
-    .join(" ");
-  if (
-    !/با (?:اجازه|ت[اأ]یید)|بدون (?:اجازه|ت[اأ]یید)|تا (?:اجازه|ت[اأ]یید)|موافقت|اجازه بگیر/.test(
-      nonTable,
-    )
-  )
-    for (const b of promises)
-      flag(
-        b.id,
-        b.text.split("\n").find((l) => l.includes("تأیید")) ?? b.text,
-        "consent",
-        "در جدول تأیید مشتری آمده اما متن تعهدی به گرفتن اجازه ندارد. اعلام هزینه به معنی کسب اجازه نیست.",
-      );
-  for (const b of d.blocks) {
-    const match = b.text.match(
-      /در این مثال، پیشنهاد .{1,15}را انتخاب کرد|راهنمای عمومی می.گوید|پیشنهاد روشن.تر را جدی.تر بگیرید/,
-    );
-    if (match)
-      flag(
-        b.id,
-        match[0],
-        "clarity",
-        "فاعل جمله و معیار تصمیم را مشخص کنید. ارجاع مبهم را حذف کنید.",
-      );
-    const unsafe = b.text.match(
-      /(?:پکیج|دستگاه).{0,26}(?:باز کنید|ریست کنید|تنظیم کنید)/iu,
-    );
-    if (unsafe)
-      flag(
-        b.id,
-        unsafe[0],
-        "technical",
-        "ادعای عددی یا فنی به مدرک متناسب با مدل و بازبینی متخصص نیاز دارد.",
-        true,
-      );
-  }
 }

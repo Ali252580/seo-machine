@@ -1,3 +1,4 @@
+import { articleStyles } from "@/shared/articlePresentation";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
@@ -75,7 +76,7 @@ export function ArticleChatPreview({
         title="پیش‌نمایش پیش‌نویس مقاله"
         sandbox=""
         className="h-96 w-full rounded-lg border border-base-300 bg-white"
-        srcDoc={`<html lang="fa" dir="rtl"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>body{font:15px/2 sans-serif;padding:20px;color:#17222f}h2,h3{line-height:1.5}</style>${html}</html>`}
+        srcDoc={`<html lang="fa" dir="rtl"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>body{font:15px/2 sans-serif;padding:20px;color:#17222f}h2,h3{line-height:1.5}${articleStyles}</style><body class="seo-article">${html}</body></html>`}
       />
       <details className="mt-2 text-xs text-base-content/70">
         <summary className="cursor-pointer">نمایش HTML</summary>

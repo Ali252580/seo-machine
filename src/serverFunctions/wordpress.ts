@@ -69,7 +69,7 @@ export const saveWordPressDraft = createServerFn({ method: "POST" })
         .min(2)
         .max(180)
         .regex(/^[\p{L}\p{N}-]+$/u),
-      content: z.string().min(200).max(20_000),
+      content: z.string().min(200).max(60_000),
       photos: draftPhotosSchema.optional(),
       kind: z.enum(["page", "post"]).default("page"),
     }),

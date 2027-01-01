@@ -1,6 +1,7 @@
+import { SeoOutput } from "./SeoOutput";
 import { DraftRevision } from "./DraftRevision";
 import { ExternalUrlCell } from "@/client/components/table/url";
-import { writingDepth } from "@/shared/writingProfiles";
+import { goalsFor } from "./WritingControls";
 import { PackageOpen } from "lucide-react";
 import { SeoReview } from "./SeoReview";
 import { ArticlePreview } from "@/client/features/content/ArticlePreview";
@@ -9,22 +10,22 @@ import { ArticleMediaPanel } from "@/client/features/content/ArticleMediaPanel";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 import type { ProjectEditorState } from "./useProjectEditor";
-function DraftPreview({
-  projectId,
-  targetPage,
-  project,
-  generation,
-  profile,
-  keyword,
-  title,
-  content,
-  image,
-  kind,
-  draftStructure,
-  research,
-  ready,
-  generate,
-}: ProjectEditorState) {
+function DraftPreview(editor: ProjectEditorState) {
+  const {
+    projectId,
+    targetPage,
+    project,
+    generation,
+    profile,
+    keyword,
+    title,
+    content,
+    image,
+    draftStructure,
+    research,
+    ready,
+    generate,
+  } = editor;
   return (
     <>
       <div id="article-preview" className="min-w-0 scroll-mt-4">
@@ -35,9 +36,8 @@ function DraftPreview({
           structure={draftStructure}
           domain={project?.domain ?? undefined}
           verifiedLinks={research?.internalLinks.map(({ url }) => url)}
-          targetWords={
-            generation?.skills?.length ? writingDepth[kind].minWords : undefined
-          }
+          targetWords={goalsFor(editor).minWords}
+          maxWords={goalsFor(editor).maxWords}
           generating={generate.isPending && !!ready}
           generationFailed={generate.isError}
         />
@@ -91,6 +91,7 @@ export function EditorPublishing(editor: ProjectEditorState) {
   return (
     <>
       <DraftPreview {...editor} />
+      <SeoOutput key={storageKey} e={editor} />
       <section
         id="article-delivery"
         className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 bg-base-100 p-2 sm:p-5 col-span-full"
@@ -130,50 +131,52 @@ export function EditorPublishing(editor: ProjectEditorState) {
           className="min-w-0 scroll-mt-4"
           disabled={generate.isPending || save.isPending}
         >
-          <ArticleMediaPanel
-            key={storageKey}
-            sections={sections}
-            setSections={setSections}
-            projectId={projectId}
-            title={title}
-            keyword={keyword}
-            slug={draftSlug}
-            kind={kind}
-            content={content}
-            image={image}
-            onImage={setImage}
-            canUpload={canWrite && Boolean(wordpress.data?.connection)}
-            onImport={(article) => {
-              if (!confirmArticleReplacement(content)) return;
-              setTitle(article.title);
-              setKind(blog ? "post" : article.kind);
-              setContent(article.content);
-              setSections(
-                Object.fromEntries(
-                  Object.entries(article.sections).map(([key, media]) => [
-                    key,
-                    {
-                      ...media,
-                      preview: media.url,
-                      mediaType: "image/jpeg",
-                      alt: media.alt ?? "",
-                    },
-                  ]),
-                ),
-              );
-              setGeneration(undefined);
-              setImage(
-                article.image
-                  ? {
-                      ...article.image,
-                      preview: article.image.url,
-                      mediaType: "image/jpeg",
-                      alt: article.image.alt ?? "",
-                    }
-                  : null,
-              );
-            }}
-          />
+          {editor.settings.images !== "off" && (
+            <ArticleMediaPanel
+              key={storageKey}
+              sections={sections}
+              setSections={setSections}
+              projectId={projectId}
+              title={title}
+              keyword={keyword}
+              slug={draftSlug}
+              kind={kind}
+              content={content}
+              image={image}
+              onImage={setImage}
+              canUpload={canWrite && Boolean(wordpress.data?.connection)}
+              onImport={(article) => {
+                if (!confirmArticleReplacement(content)) return;
+                setTitle(article.title);
+                setKind(blog ? "post" : article.kind);
+                setContent(article.content);
+                setSections(
+                  Object.fromEntries(
+                    Object.entries(article.sections).map(([key, media]) => [
+                      key,
+                      {
+                        ...media,
+                        preview: media.url,
+                        mediaType: "image/jpeg",
+                        alt: media.alt ?? "",
+                      },
+                    ]),
+                  ),
+                );
+                setGeneration(undefined);
+                setImage(
+                  article.image
+                    ? {
+                        ...article.image,
+                        preview: article.image.url,
+                        mediaType: "image/jpeg",
+                        alt: article.image.alt ?? "",
+                      }
+                    : null,
+                );
+              }}
+            />
+          )}
         </fieldset>
         {targetPage ? (
           <p className="text-sm text-base-content/70">
@@ -190,7 +193,7 @@ export function EditorPublishing(editor: ProjectEditorState) {
               !validSlug ||
               !draftMeetsMinimum ||
               content.length < 200 ||
-              content.length > 20_000
+              content.length > 60_000
             }
             onClick={() => save.mutate()}
           >
@@ -208,8 +211,8 @@ export function EditorPublishing(editor: ProjectEditorState) {
                   ? "نشانی کوتاه باید بین ۲ تا ۱۸۰ نویسه و شامل حرف، عدد یا خط تیره باشد."
                   : !draftMeetsMinimum ||
                       content.length < 200 ||
-                      content.length > 20_000
-                    ? "شرایط متن برای ارسال را در بازبینی سئو ببینید. متن ارسالی باید بین ۲۰۰ تا ۲۰٬۰۰۰ نویسه باشد."
+                      content.length > 60_000
+                    ? "شرایط متن برای ارسال را در بازبینی سئو ببینید. متن ارسالی باید بین ۲۰۰ تا ۶۰٬۰۰۰ نویسه باشد."
                     : "وردپرس پیش از ذخیره، موضوع و نشانی را دوباره بررسی می‌کند."}
             </p>
           )}

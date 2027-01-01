@@ -40,12 +40,21 @@ export function PatchLine({
         اعتبار. متن فعلی ویرایشگر جایگزین نمی‌شود.
       </p>
       <label>
-        سطر موردنظر
+        بخش یا سطر موردنظر
         <select
           value={line}
           className="select w-full"
           onChange={(ev) => selectLine(ev.target.value)}
         >
+          {report.draft.blocks.map((b) => (
+            <option
+              key={b.id}
+              value={b.id + ".all"}
+              disabled={plan.outline.find((o) => o.id === b.id)?.locked}
+            >
+              تمام بخش · {b.text.split("\n")[0].slice(0, 52)}
+            </option>
+          ))}
           {report.draft.blocks.flatMap((b) =>
             b.text.split("\n").map(
               (text, j) =>
@@ -60,6 +69,32 @@ export function PatchLine({
                 ),
             ),
           )}
+        </select>
+      </label>
+      <label>
+        نوع اصلاح
+        <select
+          className="select w-full"
+          value=""
+          onChange={(ev) => note(ev.target.value)}
+        >
+          <option value="" disabled>
+            انتخاب دستور ویرایش
+          </option>
+          {[
+            "این قسمت را روان بازنویسی کن.",
+            "با جزئیات مستند، این قسمت را گسترش بده.",
+            "تکرارها را حذف و متن را کوتاه کن.",
+            "متن را برای مخاطب عمومی ساده کن.",
+            "نثر فارسی و نیم‌فاصله‌ها را بهبود بده.",
+            "فقط املا و دستور زبان را اصلاح کن.",
+            "لحن را با لحن برند هماهنگ کن.",
+            "این تیتر را روشن و طبیعی کن.",
+            "یک مثال کاربردی مستند اضافه کن.",
+            "متن را با منبع ارجاع‌شده تطبیق بده.",
+          ].map((s) => (
+            <option key={s}>{s}</option>
+          ))}
         </select>
       </label>
       <textarea

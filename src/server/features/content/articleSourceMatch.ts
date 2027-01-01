@@ -7,6 +7,7 @@ export type SourceInput = {
   selected: string[];
   competitors?: string[];
   deep?: boolean;
+  breadth?: number;
   results: {
     url: string;
     title: string;

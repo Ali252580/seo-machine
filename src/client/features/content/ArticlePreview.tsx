@@ -1,3 +1,4 @@
+import { articleStyles } from "@/shared/articlePresentation";
 import { useState } from "react";
 import {
   Maximize2,
@@ -90,6 +91,7 @@ export function ArticlePreview({
   domain,
   verifiedLinks,
   targetWords,
+  maxWords,
   generating = false,
   generationFailed = false,
 }: {
@@ -100,6 +102,7 @@ export function ArticlePreview({
   domain?: string;
   verifiedLinks?: string[];
   targetWords?: number;
+  maxWords?: number;
   generating?: boolean;
   generationFailed?: boolean;
 }) {
@@ -161,10 +164,14 @@ export function ArticlePreview({
   const verifiedCount = internal.filter(({ href }) =>
     verified.has(linkTarget(href)),
   ).length;
-  const showTitle =
-    title.trim() &&
-    normalizeTopicText(title) !==
-      normalizeTopicText(structure.outline[0]?.title ?? "");
+  const showTitle = title.trim() && !/<h1\b/i.test(content);
+  // Promote a legacy duplicate title in the preview only. Preserve anchor IDs.
+  const body =
+    showTitle &&
+    normalizeTopicText(title) ===
+      normalizeTopicText(structure.outline[0]?.title ?? "")
+      ? content.replace(/^\s*<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/i, "<h1$1>$2</h1>")
+      : content;
   const safeTitle = title
     .trim()
     .replace(/&/g, "&amp;")
@@ -176,7 +183,7 @@ export function ArticlePreview({
     h1,h2,h3{line-height:1.55;color:#10243a;text-wrap:balance}h1{font-size:clamp(1.45rem,4vw,2.1rem);margin:0 0 .75em}h2{font-size:1.36rem;margin:1.45em 0 .45em}h3{font-size:1.12rem;margin:1.35em 0 .4em}
     p{margin:0 0 1em}ul,ol{padding-inline-start:1.5em;margin-block:0 1.15em}li+li{margin-block-start:.35em}a{color:#14549b;text-underline-offset:.2em}
     pre{white-space:pre-wrap}table{display:block;max-width:100%;overflow-x:auto}img{max-width:100%;height:auto}
-  </style></head><body><article>${showTitle ? `<h1>${safeTitle}</h1>` : ""}${content}</article></body></html>`;
+  ${articleStyles}</style></head><body><article class="seo-article">${showTitle && body === content ? `<h1>${safeTitle}</h1>` : ""}${body}</article></body></html>`;
   return (
     <section className="min-w-0 space-y-3 rounded-xl border border-base-300 bg-base-100 p-2 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -254,6 +261,12 @@ export function ArticlePreview({
                   {targetWords.toLocaleString("fa-IR")} واژه) کوتاه‌تر است.
                   بخش‌های اصلی را با مثال، معیار تصمیم یا جزئیات تأییدشده کامل
                   کنید.
+                </li>
+              )}
+              {maxWords !== undefined && wordCount > maxWords && (
+                <li>
+                  متن از سقف {maxWords.toLocaleString("fa-IR")} واژه بلندتر است.
+                  بخش‌های تکراری را کوتاه کنید.
                 </li>
               )}
               {structure.repeatedHeadings > 0 && (

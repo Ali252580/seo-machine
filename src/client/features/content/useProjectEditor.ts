@@ -61,7 +61,10 @@ export function useProjectEditor(props: Parameters<typeof useEditorTopic>[0]) {
           title: topic.title,
           slug: draftSlug,
           content,
-          photos: draftPhotos(content, image, sections),
+          photos:
+            editor.settings.images === "off"
+              ? []
+              : draftPhotos(content, image, sections),
           kind,
           keyword: keyword.trim(),
           ...(approved && {

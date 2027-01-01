@@ -94,7 +94,7 @@ async function data(project = a) {
 }
 it("binds project, domain, language, proof and unmodified passage", async () => {
   const config = JSON.stringify({ [a.id]: a.domain, [b.id]: b.domain });
-  expect(allowed(a)).toBe(false);
+  expect(allowed(a)).toBe(true);
   expect(allowed(b, config)).toBe(true);
   expect(allowed({ ...a, domain: b.domain }, config)).toBe(false);
   expect(allowed(a, "not-json")).toBe(false);
@@ -300,7 +300,7 @@ it("unknown claims and misbound internal links stop approval", async () => {
   ).toBe(true);
 });
 
-it("allows both production pilots only on their bound domains and respects explicit overrides", () => {
+it("enables existing and future projects by default and respects explicit restrictions", () => {
   const sites = [
     {
       ...a,
@@ -311,7 +311,11 @@ it("allows both production pilots only on their bound domains and respects expli
   ];
   for (const project of sites) {
     expect(allowed(project)).toBe(true);
-    expect(allowed({ ...project, domain: "example.org" })).toBe(false);
+    expect(
+      allowed({ ...project, id: crypto.randomUUID(), domain: "example.org" }),
+    ).toBe(true);
+    expect(allowed({ ...project, domain: null })).toBe(false);
+    expect(allowed({ ...project, id: "invalid" })).toBe(false);
     expect(allowed(project, "{}")).toBe(false);
   }
 });

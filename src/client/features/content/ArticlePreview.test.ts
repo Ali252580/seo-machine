@@ -81,7 +81,9 @@ it("renders the title as text and avoids repeating the first identical heading",
   const repeated = renderToStaticMarkup(
     createElement(ArticlePreview, { ...base, title: "راهنمای بام" }),
   );
-  expect(repeated).not.toContain("&lt;h1&gt;");
+  expect(repeated.match(/&lt;h1&gt;/g)).toHaveLength(1);
+  expect(repeated).toContain("&lt;h1&gt;راهنمای بام&lt;/h1&gt;");
+  expect(repeated).not.toContain("&lt;h2&gt;راهنمای بام");
 });
 
 it("distinguishes verified internal targets from external or unchecked links", () => {

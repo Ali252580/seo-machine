@@ -1,3 +1,4 @@
+import { completeOutline } from "@/shared/articleStructure";
 import { z } from "zod";
 import {
   enabled,
@@ -30,7 +31,8 @@ export const writeReviewedArticle = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     requireOrgPermission(context, { integration: ["manage"] });
     const { userId, userEmail, projectId, organizationId } = context;
-    await requirePilot(context.project, data);
+    await requireWritingAccess(context.project, data);
+    prepareOutline(data);
     if ((await getOptionalEnvValue("WRITING_V2_PAUSED")) === "1")
       return {
         error: "نگارش پولی متوقف است. نسخه‌های ثبت‌شده قابل بازیابی هستند.",
@@ -266,6 +268,7 @@ export const writingOptions = createServerFn({ method: "GET" })
     requireOrgPermission(context, { integration: ["manage"] });
     return {
       enabled: await enabled(context.project),
+      research: (await getOptionalEnvValue("WRITING_RESEARCH_ENABLED")) === "1",
       deep: (await getOptionalEnvValue("WRITING_V2_DEEP")) === "1",
       paused: (await getOptionalEnvValue("WRITING_V2_PAUSED")) === "1",
     };
@@ -353,7 +356,7 @@ function readyForService(
     facts.some((r) => r.key === "business_overview" && r.content)
   );
 }
-async function requirePilot(
+async function requireWritingAccess(
   project: Parameters<typeof enabled>[0],
   data: z.infer<typeof liveInput>,
 ) {
@@ -361,4 +364,21 @@ async function requirePilot(
     throw new AppError("FORBIDDEN");
   if (data.mode === "patch" && !data.target)
     throw new AppError("VALIDATION_ERROR");
+}
+
+function prepareOutline(data: z.infer<typeof liveInput>) {
+  if (data.plan && data.mode !== "patch" && data.mode !== "quick") {
+    data.plan = {
+      ...data.plan,
+      kind:
+        data.plan.kind ?? (data.plan.intent === "service" ? "page" : "post"),
+      outline: completeOutline(
+        data.plan.outline,
+        data.plan.settings?.language === "auto" || !data.plan.settings
+          ? data.plan.locale
+          : data.plan.settings.language,
+        data.plan.settings,
+      ),
+    };
+  }
 }

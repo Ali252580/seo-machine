@@ -8,7 +8,7 @@ export const editorialSkills = [
   [
     "outline",
     "طرح متناسب با هدف",
-    "Follow the approved headings in order. Each section answers one distinct need. Use a table, FAQ, example or service request only when it helps.",
+    "Follow the approved headings in order. Each section answers one distinct need. Respect the approved word range, evidence and search intent. Use comparison rows, reader FAQs, examples and next steps where enabled and useful. Never add filler.",
   ],
   [
     "draft",

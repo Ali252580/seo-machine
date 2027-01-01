@@ -64,7 +64,10 @@ export function completeArticleLinks(
     root.children,
   ).filter((p) => {
     for (let parent = p.parent; parent; parent = parent.parent)
-      if ("name" in parent && ["a", "h2", "h3", "p"].includes(parent.name))
+      if (
+        "name" in parent &&
+        ["a", "h2", "h3", "h4", "h5", "h6", "aside", "p"].includes(parent.name)
+      )
         return false;
     return !DomUtils.findOne((tag) => tag.name === "a", p.children);
   });

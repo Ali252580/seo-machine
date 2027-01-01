@@ -13,8 +13,8 @@ export function checkVoice(
   text: string,
   flag: (b: string, q: string, r: string, m: string) => void,
 ) {
-  const opening = new Map<string, number>();
   for (const block of d.blocks) {
+    const opening = new Map<string, number>();
     for (const sentence of block.text.split(/[.!؟\n؛]+/u)) {
       const tokens = normalize(sentence).split(" ");
       if (tokens.length < 6) continue;

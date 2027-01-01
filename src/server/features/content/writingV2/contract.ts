@@ -1,3 +1,5 @@
+import { languageOf } from "@/shared/articleOptions";
+import { articleGoals, sectionBudget } from "@/shared/articleStructure";
 import { voiceStyle, inferIntent } from "@/shared/editorial";
 import type { Article, LiveInput } from "@/shared/liveWriting";
 export type ProjectFacts = {
@@ -41,7 +43,13 @@ export function mergePatch(input: LiveInput, patch: Article) {
     patch.title !== existing.title ||
     patch.meta !== existing.meta ||
     !next.text.trim() ||
-    /[\r\n]/.test(next.text) ||
+    (!target.section && /[\r\n]/.test(next.text)) ||
+    next.text.length > 16000 ||
+    /[<>]|https?:\/\/|www\./i.test(next.text) ||
+    (target.section &&
+      (target.line !== 0 ||
+        (old.id !== "B1" &&
+          next.text.split("\n")[0] !== old.text.split("\n")[0]))) ||
     JSON.stringify(old.claimIds) !== JSON.stringify(next.claimIds) ||
     JSON.stringify(old.links) !== JSON.stringify(next.links)
   )
@@ -52,7 +60,8 @@ export function mergePatch(input: LiveInput, patch: Article) {
     input.plan?.outline.find((o) => o.id === old.id)?.locked
   )
     throw Error("schema");
-  lines[target.line] = next.text.trim();
+  if (target.section) lines.splice(0, lines.length, next.text.trim());
+  else lines[target.line] = next.text.trim();
   return {
     ...existing,
     blocks: existing.blocks.map((b) =>
@@ -71,16 +80,31 @@ export function prepare(input: LiveInput, project?: ProjectFacts) {
     checkedAt: s.proof?.at,
     status: s.proof ? "read" : "unverified",
   }));
+  const range = input.plan?.kind
+    ? articleGoals(input.plan.kind, input.plan.intent, input.plan.settings)
+    : undefined;
   const evidence = {
     title: input.title,
     keyword: input.keyword,
     brief: input.brief,
     intent: input.plan?.intent ?? inferIntent(input.title),
-    locale: input.plan?.locale ?? "fa",
     ...plan,
+    locale: languageOf(input.plan),
+    range,
+    estimatedWords:
+      range && input.plan
+        ? sectionBudget(
+            input.plan.outline,
+            range.targetWords,
+            input.plan.settings,
+          )
+        : undefined,
     project,
     style: voiceStyle(voice),
-    links: links.map((l, i) => ({ id: "L" + (i + 1), title: l.title })),
+    links:
+      input.plan?.settings?.links === "off"
+        ? []
+        : links.map((l, i) => ({ id: "L" + (i + 1), title: l.title })),
     claims,
   };
   const block = input.existing?.blocks.find(
@@ -91,7 +115,9 @@ export function prepare(input: LiveInput, project?: ProjectFacts) {
       ? {
           ...input.target,
           meta: input.existing?.meta,
-          text: block.text.split("\n")[input.target.line],
+          text: input.target.section
+            ? block.text
+            : block.text.split("\n")[input.target.line],
           claimIds: block.claimIds,
           links: block.links,
         }

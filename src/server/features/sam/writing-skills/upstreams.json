@@ -46,6 +46,7 @@
     "changedAt": "2027-01-01",
     "change": "Independent editorial rules, no upstream runtime or prompt imports. Original license included.",
     "inputs": {
+      "source-backed-blog-writer/scripts/validate_article.py": "bafc84389c67d5c710668dbf814540fd99184f1d5744e3485fb4883befc3534e",
       "source-backed-blog-writer/SKILL.md": "977b6c423fb29a52444c26f3a8de9c0e0ffedb61e1d04ee8aa17a5e1f14d9adb",
       "LICENSE": "f5b745ef98087f531e719ee8ca6a96809444573ecc7173c6fa68eaad39b3cc3f"
     }

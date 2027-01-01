@@ -251,6 +251,7 @@ export function useEditorTopic({
       ? recentStudy(queryClient, projectId, topic.keyword)
       : undefined;
   const planKey = JSON.stringify([
+    draft.settings,
     topicKey,
     kind,
     profile,

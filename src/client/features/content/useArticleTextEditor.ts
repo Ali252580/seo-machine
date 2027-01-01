@@ -20,6 +20,7 @@ export function useArticleTextEditor({
     brief: string;
     template: readonly string[];
     targetWords: number;
+    maxWords?: number;
     structure: Pick<
       ReturnType<typeof inspectArticleDraft>,
       "wordCount" | "outline"
@@ -54,7 +55,7 @@ export function useArticleTextEditor({
     onChange(emitted.current);
   }
 
-  function addBlock(tag: "p" | "h2" | "h3" | "ul") {
+  function addBlock(tag: "p" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul") {
     if (!editor.current) return;
     const block = document.createElement(tag);
     const target =
@@ -128,10 +129,10 @@ export function useArticleTextEditor({
       range.endContainer instanceof Element
         ? range.endContainer
         : range.endContainer.parentElement;
-    const paragraph = start?.closest("p,li,h2,h3");
+    const paragraph = start?.closest("p,li,h2,h3,h4,h5,h6");
     if (
       !paragraph ||
-      paragraph !== end?.closest("p,li,h2,h3") ||
+      paragraph !== end?.closest("p,li,h2,h3,h4,h5,h6") ||
       start?.closest("a") ||
       end?.closest("a") ||
       range.cloneContents().querySelector("a")

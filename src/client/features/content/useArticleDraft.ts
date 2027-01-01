@@ -1,3 +1,10 @@
+import {
+  articleOptions,
+  defaults,
+  type ArticleOptions,
+} from "@/shared/articleOptions";
+
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import {
@@ -19,9 +26,12 @@ const storedImage = z.object({
   preview: z.string(),
   mediaType: z.string(),
   alt: z.string(),
+  caption: z.string().optional(),
+  description: z.string().optional(),
 });
 
 const localDraft = z.object({
+  settings: articleOptions.optional().catch(undefined),
   generation: z
     .object({
       rationale: z.array(z.string()).optional(),
@@ -139,6 +149,7 @@ export function loadArticleDraft(
   return {
     storageError,
     draft: {
+      settings: data?.settings,
       generation: data?.generation,
       reservedTopic: data?.reservedTopic,
       brief: data?.brief ?? suggestedBrief ?? "",
@@ -185,6 +196,17 @@ export function useArticleDraft({
   suggestedKeyword?: string;
   suggestedBrief?: string;
 }) {
+  const projectDefaults = useQuery({
+    queryKey: ["writing-defaults", projectId],
+    queryFn: async () =>
+      (await import("@/serverFunctions/writingDefaults")).getWritingDefaults({
+        data: { projectId },
+      }),
+    retry: false,
+    staleTime: 60000,
+  });
+  const [preferences, setPreferences] = useState<ArticleOptions>();
+  const settings = preferences ?? projectDefaults.data ?? defaults;
   const [brief, setBrief] = useState("");
   const [referenceTranslation, setReferenceTranslation] = useState("");
   const [referenceUrls, setReferenceUrls] = useState("");
@@ -216,6 +238,7 @@ export function useArticleDraft({
       suggestedBrief,
     );
     const draft = loaded.draft;
+    setPreferences(draft.settings);
     setGeneration(draft.generation);
     setBrief(draft.brief);
     setReferenceUrls(draft.referenceUrls);
@@ -246,6 +269,7 @@ export function useArticleDraft({
     if (loadedKey !== storageKey) return;
     setStorageError(
       !persistArticleDraft(storageKey, {
+        settings: preferences ?? projectDefaults.data ?? undefined,
         referenceUrls,
         referenceTranslation,
         researchWeb,
@@ -264,6 +288,8 @@ export function useArticleDraft({
     );
   }, [
     loadedKey,
+    preferences,
+    projectDefaults.data,
     referenceUrls,
     referenceTranslation,
     researchWeb,
@@ -282,6 +308,8 @@ export function useArticleDraft({
   ]);
 
   return {
+    settings,
+    setPreferences,
     setReservedTopic,
     referenceUrls,
     setReferenceUrls,

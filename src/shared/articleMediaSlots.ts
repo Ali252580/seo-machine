@@ -20,10 +20,10 @@ export function mediaSlots(html: string): MediaSlot[] {
   for (const node of parseDocument(html, { withEndIndices: true }).children) {
     if (node.type !== ElementType.Tag) continue;
     const label = DomUtils.innerText(node).replace(/\s+/gu, " ").trim();
-    if (node.name === "h2" || node.name === "h3") {
+    if (/^h[2-6]$/.test(node.name)) {
       inIntro = false;
       if (node.name === "h2") parent = label;
-      heading = node.name === "h3" && parent ? parent + " › " + label : label;
+      heading = node.name !== "h2" && parent ? parent + " › " + label : label;
       continue;
     }
     if (

@@ -12,6 +12,9 @@ export const draftPhotosSchema = z
       key: z.string().min(1).max(1024),
       id: z.number().int().positive(),
       url: photoUrl,
+      alt: z.string().trim().max(250).optional(),
+      caption: z.string().trim().max(250).optional(),
+      description: z.string().trim().max(500).optional(),
     }),
   )
   .max(50);
@@ -74,8 +77,12 @@ export async function attachDraftPhotos(
       '" src="' +
       escapeAttribute(media.source_url) +
       '" alt="' +
-      escapeAttribute(media.alt_text) +
-      '" loading="lazy"></figure>';
+      escapeAttribute(requested.alt || media.alt_text) +
+      '" loading="lazy">' +
+      (requested.caption
+        ? "<figcaption>" + escapeAttribute(requested.caption) + "</figcaption>"
+        : "") +
+      "</figure>";
     body = body.slice(0, slot.offset) + figure + body.slice(slot.offset);
   }
   if (byKey.size) throw reject();

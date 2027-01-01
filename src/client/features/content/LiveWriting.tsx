@@ -1,25 +1,36 @@
+import { PatchPreview } from "./PatchPreview";
+import { goalsFor } from "./WritingControls";
 import { PatchLine } from "./PatchLine";
 import { WritingVerdict } from "./WritingVerdict";
 import { EditorialPlan, type Prepared } from "./EditorialPlan";
 import { WritingHistory } from "./WritingHistory";
 import { ReportDetails, restore, savedSchema } from "./ReportDetails";
 import { useState, useRef } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  useStoredRunId,
+  prepareRun,
+  canRequestPatch,
+  useWritingOptions,
+  WritingMode,
+} from "./writingSession";
+import { useMutation } from "@tanstack/react-query";
 import { liveInput, toEditor, liveCap } from "@/shared/liveWriting";
 import {
   applyBillingMarkupUsd,
   AUTUMN_SEO_DATA_CREDITS_PER_USD,
 } from "@/shared/billing";
-import {
-  writeReviewedArticle,
-  writingOptions,
-} from "@/serverFunctions/liveWriting";
+import { writeReviewedArticle } from "@/serverFunctions/liveWriting";
 import type { ProjectEditorState } from "./useProjectEditor";
 export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   const key = e.storageKey + ":review-v2";
   const [runId, setRunId] = useStoredRunId(key);
   const [saved, save] = useState(() => restore(key));
   const [source, change] = useState(saved?.source ?? "");
+  const [suggestion, setSuggestion] = useState<{
+    before: NonNullable<ReturnType<typeof restore>>;
+    after: NonNullable<ReturnType<typeof restore>>;
+    base: string;
+  }>();
   const [notice, setNotice] = useState("");
   const options = useWritingOptions(e.projectId);
   const [confirmed, approve] = useState<Prepared>();
@@ -29,9 +40,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
       ? confirmed
       : undefined;
   const [line, selectLine] = useState("B1.0");
-  const [block, index] = line.split(".");
-  const target = { block, line: Number(index) };
-
+  const target = patchTarget(line);
   const [deep, setDeep] = useState(false);
   const [revisionNote, note] = useState("");
   const [rerun, setRerun] = useState(false);
@@ -64,7 +73,18 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
           ...input,
           requestId,
           ...(patch
-            ? { mode: "patch", parent: runId, revisionNote, target }
+            ? {
+                mode: "patch",
+                plan: saved?.plan,
+                parent: runId,
+                revisionNote:
+                  revisionNote.slice(0, 420) +
+                  " دامنهٔ واژهٔ کل متن " +
+                  goalsFor(e).minWords +
+                  " تا " +
+                  goalsFor(e).maxWords,
+                target,
+              }
             : {}),
         }),
       });
@@ -87,11 +107,14 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
         references: sources,
       };
 
+      if (patch && saved) {
+        setSuggestion({ before: saved, after: value, base: e.content });
+        setRerun(false);
+        return;
+      }
       save(value);
       setRerun(false);
       try {
-        if (patch && saved)
-          localStorage.setItem(key + ":beforePatch", JSON.stringify(saved));
         if (saved)
           localStorage.setItem(
             key + ":archive:" + Date.now(),
@@ -107,6 +130,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
         !patch &&
         !e.targetPage &&
         !current.current.content &&
+        current.current.planKey === e.planKey &&
         current.current.brief === input.brief &&
         current.current.keyword === input.keyword &&
         current.current.title === input.title &&
@@ -122,6 +146,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
   if ((!options.data?.enabled || !e.project) && !saved && !runId) return null;
   return (
     <section
+      id="article-review"
       className="space-y-3 rounded-xl border border-primary/30 bg-base-100 p-4 text-sm leading-7"
       dir="rtl"
     >
@@ -157,31 +182,37 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
         <>
           <fieldset disabled={mutation.isPending} className="min-w-0">
             <EditorialPlan
-              key={e.projectId + ":" + e.keyword}
+              key={[
+                e.projectId,
+                e.keyword,
+                goalsFor(e).type,
+                e.settings.language,
+              ].join(":")}
               e={e}
+              researchEnabled={!!options.data?.research && !paused}
               prepared={prepared}
               approve={approve}
             />
           </fieldset>
           <p>
-            نگارش و نقد مستقل · حداکثر{" "}
+            نگارش، نقد و اصلاح خودکار · حداکثر{" "}
             {Math.ceil(
               applyBillingMarkupUsd(liveCap) * AUTUMN_SEO_DATA_CREDITS_PER_USD,
             ).toLocaleString("fa-IR")}{" "}
             اعتبار
           </p>
-          <label className="flex items-start gap-2">
-            <input
-              className="checkbox checkbox-sm"
-              type="checkbox"
-              checked={deep}
-              disabled={!options.data?.deep || mutation.isPending}
-              onChange={(ev) => setDeep(ev.target.checked)}
-            />
-            {options.data?.deep
-              ? "نقد عمیق با داور دوم در سقف تعیین‌شده"
-              : "نقد عمیق در پایلوت استاندارد غیرفعال است."}
-          </label>
+          {options.data?.deep && (
+            <label className="flex items-start gap-2">
+              <input
+                className="checkbox checkbox-sm"
+                type="checkbox"
+                checked={deep}
+                disabled={mutation.isPending}
+                onChange={(ev) => setDeep(ev.target.checked)}
+              />
+              نقد عمیق با داور دوم در همین سقف
+            </label>
+          )}
           {!e.canGenerateFromReview ? (
             <p>
               ابتدا بررسی موضوع و تصمیم دربارهٔ صفحه‌های مشابه را تکمیل کنید.
@@ -205,7 +236,7 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
             }}
           >
             {mutation.isPending
-              ? "در حال نگارش و داوری…"
+              ? "در حال نگارش و بازبینی…"
               : "تولید و بررسی مقاله"}
           </button>
         </>
@@ -228,7 +259,19 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
           ) : (
             <WritingVerdict saved={saved} content={e.content} />
           )}
-          {plan && canRequestPatch(runId, key) && (
+          {suggestion && (
+            <PatchPreview
+              {...{
+                suggestion,
+                e,
+                save,
+                setNotice,
+                setSuggestion,
+                storage: key,
+              }}
+            />
+          )}
+          {!suggestion && plan && canRequestPatch(runId, key) && (
             <PatchLine
               report={report}
               plan={plan}
@@ -278,108 +321,14 @@ export function LiveWriting({ editor: e }: { editor: ProjectEditorState }) {
     </section>
   );
 }
-function useStoredRunId(key: string) {
-  return useState(() => {
-    try {
-      return localStorage.getItem(key + ":run") ?? "";
-    } catch {
-      return "";
-    }
-  });
-}
-function parseSourceNotes(source: string) {
-  return source
-    .trim()
-    .split("\n")
-    .filter(Boolean)
-    .map((row) => {
-      const [url, ...rest] = row.trim().split(/\s+/);
-      return { url, note: rest.join(" ") };
-    });
-}
 
-function canRequestPatch(runId: string, key: string) {
-  try {
-    return !!runId && !localStorage.getItem(key + ":beforePatch");
-  } catch {
-    return false;
-  }
-}
-function useWritingOptions(projectId: string) {
-  return useQuery({
-    queryKey: ["writing-options", projectId],
-    queryFn: () => writingOptions({ data: { projectId } }),
-    retry: false,
-  });
-}
-
-function WritingMode({
-  paused,
-  deep,
-  saved,
-}: {
-  paused: boolean;
-  deep: boolean;
-  saved: boolean;
-}) {
-  return (
-    <>
-      {" "}
-      <h2 className="font-bold text-base">
-        نگارش و نقد مستقل · نسخهٔ آزمایشی ۲
-      </h2>
-      <p className="text-sm" role="status">
-        {paused
-          ? "نگارش موقتاً متوقف است."
-          : deep
-            ? "نقد عمیق"
-            : saved
-              ? "بازبینی پیش‌نویس"
-              : "حالت استاندارد"}
-      </p>
-      <p>نقد در شش معیار همراه با نمونهٔ متن. مقاله به وردپرس ارسال نمی‌شود.</p>
-    </>
-  );
-}
-
-function prepareRun({
-  e,
-  saved,
-  source,
-  prepared,
-  deep,
-  options,
-}: {
-  e: ProjectEditorState;
-  saved: ReturnType<typeof restore>;
-  source: string;
-  prepared?: Prepared;
-  deep: boolean;
-  options: ReturnType<typeof useWritingOptions>;
-}) {
-  const sources =
-    saved?.references ?? prepared?.sources ?? parseSourceNotes(source);
-  const plan = saved?.plan ?? prepared?.plan;
-
-  const input = {
-    projectId: e.projectId,
-    mode: saved ? "quick" : deep ? "deep" : "standard",
-    deepOptIn: deep,
-    existing: saved?.answer.result.draft,
-    title: e.title,
-    keyword: e.keyword,
-    brief: e.brief,
-    sources,
-    plan,
+function patchTarget(line: string) {
+  const [block, index] = line.split(".");
+  const target = {
+    block,
+    line: index === "all" ? 0 : Number(index),
+    section: index === "all",
   };
-  const paused = !!options.data?.paused;
-  const ready =
-    !paused &&
-    !!plan &&
-    !!options.data?.enabled &&
-    liveInput.safeParse({
-      ...input,
-      requestId: "00000000-0000-4000-8000-000000000000",
-    }).success;
-  return { plan, sources, input, ready, paused };
+
+  return target;
 }

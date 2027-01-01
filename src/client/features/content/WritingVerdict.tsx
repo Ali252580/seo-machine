@@ -1,3 +1,4 @@
+import { claimLedger, labels } from "@/shared/articleEvidence";
 import { grade } from "@/shared/liveWriting";
 import type { Saved } from "./ReportDetails";
 export function WritingVerdict({
@@ -22,6 +23,70 @@ export function WritingVerdict({
       <p>
         مصرف این اجرا · {saved.answer.credits.toLocaleString("fa-IR")} اعتبار
       </p>
+      {report.automation && (
+        <div role="status" className="text-sm">
+          {report.automation.changed.length > 0 && (
+            <p>
+              اصلاح خودکار در{" "}
+              {report.automation.changed.length.toLocaleString("fa-IR")} بخش
+              اعمال شد.
+            </p>
+          )}
+          {report.automation.status === "improved" && (
+            <p>نسخهٔ اصلاح‌شده در بررسی دوباره نتیجهٔ بهتری داشت.</p>
+          )}
+          {report.automation.status === "retained" && (
+            <p>بهبود بازنویسی تأیید نشد. نسخهٔ پیش از بازنویسی حفظ شد.</p>
+          )}
+          {report.automation.status === "budget" && (
+            <p>برای حفظ سقف اعتبار، بازنویسی اضافه انجام نشد.</p>
+          )}
+        </div>
+      )}
+      {saved.plan && (
+        <details>
+          <summary className="cursor-pointer font-semibold">
+            ادعاها و شواهد هر بخش
+          </summary>
+          {claimLedger(
+            report.draft,
+            saved.references ?? [],
+            report.findings,
+          ).map((c) => {
+            const check = report.ledger?.find((row) => row.quote === c.id);
+            return (
+              <details className="py-1" key={c.id}>
+                <summary className="cursor-pointer break-words">
+                  <bdi>{c.id}</bdi> ·{" "}
+                  {check?.status === "verified"
+                    ? "تطبیق با شاهد"
+                    : labels[check?.status ?? c.status]}{" "}
+                  · {c.summary.slice(0, 50)}
+                </summary>
+                <p>{c.summary}</p>
+                <p>{check?.reason ?? "تطبیق مستقل این جمله ثبت نشده است."}</p>
+                {c.evidence
+                  .filter((s) => !check || check.evidenceIds.includes(s.id))
+                  .map((s) => (
+                    <div key={s.id}>
+                      <a
+                        className="link"
+                        href={s.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {s.id} · {new URL(s.url).hostname}
+                      </a>{" "}
+                      · {new Date(s.at).toLocaleDateString("fa-IR")} ·{" "}
+                      {s.scope || "دامنهٔ کاربرد نامشخص"}
+                      <p dir="auto">{s.excerpt}</p>
+                    </div>
+                  ))}
+              </details>
+            );
+          })}
+        </details>
+      )}
       {report.reviews.map((review, i) => (
         <details key={i} open={i === 0}>
           <summary className="cursor-pointer font-semibold">
@@ -61,6 +126,12 @@ export function WritingVerdict({
             {f.block} · «{f.quote}»
           </strong>
           <p>{f.reason}</p>
+          {f.suggestedPatch && (
+            <p className="text-sm">پیشنهاد اصلاح · {f.suggestedPatch}</p>
+          )}
+          {f.evidenceIds?.length ? (
+            <p>مدرک · {f.evidenceIds.join("، ")}</p>
+          ) : null}
         </div>
       ))}
       <p>

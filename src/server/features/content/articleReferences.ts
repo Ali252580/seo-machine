@@ -177,7 +177,7 @@ export async function collectArticleReferences(
     }),
     (c) => -c.score,
   );
-  const limit = data.deep ? 5 : 3;
+  const limit = data.deep ? Math.max(5, Math.min(8, data.breadth ?? 5)) : 3;
   const seen = new Set<string>();
   const batch: typeof candidates = [];
   function add(c: (typeof candidates)[number] | undefined) {

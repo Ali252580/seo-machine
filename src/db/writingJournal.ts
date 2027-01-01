@@ -1,3 +1,4 @@
+import { articleOptions, type ArticleOptions } from "@/shared/articleOptions";
 import { sql } from "drizzle-orm";
 import { getDatabaseProvider } from "./provider";
 import { pgDb } from "@/db/pg/client";
@@ -93,7 +94,7 @@ export function journal(a: Access, id: string) {
           cancelled: false,
           history: [],
           events: [{ phase: "reserved", at: now() }],
-          policy: "openai-responses-2.2",
+          policy: "openai-responses-2.3",
           skills,
           plan: initial.plan,
           references: initial.sources,
@@ -217,6 +218,9 @@ export function journal(a: Access, id: string) {
           r.version = 1;
         }
         if (result && !r.cancelled) {
+          // The critic checkpoint is provisional. Version 1 must equal the delivered
+          // draft for patch conflict checks, recovery and subsequent human edits.
+          if (!r.result && draft && r.version === 1) r.history[0].draft = draft;
           r.result = result;
           r.pendingResult = undefined;
         }
@@ -270,4 +274,70 @@ export function journal(a: Access, id: string) {
         })
       ).run,
   };
+}
+
+// Separate RLS namespace for project defaults. Individual runs stay user-scoped.
+export async function writingDefaults(a: Access, options?: ArticleOptions) {
+  if (getDatabaseProvider() !== "postgres") return null;
+  if (options) await setup();
+  const scope = fingerprint([
+    "article-preferences-v1",
+    a.organizationId,
+    a.projectId,
+    "shared",
+  ]);
+  return pgDb.transaction(async (t) => {
+    if (!options) {
+      const [found] = await t.execute<{ present: boolean }>(
+        sql`SELECT to_regclass('writing_runs_v2') IS NOT NULL as present`,
+      );
+      if (!found?.present) return null;
+    }
+    await t.execute(sql`SELECT set_config('app.writing_scope',${scope},true)`);
+    if (options) {
+      await t.execute(
+        sql`INSERT INTO writing_runs_v2(scope,run_id,digest,body) VALUES(${scope},'defaults',${fingerprint(options)},${JSON.stringify(options)}) ON CONFLICT(scope,run_id) DO UPDATE SET body=excluded.body,digest=excluded.digest,updated_at=now()`,
+      );
+      return options;
+    }
+    const [row] = await t.execute<{ body: string }>(
+      sql`SELECT body FROM writing_runs_v2 WHERE scope=${scope} AND run_id='defaults'`,
+    );
+    return row ? articleOptions.parse(JSON.parse(row.body)) : null;
+  });
+}
+
+export async function researchRecord(
+  a: Access,
+  id: string,
+  query: string,
+  update?: object,
+) {
+  if (getDatabaseProvider() !== "postgres") throw Error("unsupported");
+  if (!update) await setup();
+  const scope = fingerprint([
+    "article-research-v1",
+    a.organizationId,
+    a.projectId,
+    a.userId,
+  ]);
+  const digest = fingerprint(query);
+  return pgDb.transaction(async (t) => {
+    await t.execute(sql`SELECT set_config('app.writing_scope',${scope},true)`);
+    if (update) {
+      await t.execute(
+        sql`UPDATE writing_runs_v2 SET body=${JSON.stringify(update)},updated_at=now() WHERE scope=${scope} AND run_id=${id} AND digest=${digest}`,
+      );
+      return;
+    }
+    const created = await t.execute(
+      sql`INSERT INTO writing_runs_v2(scope,run_id,digest,body) VALUES(${scope},${id},${digest},'{"state":"started"}') ON CONFLICT DO NOTHING RETURNING run_id`,
+    );
+    if (created.length) return;
+    const [row] = await t.execute<{ body: string }>(
+      sql`SELECT body FROM writing_runs_v2 WHERE scope=${scope} AND run_id=${id} AND digest=${digest}`,
+    );
+    if (!row) throw Error("stale");
+    return row.body;
+  });
 }

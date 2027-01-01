@@ -1,3 +1,4 @@
+import { WritingControls } from "./WritingControls";
 import { QueueDraftReview } from "./QueueDraftReview";
 import { Link } from "@tanstack/react-router";
 import { Eye, FilePenLine, PackageOpen } from "lucide-react";
@@ -167,6 +168,7 @@ export function ProjectContentEditor(
             className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-base-300 p-4"
           >
             <EditorTopicFields {...editor} />
+            <WritingControls e={editor} />
             {editor.canWrite && (
               <LiveWriting key={editor.storageKey} editor={editor} />
             )}

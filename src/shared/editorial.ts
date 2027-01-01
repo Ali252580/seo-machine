@@ -1,79 +1,9 @@
+import { patterns } from "./articlePatterns";
+export { patterns } from "./articlePatterns";
+import { articleOptions, optionsError } from "./articleOptions";
 import { z } from "zod";
-export const patterns = {
-  troubleshoot: [
-    "عیب‌یابی",
-    "نشانهٔ عادی یا مشکل؟",
-    "محل بروز مشکل",
-    "زمان مراجعه به متخصص",
-    "What is unusual?",
-    "Where the problem occurs",
-    "When to get help",
-  ],
-  how_to: [
-    "آموزش",
-    "پیش‌نیازها و ایمنی",
-    "مراحل انجام کار",
-    "کنترل نتیجه و شرایط توقف",
-    "Prerequisites and safety",
-    "Steps",
-    "Verify the result and know when to stop",
-  ],
-  explain: [
-    "تعریف",
-    "سازوکار",
-    "کاربردها و محدودیت‌ها",
-    "معیارهای انتخاب",
-    "How it works",
-    "Uses and limitations",
-    "When to choose it",
-  ],
-  compare: [
-    "مقایسه",
-    "معیارهای مشترک",
-    "مزیت و محدودیت هر گزینه",
-    "انتخاب در شرایط متفاوت",
-    "Comparable criteria",
-    "Trade-offs",
-    "Which fits your situation?",
-  ],
-  list: [
-    "چک‌لیست",
-    "موارد قابل بررسی",
-    "نشانه‌های توقف",
-    "قدم بعدی",
-    "What to check",
-    "When to stop",
-    "Next steps",
-  ],
-  service: [
-    "خدمت",
-    "دامنهٔ خدمت",
-    "روند انجام کار",
-    "روش ثبت درخواست",
-    "Service scope",
-    "What to expect",
-    "Requesting service",
-  ],
-  pillar: [
-    "راهنمای موضوع",
-    "مفاهیم اصلی",
-    "کاربردهای عملی",
-    "مسیر مطالعهٔ بیشتر",
-    "Core concepts",
-    "Practical uses",
-    "Further reading",
-  ],
-  refresh: [
-    "به‌روزرسانی",
-    "پاسخ فعلی",
-    "نکات جاافتاده",
-    "تغییرات مستند",
-    "Current answer",
-    "Unanswered questions",
-    "Verified updates",
-  ],
-} as const;
 export const intent = z.enum([
+  "buy",
   "troubleshoot",
   "how_to",
   "explain",
@@ -86,6 +16,7 @@ export const intent = z.enum([
 export type Intent = z.infer<typeof intent>;
 export function inferIntent(q: string): Intent {
   for (const [kind, re] of [
+    ["buy", /راهنمای خرید|خرید چه|buying guide/i],
     ["compare", /مقایسه| یا |تفاوت|\b(vs|compare|versus)\b/i],
     ["troubleshoot", /علت|چرا|نشتی|چکه|عیب|خرابی|why |leak|troubleshoot/i],
     ["list", /چک.لیست|فهرست|checklist/i],
@@ -136,24 +67,51 @@ export const reference = z.strictObject({
   proof: proof.optional(),
   scope: label.optional(),
 });
+export const headingLevels = [2, 3, 4, 5, 6] as const;
+export type HeadingLevel = (typeof headingLevels)[number];
+export function validHierarchy(rows: readonly { level: number }[]) {
+  return rows.every(
+    ({ level }, i) =>
+      level >= 2 && level <= 6 && level <= (rows[i - 1]?.level ?? 1) + 1,
+  );
+}
 export const outlineItem = z.strictObject({
   id: z.string().regex(/^B[1-9]\d?$/),
   heading: label,
-  level: z.union([z.literal(2), z.literal(3)]),
+  level: z.literal(headingLevels),
   goal: label,
-  format: z.enum(["paragraph", "checklist", "steps", "table"]),
+  format: z.enum(["paragraph", "checklist", "steps", "table", "faq", "cta"]),
   locked: z.boolean(),
   claimIds: z.array(z.string().regex(/^c[1-8]$/)).max(8),
 });
 export const planSchema = z
   .strictObject({
     intent,
+    settings: articleOptions.optional(),
+    research: z
+      .object({
+        id: z.string().uuid(),
+        at: z.iso.datetime(),
+        questions: z.array(z.string().max(230)).max(12),
+        queries: z.array(z.string().max(300)).max(16),
+        gaps: z.array(z.string().max(230)).max(12),
+        urls: z.array(z.string().url().max(2048)).max(20),
+        state: z.enum([
+          "verified",
+          "partial",
+          "unavailable",
+          "conflicting",
+          "stale",
+        ]),
+      })
+      .optional(),
+    kind: z.enum(["post", "page"]).optional(),
     locale: z.string().regex(/^[a-z]{2,3}(-[a-zA-Z]{2,4})?$/),
     action: z.enum(["new", "refresh", "merge_review", "needs_input"]),
     question: label,
     audience: label,
     value: z.string().trim().min(10).max(400),
-    outline: z.array(outlineItem).max(14),
+    outline: z.array(outlineItem).max(16),
     demand: z.array(label).max(8),
     results: z.array(label).max(8).optional(),
     voice: z.array(z.string().trim().min(30).max(500)).max(5),
@@ -166,7 +124,11 @@ export const planSchema = z
   .refine((p) => p.voice.length === 0 || new Set(p.voice).size >= 3)
   .refine(
     (p) =>
-      p.outline[0]?.level !== 3 &&
+      (!p.settings ||
+        (!optionsError(p.settings) &&
+          p.outline.filter((o) => o.format !== "faq" && o.format !== "cta")
+            .length <= 14)) &&
+      validHierarchy(p.outline) &&
       new Set(p.outline.map((r) => r.heading.trim().toLowerCase())).size ===
         p.outline.length &&
       new Set(p.outline.map((r) => r.id)).size === p.outline.length &&
@@ -185,7 +147,23 @@ export function suggestedOutline(
     .replace(/( چیست)?[?؟]+$/, "")
     .trim()
     .slice(0, 60);
-  const items = patterns[kind].slice(start, start + 3);
+  const items: string[] = patterns[kind].slice(start, start + 3);
+  if (kind === "pillar")
+    items.splice(
+      2,
+      0,
+      ...(fa
+        ? [
+            "معیارهای تصمیم‌گیری",
+            "یک نمونهٔ عملی",
+            "محدودیت‌ها و اشتباهات رایج",
+          ]
+        : [
+            "Decision criteria",
+            "A practical example",
+            "Limitations and mistakes",
+          ]),
+    );
   if (
     fa &&
     kind === "troubleshoot" &&
@@ -206,6 +184,24 @@ export function suggestedOutline(
       locked: false,
       claimIds: [],
     }));
+  if (fa && kind === "compare" && name) {
+    return [
+      ["مقایسهٔ " + name + " در یک نگاه", name],
+      ["تفاوت‌ها در عمل چه اثری دارند؟", "تفاوت مزایا و محدودیت‌ها در یک مثال"],
+      [
+        "کدام گزینه با شرایط شما سازگارتر است؟",
+        "انتخاب متناسب با نیاز و اولویت",
+      ],
+    ].map(([heading, goal], i) => ({
+      id: "B" + (i + 2),
+      heading,
+      goal,
+      level: 2,
+      format: i === 0 ? "table" : "paragraph",
+      locked: false,
+      claimIds: [],
+    }));
+  }
   return items.map((h, i) => ({
     id: "B" + (i + 2),
     heading:
@@ -254,6 +250,11 @@ export function titles(
     : patterns[kind].slice(4, 7).filter((_, i) => i !== 1);
   const options = fa
     ? {
+        buy: [
+          "راهنمای خرید " + base,
+          "هنگام خرید " + base + " چه معیارهایی مهم‌اند؟",
+          "انتخاب " + base + " متناسب با نیاز و بودجه",
+        ],
         troubleshoot: [
           "علت " + base + " چیست؟",
           base + " و نشانه‌های نیاز به بررسی",

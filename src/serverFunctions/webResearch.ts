@@ -122,6 +122,7 @@ export const readArticleReferences = createServerFn({ method: "POST" })
       {
         ...data,
         deep: true,
+        breadth: data.results.length >= 8 ? 8 : 5,
         competitors: competitors.map((c) => c.domain),
       },
     );

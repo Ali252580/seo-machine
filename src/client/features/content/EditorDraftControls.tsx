@@ -1,4 +1,4 @@
-import { writingDepth } from "@/shared/writingProfiles";
+import { goalsFor } from "./WritingControls";
 import { MAX_ARTICLE_OUTLINE_LENGTH } from "@/shared/samMessageInput";
 import { ArticleGenerationStatus } from "./ArticleGenerationStatus";
 import { ArticleResearchSummary } from "@/client/features/content/ArticleResearchSummary";
@@ -138,7 +138,6 @@ export function EditorDraftControls(editor: ProjectEditorState) {
     keyword,
     content,
     setContent,
-    kind,
     draftStructure,
     activeWritingProfile,
     topic,
@@ -316,9 +315,13 @@ export function EditorDraftControls(editor: ProjectEditorState) {
           profile: activeWritingProfile.label,
           brief,
           template: activeWritingProfile.outline,
-          targetWords: writingDepth[kind].minWords,
+          targetWords: goalsFor(editor).minWords,
+          maxWords: goalsFor(editor).maxWords,
           structure: draftStructure,
-          links: research?.internalLinks ?? [],
+          links:
+            editor.settings.links === "off"
+              ? []
+              : (research?.internalLinks ?? []),
         }}
       />
       {storageError && (

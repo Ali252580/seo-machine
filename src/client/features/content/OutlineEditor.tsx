@@ -1,19 +1,32 @@
-import { outlineItem, type Plan } from "@/shared/editorial";
+import {
+  headingLevels,
+  validHierarchy,
+  outlineItem,
+  type Plan,
+} from "@/shared/editorial";
 import type { LiveInput } from "@/shared/liveWriting";
 type Rows = Plan["outline"];
 export function OutlineEditor({
   rows,
+  budget,
   setRows,
   selected,
 }: {
   rows: Rows;
+  budget?: Record<string, number>;
   setRows: (value: Rows) => void;
   selected: LiveInput["sources"];
 }) {
   const update = (i: number, edit: Partial<Plan["outline"][number]>) =>
     setRows(rows.map((r, j) => (j === i ? { ...r, ...edit } : r)));
+  const canMove = (i: number, j: number) => {
+    if (!rows[j] || rows[i]?.locked || rows[j]?.locked) return false;
+    const list = rows.slice();
+    [list[i], list[j]] = [list[j], list[i]];
+    return validHierarchy(list);
+  };
   const move = (i: number, j: number) => {
-    if (rows[i]?.locked || !rows[j] || rows[j].locked) return;
+    if (!canMove(i, j)) return;
     const list = rows.slice();
     [list[i], list[j]] = [list[j], list[i]];
     setRows(list);
@@ -26,6 +39,11 @@ export function OutlineEditor({
           key={r.id}
           className="rounded-lg border border-base-300 p-2 space-y-2"
         >
+          {budget?.[r.id] !== undefined && (
+            <p className="text-xs text-base-content/75">
+              حدود {budget[r.id].toLocaleString("fa-IR")} واژه
+            </p>
+          )}
           <input
             className="input w-full"
             dir="auto"
@@ -83,23 +101,36 @@ export function OutlineEditor({
             })}
           </details>
           <div className="flex flex-wrap gap-1">
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={!i || r.locked}
-              onClick={() => update(i, { level: r.level === 2 ? 3 : 2 })}
-            >
-              H{r.level}
-            </button>
-            <button
-              className="btn btn-sm"
-              type="button"
-              disabled={
-                !i ||
-                r.locked ||
-                rows[i - 1]?.locked ||
-                (i === 1 && r.level === 3)
+            <select
+              aria-label={"سطح تیتر " + (i + 1)}
+              dir="ltr"
+              className="select select-sm w-20"
+              value={r.level}
+              disabled={r.locked || !i}
+              onChange={(ev) =>
+                update(i, {
+                  level: outlineItem.shape.level.parse(Number(ev.target.value)),
+                })
               }
+            >
+              {headingLevels.map((level) => (
+                <option
+                  key={level}
+                  value={level}
+                  disabled={
+                    !validHierarchy(
+                      rows.map((row, j) => (j === i ? { level } : row)),
+                    )
+                  }
+                >
+                  H{level}
+                </option>
+              ))}
+            </select>
+            <button
+              className="btn btn-sm"
+              type="button"
+              disabled={!canMove(i, i - 1)}
               onClick={() => move(i, i - 1)}
             >
               بالا
@@ -107,12 +138,7 @@ export function OutlineEditor({
             <button
               className="btn btn-sm"
               type="button"
-              disabled={
-                !rows[i + 1] ||
-                r.locked ||
-                rows[i + 1]?.locked ||
-                (!i && rows[i + 1]?.level === 3)
-              }
+              disabled={!canMove(i, i + 1)}
               onClick={() => move(i, i + 1)}
             >
               پایین
@@ -120,7 +146,9 @@ export function OutlineEditor({
             <button
               className="btn btn-sm"
               type="button"
-              disabled={r.locked || (!i && rows[1]?.level === 3)}
+              disabled={
+                r.locked || !validHierarchy(rows.filter((v) => v !== r))
+              }
               onClick={() => setRows(rows.filter((v) => v !== r))}
             >
               حذف

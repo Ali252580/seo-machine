@@ -1,17 +1,19 @@
+import { researchContext } from "./planContext";
+import { DeepResearch, recoverStudy } from "./DeepResearch";
+import { questionsFor, coverage } from "@/shared/articleEvidence";
+import { goalsFor } from "./WritingControls";
+import { typeLabels, languageOf, optionsError } from "@/shared/articleOptions";
+import { sectionBudget, completeOutline } from "@/shared/articleStructure";
 import { PlanSources, ReadStatus } from "./PlanSources";
 import { OutlineEditor } from "./OutlineEditor";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
-  inferIntent,
-  intent,
-  patterns,
   planSchema,
   reference,
   suggestedOutline,
   titles,
   type Plan,
-  type Intent,
 } from "@/shared/editorial";
 import type { LiveInput } from "@/shared/liveWriting";
 import type { ProjectEditorState } from "./useProjectEditor";
@@ -26,21 +28,22 @@ export function EditorialPlan({
   e,
   approve,
   prepared,
+  researchEnabled,
 }: {
   e: ProjectEditorState;
+  researchEnabled: boolean;
   approve: (x?: Prepared) => void;
   prepared?: Prepared;
 }) {
-  const fa = e.project?.languageCode ?? "fa";
+  const settings = e.settings;
+  const locale = e.project?.languageCode ?? "fa";
+  const fa = languageOf({ locale, settings });
   const topic = e.keyword.trim();
-  const [kind, setKind] = useState<Intent>(
-    e.targetPage
-      ? "refresh"
-      : e.kind === "page"
-        ? "service"
-        : inferIntent(topic + " " + e.title),
-  );
-  const [audience, aud] = useState("");
+  const range = goalsFor(e);
+  const kind = range.type;
+  const audience = settings.audience || "مخاطب " + topic;
+  const store = e.storageKey + ":research:" + topic;
+  const [study, setStudy] = useState(() => recoverStudy(store));
   const [question, ask] = useState(topic);
   const [voice, sample] = useState("");
   const [rows, setRows] = useState(() => suggestedOutline(kind, fa, topic));
@@ -69,13 +72,17 @@ export function EditorialPlan({
   const refs =
     e.ready?.reading?.references ?? e.sharedStudy?.reading.references ?? [];
   const seen = new Set<string>();
-  const found = [...extra, ...refs.map((r) => r.editorial)].flatMap((r) => {
+  const found = [
+    ...extra,
+    ...(study?.sources ?? []),
+    ...refs.map((r) => r.editorial),
+  ].flatMap((r) => {
     const s = reference.safeParse(r);
     if (!s.success || seen.has(s.data.url)) return [];
     seen.add(s.data.url);
     return [s.data];
   });
-  const selected = found.filter((s) => !excluded.includes(s.url));
+  const selected = found.filter((s) => !excluded.includes(s.url)).slice(0, 8);
   const sources = [
     ...selected.map((s) => ({
       ...s,
@@ -91,13 +98,26 @@ export function EditorialPlan({
       }),
   ];
   const { demand, links, results } = researchContext(e);
+  const questions = questionsFor(question, rows, demand);
+  const evidence = coverage(questions, selected);
+  const needsResearch =
+    settings.research === "deep" && !selected.some((s) => s.proof);
+  const outline = completeOutline(rows, fa, settings);
+  const budget: Record<string, number> = sectionBudget(
+    outline,
+    range.targetWords,
+    settings,
+  );
   const result = planSchema.safeParse({
+    kind: e.kind,
+    research: study ? { ...study.research, ...evidence, questions } : undefined,
     intent: kind,
-    locale: fa,
+    locale,
+    settings,
     question,
     audience,
     value: e.brief,
-    outline: rows,
+    outline,
     action: e.targetPage
       ? "refresh"
       : e.canGenerateFromReview
@@ -106,13 +126,15 @@ export function EditorialPlan({
     voice: voice.trim().split(/\n+/).filter(Boolean),
     demand,
     results,
-    links,
+    links: settings.links === "off" ? [] : links,
     revision: String(e.topicReview.submittedAt),
     approved: true,
   });
   if (prepared) return <PlanSources prepared={prepared} approve={approve} />;
   if (!topic) return <p>ابتدا عبارت هدف مقاله را وارد کنید.</p>;
   const ok =
+    !needsResearch &&
+    rows.filter((r) => r.level === 2).length >= 2 &&
     result.success &&
     sources.length > 0 &&
     sources.length <= 8 &&
@@ -126,25 +148,28 @@ export function EditorialPlan({
   return (
     <div className="space-y-3">
       <h3 className="font-bold">۱. نیاز خواننده و منابع</h3>
-      <label className="block">
-        نوع محتوا
-        <select
-          className="select w-full"
-          disabled={rows.some((r) => r.locked)}
-          value={kind}
-          onChange={(ev) => {
-            const k = intent.parse(ev.target.value);
-            setKind(k);
-            setRows(suggestedOutline(k, fa, topic));
+      {settings.research === "deep" && (
+        <DeepResearch
+          enabled={researchEnabled}
+          e={e}
+          study={study}
+          setStudy={(s) => {
+            setStudy(s);
+            hide([]);
+            setRows((list) => list.map((r) => ({ ...r, claimIds: [] })));
           }}
-        >
-          {intent.options.map((k) => (
-            <option key={k} value={k}>
-              {patterns[k][0]}
-            </option>
-          ))}
-        </select>
-      </label>
+          questions={questions}
+          store={store}
+          locked={rows.some((r) => r.locked && r.claimIds.length > 0)}
+        />
+      )}
+      {needsResearch && (
+        <p role="status">
+          تحقیق ناقص است. متن منبع را بخوانید یا از تنظیمات، پیش‌نویس محدود را
+          انتخاب کنید.
+        </p>
+      )}
+      <p>طرح پیشنهادی · {typeLabels[kind]}</p>
       <label className="block">
         پرسش اصلی
         <input
@@ -153,16 +178,6 @@ export function EditorialPlan({
           value={question}
           maxLength={180}
           onChange={(ev) => ask(ev.target.value)}
-        />
-      </label>
-      <label className="block">
-        مخاطب
-        <input
-          dir="auto"
-          className="input w-full"
-          value={audience}
-          maxLength={180}
-          onChange={(ev) => aud(ev.target.value)}
         />
       </label>
       <p>در یادداشت نگارش بنویسید این صفحه چه نکتهٔ تازه‌ای دارد.</p>
@@ -205,6 +220,10 @@ export function EditorialPlan({
             {excluded.includes(s.url)
               ? "کنار گذاشته شد"
               : "c" + (selected.indexOf(s) + 1)}{" "}
+            ·{" "}
+            {s.proof
+              ? new Date(s.proof.at).toLocaleDateString("fa-IR")
+              : "بدون تأیید"}{" "}
             · <bdi>{new URL(s.url).hostname.replace(/^www\./, "")}</bdi> ·{" "}
             {s.title}
           </summary>
@@ -287,19 +306,29 @@ export function EditorialPlan({
         عنوان انتخابی در فرم اصلی قابل ویرایش است. با تغییر نوع محتوا، طرح
         جایگزین می‌شود.
       </p>
-      <OutlineEditor rows={rows} setRows={setRows} selected={selected} />{" "}
+      <p className="text-sm leading-7">
+        هدف متن {range.minWords.toLocaleString("fa-IR")} تا{" "}
+        {range.maxWords.toLocaleString("fa-IR")} واژه است. عنوان اصلی H1 است.{" "}
+        {outline
+          .filter((r) => r.format === "faq" || r.format === "cta")
+          .map((r) => r.heading)
+          .join(" · ")}
+      </p>
+      <OutlineEditor
+        budget={budget}
+        rows={rows}
+        setRows={setRows}
+        selected={selected}
+      />{" "}
       {!ok && (
-        <p role="status">
-          {!audience.trim()
-            ? "مخاطب را مشخص کنید."
-            : !sources.length || sources.length > 8
-              ? "بین یک تا هشت منبع انتخاب کنید."
-              : !e.canGenerateFromReview
-                ? "بررسی موضوع را کامل کنید."
-                : !result.success
-                  ? "یادداشت، نمونه‌های لحن و هدف هر بخش را بررسی کنید."
-                  : "نشانی و متن منابع را بررسی کنید."}
-        </p>
+        <PlanIssue
+          settings={settings}
+          audience={audience}
+          count={sources.length}
+          review={e.canGenerateFromReview}
+          rows={rows}
+          valid={result.success}
+        />
       )}
       <button
         type="button"
@@ -316,42 +345,35 @@ export function EditorialPlan({
   );
 }
 
-function researchContext(e: ProjectEditorState) {
-  const gsc = e.research?.searchConsole;
-  const demand =
-    gsc?.status === "connected"
-      ? [
-          ...new Set(
-            gsc.rows
-              .map((r) => r.keys?.[0] ?? "")
-              .filter((s) => s && s.length <= 180 && !s.startsWith("http")),
-          ),
-        ].slice(0, 8)
-      : [];
-  const links = (e.research?.internalLinks ?? [])
-    .flatMap((r) => {
-      const link = planSchema.shape.links.element.safeParse(
-        r.editorial && {
-          url: r.editorial.url,
-          title: r.editorial.title,
-          proof: r.editorial.proof,
-        },
-      );
-      return link.success ? [link.data] : [];
-    })
-    .slice(0, 8);
-  const results = (e.ready?.serp ?? e.sharedStudy?.search.items ?? [])
-    .slice(0, 8)
-    .flatMap((r) =>
-      r.title
-        ? [
-            r.title
-              .replace(/[<>\r\n]/g, " ")
-              .trim()
-              .slice(0, 175),
-          ]
-        : [],
-    )
-    .filter(Boolean);
-  return { demand, links, results };
+function PlanIssue({
+  settings,
+  audience,
+  count,
+  review,
+  rows,
+  valid,
+}: {
+  settings: ProjectEditorState["settings"];
+  audience: string;
+  count: number;
+  review: boolean;
+  rows: Plan["outline"];
+  valid: boolean;
+}) {
+  return (
+    <p role="status">
+      {optionsError(settings) ??
+        (!audience.trim()
+          ? "مخاطب را مشخص کنید."
+          : !count || count > 8
+            ? "بین یک تا هشت منبع انتخاب کنید."
+            : !review
+              ? "بررسی موضوع را کامل کنید."
+              : rows.filter((r) => r.level === 2).length < 2
+                ? "حداقل دو بخش اصلی با تیتر H2 لازم است."
+                : !valid
+                  ? "یادداشت، نمونه‌های لحن و هدف هر بخش را بررسی کنید."
+                  : "نشانی و متن منابع را بررسی کنید.")}
+    </p>
+  );
 }

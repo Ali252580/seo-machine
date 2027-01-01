@@ -121,6 +121,34 @@ export function ArticleMediaPanel({
         برای نمونه‌کار از عکس واقعی پروژه استفاده کنید. هر بار ساخت تصویر اعتبار
         مصرف می‌کند.
       </p>
+      {placed && (
+        <div className="space-y-2 py-2 text-sm">
+          {(
+            [
+              ["alt", "متن جایگزین"],
+              ["caption", "زیرنویس"],
+              ["description", "توضیح مرتبط با این بخش"],
+            ] as const
+          ).map(([field, label]) => (
+            <label key={field} className="grid gap-1">
+              {label}
+              <input
+                className="input w-full"
+                maxLength={field === "description" ? 500 : 250}
+                dir="auto"
+                value={placed[field] ?? ""}
+                onChange={(ev) =>
+                  onImage({
+                    ...placed,
+                    caption: placed.caption ?? "",
+                    [field]: ev.target.value,
+                  })
+                }
+              />
+            </label>
+          ))}
+        </div>
+      )}
       <PhotoEditor
         onBusy={setBusy}
         key={slot.key}

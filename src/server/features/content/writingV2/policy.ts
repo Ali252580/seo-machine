@@ -3,10 +3,6 @@ import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import type { LiveInput } from "@/shared/liveWriting";
 import type { EnsuredProject } from "@/middleware/ensure-user/types";
 import { z } from "zod";
-export const defaultPilots = {
-  "890d5e25-dc9f-44ef-a41c-f05a2f33855f": "chekadbam.com",
-  "d45ce6fa-4ebb-473b-b54d-da7eafbd6fd3": "aramax24.ir",
-};
 const host = (domain: string | null) => {
   try {
     return new URL(
@@ -22,13 +18,19 @@ type Project = Pick<
 >;
 export function allowed(project: Project, config?: string) {
   try {
-    const pilots: Record<string, string> = config
-      ? z.record(z.string().uuid(), z.string().min(1)).parse(JSON.parse(config))
-      : defaultPilots;
+    if (
+      !z.string().uuid().safeParse(project.id).success ||
+      !host(project.domain)
+    )
+      return false;
+    // Only an explicit operator restriction narrows the project membership check.
+    if (!config?.trim()) return true;
+    const restrictions = z
+      .record(z.string().uuid(), z.string().min(1))
+      .parse(JSON.parse(config));
     return (
-      !!host(project.domain) &&
-      Object.hasOwn(pilots, project.id) &&
-      host(pilots[project.id]) === host(project.domain)
+      Object.hasOwn(restrictions, project.id) &&
+      host(restrictions[project.id]) === host(project.domain)
     );
   } catch {
     return false;

@@ -10,6 +10,8 @@ export type ArticleImage = {
   preview: string;
   mediaType: string;
   alt: string;
+  caption?: string;
+  description?: string;
 };
 
 export type SectionImages = Record<string, ArticleImage>;
@@ -20,7 +22,20 @@ export function draftPhotos(
 ) {
   return mediaSlots(content).flatMap(({ key }) => {
     const photo = key === coverKey ? cover : sections[key];
-    return photo?.url ? [{ key, id: photo.id, url: photo.url }] : [];
+    return photo?.url
+      ? [
+          {
+            key,
+            id: photo.id,
+            url: photo.url,
+            ...(photo.caption ? { caption: photo.caption } : {}),
+            ...(photo.description ? { description: photo.description } : {}),
+            ...(photo.alt && photo.caption !== undefined
+              ? { alt: photo.alt }
+              : {}),
+          },
+        ]
+      : [];
   });
 }
 

@@ -1,6 +1,12 @@
 import { planSchema, reference } from "@/shared/editorial";
 import { z } from "zod";
-import { article, assessment, critique } from "@/shared/liveWriting";
+import {
+  claimCheck,
+  article,
+  assessment,
+  critique,
+  autoEdit,
+} from "@/shared/liveWriting";
 import type { writeReviewedArticle } from "@/serverFunctions/liveWriting";
 type Success = Extract<
   Awaited<ReturnType<typeof writeReviewedArticle>>,
@@ -23,6 +29,8 @@ export const savedSchema = z.object({
     credits: z.number(),
     result: critique.extend({
       draft: article,
+      ledger: z.array(claimCheck).default([]),
+      automation: autoEdit.optional(),
       gate: z
         .enum(["human_review", "expert_review", "blocked", "needs_revision"])
         .default("needs_revision"),
@@ -34,7 +42,16 @@ export const savedSchema = z.object({
       z.object({
         id: z.string(),
         model: z.string(),
-        role: z.enum(["write", "critic", "specialist"]),
+        role: z.enum([
+          "write",
+          "critic",
+          "specialist",
+          "edit",
+          "verify",
+          "research",
+          "claims",
+          "seo",
+        ]),
         input: z.number(),
         output: z.number(),
         cached: z.number(),
@@ -61,6 +78,43 @@ export function ReportDetails({
   const before = restore(storage + ":beforePatch");
   return (
     <>
+      {report.automation?.before && (
+        <details className="min-w-0">
+          <summary className="cursor-pointer font-medium">
+            مقایسهٔ قبل و بعد از اصلاح خودکار
+          </summary>
+          {report.automation.changed.map((id) => {
+            const original = report.automation?.before;
+            const text = (a?: Saved["answer"]["result"]["draft"]) =>
+              id === "title"
+                ? a?.title
+                : id === "meta"
+                  ? a?.meta
+                  : a?.blocks.find((b) => b.id === id)?.text;
+            const title =
+              id === "title"
+                ? "عنوان مقاله"
+                : id === "meta"
+                  ? "توضیح جست‌وجو"
+                  : id === "B1"
+                    ? "پاسخ آغازین"
+                    : text(report.draft)?.split("\n")[0];
+            return (
+              <details key={id} className="my-2">
+                <summary className="cursor-pointer break-words">
+                  {title}
+                </summary>
+                <div className="space-y-2 whitespace-pre-line [overflow-wrap:anywhere]">
+                  <strong>پیش از اصلاح</strong>
+                  <p dir="auto">{text(original)}</p>
+                  <strong>پس از اصلاح</strong>
+                  <p dir="auto">{text(report.draft)}</p>
+                </div>
+              </details>
+            );
+          })}
+        </details>
+      )}
       {before && (
         <details>
           <summary className="cursor-pointer">
@@ -91,9 +145,16 @@ export function ReportDetails({
           <p key={r.id}>
             <strong>
               {
-                { write: "نویسنده", critic: "منتقد", specialist: "داور تخصصی" }[
-                  r.role
-                ]
+                {
+                  write: "نویسنده",
+                  research: "ارزیابی تحقیق",
+                  claims: "تطبیق ادعاها",
+                  seo: "کنترل سئو",
+                  critic: "منتقد",
+                  specialist: "داور تخصصی",
+                  edit: "ویراستار",
+                  verify: "ارزیابی اصلاحات",
+                }[r.role]
               }
             </strong>{" "}
             · ورودی {r.input.toLocaleString("fa-IR")} · خروجی{" "}

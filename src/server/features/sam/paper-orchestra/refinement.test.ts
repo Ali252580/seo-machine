@@ -118,3 +118,27 @@ it("isolates rejected markup from valid edits and verifies the remaining text", 
   expect(result.review.changes).toBe(1);
   expect(call).toHaveBeenCalledTimes(3);
 });
+
+it("repairs a missed untranslated quote through the existing reviewer without altering links", async () => {
+  const html = draft
+    .replace("عبارت تکراری", "بام سبز با «limited plant diversity»")
+    .replace("<h2>موضوع", "<h2>B2 موضوع");
+  const call = vi
+    .fn()
+    .mockResolvedValueOnce(JSON.stringify({ scores, issues: [] }))
+    .mockResolvedValueOnce(
+      JSON.stringify({
+        edits: [
+          { id: "B1", text: "بام سبز گسترده معمولاً تنوع گیاهی کمتری دارد." },
+        ],
+      }),
+    )
+    .mockResolvedValueOnce(
+      JSON.stringify({ scores: { ...scores, clarity: 9 }, issues: [] }),
+    );
+  const result = await refineArticle(html, {}, call);
+  expect(result.review.status).toBe("revised");
+  expect(result.text).toContain("<h2>موضوع</h2>");
+  expect(result.text).not.toContain("plant diversity");
+  expect(result.text).toContain('href="https://example.com/"');
+});

@@ -1,3 +1,4 @@
+import { articleStyles } from "@/shared/articlePresentation";
 import { ClipboardList, Link2 } from "lucide-react";
 
 import { useArticleTextEditor } from "./useArticleTextEditor";
@@ -56,8 +57,22 @@ export function ArticleTextEditor(
             <span className="text-xs opacity-75">
               {guidance.structure.wordCount.toLocaleString("fa-IR")} واژه · هدف{" "}
               {guidance.targetWords.toLocaleString("fa-IR")}
+              {guidance.maxWords &&
+                " تا " + guidance.maxWords.toLocaleString("fa-IR")}
             </span>
           </div>
+          {guidance.structure.wordCount > 0 &&
+            (guidance.structure.wordCount < guidance.targetWords ||
+              (guidance.maxWords !== undefined &&
+                guidance.structure.wordCount > guidance.maxWords)) && (
+              <a
+                className="link link-primary"
+                href="#article-review"
+                role="status"
+              >
+                تعداد واژه خارج از بازه است · بررسی و اصلاح بخش
+              </a>
+            )}
           <p className="leading-6">
             <span className="font-medium">{guidance.profile}</span>
             {guidance.keyword.trim() && (
@@ -81,15 +96,20 @@ export function ArticleTextEditor(
             {guidance.structure.outline.length > 0 ? (
               <ol className="space-y-1 pb-2">
                 {guidance.structure.outline.map(({ title, level }, index) => (
-                  <li key={index} className={level === 3 ? "ps-4" : undefined}>
+                  <li
+                    key={index}
+                    style={{ paddingInlineStart: (level - 2) * 0.75 + "rem" }}
+                  >
+                    <bdi className="me-2 text-xs opacity-70">H{level}</bdi>
                     {visual && !disabled ? (
                       <button
                         type="button"
                         className="link link-hover text-start"
                         onClick={() => {
                           const headings = [
-                            ...(editor.current?.querySelectorAll("h2,h3") ??
-                              []),
+                            ...(editor.current?.querySelectorAll(
+                              "h2,h3,h4,h5,h6",
+                            ) ?? []),
                           ].filter((heading) => heading.textContent?.trim());
                           if (headings[index]) focusHeading(headings[index]);
                         }}
@@ -173,8 +193,11 @@ export function ArticleTextEditor(
             {(
               [
                 ["p", "پاراگراف"],
-                ["h2", "تیتر اصلی"],
-                ["h3", "زیرتیتر"],
+                ["h2", "بخش H2"],
+                ["h3", "زیرتیتر H3"],
+                ["h4", "H4"],
+                ["h5", "H5"],
+                ["h6", "H6"],
                 ["ul", "فهرست"],
               ] as const
             ).map(([tag, label]) => (
@@ -196,6 +219,7 @@ export function ArticleTextEditor(
             متن را مستقیم ویرایش کنید. متن جای‌گذاری‌شده بدون قالب‌بندی وارد
             می‌شود.
           </p>
+          <style>{articleStyles}</style>
           <div
             ref={editor}
             role="textbox"
@@ -206,7 +230,7 @@ export function ArticleTextEditor(
             contentEditable={!disabled}
             suppressContentEditableWarning
             dir="rtl"
-            className="overflow-x-auto [&_table]:w-full [&_table]:my-5 [&_table]:text-sm [&_th]:bg-base-200 [&_th]:text-start [&_td]:border [&_td]:border-base-300 [&_td]:p-2 [&_th]:p-2 min-h-96 rounded-lg border border-base-300 p-4 leading-8 break-words focus-visible:outline-2 focus-visible:outline-primary [&_h2]:my-4 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:my-3 [&_h3]:text-lg [&_h3]:font-semibold [&_p]:my-3 [&_ul]:list-inside [&_ul]:list-disc [&_ol]:list-inside [&_ol]:list-decimal"
+            className="seo-article overflow-x-auto [&_table]:w-full [&_table]:my-5 [&_table]:text-sm [&_th]:bg-base-200 [&_th]:text-start [&_td]:border [&_td]:border-base-300 [&_td]:p-2 [&_th]:p-2 min-h-96 rounded-lg border border-base-300 p-4 leading-8 break-words focus-visible:outline-2 focus-visible:outline-primary [&_h2]:my-4 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:my-3 [&_h3]:text-lg [&_h3]:font-semibold [&_p]:my-3 [&_ul]:list-inside [&_ul]:list-disc [&_ol]:list-inside [&_ol]:list-decimal"
             onInput={save}
             onSelect={rememberSelection}
             onPointerUp={rememberSelection}
