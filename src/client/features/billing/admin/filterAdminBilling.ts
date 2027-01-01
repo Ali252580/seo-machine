@@ -38,7 +38,11 @@ export function filterAdminBilling(
   const visibleProjects = data.projects.filter((row) => {
     return (
       matchesProject(row, needle) ||
-      matches(row.searchConsoleSite, row.analyticsProperty) ||
+      matches(
+        row.searchConsoleSite,
+        row.analyticsProperty,
+        row.analyticsPropertyId,
+      ) ||
       matchesWorkspaceIdentity(row.organizationId)
     );
   });

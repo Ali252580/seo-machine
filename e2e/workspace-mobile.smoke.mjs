@@ -21,6 +21,8 @@ import {AdminTable,AdminRow} from "@/client/features/billing/admin/AdminTable"
 import {MemberRow} from "@/client/features/team/TeamTableRows"
 import {AuthPageCard} from "@/client/features/auth/AuthPage"
 import {Route as Agent} from "@/routes/_app/ai"
+import {AdminDirectory} from "@/client/features/billing/admin/AdminDirectory"
+import {AdminAccessMessage} from "@/client/features/billing/admin/AdminAccessMessage"
 import {AdminWorkspace} from "@/client/features/billing/admin/AdminNavigation"
 import {RankTrackingDetailHeader} from "@/client/features/rank-tracking/RankTrackingDetailHeader"
 import {LegalPage} from "@/client/components/LegalPage"
@@ -36,7 +38,10 @@ function Competition(){
  const [scope,setScope]=React.useState("");const [approved,approve]=React.useState(false)
  return <ArticleCompetitionPanel projectId="demo" keyword="بام سبز" domain="garden.example" coverage={{checked:true,gscStatus:"not_connected",metrics:[]}} pages={[{url:"https://garden.example/service",title:"سفارش بام سبز"},{url:"https://garden.example/guide",title:"راهنمای بام سبز"}]} drafts={[]} scope={scope} setScope={setScope} approved={approved} approve={()=>approve(true)} busy={false} merge="" setMerge={()=>{}}/>
 }
+const samples = Array.from({length:27},(_,i)=>({id:String(i),name:"پروژه "+i,domain:i+".example.com",organizationId:"org",archivedAt:i===26?when:null,searchConsoleSite:i===1?null:"sc-domain:"+long,analyticsPropertyId:i===0?null:"400"+i}))
 const cases={
+adminDenied:<AdminAccessMessage hosted reason="FORBIDDEN" retry={()=>{}}/>,
+adminProjects:<AdminWorkspace active="admin-projects" title="پروژه‌ها" refreshing={false} onRefresh={()=>{}}><AdminDirectory section="admin-projects" search="" data={{}} rows={{visibleProjects:samples,visibleWorkspaces:[],workspaceById:new Map([["org",{id:"org",name:"سازمان",ownerEmail:"user@"+long}]])}}/></AdminWorkspace>,
 competition:<Competition/>,
 
 agent:<Agent.component/>,
@@ -103,7 +108,7 @@ const out = await build({
   resolve: {
     alias: [
       {
-        find: /^@\/(?!serverFunctions|lib\/|client\/(?:lib\/active-project|components\/table\/url|features\/(?:projects|team\/organizationQueries|audit\/shared)))/,
+        find: /^@\/(?!serverFunctions|lib\/|client\/(?:lib\/active-project|components\/table\/url|features\/(?:projects\/(?:useProjectMarket|SharedProject|CreateProjectModal)|team\/organizationQueries|audit\/shared)))/,
         replacement: path.resolve("src").replaceAll("\\", "/") + "/",
       },
     ],
@@ -190,6 +195,29 @@ try {
         await page.getByRole("searchbox").fill("test.ir");
         await page.getByText("دوم", { exact: true }).waitFor();
         assert.equal(await page.getByText("نمونه", { exact: true }).count(), 0);
+      }
+      if (name === "adminProjects") {
+        const projectRows = page
+          .getByRole("table", { name: "پروژه‌ها و اتصال‌ها" })
+          .locator("tbody tr");
+        assert.equal(await projectRows.count(), 25);
+        await page.getByRole("button", { name: "بعدی", exact: true }).tap();
+        assert.equal(await projectRows.count(), 2);
+        const status = page.getByLabel("وضعیت پروژه", { exact: true });
+        const link = page.getByLabel("وضعیت اتصال گوگل");
+        await status.selectOption("active");
+        await link.selectOption("no-ga");
+        assert.equal(await projectRows.count(), 1);
+        assert.match(await projectRows.innerText(), /0\.example/);
+        await link.selectOption("no-gsc");
+        assert.match(await projectRows.innerText(), /1\.example/);
+        await status.selectOption("archived");
+        await link.selectOption("both");
+        assert.match(await projectRows.innerText(), /26\.example/);
+        assert.equal(
+          await projectRows.getByRole("link").getAttribute("href"),
+          "/admin/organizations/org?tab=projects",
+        );
       }
       if (name === "adminNav" && width < 768) {
         await page.getByRole("button", { name: "بخش‌های مدیریت" }).tap();

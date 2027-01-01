@@ -9,11 +9,13 @@ import { useState } from "react";
 import { WalletCreditForm } from "./WalletCreditForm";
 export function AdminDirectory({
   section,
+  search,
   data,
   rows,
   refreshWallet,
 }: {
   section: "admin-users" | "admin-accounts" | "admin-projects";
+  search: string;
   data: AdminBillingOverview;
   rows: AdminBillingRows;
   refreshWallet: () => void;
@@ -24,8 +26,22 @@ export function AdminDirectory({
     visibleProjects,
     visibleWorkspaces,
   } = rows;
-  const [page, setPage] = useState(0),
-    [size, setSize] = useState(25),
+  const [pagination, setPagination] = useState({ search, page: 0 });
+  const page = pagination.search === search ? pagination.page : 0;
+  const setPage = (next: number) => setPagination({ search, page: next });
+  const [status, setStatus] = useState("");
+  const [connection, setConnection] = useState("");
+  const projects = visibleProjects.filter((row) => {
+    if (status && (status === "archived") !== Boolean(row.archivedAt))
+      return false;
+    const gsc = Boolean(row.searchConsoleSite);
+    const ga = Boolean(row.analyticsPropertyId || row.analyticsProperty);
+    if (connection === "both") return gsc && ga;
+    if (connection === "no-gsc") return !gsc;
+    if (connection === "no-ga") return !ga;
+    return true;
+  });
+  const [size, setSize] = useState(25),
     [wallet, setWallet] = useState("");
   const wallets = visibleWorkspaces.filter(
     (w) =>
@@ -35,26 +51,59 @@ export function AdminDirectory({
         : w.walletExists &&
           (wallet === "empty" ? w.balanceUsd === 0 : w.balanceUsd > 0)),
   );
-  const start =
-    Math.min(page, Math.max(0, Math.ceil(wallets.length / size) - 1)) * size;
+  const isProjects = section === "admin-projects";
+  const count = isProjects ? projects.length : wallets.length;
+  const start = Math.min(page, Math.max(0, Math.ceil(count / size) - 1)) * size;
   return (
     <>
-      {section === "admin-accounts" && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <select
-            className="select select-sm w-auto"
-            aria-label="وضعیت کیف پول"
-            value={wallet}
-            onChange={(e) => {
-              setPage(0);
-              setWallet(e.target.value);
-            }}
-          >
-            <option value="">همهٔ اکانت‌ها</option>
-            <option value="missing">فاقد کیف پول</option>
-            <option value="empty">موجودی صفر</option>
-            <option value="active">دارای اعتبار</option>
-          </select>
+      {(isProjects || section === "admin-accounts") && (
+        <div className="flex flex-wrap items-center gap-2 text-sm [&_select]:min-h-11 [&_select]:max-w-full [&_button]:min-h-11">
+          {isProjects ? (
+            <>
+              <select
+                className="select select-sm w-auto"
+                aria-label="وضعیت پروژه"
+                value={status}
+                onChange={(e) => {
+                  setPage(0);
+                  setStatus(e.target.value);
+                }}
+              >
+                <option value="">همهٔ پروژه‌ها</option>
+                <option value="active">فعال</option>
+                <option value="archived">بایگانی‌شده</option>
+              </select>
+              <select
+                className="select select-sm w-auto"
+                aria-label="وضعیت اتصال گوگل"
+                value={connection}
+                onChange={(e) => {
+                  setPage(0);
+                  setConnection(e.target.value);
+                }}
+              >
+                <option value="">همهٔ اتصال‌ها</option>
+                <option value="both">هر دو اتصال ثبت شده</option>
+                <option value="no-gsc">بدون سرچ کنسول</option>
+                <option value="no-ga">بدون آنالیتیکس</option>
+              </select>
+            </>
+          ) : (
+            <select
+              className="select select-sm w-auto"
+              aria-label="وضعیت کیف پول"
+              value={wallet}
+              onChange={(e) => {
+                setPage(0);
+                setWallet(e.target.value);
+              }}
+            >
+              <option value="">همهٔ اکانت‌ها</option>
+              <option value="missing">فاقد کیف پول</option>
+              <option value="empty">موجودی صفر</option>
+              <option value="active">دارای اعتبار</option>
+            </select>
+          )}
           <select
             className="select select-sm w-auto"
             aria-label="تعداد ردیف"
@@ -70,8 +119,15 @@ export function AdminDirectory({
               </option>
             ))}
           </select>
-          {wallets.length.toLocaleString("fa")} اکانت
-          {wallets.length > size && (
+          <span role="status">
+            {count > size &&
+              (start + 1).toLocaleString("fa") +
+                " تا " +
+                Math.min(start + size, count).toLocaleString("fa") +
+                " از "}
+            {count.toLocaleString("fa")} {isProjects ? "پروژه" : "اکانت"}
+          </span>
+          {count > size && (
             <div className="flex gap-2">
               <button
                 className="btn btn-sm"
@@ -82,7 +138,7 @@ export function AdminDirectory({
               </button>
               <button
                 className="btn btn-sm"
-                disabled={start + size >= wallets.length}
+                disabled={start + size >= count}
                 onClick={() => setPage(start / size + 1)}
               >
                 بعدی
@@ -195,12 +251,12 @@ export function AdminDirectory({
           ]}
         >
           <tbody>
-            {visibleProjects.length === 0 ? (
+            {projects.length === 0 ? (
               <tr>
                 <td colSpan={7}>پروژه‌ای برای نمایش پیدا نشد.</td>
               </tr>
             ) : (
-              visibleProjects.map((row) => {
+              projects.slice(start, start + size).map((row) => {
                 const workspace = workspaceById.get(row.organizationId);
                 return (
                   <AdminRow key={row.id}>
@@ -210,7 +266,22 @@ export function AdminDirectory({
                         <bdi>{row.domain ?? "دامنه ثبت نشده"}</bdi>
                       </div>
                     </td>
-                    <td>{workspace?.name ?? "—"}</td>
+                    <td>
+                      {workspace ? (
+                        <a
+                          className="link link-primary"
+                          href={
+                            "/admin/organizations/" +
+                            encodeURIComponent(workspace.id) +
+                            "?tab=projects"
+                          }
+                        >
+                          {workspace.name}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td dir="ltr">{workspace?.ownerEmail ?? "—"}</td>
                     <td>
                       {row.archivedAt ? (
@@ -227,6 +298,7 @@ export function AdminDirectory({
                     <td>
                       <ConnectionDetail
                         value={row.analyticsProperty || row.analyticsPropertyId}
+                        identifier={row.analyticsPropertyId}
                       />
                     </td>
                     <td>
@@ -254,7 +326,13 @@ export function AdminDirectory({
   );
 }
 
-function ConnectionDetail({ value }: { value: string | null }) {
+function ConnectionDetail({
+  value,
+  identifier,
+}: {
+  value: string | null;
+  identifier?: string | null;
+}) {
   if (!value) return <span className="text-base-content/60">متصل نشده</span>;
   return (
     <>
@@ -263,6 +341,11 @@ function ConnectionDetail({ value }: { value: string | null }) {
       </span>
       <div className="mt-1 max-w-56 break-all text-xs">
         <bdi>{value}</bdi>
+        {identifier && identifier !== value && (
+          <div>
+            شناسهٔ آنالیتیکس <bdi>{identifier}</bdi>
+          </div>
+        )}
       </div>
     </>
   );

@@ -205,7 +205,11 @@ function Rows({ projectId, profileId, id, manage, onChecked }: Props) {
                     است. تفاوت با الگوی پیش‌فرض به‌تنهایی نیاز به اصلاح ندارد.
                   </p>
                   {latest.proof?.identity === "conflict" && (
-                    <p>{steps.conflict}</p>
+                    <p>
+                      {latest.proof.schema?.issue === "visibility"
+                        ? "املای نام برند را در متن صفحه با نام ثبت‌شده در اسکیما یکسان کنید."
+                        : steps.conflict}
+                    </p>
                   )}
                   {latest.proof?.identity === "invalid" && (
                     <p>{steps.invalid}</p>

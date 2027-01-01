@@ -17,6 +17,7 @@ import { useState } from "react";
 import { getAdminBillingOverview } from "@/client/features/billing/admin-queries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useSession } from "@/lib/auth-client";
+import { AdminAccessMessage } from "./AdminAccessMessage";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { AdminServices } from "@/client/features/billing/admin/AdminServices";
 import {
@@ -69,6 +70,8 @@ function isDirectory(active: ReturnType<typeof adminSection>) {
   );
 }
 function searchHint(active: string) {
+  if (active === "admin-projects")
+    return "نام پروژه، دامنه، ایمیل یا شناسهٔ آنالیتیکس";
   return active === "admin-usage"
     ? "جست‌وجوی کاربر، پروژه یا سرویس"
     : "جست‌وجوی نام، ایمیل یا دامنه";
@@ -180,24 +183,12 @@ export function AdminBillingPage() {
     query.error?.message === "FORBIDDEN"
   ) {
     return (
-      <main
-        className="mx-auto mt-6 max-w-lg space-y-3 rounded-xl border border-base-300 bg-base-100 p-5 text-sm leading-7"
-        data-ph-mask=""
-        dir="rtl"
-      >
-        <h1 className="text-xl font-semibold">
-          دسترسی به پنل مدیریت برقرار نیست
-        </h1>
-        <p>برای ورود به پنل، با ایمیل تأییدشدهٔ مدیر وارد شوید.</p>
-        {session?.user?.email ? (
-          <p>
-            ایمیل حساب فعلی:{" "}
-            <span dir="ltr" className="wrap-anywhere">
-              {session.user.email}
-            </span>
-          </p>
-        ) : null}
-      </main>
+      <AdminAccessMessage
+        hosted={hosted}
+        reason={query.error?.message}
+        checking={query.isFetching}
+        retry={() => void query.refetch()}
+      />
     );
   }
 
@@ -309,6 +300,8 @@ export function AdminBillingPage() {
       )}
       {directory && (
         <AdminDirectory
+          key={active}
+          search={search}
           section={active}
           data={data}
           rows={rows}

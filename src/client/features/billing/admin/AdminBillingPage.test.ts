@@ -58,6 +58,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@/lib/auth-client", () => ({
   useSession: () => ({ data: { user: { id: "admin" } } }),
+  signOutAndRedirect: vi.fn(),
 }));
 vi.mock("@/lib/auth-mode", () => ({ isHostedClientAuthMode: () => true }));
 vi.mock("@/serverFunctions/accountAccess", () => ({
@@ -137,6 +138,19 @@ it("does not render a cached billing overview when access is denied", () => {
   });
   const html = render();
   expect(html).toContain("دسترسی به پنل مدیریت برقرار نیست");
+  expect(html).not.toContain("admin-accounts");
+  expect(html).toContain("خروج و ورود با حساب دیگر");
+  expect(html).toContain("بررسی دوبارهٔ دسترسی");
+});
+it("offers login instead of role errors for an expired session", () => {
+  overview.mockReturnValue({
+    isError: true,
+    error: new Error("UNAUTHENTICATED"),
+    data: { workspaces: [] },
+  });
+  const html = render();
+  expect(html).toContain("ورود دوباره");
+  expect(html).not.toContain("خروج و ورود");
   expect(html).not.toContain("admin-accounts");
 });
 
@@ -301,6 +315,10 @@ it("renders the overview, workspace controls, and ledger under the original navi
     expect(section.split('id="' + hash + '"')).toHaveLength(2);
     expect(section).toContain('href="#' + hash + '" aria-current="page"');
     expect(section.match(/aria-current="page"/g)).toHaveLength(1);
+    if (id === "projects") {
+      expect(section).toContain('aria-label="وضعیت اتصال گوگل"');
+      expect(section).toContain('aria-label="وضعیت پروژه"');
+    }
     if (id === "accounts")
       expect(section.match(/aria-label="مبلغ افزایش"/g)).toHaveLength(1);
     if (id === "report")

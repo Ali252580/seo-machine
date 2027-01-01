@@ -39,6 +39,15 @@ const data = {
 } satisfies Parameters<typeof filterAdminBilling>[0];
 
 describe("admin project search", () => {
+  it("finds a displayed Analytics ID even without a property name", () => {
+    const projects = data.projects.map((p, i) => ({
+      ...p,
+      analyticsPropertyId: i === 1 ? "4257138" : null,
+    }));
+    expect(
+      filterAdminBilling({ ...data, projects }, "4257138").visibleProjects,
+    ).toEqual([projects[1]]);
+  });
   it.each(["first.example.com", "SECOND.example.com"])(
     "isolates %s without hiding its workspace",
     (domain) => {

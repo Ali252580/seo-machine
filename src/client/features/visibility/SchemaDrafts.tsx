@@ -1,3 +1,4 @@
+import { draftLabel, matchesDraft } from "./draftLabel";
 import { useState } from "react";
 import { Braces, ChevronDown } from "lucide-react";
 import { formatPersianDate } from "@/shared/format";
@@ -118,18 +119,10 @@ function Draft({
     </div>
   );
 }
-function label(url: string) {
-  const path = decodeURI(new URL(url).pathname);
-  return path === "/"
-    ? "صفحهٔ اصلی"
-    : path.replace(/^\/|\/$/g, "").replaceAll("-", " ");
-}
 export function SchemaDrafts({ items: data }: { items: DraftSet }) {
   const items = data.pages;
   const [query, search] = useState("");
-  const visible = items.filter((r) =>
-    label(r.url).toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const visible = items.filter((r) => matchesDraft(r, query));
   const [open, toggle] = useState(false);
   const [url, pick] = useState("");
   const index = Math.max(
@@ -191,7 +184,7 @@ export function SchemaDrafts({ items: data }: { items: DraftSet }) {
                 >
                   {visible.map((r, i) => (
                     <option key={r.url} value={r.url}>
-                      {(i + 1).toLocaleString("fa")} · {label(r.url)}
+                      {(i + 1).toLocaleString("fa")} · {draftLabel(r)}
                     </option>
                   ))}
                 </select>
